@@ -35,3 +35,6 @@ This is one device and one successful synthetic flow. It is not hardware attesta
 
 
 A separate user-driven cancellation check on S24 Ultra cancelled the first system authentication prompt. The test screen reported “Authentication cancelled or unavailable (code 10)” and no cleanup-error message; no synthetic wrap/unwrap success was reported. Temporary UI dump removed. This checks only cancellation at the first prompt, not cancellation during/after the second prompt, secure erasure, crash cleanup, biometric changes or production lifecycle.
+
+
+The user then reported authenticating the first prompt and cancelling the second; the test reported “Authentication cancelled or unavailable”. This is user-reported cancellation behavior; no additional device UI dump or independent inspection was performed for this second-prompt run. It does not prove memory erasure, crash cleanup, OS credential fallback or production lifecycle.

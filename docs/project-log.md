@@ -219,3 +219,6 @@ S24 Ultra synthetic key probe rerun: updated debug APK installed and probe opene
 
 
 S24 Ultra follow-up: user reran the synthetic probe and cancelled the first system authentication prompt. User and test UI reported cancellation/unavailable code 10, no wrap/unwrap success and no normal-cleanup error; temporary UI dump removed. This does not cover the second prompt, background/lock, crash cleanup, biometric changes, pattern fallback or production. Checklist updated.
+
+
+S24 Ultra second-prompt cancellation: user reported authenticating the first prompt, cancelling the second and seeing “Authentication cancelled or unavailable”. This result is user-reported; unlike the first cancellation, no UI dump independently inspected. No production key or real documents involved. Checklist/evidence updated. User noticed rapid quota consumption; exact per-task attribution is unavailable. At 4% five-hour remaining, preserve checkpoint and handoff in advance of their requested 2% stop. Exact next work: continue milestone 1 with reviewed recovery/archive format, crash-safe private staging and Android lifecycle/pattern/Pixel tests; no claim that a production wallet, camera/file import, biometric unlock, backup or recovery is implemented. Existing synthetic debug app is on S24; phone may be disconnected. Preview can be opened with tools/preview on Mac.
