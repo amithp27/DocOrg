@@ -1,6 +1,6 @@
 # DocOrg readiness review — 9 November 2026
 
-Current user direction: **local-only first; retain the larger roadmap; never upgrade this Mac's macOS; aim for 2015-era phones on updated OS versions; share code across Android/iOS/web as far as practical.** This note supersedes older host/first-milestone assumptions. [Project log](../../../PROJECT_LOG.md) owns current session actions and continuation; [decision log](../decisions/decision-log.md) preserves decisions. No app is built or dependency admitted by this review.
+Current user direction: **local-only first; retain the larger roadmap; never upgrade this Mac's macOS; aim for 2015-era phones on updated OS versions; share code across Android/iOS/web as far as practical.** This note supersedes older host/first-milestone assumptions. [Project log](../project-log.md) owns current session actions and continuation; [decision log](../decisions/decision-log.md) preserves decisions. No app is built or dependency admitted by this review.
 
 ## What the plan means
 

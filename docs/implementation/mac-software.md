@@ -1,6 +1,6 @@
 # Software to install on this Mac
 
-Current observation: 9 November 2026. **No software was installed.** The user forbids macOS upgrade and chose local-only first. [Readiness review](readiness-2026-11-09.md) owns the version/source matrix; [PROJECT_LOG](../../../PROJECT_LOG.md) records commands and outcomes. Flutter remains a feasibility candidate, not an admitted stack.
+Current observation: 9 November 2026. **No software was installed.** The user forbids macOS upgrade and chose local-only first. [Readiness review](readiness-2026-11-09.md) owns the version/source matrix; [PROJECT_LOG](../project-log.md) records commands and outcomes. Flutter remains a feasibility candidate, not an admitted stack.
 
 ## What this Mac already has
 

@@ -1,6 +1,6 @@
 # Current packet and status
 
-**Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../../../PROJECT_LOG.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. T00 active; no application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.
+**Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../project-log.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. T00 active; no application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.
 
 Updated 9 November 2026. Owner: Codex, T00 local feasibility active; user authorized implementation. Current session actions and exact next step are in PROJECT_LOG; the table below retains the larger roadmap context.
 
@@ -24,7 +24,7 @@ Active child T00.2: workspace-local toolchain admission and minimal native/brows
 
 ## Android-first step1 result — 9 November 2026
 
-User authorized implementation, then selected Android first, step by step, with shared Android/iOS/web core. Step1: project-local verified Flutter3.47.9/Dart3.13.7/JDK21.0.13+9/AndroidSDK; minimal Android debug APK built; core tests pass on VM and Chrome, shell widget test/analyzer/web compile pass. No document intake, encryption or storage exists yet. Native iOS build deferred. T00 remains active because remaining feasibility gates are open. See [PROJECT_LOG](../../../PROJECT_LOG.md), [toolchain manifest](../../../toolchain.json), [development guide](../../../DEVELOPMENT.md). Next packet: bounded step2 native/browser crypto/key proof before real persistence.
+User authorized implementation, then selected Android first, step by step, with shared Android/iOS/web core. Step1: project-local verified Flutter3.47.9/Dart3.13.7/JDK21.0.13+9/AndroidSDK; minimal Android debug APK built; core tests pass on VM and Chrome, shell widget test/analyzer/web compile pass. No document intake, encryption or storage exists yet. Native iOS build deferred. T00 remains active because remaining feasibility gates are open. See [PROJECT_LOG](../project-log.md), [toolchain manifest](../../toolchain.json), [development guide](../development.md). Next packet: bounded step2 native/browser crypto/key proof before real persistence.
 
 ## Step2a — 9 November 2026
 

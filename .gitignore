@@ -27,5 +27,5 @@ recovery-kits/
 .env.*
 !.env.example
 # Existing historical source checkpoints
-plan/checkpoints/
+docs/checkpoints/
 .DS_Store

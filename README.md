@@ -1,24 +1,86 @@
 # DocOrg
-Document organizer
 
+A personal document wallet for keeping identity and travel documents close at hand, with encrypted local storage as the first product milestone. Android comes first; shared code and ciphertext compatibility across Android, iOS and web are requirements. Accounts and optional cloud replication remain a later roadmap.
 
+## Current status — 9 November 2026
 
+**This is an early development project. The app cannot save or retrieve documents yet. Do not use real documents.**
 
-Document Organizer App (Personal)
-- Functionalites:
-  - Upload / download
-  - Preview
-  - Tags (classification / segmentation, whatever)
-  - Send-share / Delete / Move / Rename / Copy / Details / Tags
-  - Password protection
-  - Sorting options
-  - Backup data to Drive (scheduled + on demand)
-  - Use existing backup to restore data
-  - Bulk operation (select multiple)
-- Buckets: (Tweakable)
-  - ID cards (all types)
-  - Personal docs
-  - Education docs
-  - Work docs
-  - Study docs
-  - Books
+- Built: a minimal dark/purple Flutter development screen, portable Dart core, and experimental crypto adapter.
+- Verified: Android debug compilation; core VM/browser tests; native macOS and Chrome crypto vectors and bidirectional stream interchange; widget accessibility-size check; web compilation; Android ARM64 crypto probe packaging/alignment.
+- Pending: clickable Wallet → Document detail → Add document preview, hardware-backed keys, authentication, canonical encrypted format, import/storage, recovery, physical-phone tests and independent security review. iOS has not been built or run.
+- Test phones available: Samsung S24 Ultra and Pixel 6a; OS versions/device connections remain unverified. Supporting older phones depends on their updated OS and tested plugin support, not release year alone.
+
+Latest update: documentation consolidated under [docs](docs/README.md), with a reproducible local preview command. The three-screen preview previously promised for the next focused UI session is **not implemented yet**. [Project log](docs/project-log.md) records actual work and the exact next action.
+
+## View the current app
+
+On this Mac, open the VS Code terminal and run:
+
+```sh
+cd /Users/amith/Desktop/Projects/private/project_docwallet/DocOrg
+./tools/preview
+```
+
+Wait for the build and server message, then open **http://127.0.0.1:8765** in Chrome. Keep the terminal running; press Ctrl+C to stop. This currently shows the development screen, not the planned three-screen wallet. The server is accessible only on this Mac. Use `DOCORG_PREVIEW_PORT=8766 ./tools/preview` if the port is occupied.
+
+The older [eight-screen design study](docs/design/samples/index.html) can be opened directly in a browser from VS Code's file explorer. It uses fictional data and an earlier paper/teal design; all actions are simulated. It is separate from the Flutter app and the requested dark/purple direction.
+
+For Android, enable USB debugging, connect a test phone and run from `apps/docorg`:
+
+```sh
+../../tools/flutterw devices
+../../tools/flutterw run -d <device-id> -t lib/main.dart
+```
+
+Replace `<device-id>` with the listed Android ID. This installs/runs the development shell. `lib/crypto_probe_main.dart` is a separate developer target, not the wallet UI. Never assume an existing `app-debug.apk` contains the normal app: both targets share build output paths.
+
+## Technology and rationale
+
+| Technology | Role and reason |
+| --- | --- |
+| Flutter 3.47.9 / Dart 3.13.7 | Shared UI and application code for Android, iOS and web, with narrow platform adapters. |
+| Pure Dart `vault_core` | Domain/session rules without Flutter, filesystem or native imports; tested on VM and browser. |
+| sodium 4.1.2+1 / libsodium 1.0.22 | Existing cryptographic primitives, native/browser compatibility and test vectors; pinned experimental source override, not a custom cipher. |
+| Android SDK 36 / JDK 21.0.13+9 / NDK 28.2 | Current Android build lane; Android minimum API 24 in the shell, pending full dependency/device validation. |
+| Existing Xcode 15.4 / macOS 14.5 | Keep the user's host OS unchanged. iOS integration and distribution tooling remain unresolved gates. |
+| Python standard library | Documentation, provenance checks and local preview serving; no product backend. |
+
+Exact sources, versions and checksums: [toolchain.json](toolchain.json), [pubspec.lock](pubspec.lock), [dependency notices](dependency-notices.json). SDKs/caches live in ignored `.toolchains/`; a fresh clone does not include them. The preview script expects this Mac's installed project-local SDK and resolved dependencies. See [development guide](docs/development.md) for build/test commands and [setup guide](docs/implementation/prototype-setup.md) for admission checks. Application dependencies must be open source; permitted platform build/signing tools are recorded exceptions.
+
+## Encryption direction and evidence
+
+These choices are the implementation direction, **not a claim that the current app securely stores documents**.
+
+| Algorithm/control | Intended use and reason | Current evidence |
+| --- | --- | --- |
+| XChaCha20-Poly1305 secretstream | Authenticated document contents, including final-frame verification and ordering. | Bounded 25 MiB in-memory proof tested on macOS/Chrome; no durable storage integration. |
+| XChaCha20-Poly1305 AEAD | Authenticate/encrypt metadata and portable key envelopes, binding purpose/object/version context. | Primitive vectors pass; final context codec/envelope format pending. |
+| Argon2id13 | Memory-hard passphrase-derived wrapping keys. | Upstream vector and host isolate probe pass; phone calibration and final parameter policy pending. |
+| Libsodium BLAKE2b-based KDF | Separate keys for distinct purposes. | Native/browser vectors, including 64-bit key IDs, pass; final domain constants pending. |
+| Random 256-bit keys | Root/content/recovery secrets without predictable generation. | Experimental in-process opaque key handles; OS-backed custody and recovery pending. |
+| Android Keystore / iOS Keychain adapters | Platform-protected local key access and user-presence controls. | Not implemented or device-verified. |
+
+We will not routinely stack AES and XChaCha over every document. Extra cipher layers add key/nonce/format complexity and do not fix exposed keys, weak recovery or a compromised unlocked device. Purpose-separated keys, authenticated context, complete-file checks, hardware-backed access where available and a reviewed recovery design matter more. Platform-local key wrapping may use platform-supported primitives while keeping the portable document format consistent.
+
+See [security authority](docs/design/security.md), [crypto adapter](docs/implementation/crypto-adapter.md) and [actual proof evidence](docs/implementation/evidence/2026-11-09-crypto.md). Source signatures, an independent browser artifact rebuild, production worker boundaries and independent security assessment remain open.
+
+## Security guidelines
+
+- Use fictional documents until storage, key custody and recovery gates pass. Never commit document contents, vaults, plaintext exports, keys, recovery secrets or signing credentials.
+- Treat exported/shared copies as plaintext outside the vault's control. Clipboard, capture prevention and memory cleanup have platform limits; never promise universal prevention or zeroization.
+- Keep vault unlocking separate from any future account/cloud authorization. Document plaintext and vault secrets must not enter telemetry, AI services or an application backend.
+- Android backup is disabled in the development manifest. Complete encrypted backup and clean-device restore are still required before trusting the product with irreplaceable data.
+- Never describe the app as unhackable or infer application security from passing primitive tests. A local Git checkpoint is not an off-device backup.
+
+## Development sequence and documentation
+
+1. Toolchain, shared core and Android shell — initial proof complete.
+2. Crypto/key/format feasibility — primitive proofs complete; hardware keys and codec pending.
+3. Encrypted local import/save/retrieve, then crash recovery.
+4. Encrypted backup/restore and progressively refined UI; the fictional clickable UI can be reviewed earlier.
+5. iOS adapters and device evidence; full browser wallet later while preserving core compatibility now.
+
+Read [documentation map](docs/README.md), [resume guide](docs/RESUME.md), [decisions](docs/decisions/decision-log.md) and [project log](docs/project-log.md). Historical research and inventories keep their original dates/paths; [migration inventory](docs/reviews/2026-11-09-documentation-move.json) maps old locations to the new layout. Root `AGENTS.md` remains for agent discovery; third-party and platform asset documentation remains beside its source.
+
+Personal Codex usage checks and checkpoint thresholds are documented in [development continuity](docs/operations/codex-continuity.md). They are workstation preferences, not an application dependency or account-wide ChatGPT configuration.

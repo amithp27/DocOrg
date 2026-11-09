@@ -69,6 +69,6 @@
     "webReleaseBuild": "PASS; no-web-resources-cdn and csp",
     "ios": "not built; deferred Android-first",
     "crypto": "11 native macOS + 11 Chrome tests PASS, upstream vectors and bidirectional native-C/browser streams; Android ARM64 probe compiled only",
-    "step2Evidence": "plan/docs/implementation/evidence/2026-11-09-crypto.json"
+    "step2Evidence": "docs/implementation/evidence/2026-11-09-crypto.json"
   }
 }

@@ -1,8 +1,8 @@
 # Implementation entry point
 
-**Implementation authorized 9 November 2026.** Android-first step1 scaffold/build/core-browser checks pass; T00 remains active, not accepted. Actual work and next step2 are in [PROJECT_LOG](../../../PROJECT_LOG.md). Historical planning-only restrictions below do not override this authorization.
+**Implementation authorized 9 November 2026.** Android-first step1 scaffold/build/core-browser checks pass; T00 remains active, not accepted. Actual work and next step2 are in [PROJECT_LOG](../project-log.md). Historical planning-only restrictions below do not override this authorization.
 
-**Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../../../PROJECT_LOG.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. No application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.
+**Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../project-log.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. No application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.
 
 Planning baseline revised 16 October 2026. No application task is complete. Current authorization covers documentation, research, fictional design samples and bounded documentation models; application construction, tool installation, accounts, purchases, deployment and store submission remain separate.
 

@@ -1,0 +1,490 @@
+{
+  "note": "Original byte hashes before moving and fixing relative links; historical inventories retain their recorded paths.",
+  "files": [
+    {
+      "old": "DEVELOPMENT.md",
+      "new": "docs/development.md",
+      "original_sha256": "8a5c4959910365d485ed1969d34fdce1c838add17ec998a02368b01f725f2fb4"
+    },
+    {
+      "old": "PROJECT_LOG.md",
+      "new": "docs/project-log.md",
+      "original_sha256": "de3440b3691e87d04170688382d313a434d4297fc2b981aab5fc9c50b2bb2339"
+    },
+    {
+      "old": "apps/docorg/README.md",
+      "new": "docs/implementation/app-shell.md",
+      "original_sha256": "8a9f690becfde9b1055091e7323ecaf8f7d20a7794ab2752b4a6e06522a19475"
+    },
+    {
+      "old": "packages/vault_crypto/README.md",
+      "new": "docs/implementation/crypto-adapter.md",
+      "original_sha256": "366ce40ad0e96f95eb315ceb2b53a7028442b379bb2d6a80fc4839cc9fc8f91f"
+    },
+    {
+      "old": "plan/AGENTS.md",
+      "new": "docs/AGENTS.md",
+      "original_sha256": "8f5ecde74d65b70d4a94dd663755225b3a4b94c3a363ad8644498ae09afe3ab1"
+    },
+    {
+      "old": "plan/README.md",
+      "new": "docs/README.md",
+      "original_sha256": "fbcb50335704f45d7021864332c1eb719743c499acdbb9513953e7401cf67795"
+    },
+    {
+      "old": "plan/docs/RESUME.md",
+      "new": "docs/RESUME.md",
+      "original_sha256": "e17678976f80e63ebdbeba51d8bf26b16ecbb33e6598d3e3fcce489bd5650310"
+    },
+    {
+      "old": "plan/docs/decisions/decision-log.md",
+      "new": "docs/decisions/decision-log.md",
+      "original_sha256": "bff62537c3cbea7cb658fb989d600ea30058f11881154d42d86b3a69cfd7a934"
+    },
+    {
+      "old": "plan/docs/design/README.md",
+      "new": "docs/design/README.md",
+      "original_sha256": "0d14987f71d3f2a51e146e2bdd78179a4c6dc80e91878598d46019b37887f185"
+    },
+    {
+      "old": "plan/docs/design/backup-format.md",
+      "new": "docs/design/backup-format.md",
+      "original_sha256": "48b12c013e54423903732b3119fa3000e09447848b2343bb80f98d9e3f324072"
+    },
+    {
+      "old": "plan/docs/design/boundary-cases.json",
+      "new": "docs/design/boundary-cases.json",
+      "original_sha256": "c0185bfcc8746c73734d39b6024909566de053786191e935f87fd8d2047dc370"
+    },
+    {
+      "old": "plan/docs/design/boundary-cases.md",
+      "new": "docs/design/boundary-cases.md",
+      "original_sha256": "c2406362484f76c55b694ac8e52ee7057a5c14033b606f4a30d4ffce796cf7a4"
+    },
+    {
+      "old": "plan/docs/design/concepts/ui-directions.png",
+      "new": "docs/design/concepts/ui-directions.png",
+      "original_sha256": "e291b711e4d1f6a4630e44f5405138b68eeb14ab0a7f3d2e4d164a68d1d391eb"
+    },
+    {
+      "old": "plan/docs/design/concepts/ui-directions.svg",
+      "new": "docs/design/concepts/ui-directions.svg",
+      "original_sha256": "841ff884af128a4cbde93f25852a5e6734d52855c1414727b1497b39dc515153"
+    },
+    {
+      "old": "plan/docs/design/contracts/README.md",
+      "new": "docs/design/contracts/README.md",
+      "original_sha256": "f85a97bc3577d355201dfdc7c8611b97498a4cc8ddc2dab4bf0b0518ce56afc3"
+    },
+    {
+      "old": "plan/docs/design/contracts/wallet-fixtures.json",
+      "new": "docs/design/contracts/wallet-fixtures.json",
+      "original_sha256": "bc24286314a10dbdaa9684eb0b4338d735589d89bdf832ba525cb713c70aec65"
+    },
+    {
+      "old": "plan/docs/design/hld.md",
+      "new": "docs/design/hld.md",
+      "original_sha256": "7c79c3e789851a4aa6255e5ccfc9922cce1f1abfff82549ad7fd4f2548e55626"
+    },
+    {
+      "old": "plan/docs/design/identity-api.md",
+      "new": "docs/design/identity-api.md",
+      "original_sha256": "d4b8d929a4a761905a9c5ce2e94e4a57d9287b272a14513558ca90caa440bf66"
+    },
+    {
+      "old": "plan/docs/design/lld.md",
+      "new": "docs/design/lld.md",
+      "original_sha256": "43620b4457f71048e3b697d66f7f943f857a973fdebceb6f904053bff42ef089"
+    },
+    {
+      "old": "plan/docs/design/privacy-actions.md",
+      "new": "docs/design/privacy-actions.md",
+      "original_sha256": "1bb0b439c8fc4f03eac0fb5608df0d7c3f02d8651d00caa162da17adede27bba"
+    },
+    {
+      "old": "plan/docs/design/profile-sharing.md",
+      "new": "docs/design/profile-sharing.md",
+      "original_sha256": "95aecd74582a0b6ff6b3286009c9ae8168af8ae3b3e436c80e6fece3c52d8e44"
+    },
+    {
+      "old": "plan/docs/design/runtime-boundaries.md",
+      "new": "docs/design/runtime-boundaries.md",
+      "original_sha256": "64518e18b52746f44aee9ca713b71d3a8de3d6511e5ab27e046636748cebf3cf"
+    },
+    {
+      "old": "plan/docs/design/samples/README.md",
+      "new": "docs/design/samples/README.md",
+      "original_sha256": "a8caff54ee74ade646fcd1e05efda579e0981a3c9f30a9a2f3cee62f7265bb4b"
+    },
+    {
+      "old": "plan/docs/design/samples/gallery.css",
+      "new": "docs/design/samples/gallery.css",
+      "original_sha256": "91f0e2d7b2561978e3fc24291b3bd57eb614d0802b1c95279f14950990c7b169"
+    },
+    {
+      "old": "plan/docs/design/samples/galleryboard.html",
+      "new": "docs/design/samples/galleryboard.html",
+      "original_sha256": "1a4688b05aec5ad7efe0eaf3e7566194a1e2fb7328e341d47c460dcb421d6ab7"
+    },
+    {
+      "old": "plan/docs/design/samples/index.html",
+      "new": "docs/design/samples/index.html",
+      "original_sha256": "11e65c82b2d9b23244412f3d59e4835ebb1fc499e74ca3fb4fd838cfbb21153d"
+    },
+    {
+      "old": "plan/docs/design/samples/preview.js",
+      "new": "docs/design/samples/preview.js",
+      "original_sha256": "f2b6c2c7f5c099f2de25ee3340b3c2a616775db74dd8fb0ac0d2c8ed4396bf05"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/email-review.png",
+      "new": "docs/design/samples/renders/email-review.png",
+      "original_sha256": "c12884f0dd0a47b2d03c0cd139b00747e4e7efe8cd8bf4e934639489475d796e"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/identity-revealed.png",
+      "new": "docs/design/samples/renders/identity-revealed.png",
+      "original_sha256": "ce61827440e976369cc8f4562a724856bf9571fc96b1c02834fbefcfff84281f"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/identity.png",
+      "new": "docs/design/samples/renders/identity.png",
+      "original_sha256": "b25d52fe6abee1007abed5cea147d0debf75804bc87953a294aa18df7defb2fb"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/preview-evidence.md",
+      "new": "docs/design/samples/renders/preview-evidence.md",
+      "original_sha256": "91b1baa48453fe7d7222a516196d4cd6a070d90968b920a0e41e424dd6944650"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/profile.png",
+      "new": "docs/design/samples/renders/profile.png",
+      "original_sha256": "ae452656f5258da5306c91929ab9b252713ceb996e71db8f8deb3a8cb5708fe4"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/render-evidence.json",
+      "new": "docs/design/samples/renders/render-evidence.json",
+      "original_sha256": "641188dffc4c061a2ba34674ad84f0288c2e72bad34513db18b5ba924fd463e0"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/review.png",
+      "new": "docs/design/samples/renders/review.png",
+      "original_sha256": "98d9efb34e1f2acd416a619d8500604dab134e10c63c59251d09028e86e8fa37"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/screen-collection.png",
+      "new": "docs/design/samples/renders/screen-collection.png",
+      "original_sha256": "4490e6e1979a56ef839fc8d2c42cb14e4b4e4df6d28c83209d19b63a2cc34db6"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/settings.png",
+      "new": "docs/design/samples/renders/settings.png",
+      "original_sha256": "aca848912093e0e206aed3cb0e7ddde93fd608335f248c62ae4b3fb3bfae7e6d"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/share-prepared.png",
+      "new": "docs/design/samples/renders/share-prepared.png",
+      "original_sha256": "32208652d27b3fc156e27fbb400659e03785457ffce9e198b86706137ac0d37c"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/share.png",
+      "new": "docs/design/samples/renders/share.png",
+      "original_sha256": "1c286577151a42da1524c7e9b7e2fbe728f3e61579a9c4ea8249b57d7d555d01"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/trip.png",
+      "new": "docs/design/samples/renders/trip.png",
+      "original_sha256": "b84ef4cbe68eb07530f4f9c1d74e7478ea4f5aa754c3fc175503db01efd30dbd"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/trips.png",
+      "new": "docs/design/samples/renders/trips.png",
+      "original_sha256": "7c8006b8a90f0e0e1c9b4f214c211ea286c7daf01d7626f0c947e272b376ec54"
+    },
+    {
+      "old": "plan/docs/design/samples/renders/wallet.png",
+      "new": "docs/design/samples/renders/wallet.png",
+      "original_sha256": "e7b4ecb86f244e6c78c4a1954f24d0ee1812d2f7fc962855fb4a4a73fd44ec7d"
+    },
+    {
+      "old": "plan/docs/design/samples/styles.css",
+      "new": "docs/design/samples/styles.css",
+      "original_sha256": "e2c3588aa71836bca5b68b9a181ea04aa118756a80c54a72c009b66edb82a7ec"
+    },
+    {
+      "old": "plan/docs/design/security.md",
+      "new": "docs/design/security.md",
+      "original_sha256": "fc0b8c9b5aa9193339f3927af366bd231c2aa31711327a6aa2aaf4789e9505fe"
+    },
+    {
+      "old": "plan/docs/design/storage-sync.md",
+      "new": "docs/design/storage-sync.md",
+      "original_sha256": "a3dcaa175a2387ae1b0839321299267bbae7a4e95e504f130fb87b1a5dd2f544"
+    },
+    {
+      "old": "plan/docs/design/technology.md",
+      "new": "docs/design/technology.md",
+      "original_sha256": "8b0f5e105313428de0cbe5497924b50d8f1d5fb892b62323e44b30f1322bbfdd"
+    },
+    {
+      "old": "plan/docs/design/ui.md",
+      "new": "docs/design/ui.md",
+      "original_sha256": "d5aefc5a19041242af09d95e75e2fe240ac7c4aa9ca63f5991f9defaf184582f"
+    },
+    {
+      "old": "plan/docs/implementation/README.md",
+      "new": "docs/implementation/README.md",
+      "original_sha256": "4dbf12406d58c833eb529067cbed17b96361ca2f806ca98485fa3924e95676cb"
+    },
+    {
+      "old": "plan/docs/implementation/agent-runbook.md",
+      "new": "docs/implementation/agent-runbook.md",
+      "original_sha256": "52a4a5ba709717c3abc165c90b726af7c8a42fbff2a392463fd16a9a97d2c048"
+    },
+    {
+      "old": "plan/docs/implementation/backlog.json",
+      "new": "docs/implementation/backlog.json",
+      "original_sha256": "2700ba58eff1ffd717e7e2c90b5dc378111fa627ada4d2e28325348090e2f3fb"
+    },
+    {
+      "old": "plan/docs/implementation/evidence/2026-10-15-planning.md",
+      "new": "docs/implementation/evidence/2026-10-15-planning.md",
+      "original_sha256": "98fc5654edc317b37278eb927ad5cdd2b2df158b368b4b39c41f29a3b55dc333"
+    },
+    {
+      "old": "plan/docs/implementation/evidence/2026-10-15-reresearch.md",
+      "new": "docs/implementation/evidence/2026-10-15-reresearch.md",
+      "original_sha256": "5771b93871d68e5909ea4486cd8bf6701fef42e2d2342a5bf2343c3164036829"
+    },
+    {
+      "old": "plan/docs/implementation/evidence/2026-10-16-scope.md",
+      "new": "docs/implementation/evidence/2026-10-16-scope.md",
+      "original_sha256": "45669983123e273f5332c500139a7ea0833b6c31acf3116b33ba673089217572"
+    },
+    {
+      "old": "plan/docs/implementation/evidence/2026-11-09-crypto.json",
+      "new": "docs/implementation/evidence/2026-11-09-crypto.json",
+      "original_sha256": "b4fa6b567fcb5926e4d2abc13f14783b837f2cc66f8c8a7e9c415d269614c967"
+    },
+    {
+      "old": "plan/docs/implementation/evidence/2026-11-09-crypto.md",
+      "new": "docs/implementation/evidence/2026-11-09-crypto.md",
+      "original_sha256": "1afa96089c6e1924a5cdca176055bc93327454cb7b7dd0d46108508593f3cee1"
+    },
+    {
+      "old": "plan/docs/implementation/mac-software.md",
+      "new": "docs/implementation/mac-software.md",
+      "original_sha256": "cadddc6e8248afe5f3e306ecdda952ecac318ed66c4dc99b8c72795c45267175"
+    },
+    {
+      "old": "plan/docs/implementation/model-workflow.md",
+      "new": "docs/implementation/model-workflow.md",
+      "original_sha256": "2fa5d3b9a0ba2a62cdaa3fb38db2d327130c0133f2d6efa7c0b54094106e54ad"
+    },
+    {
+      "old": "plan/docs/implementation/prototype-setup.md",
+      "new": "docs/implementation/prototype-setup.md",
+      "original_sha256": "9412842b855e8755ab1bd20ded7fed070f8b1fc04b9ff296dc6aa61ec48f5dd6"
+    },
+    {
+      "old": "plan/docs/implementation/readiness-2026-11-09.md",
+      "new": "docs/implementation/readiness-2026-11-09.md",
+      "original_sha256": "0d77237470c003e5a9d4239cc99e0d6f86ac543430457c660683dd5cc1240495"
+    },
+    {
+      "old": "plan/docs/implementation/roadmap.md",
+      "new": "docs/implementation/roadmap.md",
+      "original_sha256": "56762018fb1f38d34bca3b15434cf6039ca7666d458109739777bbbf0f89c0be"
+    },
+    {
+      "old": "plan/docs/implementation/status.md",
+      "new": "docs/implementation/status.md",
+      "original_sha256": "c8ceba64b6d617b057406ac5bce2137415fbdf52b1fd0f683da9f7255ccffc5d"
+    },
+    {
+      "old": "plan/docs/implementation/tracking.md",
+      "new": "docs/implementation/tracking.md",
+      "original_sha256": "09b7370404a9546196d401cb6b8783629cf437a79302e33ef29746ec8f7e9c12"
+    },
+    {
+      "old": "plan/docs/implementation/validation.md",
+      "new": "docs/implementation/validation.md",
+      "original_sha256": "b91f856506bf03aeffed6649bcbdff56d25eb6016938dc48fb9dd619dbb49953"
+    },
+    {
+      "old": "plan/docs/implementation/work-packages.md",
+      "new": "docs/implementation/work-packages.md",
+      "original_sha256": "d2349ffff18746d4dfbbfaed7b0b752b91700b21878e6a4bfddb987555dfadb1"
+    },
+    {
+      "old": "plan/docs/operations/release.md",
+      "new": "docs/operations/release.md",
+      "original_sha256": "8e1623267d65e0b5a4b6cfbe6c85dab37657dc032b856b527cee0dfc853d4fb8"
+    },
+    {
+      "old": "plan/docs/planning/data-model.md",
+      "new": "docs/planning/data-model.md",
+      "original_sha256": "ded9801173e971a744de29fcb0ae6b1d16705b221e9a91f5f6c5e56664edf2d1"
+    },
+    {
+      "old": "plan/docs/planning/platform-scope.md",
+      "new": "docs/planning/platform-scope.md",
+      "original_sha256": "c651b7cb92ead3428c160876ae6c3b3460e585d90d230424c99b17068fee94a7"
+    },
+    {
+      "old": "plan/docs/planning/product-scope.md",
+      "new": "docs/planning/product-scope.md",
+      "original_sha256": "5d20430f02f4d9788bb9b534007b4a7b10e30c3c325e2e006cf938268d3b0da8"
+    },
+    {
+      "old": "plan/docs/planning/prototype-plan.md",
+      "new": "docs/planning/prototype-plan.md",
+      "original_sha256": "6c47978338ff33dbd5ab572759ba651523739883b5357b536a43658f046c7633"
+    },
+    {
+      "old": "plan/docs/planning/requirements.md",
+      "new": "docs/planning/requirements.md",
+      "original_sha256": "1f5a983eec669e507d635c43f89c844c18e3c09f4aa4cf69e04095fdb1981c75"
+    },
+    {
+      "old": "plan/docs/planning/risks.md",
+      "new": "docs/planning/risks.md",
+      "original_sha256": "5c300de43e9209d13c5a6e6ed3734bf35a33144bf9253f6b201f443209cbd5c6"
+    },
+    {
+      "old": "plan/docs/research/2026-10-15/README.md",
+      "new": "docs/research/2026-10-15/README.md",
+      "original_sha256": "f9544f1be341e0eb47fd79f62e1dcc518ac10a30f04621b09a15a67710156fa1"
+    },
+    {
+      "old": "plan/docs/research/2026-10-15/cloud-review.md",
+      "new": "docs/research/2026-10-15/cloud-review.md",
+      "original_sha256": "6e7d743d234d4d9ad8bd5ed7ea8ed15a27ec6ba0c2d47685168544d180cf7720"
+    },
+    {
+      "old": "plan/docs/research/2026-10-15/crypto-review.md",
+      "new": "docs/research/2026-10-15/crypto-review.md",
+      "original_sha256": "f4656d5b4ca244196b637c58c6842d232a4016aad20f13665e4474a2c62a9871"
+    },
+    {
+      "old": "plan/docs/research/2026-10-15/identity-operations.md",
+      "new": "docs/research/2026-10-15/identity-operations.md",
+      "original_sha256": "423c28c9dfa74a69b25249bcd19221ba749322f11b77a6e85d0d327b614ff7c8"
+    },
+    {
+      "old": "plan/docs/research/2026-10-15/integration-decisions.md",
+      "new": "docs/research/2026-10-15/integration-decisions.md",
+      "original_sha256": "ec56483453485ee7deed9b70cb78cdc9ad85563453654ce8ebc7cb8b6849b71b"
+    },
+    {
+      "old": "plan/docs/research/2026-10-15/platform-review.md",
+      "new": "docs/research/2026-10-15/platform-review.md",
+      "original_sha256": "36b689782f5d91abecd4589b0a167741b2b54de5d52679801c2ceae5e694ece3"
+    },
+    {
+      "old": "plan/docs/research/2026-10-16/README.md",
+      "new": "docs/research/2026-10-16/README.md",
+      "original_sha256": "2154d0eead3471c9ac51207d9e71927bfe35d4c346c7e7d912d70d349af5b1f0"
+    },
+    {
+      "old": "plan/docs/research/2026-10-16/identity-details-market.md",
+      "new": "docs/research/2026-10-16/identity-details-market.md",
+      "original_sha256": "0e595bddcbb3b640fea67e762eb9dc6b6bc2e74ada120263c9703d33a0a1c4d7"
+    },
+    {
+      "old": "plan/docs/research/2026-10-16/local-only-trip-policy-review.md",
+      "new": "docs/research/2026-10-16/local-only-trip-policy-review.md",
+      "original_sha256": "1ba168b18cb5645328907cbf34636ed204bbc0053a17a2af52890c61a8869d59"
+    },
+    {
+      "old": "plan/docs/research/2026-10-16/market-identity-travel.md",
+      "new": "docs/research/2026-10-16/market-identity-travel.md",
+      "original_sha256": "2cd5cb9461ae73bfa57ed2abcbe8b41c8912865717420774fa60c97527aacba8"
+    },
+    {
+      "old": "plan/docs/research/2026-10-16/payment-card-market.md",
+      "new": "docs/research/2026-10-16/payment-card-market.md",
+      "original_sha256": "07d6b1ecfb5da58add58929baf355e7aa3f10ee2974222af6c1c4ed01d8f0bab"
+    },
+    {
+      "old": "plan/docs/research/2026-10-16/platform-ocr-ui.md",
+      "new": "docs/research/2026-10-16/platform-ocr-ui.md",
+      "original_sha256": "7f039aef5052a8afdbf7613e2388c431eb6bf75b132fcf2276ab92b00f08da52"
+    },
+    {
+      "old": "plan/docs/research/2026-10-16/profile-bulk-email-review.md",
+      "new": "docs/research/2026-10-16/profile-bulk-email-review.md",
+      "original_sha256": "3e4bc537647258db83bc97f5056d2c49413750cc26f442208773a580f7b87284"
+    },
+    {
+      "old": "plan/docs/research/2026-10-16/security-identity-cards.md",
+      "new": "docs/research/2026-10-16/security-identity-cards.md",
+      "original_sha256": "4d317c25225b1bfd15cd59f83487aa07d1fa37b49a800ce05fdd8132df511c53"
+    },
+    {
+      "old": "plan/docs/research/market/README.md",
+      "new": "docs/research/market/README.md",
+      "original_sha256": "80154ed16293520ef9001c79512c1fa50d9f62259c4ffc223d4cca8ba1727aa7"
+    },
+    {
+      "old": "plan/docs/research/market/adjacent-competitors.md",
+      "new": "docs/research/market/adjacent-competitors.md",
+      "original_sha256": "8c56f68d80406ee77de6a361061ccf67cda986e27510a9e85ba7c0abcd91c644"
+    },
+    {
+      "old": "plan/docs/research/market/document-competitors.md",
+      "new": "docs/research/market/document-competitors.md",
+      "original_sha256": "dc8d7509a0909dc9287cddc28b2986bdae80b7f2b1427f0ec63d1f3e02d7c5e6"
+    },
+    {
+      "old": "plan/docs/research/market/privacy-competitors.md",
+      "new": "docs/research/market/privacy-competitors.md",
+      "original_sha256": "3bd8aa5d8829ed5e3cecc97b467ae2aa76528321d696c44e259ee0a839646b29"
+    },
+    {
+      "old": "plan/docs/research/sources.md",
+      "new": "docs/research/sources.md",
+      "original_sha256": "abbd556feaf192836664ac2f78941c663da7e442b8b5d471e7f7013f51ce91ba"
+    },
+    {
+      "old": "plan/docs/reviews/2026-10-16-core-review.md",
+      "new": "docs/reviews/2026-10-16-core-review.md",
+      "original_sha256": "447a194015da8128255836f426a46dc1d21048a20715e91facadc7c3dc708da0"
+    },
+    {
+      "old": "plan/docs/reviews/2026-10-16-scope-impact.json",
+      "new": "docs/reviews/2026-10-16-scope-impact.json",
+      "original_sha256": "1b22d8fa841384fe8abc2c06f099ff1f40b50348e3dc6c19d4703ddea2f37420"
+    },
+    {
+      "old": "plan/docs/reviews/2026-11-09-readiness-inventory.json",
+      "new": "docs/reviews/2026-11-09-readiness-inventory.json",
+      "original_sha256": "b3cb6a8cef28e0f4dd2a0e16948dc1f4d994c86910a930b243c07582f1b3537f"
+    },
+    {
+      "old": "plan/docs/reviews/review-ledger.md",
+      "new": "docs/reviews/review-ledger.md",
+      "original_sha256": "d12e40840d56059159a7ac02744d5b9fc0fa6d0df20ead8a112ec476c1027e42"
+    },
+    {
+      "old": "plan/docs/tools/check_causal_model.py",
+      "new": "docs/tools/check_causal_model.py",
+      "original_sha256": "f172159cc9b545f6182cf124c2373080c872c595227eb47e3aaf2aa9b8ec8914"
+    },
+    {
+      "old": "plan/docs/tools/check_preview.py",
+      "new": "docs/tools/check_preview.py",
+      "original_sha256": "0b92ad22d099eef6ea332afcb6a5e9ab3d284e7347190594f2d56eb43dfa4982"
+    },
+    {
+      "old": "plan/docs/tools/check_wallet_model.py",
+      "new": "docs/tools/check_wallet_model.py",
+      "original_sha256": "d5ccee6c50148e5d7bcabed1f0809697060cf22d0fa7e73e64e846125cbd438d"
+    },
+    {
+      "old": "plan/docs/tools/validate_plan.py",
+      "new": "docs/tools/validate_plan.py",
+      "original_sha256": "b13b8b70606fed39048078e52f79a24486d6033d68ac72ef2a8856b30e538590"
+    }
+  ]
+}

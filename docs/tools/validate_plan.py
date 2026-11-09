@@ -158,7 +158,9 @@ def forecast(data):
 
 def check_docs(root):
     errors = []
-    files = sorted(root.rglob('*.md'))
+    # Validate owned documentation; SDK/cache/vendor Markdown is not our plan.
+    files = sorted(p for p in (root / 'docs').rglob('*.md') if 'checkpoints' not in p.parts)
+    files += [p for p in (root / 'README.md', root / 'AGENTS.md') if p.exists()]
     for path in files:
         if '.git' in path.parts or 'checkpoints' in path.parts:
             continue

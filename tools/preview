@@ -1,0 +1,16 @@
+#!/bin/sh
+# Build the normal application and serve only on this computer.
+set -eu
+ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+PREVIEW_PORT=${DOCORG_PREVIEW_PORT:-8765}
+case "$PREVIEW_PORT" in
+  ''|*[!0-9]*) echo 'DOCORG_PREVIEW_PORT must be an integer port.' >&2; exit 1 ;;
+esac
+if [ "$PREVIEW_PORT" -lt 1 ] || [ "$PREVIEW_PORT" -gt 65535 ]; then
+  echo 'DOCORG_PREVIEW_PORT must be between 1 and 65535.' >&2
+  exit 1
+fi
+cd "$ROOT_DIR/apps/docorg"
+"$ROOT_DIR/tools/flutterw" build web --no-pub --no-web-resources-cdn --csp -t lib/main.dart
+echo "Open http://127.0.0.1:$PREVIEW_PORT — current development shell. Ctrl+C stops the server."
+exec python3 -u -m http.server "$PREVIEW_PORT" --bind 127.0.0.1 --directory build/web

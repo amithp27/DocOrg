@@ -1,6 +1,6 @@
 # Work-package evidence gates
 
-**Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../../../PROJECT_LOG.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. No application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.
+**Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../project-log.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. No application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.
 
 Revised 16 October 2026 for R01–R22. Numeric estimates/dependencies/status live only in [backlog.json](backlog.json): 17 parents, 15 planned and two deferred. Each parent is split into bounded child packets using [the runbook](agent-runbook.md). Inputs are authoritative specs; exit evidence below is required, not completed. None of these parents is accepted.
 

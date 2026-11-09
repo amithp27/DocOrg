@@ -1,5 +1,7 @@
 # Current authorization — 9 November 2026
 
+Documentation now lives under repository-root `docs/`. Read `docs/project-log.md` and root `README.md` for current delivery state; historical paths/commands in dated evidence remain historical. Product specifications and test metadata retain their original authority. Personal quota defaults in `~/.codex/AGENTS.md` apply where available; never store quota/account credentials here.
+
 User explicitly authorized implementation after the readiness review. Begin bounded T00 local toolchain/core/native/browser feasibility, then implement local-only slices with evidence. This supersedes historical planning-only restrictions below. Keep macOS 14.5 unchanged; no external accounts, spending, cloud uploads, deployment or real documents. Preserve maximum Android/iOS/web core portability and update PROJECT_LOG at session boundaries. All security/source/verification gates below still apply.
 
 # DocWallet working instructions

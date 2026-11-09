@@ -1,6 +1,6 @@
 # Delivery forecast and contingency
 
-**Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../../../PROJECT_LOG.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. No application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.
+**Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../project-log.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. No application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.
 
 Revised 16 October 2026. Estimates are provisional human-equivalent focused engineering/design/review hours for an experienced solo developer, including normal testing and documentation. They are not AI runtime/token counts, guaranteed personal capacity or a promised delivery date. No DocWallet throughput has been observed. Design-only HTML samples and documentation models are authorized artifacts; they are not product application construction or native acceptance.
 

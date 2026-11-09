@@ -4,9 +4,9 @@ Pinned libsodium/XChaCha20-Poly1305 secretstream adapter with strict, bounded wh
 
 The adapter buffers a bounded document (<=25 MiB); it is **not production filesystem streaming**. Plaintext is staged privately and returned only after an authenticated final frame and complete input consumption. Headerless/header-only/truncated/reordered/duplicate/trailing input, invalid context, wrong keys and disposed/foreign handles are rejected. Callers must still bind exact vault/object/version/purpose through the future reviewed context codec. The arbitrary binary test context is not that codec.
 
-The same tests run on native macOS and Chrome, including public upstream AEAD/KDF/Argon2id vectors, offset byte views, uint64 key IDs and native-C/browser stream interchange. `test/vendor/sodium.js` is a fixed, hash-verified upstream browser distribution used only by the custom test HTML, not a production worker/bootstrap recipe. Public fixture keys/data are intentionally nonsecret test material. Native source and browser hashes are in [provenance.json](provenance.json); the controlled source override is documented under [third_party](../../third_party/sodium/DOCORG_PATCH.md).
+The same tests run on native macOS and Chrome, including public upstream AEAD/KDF/Argon2id vectors, offset byte views, uint64 key IDs and native-C/browser stream interchange. `test/vendor/sodium.js` is a fixed, hash-verified upstream browser distribution used only by the custom test HTML, not a production worker/bootstrap recipe. Public fixture keys/data are intentionally nonsecret test material. Native source and browser hashes are in [provenance.json](../../packages/vault_crypto/provenance.json); the controlled source override is documented under [third_party](../../third_party/sodium/DOCORG_PATCH.md).
 
-From this directory:
+From `packages/vault_crypto`:
 
 ```sh
 ../../tools/dartw test --reporter expanded

@@ -1,6 +1,6 @@
 # macOS setup and prototype admission checklist
 
-**Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../../../PROJECT_LOG.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. No application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.
+**Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../project-log.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. No application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.
 
 Revised 16 October 2026. Current authorization is research/documentation, fictional design samples and bounded models, not installs/scaffolding or product construction. No DocWallet app build or dependency installation has run. The stack/suite remains unadmitted, so this guide has common steps and candidate branches; an Expo recipe is not a requirement for the first Flutter proof candidate.
 
