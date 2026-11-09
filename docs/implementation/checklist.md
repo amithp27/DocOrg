@@ -22,7 +22,8 @@ Last updated: 9 November 2026. This is the active local-first delivery checklist
 - [ ] Define iOS Face ID/Touch ID/device-passcode key access; do not assume Android patterns exist on iOS or that biometric settings transfer between phones.
 - [x] Compile an isolated debug-only Android 11+ synthetic Keystore/biometric-per-operation test and verify it is absent from the release manifest.
 - [x] Run an initial synthetic per-operation authentication and wrap/unwrap on S24 Ultra (Android 16); Android reports trusted execution environment key backing.
-- [ ] Test cancellation, backgrounding, device-credential/pattern fallback, lock/enrollment changes, recovery, tampering and cleanup on S24 Ultra and Pixel 6a. Support/API policy for Android 7–10 remains open.
+- [x] Verify cancellation of the first system authentication prompt in the synthetic S24 Ultra test; no wrap result reported and no normal cleanup error shown.
+- [ ] Test cancellation at later stages, backgrounding, device-credential/pattern fallback, lock/enrollment changes, recovery, tampering and cleanup on S24 Ultra and Pixel 6a. Support/API policy for Android 7–10 remains open.
 - [ ] Build and review the production Android Keystore adapter and recovery behavior; the debug test is not connected to the wallet.
 - [x] Install and visually review the fictional-data debug preview on the S24 Ultra (Android 16); user confirmed it looks good.
 - [ ] Complete Android accessibility, performance, lifecycle and security checks on S24 Ultra and Pixel 6a; run and review the preview on Pixel 6a.
