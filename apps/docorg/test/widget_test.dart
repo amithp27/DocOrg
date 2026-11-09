@@ -14,16 +14,26 @@ void main() {
     await tester.tap(find.text('Passport'));
     await tester.pumpAndSettle();
     expect(find.text('Alex Morgan'), findsOneWidget);
+    expect(find.byTooltip('Copy Name'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Add a document'),
+      find.text('Share'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Add a document'));
+    expect(
+      tester
+          .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Share'))
+          .onPressed,
+      isNull,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add document'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Passport'));
     await tester.pumpAndSettle();
     expect(find.text('File selection is coming soon'), findsOneWidget);
+    expect(find.text('Friendly name (optional)'), findsOneWidget);
     expect(
       find.text('This is a preview. Nothing you enter will be saved.'),
       findsOneWidget,

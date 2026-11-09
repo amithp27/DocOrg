@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() => runApp(const DocSafeApp());
 
@@ -70,6 +71,16 @@ class _WalletPageState extends State<WalletPage> {
         .where((d) => d.title.toLowerCase().contains(search.toLowerCase()))
         .toList();
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const AddPage()),
+        ),
+        backgroundColor: violet,
+        foregroundColor: ink,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add document'),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -99,110 +110,28 @@ class _WalletPageState extends State<WalletPage> {
                         ),
                       ),
                     ),
-                    const Text(
-                      'PREVIEW',
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.4,
+                    IconButton(
+                      tooltip: 'Account',
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Account'),
+                          content: const Text(
+                            'Local preview · No account connected. Google and Apple sign-in are planned for later.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Close'),
+                            ),
+                          ],
+                        ),
                       ),
+                      icon: const Icon(Icons.account_circle_outlined),
                     ),
                   ],
-                ),
-                const SizedBox(height: 42),
-                const Text(
-                  'YOUR SPACE',
-                  style: TextStyle(
-                    color: violet,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11,
-                    letterSpacing: 1.7,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Everything you need,\nin one place.',
-                  style: TextStyle(
-                    fontSize: 32,
-                    height: 1.16,
-                    letterSpacing: -1,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'A little more organised, wherever life takes you.',
-                  style: TextStyle(color: muted, height: 1.5),
                 ),
                 const SizedBox(height: 28),
-                Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF743CBD), Color(0xFF443292)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.auto_awesome_outlined,
-                        color: Colors.white,
-                        size: 23,
-                      ),
-                      const SizedBox(height: 26),
-                      const Text(
-                        'A calmer way to keep\nwhat matters close.',
-                        style: TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Explore your sample wallet below',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: .78),
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 32),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Your documents',
-                        style: TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    FilledButton.icon(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AddPage(),
-                        ),
-                      ),
-                      icon: const Icon(Icons.add_rounded),
-                      label: const Text('Add'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: violet,
-                        foregroundColor: ink,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
                 TextField(
                   onChanged: (value) => setState(() => search = value),
                   decoration: InputDecoration(
@@ -384,7 +313,11 @@ class DetailPage extends StatelessWidget {
                   children: [
                     _DetailRow('Name', 'Alex Morgan'),
                     Divider(height: 32),
-                    _DetailRow('Document number', '•••• •••• 1234'),
+                    _DetailRow(
+                      'Document number',
+                      '•••• •••• 1234',
+                      copyable: false,
+                    ),
                     Divider(height: 32),
                     _DetailRow('Status', 'Sample only'),
                   ],
@@ -396,13 +329,26 @@ class DetailPage extends StatelessWidget {
                 style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(builder: (_) => const AddPage()),
-                ),
-                icon: const Icon(Icons.add),
-                label: const Text('Add a document'),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: null,
+                    icon: Icon(Icons.ios_share_rounded),
+                    label: Text('Share'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: null,
+                    icon: Icon(Icons.download_rounded),
+                    label: Text('Download'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Available after a document is uploaded.',
+                style: TextStyle(color: muted, fontSize: 12),
               ),
             ],
           ),
@@ -413,22 +359,36 @@ class DetailPage extends StatelessWidget {
 }
 
 class _DetailRow extends StatelessWidget {
-  const _DetailRow(this.label, this.value);
+  const _DetailRow(this.label, this.value, {this.copyable = true});
   final String label, value;
+  final bool copyable;
   @override
   Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Expanded(
-        child: Text(label, style: const TextStyle(color: muted)),
-      ),
-      const SizedBox(width: 12),
-      Flexible(
-        child: Text(
-          value,
-          textAlign: TextAlign.end,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: const TextStyle(color: muted)),
+            const SizedBox(height: 6),
+            Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ],
         ),
+      ),
+      IconButton(
+        tooltip: copyable
+            ? 'Copy $label'
+            : 'Full number unavailable in preview',
+        onPressed: copyable
+            ? () async {
+                await Clipboard.setData(ClipboardData(text: value));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text('$label copied')));
+                }
+              }
+            : null,
+        icon: const Icon(Icons.copy_rounded, size: 20),
       ),
     ],
   );
@@ -541,13 +501,13 @@ class AddDraftPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Give this document a name you’ll recognise.',
+                'Add an optional name you’ll recognise.',
                 style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 28),
               TextField(
                 decoration: InputDecoration(
-                  labelText: 'Document name',
+                  labelText: 'Friendly name (optional)',
                   hintText: 'e.g. My ${doc.title.toLowerCase()}',
                   filled: true,
                   fillColor: panel,
