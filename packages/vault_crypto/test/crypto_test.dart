@@ -11,6 +11,7 @@ import 'package:vault_crypto/experimental_stream_decryption.dart';
 import 'package:vault_crypto/experimental_stream_framing.dart';
 import 'package:vault_crypto/experimental_stream_pipeline.dart';
 import 'package:vault_crypto/experimental_recovery_envelope.dart';
+import 'package:vault_crypto/experimental_passphrase_envelope.dart';
 
 import 'vectors.dart';
 import 'interop_vectors.dart';
@@ -817,6 +818,126 @@ void main() {
       a.fillRange(0, a.length, 0);
       b.fillRange(0, b.length, 0);
     }
+  });
+
+  test('passphrase envelope unwraps independent C vector byte-exactly', () {
+    final pass = Uint8List.fromList(utf8.encode('public test passphrase'));
+    final vault = Uint8List.fromList(List.generate(16, (i) => i));
+    final wrapper = Uint8List.fromList(List.generate(16, (i) => i + 16));
+    final fixture = hex(
+      '4453504501010101000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f000102030405060708090a0b0c0d0e0f202122232425262728292a2b2c2d2e2f30313233343536372de63ddab8597c4ddc205b648b0ec160b40afa6cde50c0a804049eb7c0b81f934898c3c393ae15ed2e035ff3c52cde60',
+    );
+    final root = ExperimentalPassphraseEnvelope.unwrap(
+      sodium: sodium,
+      password: offsetView(pass),
+      expectedVaultId: vault,
+      expectedWrapperId: wrapper,
+      encoded: fixture,
+    );
+    addTearDown(root.dispose);
+    final bytes = root.extractBytes();
+    try {
+      expect(bytes, Uint8List.fromList(List.generate(32, (i) => 64 + i)));
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
+  });
+
+  test('passphrase envelope rejects invalid profiles, tampering and wrong password', () {
+    final root = sodium.secureRandom(32);
+    addTearDown(root.dispose);
+    final pass = Uint8List.fromList(utf8.encode('test only'));
+    final vault = Uint8List(16)..[0] = 1;
+    final id = Uint8List(16)..[0] = 2;
+    final encoded = ExperimentalPassphraseEnvelope.wrap(
+      sodium: sodium,
+      password: pass,
+      rootKey: root,
+      vaultId: vault,
+      wrapperId: id,
+    );
+    expect(encoded.length, ExperimentalPassphraseEnvelope.encodedBytes);
+    final restored = ExperimentalPassphraseEnvelope.unwrap(
+      sodium: sodium,
+      password: pass,
+      expectedVaultId: vault,
+      expectedWrapperId: id,
+      encoded: encoded,
+    );
+    addTearDown(restored.dispose);
+    final a = root.extractBytes(), b = restored.extractBytes();
+    try {
+      expect(sodium.memcmp(a, b), isTrue);
+    } finally {
+      a.fillRange(0, a.length, 0);
+      b.fillRange(0, b.length, 0);
+    }
+    for (final i in [0, 4, 5, 6, 7, 8, 24]) {
+      final changed = Uint8List.fromList(encoded)..[i] ^= 1;
+      expect(
+        () => ExperimentalPassphraseEnvelope.unwrap(
+          sodium: sodium,
+          password: pass,
+          expectedVaultId: vault,
+          expectedWrapperId: id,
+          encoded: changed,
+        ),
+        throwsFormatException,
+      );
+    }
+    for (final i in [40, 56, 80, encoded.length - 1]) {
+      final changed = Uint8List.fromList(encoded)..[i] ^= 1;
+      expect(
+        () => ExperimentalPassphraseEnvelope.unwrap(
+          sodium: sodium,
+          password: pass,
+          expectedVaultId: vault,
+          expectedWrapperId: id,
+          encoded: changed,
+        ),
+        throwsA(anything),
+      );
+    }
+    expect(
+      () => ExperimentalPassphraseEnvelope.unwrap(
+        sodium: sodium,
+        password: Uint8List.fromList([1]),
+        expectedVaultId: vault,
+        expectedWrapperId: id,
+        encoded: encoded,
+      ),
+      throwsA(anything),
+    );
+    expect(
+      () => ExperimentalPassphraseEnvelope.unwrap(
+        sodium: sodium,
+        password: pass,
+        expectedVaultId: vault,
+        expectedWrapperId: id,
+        encoded: Uint8List(0),
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => ExperimentalPassphraseEnvelope.wrap(
+        sodium: sodium,
+        password: Uint8List(0),
+        rootKey: root,
+        vaultId: vault,
+        wrapperId: id,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => ExperimentalPassphraseEnvelope.wrap(
+        sodium: sodium,
+        password: Uint8List(1025),
+        rootKey: root,
+        vaultId: vault,
+        wrapperId: id,
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('upstream XChaCha vector with offset byte views and binary AAD', () {
