@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_crypto/vault_crypto.dart';
+import 'package:vault_crypto/experimental_context.dart';
 
 import 'vectors.dart';
 import 'interop_vectors.dart';
@@ -25,6 +26,39 @@ void main() {
   setUpAll(() async {
     sodium = await SodiumSumoInit.init();
   });
+
+  test(
+    'payload context rejects vault, document and payload substitution',
+    () async {
+      final crypto = VaultCrypto(sodium);
+      addTearDown(crypto.dispose);
+      final key = crypto.newKey();
+      final ids = List.generate(3, (_) => Uint8List(16));
+      Uint8List context() => ExperimentalPayloadContext(
+        vaultId: ids[0],
+        documentId: ids[1],
+        payloadId: ids[2],
+      ).encode();
+      final plaintext = Uint8List.fromList([1, 2, 3, 4]);
+      final frames = await crypto.encryptComplete(
+        plaintext,
+        key: key,
+        context: context(),
+      );
+      expect(
+        await crypto.decryptComplete(frames, key: key, context: context()),
+        plaintext,
+      );
+      for (final id in ids) {
+        id[0] = 1;
+        await expectLater(
+          crypto.decryptComplete(frames, key: key, context: context()),
+          throwsA(anything),
+        );
+        id[0] = 0;
+      }
+    },
+  );
 
   test('upstream XChaCha vector with offset byte views and binary AAD', () {
     final key = sodium.secureCopy(
