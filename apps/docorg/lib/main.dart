@@ -621,24 +621,26 @@ class AddDraftPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: panel,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.upload_file_rounded, color: violet),
-                    SizedBox(width: 16),
-                    Expanded(
-                      child: Text(
-                        'File selection is coming soon',
-                        style: TextStyle(color: muted),
-                      ),
-                    ),
-                  ],
-                ),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: null,
+                    icon: const Icon(Icons.folder_open_rounded),
+                    label: const Text('Select file'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: null,
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: const Text('Capture photo'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'File selection and camera capture are coming soon.',
+                style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 24),
               const Text(

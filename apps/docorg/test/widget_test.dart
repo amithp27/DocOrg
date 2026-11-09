@@ -23,7 +23,24 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Passport'));
     await tester.pumpAndSettle();
-    expect(find.text('File selection is coming soon'), findsOneWidget);
+    expect(find.text('Select file'), findsOneWidget);
+    expect(find.text('Capture photo'), findsOneWidget);
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Select file'),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Capture photo'),
+          )
+          .onPressed,
+      isNull,
+    );
     expect(find.text('Friendly name (optional)'), findsOneWidget);
     expect(
       find.text('This is a preview. Nothing you enter will be saved.'),
@@ -40,6 +57,25 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(const DocSafeApp());
     expect(find.text('DocSafe'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('intake choices reflow at 200% text on a small phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      MaterialApp(home: AddDraftPage(doc: samples[0])),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Capture photo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(tester.takeException(), isNull);
   });
 }
