@@ -28,3 +28,8 @@ The sodium browser binding's `runIsolated` executes the callback on the same thr
 
 
 Follow-up: the experimental native guard now shares one in-flight KDF slot across worker instances within a single Dart isolate, verified with two workers. It still does not coordinate separate Dart isolates or app processes; a production-wide resource scheduler remains required.
+
+
+## Bounded synthetic migration chain
+
+A single-document test builds an in-memory synthetic recovery envelope and encrypted inventory containing candidate document/payload IDs, content key and ciphertext digest. It disposes the original in-process root/content keys, recovers root using the separately held recovery key, authenticates the inventory under a purpose-derived key, checks the ciphertext digest, then authenticates/decrypts the entire fictional document. Wrong recovery key, altered inventory, different archive identity and missing ciphertext are rejected or detected. PASS on native Dart and Chrome. This is a focused same-process cryptographic flow with test-only metadata, not an archive implementation, separate process, actual clean-phone restore, independent cross-platform archive interoperability, multi-document closure or production format.
