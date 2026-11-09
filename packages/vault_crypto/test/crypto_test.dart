@@ -8,6 +8,8 @@ import 'package:vault_crypto/experimental_context.dart';
 import 'package:vault_crypto/experimental_framing.dart';
 import 'package:vault_crypto/experimental_stream_encryption.dart';
 import 'package:vault_crypto/experimental_stream_decryption.dart';
+import 'package:vault_crypto/experimental_stream_framing.dart';
+import 'package:vault_crypto/experimental_stream_pipeline.dart';
 
 import 'vectors.dart';
 import 'interop_vectors.dart';
@@ -43,6 +45,18 @@ class _TestQuarantine implements ExperimentalPlaintextQuarantine {
     discarded = true;
     bytes = 0;
   }
+}
+
+class _SlowQuarantine implements ExperimentalPlaintextQuarantine {
+  int consumed = 0;
+  @override
+  Future<void> append(Uint8List chunk) async {
+    consumed++;
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+  }
+
+  @override
+  Future<void> discard() async {}
 }
 
 void main() {
@@ -331,7 +345,11 @@ void main() {
   test('synthetic streaming roundtrip reaches 100 MiB without collecting ciphertext', () async {
     final key = sodium.secureRandom(32);
     addTearDown(key.dispose);
-    final aad = Uint8List.fromList([1]);
+    final context = ExperimentalPayloadContext(
+      vaultId: Uint8List(16),
+      documentId: Uint8List(16),
+      payloadId: Uint8List(16),
+    );
     Stream<Uint8List> input() async* {
       final chunk = Uint8List(65536);
       for (var i = 0; i < 1600; i++) {
@@ -340,17 +358,18 @@ void main() {
     }
 
     final quarantine = _TestQuarantine(expectZero: true);
-    final ciphertext = ExperimentalStreamEncryption.encrypt(
+    final ciphertext = ExperimentalStreamPipeline.encrypt(
       sodium: sodium,
       key: key,
-      context: aad,
+      context: context,
       plaintext: input(),
+      checkActive: () {},
     );
-    await ExperimentalStreamDecryption.decryptToQuarantine(
+    await ExperimentalStreamPipeline.decryptToQuarantine(
       sodium: sodium,
       key: key,
-      context: aad,
-      frames: ciphertext,
+      context: context,
+      ciphertext: ciphertext,
       quarantine: quarantine,
       checkActive: () {},
     );
@@ -417,6 +436,187 @@ void main() {
       expect(quarantine.discarded, isTrue);
     },
   );
+
+  test(
+    'stream file parsing never accepts tampered or incomplete input',
+    () async {
+      final key = sodium.secureRandom(32);
+      addTearDown(key.dispose);
+      final aad = ExperimentalStreamFraming.bindContext(
+        Uint8List.fromList([7]),
+      );
+      Stream<Uint8List> plaintext() async* {
+        yield Uint8List(65536);
+        yield Uint8List(50);
+      }
+
+      final wireChunks = await ExperimentalStreamFraming.encode(
+        ExperimentalStreamEncryption.encrypt(
+          sodium: sodium,
+          key: key,
+          context: aad,
+          plaintext: plaintext(),
+        ),
+      ).toList();
+      final wire = Uint8List.fromList(wireChunks.expand((x) => x).toList());
+      Stream<Uint8List> split(Uint8List input) async* {
+        for (var i = 0; i < input.length; i += 4096) {
+          yield Uint8List.sublistView(
+            input,
+            i,
+            (i + 4096).clamp(0, input.length),
+          );
+        }
+      }
+
+      Future<void> run(
+        Uint8List input,
+        Uint8List context,
+        _TestQuarantine destination,
+      ) => ExperimentalStreamDecryption.decryptToQuarantine(
+        sodium: sodium,
+        key: key,
+        context: context,
+        frames: ExperimentalStreamFraming.decode(split(input)),
+        quarantine: destination,
+        checkActive: () {},
+      );
+      final good = _TestQuarantine(expectZero: true);
+      await run(wire, aad, good);
+      expect(good.bytes, 65586);
+      final corruptHeader = Uint8List.fromList(wire)..[0] ^= 1;
+      final corruptCryptoHeader = Uint8List.fromList(wire)..[9] ^= 1;
+      final corruptCiphertext = Uint8List.fromList(wire)..[37] ^= 1;
+      final corruptEnd = Uint8List.fromList(wire)..[wire.length - 5] ^= 1;
+      final truncated = Uint8List.fromList(wire.sublist(0, wire.length - 1));
+      final trailing = Uint8List.fromList([...wire, 1]);
+      for (final invalid in [
+        corruptHeader,
+        corruptCryptoHeader,
+        corruptCiphertext,
+        corruptEnd,
+        truncated,
+        trailing,
+      ]) {
+        final dest = _TestQuarantine();
+        await expectLater(run(invalid, aad, dest), throwsA(anything));
+        expect(dest.discarded, isTrue);
+        expect(dest.bytes, 0);
+      }
+      final dest = _TestQuarantine();
+      await expectLater(
+        run(
+          wire,
+          ExperimentalStreamFraming.bindContext(Uint8List.fromList([8])),
+          dest,
+        ),
+        throwsA(anything),
+      );
+      expect(dest.discarded, isTrue);
+    },
+  );
+
+  test('pipeline binds identities and aborts staged output on lock', () async {
+    final key = sodium.secureRandom(32);
+    addTearDown(key.dispose);
+    ExperimentalPayloadContext context(int id) => ExperimentalPayloadContext(
+      vaultId: Uint8List(16),
+      documentId: Uint8List(16)..[0] = id,
+      payloadId: Uint8List(16),
+    );
+    final encrypted = await ExperimentalStreamPipeline.encrypt(
+      sodium: sodium,
+      key: key,
+      context: context(1),
+      plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+      checkActive: () {},
+    ).toList();
+    final wrong = _TestQuarantine();
+    await expectLater(
+      ExperimentalStreamPipeline.decryptToQuarantine(
+        sodium: sodium,
+        key: key,
+        context: context(2),
+        ciphertext: Stream.fromIterable(encrypted),
+        quarantine: wrong,
+        checkActive: () {},
+      ),
+      throwsA(anything),
+    );
+    expect(wrong.discarded, isTrue);
+    final cancelled = _TestQuarantine();
+    var checks = 0;
+    await expectLater(
+      ExperimentalStreamPipeline.decryptToQuarantine(
+        sodium: sodium,
+        key: key,
+        context: context(1),
+        ciphertext: Stream.fromIterable(encrypted),
+        quarantine: cancelled,
+        checkActive: () {
+          if (++checks > 3) throw StateError('locked');
+        },
+      ),
+      throwsStateError,
+    );
+    expect(cancelled.discarded, isTrue);
+    checks = 0;
+    await expectLater(
+      ExperimentalStreamPipeline.encrypt(
+        sodium: sodium,
+        key: key,
+        context: context(1),
+        plaintext: Stream.value(Uint8List(5)),
+        checkActive: () {
+          if (++checks > 2) throw StateError('locked');
+        },
+      ).drain<void>(),
+      throwsStateError,
+    );
+  });
+
+  test('stream pipeline applies backpressure to a slow destination', () async {
+    final key = sodium.secureRandom(32);
+    addTearDown(key.dispose);
+    final context = ExperimentalPayloadContext(
+      vaultId: Uint8List(16),
+      documentId: Uint8List(16),
+      payloadId: Uint8List(16),
+    );
+    final quarantine = _SlowQuarantine();
+    var produced = 0;
+    var maxAhead = 0;
+    Stream<Uint8List> input() async* {
+      for (var i = 0; i < 200; i++) {
+        produced++;
+        final ahead = produced - quarantine.consumed;
+        if (ahead > maxAhead) maxAhead = ahead;
+        yield Uint8List(4096);
+      }
+    }
+
+    final file = ExperimentalStreamPipeline.encrypt(
+      sodium: sodium,
+      key: key,
+      context: context,
+      plaintext: input(),
+      checkActive: () {},
+    );
+    await ExperimentalStreamPipeline.decryptToQuarantine(
+      sodium: sodium,
+      key: key,
+      context: context,
+      ciphertext: file,
+      quarantine: quarantine,
+      checkActive: () {},
+    );
+    expect(quarantine.consumed, 200);
+    expect(
+      maxAhead,
+      lessThanOrEqualTo(8),
+      reason: 'producer must not buffer the entire file when the destination is slow',
+    );
+  });
 
   test('upstream XChaCha vector with offset byte views and binary AAD', () {
     final key = sodium.secureCopy(
@@ -720,6 +920,24 @@ void main() {
         );
         crypto.dispose();
         await expectLater(pending, throwsStateError);
+      },
+    );
+
+    test(
+      'closing a session while decryption is pending releases no result',
+      () async {
+        final frames = await crypto.encryptComplete(
+          Uint8List(65537),
+          key: key,
+          context: context,
+        );
+        final pending = crypto.decryptComplete(
+          frames,
+          key: key,
+          context: context,
+        );
+        crypto.dispose();
+        await expectLater(pending, throwsA(anything));
       },
     );
 

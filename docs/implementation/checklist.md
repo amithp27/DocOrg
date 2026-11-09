@@ -8,7 +8,8 @@ Last updated: 9 November 2026. This is the active local-first delivery checklist
 - [x] Exercise primitive vectors and native/browser interoperability; test complete-file authentication and candidate context substitution.
 - [x] Test experimental 25 MiB in-memory ciphertext framing and context interpretation, including truncation, alteration and resource limits. Candidate bytes are not a frozen production format.
 - [x] Prove synthetic 100 MiB chunked encryption/decryption on host Dart and Chrome, with final-tag verification and test-quarantine failure handling.
-- [ ] Design and verify an authenticated, durable streaming format and private crash-safe staging for at least the user-requested 100 MB per file; measure memory and lifecycle on both phones. The earlier 25 MiB experimental format is not the production design.
+- [x] Prove an experimental identity-bound streaming framing/parser and 100 MiB pipeline on host Dart and Chrome, with malformed, truncated, tampered, lock and backpressure tests.
+- [ ] Admit a reviewed durable streaming format and private crash-safe staging for at least the user-requested 100 MB per file; measure memory and lifecycle on both phones. Neither experimental framing is a production design.
 - [ ] Define authenticated metadata/envelopes, key purpose registry, exact KDF profile and recovery semantics; obtain independent review before admitting a format.
 - [ ] Implement bounded KDF/envelope parsing and lifecycle with memory/scheduling evidence; retain portable byte compatibility.
 
@@ -39,4 +40,4 @@ Last updated: 9 November 2026. This is the active local-first delivery checklist
 - [ ] Evaluate full browser vault and worker boundaries; retain portable tests in the meantime.
 - [ ] Design optional Google/Apple sign-in and user-selected cloud sync separately from local vault unlock/recovery.
 
-Current next action: review the streaming proof and establish a durable authenticated streaming format and crash-safe quarantine design; the existing 25 MiB framing is only an in-memory experiment. Do not connect either experiment to real files. Android physical checks await a connected phone. User requests status at least every two minutes, 20% quota warning/checkpoint and a 2% remaining handoff threshold for this run.
+Current next action: design and test portable passphrase/recovery key envelopes and local durable/quarantine boundaries; review the candidate streaming format and independently verify its vectors. Do not connect experimental code to real files. Android physical checks await a connected phone. User requests status at least every two minutes, 20% quota warning/checkpoint and a 2% remaining handoff threshold for this run.
