@@ -10,6 +10,7 @@ import 'package:vault_crypto/experimental_stream_encryption.dart';
 import 'package:vault_crypto/experimental_stream_decryption.dart';
 import 'package:vault_crypto/experimental_stream_framing.dart';
 import 'package:vault_crypto/experimental_stream_pipeline.dart';
+import 'package:vault_crypto/experimental_recovery_envelope.dart';
 
 import 'vectors.dart';
 import 'interop_vectors.dart';
@@ -616,6 +617,206 @@ void main() {
       lessThanOrEqualTo(8),
       reason: 'producer must not buffer the entire file when the destination is slow',
     );
+  });
+
+  test(
+    'recovery envelope unwraps independent native C vector on both runtimes',
+    () {
+      final recovery = sodium.secureCopy(
+        Uint8List.fromList(List.generate(32, (i) => i)),
+      );
+      addTearDown(recovery.dispose);
+      final vault = Uint8List.fromList(List.generate(16, (i) => i));
+      final envelope = Uint8List.fromList(List.generate(16, (i) => i + 16));
+      final fixture = hex(
+        '44535245010101000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233343536375d180f883f7252cc70f71af6040a4f9e6d04836f8bc650e2b93806725364b45d24b490d2ec09fe14773b621c0e5e2c3d',
+      );
+      final root = ExperimentalRecoveryEnvelope.unwrap(
+        sodium: sodium,
+        recoveryKey: recovery,
+        expectedVaultId: vault,
+        expectedEnvelopeId: envelope,
+        encoded: fixture,
+      );
+      addTearDown(root.dispose);
+      final bytes = root.extractBytes();
+      try {
+        expect(bytes, Uint8List.fromList(List.generate(32, (i) => i + 64)));
+      } finally {
+        bytes.fillRange(0, bytes.length, 0);
+      }
+    },
+  );
+
+  test('recovery envelope rejects every changed byte and incorrect identities or secret', () {
+    final recovery = sodium.secureRandom(32);
+    final other = sodium.secureRandom(32);
+    final root = sodium.secureRandom(32);
+    addTearDown(recovery.dispose);
+    addTearDown(other.dispose);
+    addTearDown(root.dispose);
+    final vault = Uint8List(16)..[0] = 1;
+    final id = Uint8List(16)..[0] = 2;
+    expect(
+      () => ExperimentalRecoveryEnvelope.wrap(
+        sodium: sodium,
+        recoveryKey: root,
+        rootKey: root,
+        vaultId: vault,
+        envelopeId: id,
+      ),
+      throwsArgumentError,
+    );
+    final duplicateRoot = root.copy();
+    addTearDown(duplicateRoot.dispose);
+    expect(
+      () => ExperimentalRecoveryEnvelope.wrap(
+        sodium: sodium,
+        recoveryKey: duplicateRoot,
+        rootKey: root,
+        vaultId: vault,
+        envelopeId: id,
+      ),
+      throwsArgumentError,
+    );
+    final encoded = ExperimentalRecoveryEnvelope.wrap(
+      sodium: sodium,
+      recoveryKey: recovery,
+      rootKey: root,
+      vaultId: vault,
+      envelopeId: id,
+    );
+    expect(encoded.length, ExperimentalRecoveryEnvelope.encodedBytes);
+    final restored = ExperimentalRecoveryEnvelope.unwrap(
+      sodium: sodium,
+      recoveryKey: recovery,
+      expectedVaultId: vault,
+      expectedEnvelopeId: id,
+      encoded: encoded,
+    );
+    addTearDown(restored.dispose);
+    final a = root.extractBytes(), b = restored.extractBytes();
+    try {
+      expect(sodium.memcmp(a, b), isTrue);
+    } finally {
+      a.fillRange(0, a.length, 0);
+      b.fillRange(0, b.length, 0);
+    }
+    for (var i = 0; i < encoded.length; i++) {
+      final altered = Uint8List.fromList(encoded)..[i] ^= 1;
+      expect(
+        () => ExperimentalRecoveryEnvelope.unwrap(
+          sodium: sodium,
+          recoveryKey: recovery,
+          expectedVaultId: vault,
+          expectedEnvelopeId: id,
+          encoded: altered,
+        ),
+        throwsA(anything),
+        reason: 'byte $i',
+      );
+    }
+    expect(
+      () => ExperimentalRecoveryEnvelope.unwrap(
+        sodium: sodium,
+        recoveryKey: other,
+        expectedVaultId: vault,
+        expectedEnvelopeId: id,
+        encoded: encoded,
+      ),
+      throwsA(anything),
+    );
+    expect(
+      () => ExperimentalRecoveryEnvelope.unwrap(
+        sodium: sodium,
+        recoveryKey: recovery,
+        expectedVaultId: Uint8List(16),
+        expectedEnvelopeId: id,
+        encoded: encoded,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => ExperimentalRecoveryEnvelope.unwrap(
+        sodium: sodium,
+        recoveryKey: recovery,
+        expectedVaultId: vault,
+        expectedEnvelopeId: Uint8List(16),
+        encoded: encoded,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => ExperimentalRecoveryEnvelope.unwrap(
+        sodium: sodium,
+        recoveryKey: recovery,
+        expectedVaultId: vault,
+        expectedEnvelopeId: id,
+        encoded: Uint8List.sublistView(encoded, 0, encoded.length - 1),
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => ExperimentalRecoveryEnvelope.unwrap(
+        sodium: sodium,
+        recoveryKey: recovery,
+        expectedVaultId: vault,
+        expectedEnvelopeId: id,
+        encoded: Uint8List.fromList([...encoded, 0]),
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('replacement recovery secret does not open an old envelope', () {
+    final old = sodium.secureRandom(32),
+        replacement = sodium.secureRandom(32),
+        root = sodium.secureRandom(32);
+    addTearDown(old.dispose);
+    addTearDown(replacement.dispose);
+    addTearDown(root.dispose);
+    final vault = Uint8List(16),
+        firstId = Uint8List(16)..[0] = 1,
+        secondId = Uint8List(16)..[0] = 2;
+    final first = ExperimentalRecoveryEnvelope.wrap(
+      sodium: sodium,
+      recoveryKey: old,
+      rootKey: root,
+      vaultId: vault,
+      envelopeId: firstId,
+    );
+    final second = ExperimentalRecoveryEnvelope.wrap(
+      sodium: sodium,
+      recoveryKey: replacement,
+      rootKey: root,
+      vaultId: vault,
+      envelopeId: secondId,
+    );
+    expect(
+      () => ExperimentalRecoveryEnvelope.unwrap(
+        sodium: sodium,
+        recoveryKey: replacement,
+        expectedVaultId: vault,
+        expectedEnvelopeId: firstId,
+        encoded: first,
+      ),
+      throwsA(anything),
+    );
+    final restored = ExperimentalRecoveryEnvelope.unwrap(
+      sodium: sodium,
+      recoveryKey: replacement,
+      expectedVaultId: vault,
+      expectedEnvelopeId: secondId,
+      encoded: second,
+    );
+    addTearDown(restored.dispose);
+    final a = root.extractBytes(), b = restored.extractBytes();
+    try {
+      expect(sodium.memcmp(a, b), isTrue);
+    } finally {
+      a.fillRange(0, a.length, 0);
+      b.fillRange(0, b.length, 0);
+    }
   });
 
   test('upstream XChaCha vector with offset byte views and binary AAD', () {

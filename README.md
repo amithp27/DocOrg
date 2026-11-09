@@ -9,7 +9,7 @@ A personal document wallet for keeping identity and travel documents close at ha
 - Built: a dark/purple fictional-data clickable wallet preview, portable Dart core, and experimental crypto adapter.
 - Verified: Android debug compilation; core VM/browser tests; native macOS and Chrome crypto vectors and bidirectional stream interchange; widget accessibility-size check; web compilation; Android ARM64 crypto probe packaging/alignment.
 - Pending: hardware-backed keys, authentication, canonical encrypted format, import/storage, recovery, physical-phone tests and independent security review. iOS has not been built or run.
-- Test phones available: Samsung S24 Ultra and Pixel 6a; OS versions/device connections remain unverified. Supporting older phones depends on their updated OS and tested plugin support, not release year alone.
+- Test phones available: Samsung S24 Ultra and Pixel 6a; S24 Ultra preview installed on Android 16 and visually confirmed by the user. Pixel 6a OS/version checks remain open. Supporting older phones depends on their updated OS and tested plugin support, not release year alone.
 
 Latest update: the fictional-data Wallet → Document detail → Add document preview is available. Search, navigation and a temporary draft field are interactive; files cannot be selected or saved. [Project log](docs/project-log.md) records actual work and the exact next action.
 

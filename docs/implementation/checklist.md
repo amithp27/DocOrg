@@ -10,6 +10,7 @@ Last updated: 9 November 2026. This is the active local-first delivery checklist
 - [x] Prove synthetic 100 MiB chunked encryption/decryption on host Dart and Chrome, with final-tag verification and test-quarantine failure handling.
 - [x] Prove an experimental identity-bound streaming framing/parser and 100 MiB pipeline on host Dart and Chrome, with malformed, truncated, tampered, lock and backpressure tests.
 - [ ] Admit a reviewed durable streaming format and private crash-safe staging for at least the user-requested 100 MB per file; measure memory and lifecycle on both phones. Neither experimental framing is a production design.
+- [x] Exercise a synthetic recovery-key envelope with tamper/identity/key-replacement tests and a native-C fixture on Dart and Chrome.
 - [ ] Define authenticated metadata/envelopes, key purpose registry, exact KDF profile and recovery semantics; obtain independent review before admitting a format.
 - [ ] Implement bounded KDF/envelope parsing and lifecycle with memory/scheduling evidence; retain portable byte compatibility.
 
@@ -18,7 +19,8 @@ Last updated: 9 November 2026. This is the active local-first delivery checklist
 - [ ] Define Android biometric/device PIN/password/pattern authentication policy, version-specific behavior, auth-bound key use and safe recovery from invalidated keys.
 - [ ] Define iOS Face ID/Touch ID/device-passcode key access; do not assume Android patterns exist on iOS or that biometric settings transfer between phones.
 - [ ] Build a synthetic-only Android Keystore adapter and test actual key authorization, cancellation, backgrounding, lock/enrollment changes and hardware backing on the S24 Ultra and Pixel 6a.
-- [ ] Run and review the preview on real Android devices. A debug build has compiled; no phone run yet.
+- [x] Install and visually review the fictional-data debug preview on the S24 Ultra (Android 16); user confirmed it looks good.
+- [ ] Complete Android accessibility, performance, lifecycle and security checks on S24 Ultra and Pixel 6a; run and review the preview on Pixel 6a.
 
 ## 3. First local wallet
 
