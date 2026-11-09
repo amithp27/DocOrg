@@ -71,16 +71,6 @@ class _WalletPageState extends State<WalletPage> {
         .where((d) => d.title.toLowerCase().contains(search.toLowerCase()))
         .toList();
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute<void>(builder: (_) => const AddPage()),
-        ),
-        backgroundColor: violet,
-        foregroundColor: ink,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Add document'),
-      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -97,7 +87,34 @@ class _WalletPageState extends State<WalletPage> {
                         color: violet,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(Icons.layers_rounded, color: ink),
+                      child: const Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(
+                            Icons.description_outlined,
+                            color: ink,
+                            size: 26,
+                          ),
+                          Positioned(
+                            right: 4,
+                            bottom: 4,
+                            child: Icon(
+                              Icons.shield_rounded,
+                              color: ink,
+                              size: 16,
+                            ),
+                          ),
+                          Positioned(
+                            right: 6,
+                            bottom: 7,
+                            child: Icon(
+                              Icons.lock_rounded,
+                              color: violet,
+                              size: 8,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(width: 12),
                     const Expanded(
@@ -109,6 +126,16 @@ class _WalletPageState extends State<WalletPage> {
                           letterSpacing: -.5,
                         ),
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Add document',
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AddPage(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.add_rounded),
                     ),
                     IconButton(
                       tooltip: 'Account',
@@ -235,6 +262,9 @@ class DetailPage extends StatelessWidget {
     appBar: AppBar(
       backgroundColor: ink,
       title: const Text('Document'),
+      leading: BackButton(
+        onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
+      ),
       centerTitle: true,
     ),
     body: SafeArea(
@@ -293,6 +323,25 @@ class DetailPage extends StatelessWidget {
                 style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 28),
+              Row(
+                children: [
+                  _DocumentAction(
+                    icon: Icons.ios_share_rounded,
+                    label: 'Share',
+                  ),
+                  const SizedBox(width: 12),
+                  _DocumentAction(
+                    icon: Icons.download_rounded,
+                    label: 'Download',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Available after a document is uploaded.',
+                style: TextStyle(color: muted, fontSize: 12),
+              ),
+              const SizedBox(height: 24),
               const Text(
                 'DETAILS',
                 style: TextStyle(
@@ -329,29 +378,35 @@ class DetailPage extends StatelessWidget {
                 style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 20),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: null,
-                    icon: Icon(Icons.ios_share_rounded),
-                    label: Text('Share'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: null,
-                    icon: Icon(Icons.download_rounded),
-                    label: Text('Download'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Available after a document is uploaded.',
-                style: TextStyle(color: muted, fontSize: 12),
-              ),
             ],
           ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _DocumentAction extends StatelessWidget {
+  const _DocumentAction({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: '$label available after upload',
+    child: Semantics(
+      label: '$label unavailable until a document is uploaded',
+      button: true,
+      enabled: false,
+      child: SizedBox(
+        width: 64,
+        height: 64,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: muted, size: 24),
+            const SizedBox(height: 4),
+            Text(label, style: const TextStyle(color: muted, fontSize: 10)),
+          ],
         ),
       ),
     ),

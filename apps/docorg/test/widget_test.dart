@@ -15,20 +15,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Alex Morgan'), findsOneWidget);
     expect(find.byTooltip('Copy Name'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Share'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(
-      tester
-          .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Share'))
-          .onPressed,
-      isNull,
-    );
+    expect(find.text('Share'), findsOneWidget);
+    expect(find.byTooltip('Share available after upload'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add document'));
+    await tester.tap(find.byTooltip('Add document'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Passport'));
     await tester.pumpAndSettle();
