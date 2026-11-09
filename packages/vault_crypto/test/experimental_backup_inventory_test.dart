@@ -3,6 +3,27 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_crypto/experimental_backup_inventory.dart';
+import 'package:vault_crypto/experimental_context.dart';
+import 'package:vault_crypto/experimental_stream_decryption.dart';
+import 'package:vault_crypto/experimental_stream_pipeline.dart';
+
+class _Quarantine implements ExperimentalPlaintextQuarantine {
+  _Quarantine({this.onAppend});
+  final void Function()? onAppend;
+  final bytes = <int>[];
+  bool discarded = false;
+  @override
+  Future<void> append(Uint8List chunk) async {
+    bytes.addAll(chunk);
+    onAppend?.call();
+  }
+
+  @override
+  Future<void> discard() async {
+    discarded = true;
+    bytes.clear();
+  }
+}
 
 Uint8List objectId(int value) => Uint8List(16)..[15] = value;
 void main() {
@@ -58,9 +79,9 @@ void main() {
   test(
     'only complete, authentic and matching object sets are accepted',
     () async {
-      final inventory = open(seal(entries.reversed.toList()));
+      final inventory = open(seal(entries.take(2).toList().reversed.toList()));
       final tokens = <ExperimentalVerifiedObject>[];
-      for (var i = 0; i < data.length; i++) {
+      for (var i = 0; i < 2; i++) {
         tokens.add(
           await inventory.verifyObject(
             id: objectId(i + 1),
@@ -70,14 +91,14 @@ void main() {
       }
       inventory.requireComplete(tokens);
       expect(
-        () => inventory.requireComplete(tokens.take(2)),
+        () => inventory.requireComplete(tokens.take(1)),
         throwsFormatException,
       );
       expect(
         () => inventory.requireComplete([...tokens, tokens[0]]),
         throwsFormatException,
       );
-      final otherInventory = open(seal(entries));
+      final otherInventory = open(seal(entries.take(2).toList()));
       expect(
         () => otherInventory.requireComplete(tokens),
         throwsFormatException,
@@ -118,6 +139,123 @@ void main() {
           id: objectId(1),
           ciphertext: Stream.value(data[0]),
         ),
+        throwsStateError,
+      );
+    },
+  );
+
+  test(
+    'payload hash and authentication use the same bytes before acceptance',
+    () async {
+      final contentKey = sodium.secureRandom(32);
+      addTearDown(contentKey.dispose);
+      final context = ExperimentalPayloadContext(
+        vaultId: vault,
+        documentId: objectId(8),
+        payloadId: objectId(3),
+      );
+      final payload = Uint8List.fromList(List.generate(70000, (i) => i % 251));
+      Stream<Uint8List> source() async* {
+        yield Uint8List.fromList(payload.sublist(0, 65536));
+        yield Uint8List.fromList(payload.sublist(65536));
+      }
+
+      final wire = await ExperimentalStreamPipeline.encrypt(
+        sodium: sodium,
+        key: contentKey,
+        context: context,
+        plaintext: source(),
+        checkActive: () {},
+      ).toList();
+      final digest = await sodium.crypto.genericHash.stream(
+        messages: Stream.fromIterable(wire),
+        outLen: 32,
+      );
+      final length = wire.fold<int>(0, (n, chunk) => n + chunk.length);
+      final payloadEntry = ExperimentalBackupEntry(
+        id: objectId(3),
+        kind: 3,
+        length: length,
+        digest: digest,
+      );
+      final inventory = open(seal([entries[0], entries[1], payloadEntry]));
+      await expectLater(
+        inventory.verifyObject(
+          id: objectId(3),
+          ciphertext: Stream.fromIterable(wire),
+        ),
+        throwsStateError,
+      );
+      final first = await inventory.verifyObject(
+        id: objectId(1),
+        ciphertext: Stream.value(data[0]),
+      );
+      final second = await inventory.verifyObject(
+        id: objectId(2),
+        ciphertext: Stream.value(data[1]),
+      );
+      final quarantine = _Quarantine();
+      final third = await inventory.verifyAndDecryptPayload(
+        id: objectId(3),
+        contentKey: contentKey,
+        context: context,
+        ciphertext: Stream.fromIterable(wire),
+        quarantine: quarantine,
+      );
+      inventory.requireComplete([first, second, third]);
+      expect(quarantine.bytes, payload);
+      expect(quarantine.discarded, isFalse);
+      final badDigest = ExperimentalBackupEntry(
+        id: objectId(3),
+        kind: 3,
+        length: length,
+        digest: Uint8List(32),
+      );
+      final mismatch = open(seal([entries[0], entries[1], badDigest]));
+      final mismatchStage = _Quarantine();
+      await expectLater(
+        mismatch.verifyAndDecryptPayload(
+          id: objectId(3),
+          contentKey: contentKey,
+          context: context,
+          ciphertext: Stream.fromIterable(wire),
+          quarantine: mismatchStage,
+        ),
+        throwsFormatException,
+      );
+      expect(mismatchStage.discarded, isTrue);
+      expect(mismatchStage.bytes, isEmpty);
+      final alteredWire = wire.map(Uint8List.fromList).toList();
+      alteredWire[2][0] ^= 1;
+      final corruptStage = _Quarantine();
+      await expectLater(
+        inventory.verifyAndDecryptPayload(
+          id: objectId(3),
+          contentKey: contentKey,
+          context: context,
+          ciphertext: Stream.fromIterable(alteredWire),
+          quarantine: corruptStage,
+        ),
+        throwsA(anything),
+      );
+      expect(corruptStage.discarded, isTrue);
+      expect(corruptStage.bytes, isEmpty);
+      final lockedStage = _Quarantine(onAppend: session.invalidate);
+      await expectLater(
+        inventory.verifyAndDecryptPayload(
+          id: objectId(3),
+          contentKey: contentKey,
+          context: context,
+          ciphertext: Stream.fromIterable(wire),
+          quarantine: lockedStage,
+        ),
+        throwsStateError,
+      );
+      expect(lockedStage.discarded, isTrue);
+      expect(lockedStage.bytes, isEmpty);
+      session = ExperimentalInventorySession();
+      expect(
+        () => inventory.requireComplete([first, second, third]),
         throwsStateError,
       );
     },

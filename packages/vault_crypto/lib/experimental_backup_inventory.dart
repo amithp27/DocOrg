@@ -11,6 +11,9 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 
 import 'experimental_stream_encryption.dart';
+import 'experimental_context.dart';
+import 'experimental_stream_decryption.dart';
+import 'experimental_stream_pipeline.dart';
 
 final class ExperimentalBackupEntry {
   ExperimentalBackupEntry({
@@ -33,6 +36,21 @@ final class ExperimentalBackupEntry {
   final int kind, length;
   Uint8List get id => Uint8List.fromList(_id);
   Uint8List get digest => Uint8List.fromList(_digest);
+}
+
+/// Ensures failure cleanup is attempted at most once across nested proofs.
+final class _TrackedQuarantine implements ExperimentalPlaintextQuarantine {
+  _TrackedQuarantine(this._inner);
+  final ExperimentalPlaintextQuarantine _inner;
+  bool _discardAttempted = false;
+  @override
+  Future<void> append(Uint8List chunk) => _inner.append(chunk);
+  @override
+  Future<void> discard() async {
+    if (_discardAttempted) return;
+    _discardAttempted = true;
+    await _inner.discard();
+  }
 }
 
 /// A single irreversible synthetic unlock generation. A new unlock must create
@@ -253,6 +271,9 @@ final class ExperimentalBackupInventory {
     final matches = _entries.where((entry) => _hex(entry._id) == objectId);
     if (matches.isEmpty) throw const FormatException('Unexpected object');
     final entry = matches.single;
+    if (entry.kind == 3) {
+      throw StateError('Payloads require same-stream authenticated decryption');
+    }
     var size = 0;
     Stream<Uint8List> bounded() async* {
       await for (final chunk in ciphertext) {
@@ -275,6 +296,70 @@ final class ExperimentalBackupInventory {
     if (size != entry.length || !_sodium.memcmp(digest, entry._digest))
       throw const FormatException('Object missing or corrupted');
     return ExperimentalVerifiedObject._(_owner, objectId);
+  }
+
+  /// Verifies the digest and AEAD over the same stream of ciphertext bytes.
+  /// On failure staged plaintext is discarded. Successful quarantine must stay
+  /// unpublished until all inventory/dependency/session checks are complete.
+  /// This proof still cannot guarantee immutable quarantine or atomic publish.
+  Future<ExperimentalVerifiedObject> verifyAndDecryptPayload({
+    required Uint8List id,
+    required SecureKey contentKey,
+    required ExperimentalPayloadContext context,
+    required Stream<Uint8List> ciphertext,
+    required ExperimentalPlaintextQuarantine quarantine,
+  }) async {
+    _session._checkActive();
+    if (id.length != 16) throw ArgumentError('Invalid object ID');
+    final objectId = _hex(id);
+    final matches = _entries.where((entry) => _hex(entry._id) == objectId);
+    if (matches.isEmpty || matches.single.kind != 3)
+      throw const FormatException('Unexpected payload');
+    final entry = matches.single;
+    final hasher = _sodium.crypto.genericHash.createConsumer(outLen: 32);
+    final staged = _TrackedQuarantine(quarantine);
+    var size = 0;
+    var hashClosed = false;
+    var accepted = false;
+    Stream<Uint8List> checkedInput() async* {
+      await for (final chunk in ciphertext) {
+        _session._checkActive();
+        if (chunk.isEmpty || chunk.length > maxChunkBytes)
+          throw const FormatException('Invalid object chunk');
+        size += chunk.length;
+        if (size > entry.length)
+          throw const FormatException('Object too large');
+        final snapshot = Uint8List.fromList(chunk);
+        hasher.add(snapshot);
+        yield snapshot;
+      }
+      _session._checkActive();
+    }
+
+    try {
+      await ExperimentalStreamPipeline.decryptToQuarantine(
+        sodium: _sodium,
+        key: contentKey,
+        context: context,
+        ciphertext: checkedInput(),
+        quarantine: staged,
+        checkActive: _session._checkActive,
+      );
+      final digest = await hasher.close();
+      hashClosed = true;
+      _session._checkActive();
+      if (size != entry.length || !_sodium.memcmp(digest, entry._digest)) {
+        throw const FormatException('Payload does not match inventory');
+      }
+      accepted = true;
+      return ExperimentalVerifiedObject._(_owner, objectId);
+    } finally {
+      try {
+        if (!hashClosed) await hasher.close();
+      } finally {
+        if (!accepted) await staged.discard();
+      }
+    }
   }
 
   /// Requires exactly one token per listed object; no object becomes public.
