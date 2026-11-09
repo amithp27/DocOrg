@@ -128,3 +128,12 @@ Widget tests PASS for navigation, disabled share and 200% text. Analyzer and web
 User requested a plus icon beside the account control, icon-led share/download above details, explicit document-to-wallet back navigation, and a document/security symbol. Updated the preview header, added an original composed document/shield/lock mark, moved the disabled sample share/download actions above details with small labels and accessible descriptions, and made the document back button return to the wallet. Fictional documents still have no upload or export. User authorizes proceeding to the next step after these edits; next substantial packet is step2b authenticated format and Android hardware key custody, followed by device evidence and encrypted local import. Existing 10% quota handoff threshold applies.
 
 Flutter widget navigation/200% text tests PASS; analyzer PASS. Web rebuild PASS (existing Cupertino-font warning). No device/security/usability acceptance claimed. Refresh the existing preview server after build. Check quota and checkpoint before starting the security packet.
+
+## 2026-11-09 — preview header labels
+
+Added small Document and User labels under the wallet header icons and enlarged the shield/lock element of the DocSafe mark. Header controls retain tooltips and tappable areas. Initial fixed-height layout overflowed at 200% text; removed the fixed height, then both navigation and large-text widget tests PASS and analyzer PASS. Web preview rebuild PASS. The next substantive packet remains step2b authenticated format and Android key custody; check usage first.
+
+
+## 2026-11-09 — document action preview
+
+Added View, Delete and Re-upload icon/label controls beside Share and Download above document details. All five are disabled for the fictional sample because no document has been uploaded; deletion/replacement and source-review security handling remain future work. The actions wrap on narrow layouts. Navigation and large-text home widget tests PASS, analyzer PASS. Web rebuild PASS (existing Cupertino-font warning). User then requested a white lock in the logo; applied in the same small UI packet. At the user's 10% threshold finish this small safe change, checkpoint, and do not begin the larger security packet. Final white-lock web rebuild PASS; refresh the preview. Next: step2b authenticated format/Android key custody when sufficient quota is available.

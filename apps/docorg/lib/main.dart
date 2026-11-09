@@ -96,21 +96,21 @@ class _WalletPageState extends State<WalletPage> {
                             size: 26,
                           ),
                           Positioned(
-                            right: 4,
-                            bottom: 4,
+                            right: 1,
+                            bottom: 1,
                             child: Icon(
                               Icons.shield_rounded,
                               color: ink,
-                              size: 16,
+                              size: 22,
                             ),
                           ),
                           Positioned(
                             right: 6,
-                            bottom: 7,
+                            bottom: 6,
                             child: Icon(
                               Icons.lock_rounded,
-                              color: violet,
-                              size: 8,
+                              color: Colors.white,
+                              size: 11,
                             ),
                           ),
                         ],
@@ -127,7 +127,8 @@ class _WalletPageState extends State<WalletPage> {
                         ),
                       ),
                     ),
-                    IconButton(
+                    _HeaderAction(
+                      label: 'Document',
                       tooltip: 'Add document',
                       onPressed: () => Navigator.push(
                         context,
@@ -135,9 +136,10 @@ class _WalletPageState extends State<WalletPage> {
                           builder: (_) => const AddPage(),
                         ),
                       ),
-                      icon: const Icon(Icons.add_rounded),
+                      icon: Icons.add_rounded,
                     ),
-                    IconButton(
+                    _HeaderAction(
+                      label: 'User',
                       tooltip: 'Account',
                       onPressed: () => showDialog<void>(
                         context: context,
@@ -154,7 +156,7 @@ class _WalletPageState extends State<WalletPage> {
                           ],
                         ),
                       ),
-                      icon: const Icon(Icons.account_circle_outlined),
+                      icon: Icons.account_circle_outlined,
                     ),
                   ],
                 ),
@@ -254,6 +256,40 @@ class _WalletPageState extends State<WalletPage> {
   }
 }
 
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    required this.label,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+  final String label, tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          width: 60,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 24),
+              const SizedBox(height: 3),
+              Text(label, style: const TextStyle(color: muted, fontSize: 10)),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class DetailPage extends StatelessWidget {
   const DetailPage({super.key, required this.doc});
   final SampleDocument doc;
@@ -323,16 +359,29 @@ class DetailPage extends StatelessWidget {
                 style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 28),
-              Row(
+              const Wrap(
+                spacing: 4,
+                runSpacing: 8,
                 children: [
+                  _DocumentAction(
+                    icon: Icons.visibility_outlined,
+                    label: 'View',
+                  ),
                   _DocumentAction(
                     icon: Icons.ios_share_rounded,
                     label: 'Share',
                   ),
-                  const SizedBox(width: 12),
                   _DocumentAction(
                     icon: Icons.download_rounded,
                     label: 'Download',
+                  ),
+                  _DocumentAction(
+                    icon: Icons.delete_outline_rounded,
+                    label: 'Delete',
+                  ),
+                  _DocumentAction(
+                    icon: Icons.upload_file_rounded,
+                    label: 'Re-upload',
                   ),
                 ],
               ),
@@ -399,7 +448,6 @@ class _DocumentAction extends StatelessWidget {
       enabled: false,
       child: SizedBox(
         width: 64,
-        height: 64,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
