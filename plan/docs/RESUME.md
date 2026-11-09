@@ -1,5 +1,7 @@
 # Resume DocWallet
 
+**Step2a update:** native/browser primitive and AndroidARM64 packaging proofs pass; full key/codec/device security admission remains open. User test phones:S24Ultra and Pixel6a,OS unverified. Next session: fictional-data three-screen UI preview, separate from secure persistence. Read [crypto evidence](implementation/evidence/2026-11-09-crypto.md) and [PROJECT_LOG](../../PROJECT_LOG.md).
+
 **Implementation update — 9 November 2026:** Android-first step1 built; portable core VM/Chrome tests, widget test, analyzer and web compile pass. T00 active, no encrypted storage yet. iOS execution deferred, platform agnostic core retained. Read [PROJECT_LOG](../../PROJECT_LOG.md) for exact next step2 crypto proof and [development guide](../../DEVELOPMENT.md) for commands. Prior planning-only authorization below is superseded by the user's implementation request.
 
 **9 November 2026 current direction:** local-only milestone first; retain account/cloud/commercial roadmap for later. Keep this Mac on macOS 14.5. Phones from around 2015 on updated OS are the compatibility goal, not original 2015 OS releases. Shared Android/iOS/web core and early browser byte/compile evidence are required. See [current readiness review](implementation/readiness-2026-11-09.md) and [project log](../../PROJECT_LOG.md); older host paths, milestone sequencing and dated evidence below are historical where superseded.

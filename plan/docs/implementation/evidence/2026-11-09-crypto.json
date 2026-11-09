@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-09",
+  "scope": "Step2a primitive and packaging proof; no product/phone/hardware-key approval",
+  "nativeTests": 11,
+  "browserTests": 11,
+  "crossBindingStreams": "Native C -> Chrome and Chrome -> native C PASS",
+  "android": {
+    "artifact": ".local/artifacts/step2-crypto-probe-arm64-debug.apk",
+    "sha256": "52d3a067569aefa1c80e42feaec6147a75ae3cc42e0934f95da8d30489777410",
+    "bytes": 150368661,
+    "target": "ARM64 debug developer-only crypto probe",
+    "installedOrRun": false,
+    "libraries": [
+      {
+        "path": "lib/arm64-v8a/libflutter.so",
+        "sha256": "5b368215d1ee0dff3ef83f830477185f32d05705663fd028e50e840487617a2f",
+        "elfLoadAlignments": [
+          65536,
+          65536,
+          65536
+        ],
+        "storedUncompressed": true,
+        "zipDataOffset": 18087936,
+        "zip16KiBAligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libVkLayer_khronos_validation.so",
+        "sha256": "ae445f7e74d402e3a367adb230b1edd9841899fcb3310166e5cc96a09ad37a3f",
+        "elfLoadAlignments": [
+          65536,
+          65536,
+          65536
+        ],
+        "storedUncompressed": true,
+        "zipDataOffset": 56950784,
+        "zip16KiBAligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libsodium.so",
+        "sha256": "eb96643a9e8ae1f2c10aab161608186c843e1fffc62c7c5bab8668a484cddf7a",
+        "elfLoadAlignments": [
+          16384,
+          16384,
+          16384,
+          16384
+        ],
+        "storedUncompressed": true,
+        "zipDataOffset": 2834432,
+        "zip16KiBAligned": true
+      }
+    ]
+  },
+  "limits": [
+    "Android compile/ELF/ZIP evidence only; no 16KiB-page device runtime",
+    "No Android Keystore, biometric presence or phone timing tests",
+    "No canonical vault codec, recovery archive or persistent encrypted repository",
+    "No upstream source-signature verification or independent browser rebuild",
+    "Browser tests use synchronous WASM/JS primitives, not a production crypto worker"
+  ],
+  "nativeKdfProbe": {
+    "status": "PASS",
+    "host": "macOS ARM64",
+    "algorithm": "Argon2id13",
+    "opslimit": 3,
+    "memlimitBytes": 67108864,
+    "elapsedMilliseconds": 121,
+    "mainIsolateHeartbeatTicks": 24,
+    "rssBefore": 348995584,
+    "rssAfter": 290013184,
+    "maxRss": 637747200,
+    "limits": "Single host sample; not Android/device latency, peak incremental memory, keychain/keystore custody or browser worker evidence."
+  },
+  "nativeFileProbe": {
+    "status": "PASS",
+    "inputBytes": 26214400,
+    "cipherFrames": 401,
+    "encryptMilliseconds": 127,
+    "roundtripMilliseconds": 251,
+    "rssBefore": 635600896,
+    "rssAfter": 465977344,
+    "maxRssBefore": 635650048,
+    "maxRssAfter": 641843200,
+    "limits": "Single Mac VM sample. Bounded in-memory proof adapter, not production filesystem streaming. RSS includes runtime/compiler/allocator effects; not Android reference-device or isolated peak-memory acceptance."
+  },
+  "integration": {
+    "staticAnalysis": "PASS",
+    "appWidgetTests": 1,
+    "appWebCompile": "PASS; existing Cupertino font warning",
+    "nativeSourceIntegrityFiles": 195,
+    "upstreamSourceSignatureVerified": false,
+    "browserArtifactRebuiltFromSource": false
+  }
+}

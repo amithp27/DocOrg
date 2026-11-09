@@ -8,6 +8,7 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export GRADLE_USER_HOME="$ROOT_DIR/.toolchains/gradle-cache"
 export PUB_CACHE="$ROOT_DIR/.toolchains/pub-cache"
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+export NIX_DOCORG_DEVELOPER_DIR="$DEVELOPER_DIR"
 export FLUTTER_SUPPRESS_ANALYTICS=true
 export DART_SUPPRESS_ANALYTICS=true
 exec "$ROOT_DIR/.toolchains/flutter/bin/dart" "$@"

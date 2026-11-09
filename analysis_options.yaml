@@ -1,0 +1,4 @@
+analyzer:
+  exclude:
+    # Upstream source is pinned separately; our patch is checked by build/tests.
+    - third_party/**

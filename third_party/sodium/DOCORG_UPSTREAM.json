@@ -1,0 +1,1176 @@
+{
+  "packageArchiveSha256": "ecfcfc444ba1651c9b58cb3a84c6d925ab86c6206e40ab1ce0f5d674207d15d2",
+  "scope": "Pinned subset of upstream package; only listed build hook and pubspec packaging changes. No cryptographic binding/primitive modifications.",
+  "files": [
+    {
+      "path": "3rdparty/libsodium-1.0.22-stable.tar.gz",
+      "upstreamSha256": "5d829f95ea7be72eedf373b197f01df765171da80619b1291692d3f854e10e46",
+      "pinnedSha256": "5d829f95ea7be72eedf373b197f01df765171da80619b1291692d3f854e10e46",
+      "changed": false
+    },
+    {
+      "path": "3rdparty/libsodium-1.0.22-stable.tar.gz.minisig",
+      "upstreamSha256": "4e41a91454cb096e0a54ac63bf08cf3e05e8124ac582cf02fbf122272ee1ef90",
+      "pinnedSha256": "4e41a91454cb096e0a54ac63bf08cf3e05e8124ac582cf02fbf122272ee1ef90",
+      "changed": false
+    },
+    {
+      "path": "CHANGELOG.md",
+      "upstreamSha256": "dfa5f00d217e3e7b11fe9923320007102eaff33489e2ee374c0968f15a0a23c7",
+      "pinnedSha256": "dfa5f00d217e3e7b11fe9923320007102eaff33489e2ee374c0968f15a0a23c7",
+      "changed": false
+    },
+    {
+      "path": "LICENSE",
+      "upstreamSha256": "ac7e270595b522be76dc764fee6370fe0506a85fe06319be002d32b19482001d",
+      "pinnedSha256": "ac7e270595b522be76dc764fee6370fe0506a85fe06319be002d32b19482001d",
+      "changed": false
+    },
+    {
+      "path": "README.md",
+      "upstreamSha256": "ad95782ef23b0796448818876baf7ebb180534f1f2bf0a063c41b1d50a09268b",
+      "pinnedSha256": "ad95782ef23b0796448818876baf7ebb180534f1f2bf0a063c41b1d50a09268b",
+      "changed": false
+    },
+    {
+      "path": "bin/update_web.dart",
+      "upstreamSha256": "cb52731543dba877a000039a3771367c65ac085e48e9c0d3e1b2f69ea60ee35e",
+      "pinnedSha256": "cb52731543dba877a000039a3771367c65ac085e48e9c0d3e1b2f69ea60ee35e",
+      "changed": false
+    },
+    {
+      "path": "hook/build.dart",
+      "upstreamSha256": "61af1b9796d464ebfcb23a80bfa2fa7fdbd45227759676c954bf992806c6b828",
+      "pinnedSha256": "61af1b9796d464ebfcb23a80bfa2fa7fdbd45227759676c954bf992806c6b828",
+      "changed": false
+    },
+    {
+      "path": "lib/sodium.dart",
+      "upstreamSha256": "1a043867bb3fa53eee3afd62aa23a920b3f6c3f8e30d6788c3d64990a6f49924",
+      "pinnedSha256": "1a043867bb3fa53eee3afd62aa23a920b3f6c3f8e30d6788c3d64990a6f49924",
+      "changed": false
+    },
+    {
+      "path": "lib/sodium.ffi.dart",
+      "upstreamSha256": "124e52a520d829a54b1a14fcbe0cd9ecc70378563034ae71dc2e306229b06c24",
+      "pinnedSha256": "124e52a520d829a54b1a14fcbe0cd9ecc70378563034ae71dc2e306229b06c24",
+      "changed": false
+    },
+    {
+      "path": "lib/sodium.js.dart",
+      "upstreamSha256": "01d6a8a2215cb4e56e42cc46ce3383fa96b57f5e3949bddfd01a53344f7b66de",
+      "pinnedSha256": "01d6a8a2215cb4e56e42cc46ce3383fa96b57f5e3949bddfd01a53344f7b66de",
+      "changed": false
+    },
+    {
+      "path": "lib/sodium_sumo.dart",
+      "upstreamSha256": "abc23cd7ef24742403d4ea777ed92a93a1e0f288d5006506940ac96918c175c6",
+      "pinnedSha256": "abc23cd7ef24742403d4ea777ed92a93a1e0f288d5006506940ac96918c175c6",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/aead.dart",
+      "upstreamSha256": "49ae652ea3f969c8e0c1a4f28bd2ae4d53f33fd28be1ef6589adbb485985f53f",
+      "pinnedSha256": "49ae652ea3f969c8e0c1a4f28bd2ae4d53f33fd28be1ef6589adbb485985f53f",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/auth.dart",
+      "upstreamSha256": "b1322332784b523f0871be860d4ef88b812a478ff53b0dd644fbc631cde13ae2",
+      "pinnedSha256": "b1322332784b523f0871be860d4ef88b812a478ff53b0dd644fbc631cde13ae2",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/box.dart",
+      "upstreamSha256": "d90da4c83b54617a54c5c99f44b7fd44d1209f83941224b3e6ca576c95dc7273",
+      "pinnedSha256": "d90da4c83b54617a54c5c99f44b7fd44d1209f83941224b3e6ca576c95dc7273",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/crypto.dart",
+      "upstreamSha256": "1b63e30981eceed565af304939e485ba1523838ca785c59ab80e14972909781a",
+      "pinnedSha256": "1b63e30981eceed565af304939e485ba1523838ca785c59ab80e14972909781a",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/detached_cipher_result.dart",
+      "upstreamSha256": "62b3a56d8f17c5b1b0ec99af2bb9248d8d1473d1bb8d56ad0c2ec79ca01abd3d",
+      "pinnedSha256": "62b3a56d8f17c5b1b0ec99af2bb9248d8d1473d1bb8d56ad0c2ec79ca01abd3d",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/detached_cipher_result.freezed.dart",
+      "upstreamSha256": "d686c07c7c24827dbceb1554345d54e5e28e74e00935fa18eaf8e9fa7be3c127",
+      "pinnedSha256": "d686c07c7c24827dbceb1554345d54e5e28e74e00935fa18eaf8e9fa7be3c127",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/generic_hash.dart",
+      "upstreamSha256": "67b45c81bd7c04d442cb70f3b69dd9e40d67095fce74bc6884bc346b41eb1a44",
+      "pinnedSha256": "67b45c81bd7c04d442cb70f3b69dd9e40d67095fce74bc6884bc346b41eb1a44",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/platform_types/internet_address_fallback.dart",
+      "upstreamSha256": "cc2cd2a180a2aebe4ab6965347b64122af945c5e080255f3b265b39576845050",
+      "pinnedSha256": "cc2cd2a180a2aebe4ab6965347b64122af945c5e080255f3b265b39576845050",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/platform_types/internet_address_io.dart",
+      "upstreamSha256": "4b11067458297a14e21b69da3cfd4a7663dfbbb8a998fdbb2b1c4a384968c356",
+      "pinnedSha256": "4b11067458297a14e21b69da3cfd4a7663dfbbb8a998fdbb2b1c4a384968c356",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/secret_stream/chunked_stream_transformer.dart",
+      "upstreamSha256": "cddc3d315ecc2995604a1e102476f009b0d2af7652fa72794c53a4edb7b9b7e0",
+      "pinnedSha256": "cddc3d315ecc2995604a1e102476f009b0d2af7652fa72794c53a4edb7b9b7e0",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/secret_stream/pull/secret_pull_stream.dart",
+      "upstreamSha256": "a52384c111cd886ca7c313dc334b2c733cded55cf10996da89b46985236828a0",
+      "pinnedSha256": "a52384c111cd886ca7c313dc334b2c733cded55cf10996da89b46985236828a0",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/secret_stream/pull/secret_stream_pull_transformer.dart",
+      "upstreamSha256": "7c82068261876e54d3b1b7a75bc8bf83febc5b7031d085cfdad7eff1db779510",
+      "pinnedSha256": "7c82068261876e54d3b1b7a75bc8bf83febc5b7031d085cfdad7eff1db779510",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/secret_stream/pull/secret_stream_pull_transformer.freezed.dart",
+      "upstreamSha256": "cca97d1d82ef56d576709c31e3057d93546449c11a99d56632ed24631a987f1c",
+      "pinnedSha256": "cca97d1d82ef56d576709c31e3057d93546449c11a99d56632ed24631a987f1c",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/secret_stream/push/init_push_result.dart",
+      "upstreamSha256": "3d3d108c2fa594bbbd8cbbdd1df670cdc5f6d00079ad2e0a7807746e8f6afc94",
+      "pinnedSha256": "3d3d108c2fa594bbbd8cbbdd1df670cdc5f6d00079ad2e0a7807746e8f6afc94",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/secret_stream/push/init_push_result.freezed.dart",
+      "upstreamSha256": "ccd82c6905dad544a99bc408d2dc8f3c3077806636d9af5143398fb16637ffb2",
+      "pinnedSha256": "ccd82c6905dad544a99bc408d2dc8f3c3077806636d9af5143398fb16637ffb2",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/secret_stream/push/secret_push_stream.dart",
+      "upstreamSha256": "af4b8e15ba5e8f728bae92c9f35f79e086f5cf709c196e585484e62dfdcc4681",
+      "pinnedSha256": "af4b8e15ba5e8f728bae92c9f35f79e086f5cf709c196e585484e62dfdcc4681",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/secret_stream/push/secret_stream_push_transformer.dart",
+      "upstreamSha256": "095e1cae1edc007b4e0028b0e92db29150c777a3738b8bdf94f7b969ade425a0",
+      "pinnedSha256": "095e1cae1edc007b4e0028b0e92db29150c777a3738b8bdf94f7b969ade425a0",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/secret_stream/push/secret_stream_push_transformer.freezed.dart",
+      "upstreamSha256": "546364cc5b7434a0c70150369b367b6498d4a359248996649d6062864aad02a6",
+      "pinnedSha256": "546364cc5b7434a0c70150369b367b6498d4a359248996649d6062864aad02a6",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/secret_stream/secret_stream_base.dart",
+      "upstreamSha256": "07bc53a9ffc229ab31d828bd50a3188a6ddbb6a83188bead14eca06bbc52afeb",
+      "pinnedSha256": "07bc53a9ffc229ab31d828bd50a3188a6ddbb6a83188bead14eca06bbc52afeb",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/helpers/validations.dart",
+      "upstreamSha256": "4018cf76c657556d562eff3a8fae1dc6d99339c5699a5a919706c68b5030f311",
+      "pinnedSha256": "4018cf76c657556d562eff3a8fae1dc6d99339c5699a5a919706c68b5030f311",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/ip_address.dart",
+      "upstreamSha256": "865a13c69534d1d981d277818f5456f3ea983a992f293e6a5f274c6d4fff7b20",
+      "pinnedSha256": "865a13c69534d1d981d277818f5456f3ea983a992f293e6a5f274c6d4fff7b20",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/ipcrypt.dart",
+      "upstreamSha256": "82077fbc07b0a60a9fc9435dd36bf636680dc44fdf5b92f82e4ad32bc1768637",
+      "pinnedSha256": "82077fbc07b0a60a9fc9435dd36bf636680dc44fdf5b92f82e4ad32bc1768637",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/kdf.dart",
+      "upstreamSha256": "2ecf706d404b803161a6e9f24ef235b45abb1a0e72d4478d6e07df4c5e798fdf",
+      "pinnedSha256": "2ecf706d404b803161a6e9f24ef235b45abb1a0e72d4478d6e07df4c5e798fdf",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/kdf_hkdf.dart",
+      "upstreamSha256": "70b997bfbf59f2b5e9aa72dd7c4f9a8392c8deac0bc6ce1ad22a5271bb95cf9c",
+      "pinnedSha256": "70b997bfbf59f2b5e9aa72dd7c4f9a8392c8deac0bc6ce1ad22a5271bb95cf9c",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/kem.dart",
+      "upstreamSha256": "e6c673caa03776cccfd3e9e1a0ab4379c60ba3ea38e8439eac6a18fe02df1422",
+      "pinnedSha256": "e6c673caa03776cccfd3e9e1a0ab4379c60ba3ea38e8439eac6a18fe02df1422",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/key_pair.dart",
+      "upstreamSha256": "fe2aee8d273886d41c36c88347d624ee0bbf8ff2d2af5771b6a2fa77557715c4",
+      "pinnedSha256": "fe2aee8d273886d41c36c88347d624ee0bbf8ff2d2af5771b6a2fa77557715c4",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/key_pair.freezed.dart",
+      "upstreamSha256": "440fa573393b1972c435a7de5fbb21e916d51d926f253bffaad1b9556d0f0afa",
+      "pinnedSha256": "440fa573393b1972c435a7de5fbb21e916d51d926f253bffaad1b9556d0f0afa",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/kx.dart",
+      "upstreamSha256": "a5f154d07f12b1ffbf7705733a64dfc8970dec1bc28a03af3d0b89c03c3251c2",
+      "pinnedSha256": "a5f154d07f12b1ffbf7705733a64dfc8970dec1bc28a03af3d0b89c03c3251c2",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/kx.freezed.dart",
+      "upstreamSha256": "47191422b0c3b19d8bb89e7d31f29f905633ca5834d455aefae4b12d36db9c17",
+      "pinnedSha256": "47191422b0c3b19d8bb89e7d31f29f905633ca5834d455aefae4b12d36db9c17",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/randombytes.dart",
+      "upstreamSha256": "b3f338ba9919b64a203f797ae2015321c0a70e37efca877977da05f1c23a1086",
+      "pinnedSha256": "b3f338ba9919b64a203f797ae2015321c0a70e37efca877977da05f1c23a1086",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/secret_box.dart",
+      "upstreamSha256": "339db4eaedceb9348c7ef0c4e18b3c6d888798453c5b37eb8e4ebc77a1ac80eb",
+      "pinnedSha256": "339db4eaedceb9348c7ef0c4e18b3c6d888798453c5b37eb8e4ebc77a1ac80eb",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/secret_stream.dart",
+      "upstreamSha256": "ff47d21ad1a8ea61e814ae10deddf7245c0db8f4b05848e3c7d47b6c68b18853",
+      "pinnedSha256": "ff47d21ad1a8ea61e814ae10deddf7245c0db8f4b05848e3c7d47b6c68b18853",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/secret_stream.freezed.dart",
+      "upstreamSha256": "f0cb2366d3b29ba63c57231dbb64e40a09d84deb77bf994c9df42b2b7bff544b",
+      "pinnedSha256": "f0cb2366d3b29ba63c57231dbb64e40a09d84deb77bf994c9df42b2b7bff544b",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/secure_key.dart",
+      "upstreamSha256": "113fd43c1bb3db88e942077b2fbb1eb0b9fa82904a568a4b8f2655cdd2cde9c0",
+      "pinnedSha256": "113fd43c1bb3db88e942077b2fbb1eb0b9fa82904a568a4b8f2655cdd2cde9c0",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/secure_key_extensions.dart",
+      "upstreamSha256": "f5c2ab0369a65772907c1f7f707db81de40cdee1b8ac05680d05c9edff32fbe3",
+      "pinnedSha256": "f5c2ab0369a65772907c1f7f707db81de40cdee1b8ac05680d05c9edff32fbe3",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/short_hash.dart",
+      "upstreamSha256": "96211017121b9f0b0fae3ebdf233a201059ce16f3c430ed8383c9e481541583a",
+      "pinnedSha256": "96211017121b9f0b0fae3ebdf233a201059ce16f3c430ed8383c9e481541583a",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/sign.dart",
+      "upstreamSha256": "85c4aa297a9e048fd17ce5da2dffdef4c54339df986de93990e267786df931a8",
+      "pinnedSha256": "85c4aa297a9e048fd17ce5da2dffdef4c54339df986de93990e267786df931a8",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/sodium.dart",
+      "upstreamSha256": "46ca08eb64af2e34c3665db6307fee7b029bf54efa5303fcb33fb8c877e6bf34",
+      "pinnedSha256": "46ca08eb64af2e34c3665db6307fee7b029bf54efa5303fcb33fb8c877e6bf34",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/sodium_exception.dart",
+      "upstreamSha256": "a35b95a5ebd4486d81c403d932853a1a11c7ab8ccc7b741634c501b7fd4f262e",
+      "pinnedSha256": "a35b95a5ebd4486d81c403d932853a1a11c7ab8ccc7b741634c501b7fd4f262e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/sodium_sumo_unavailable.dart",
+      "upstreamSha256": "17fe318970d0419ab7968111e106a46d6d1c9455bf96195c630e272729aa9af6",
+      "pinnedSha256": "17fe318970d0419ab7968111e106a46d6d1c9455bf96195c630e272729aa9af6",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/sodium_version.dart",
+      "upstreamSha256": "ee0aad4bfec0b0e51cca1208109f471dc0154bd87ef1ac7177b2d941eb189b7f",
+      "pinnedSha256": "ee0aad4bfec0b0e51cca1208109f471dc0154bd87ef1ac7177b2d941eb189b7f",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/string_x.dart",
+      "upstreamSha256": "3f0b924b25759e16ec5314283c1b8e024de26597b963d417605baae655b69c0e",
+      "pinnedSha256": "3f0b924b25759e16ec5314283c1b8e024de26597b963d417605baae655b69c0e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/sumo/crypto_sumo.dart",
+      "upstreamSha256": "9126cc560137c4bd8e311f9c2896350fa38b9cd6a638a6148653da6fef4a8199",
+      "pinnedSha256": "9126cc560137c4bd8e311f9c2896350fa38b9cd6a638a6148653da6fef4a8199",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/sumo/pwhash.dart",
+      "upstreamSha256": "1c358f8d07692eb2d17a2e4993cf4637d410fc5c8dfabe88fc1af662d6e04f0f",
+      "pinnedSha256": "1c358f8d07692eb2d17a2e4993cf4637d410fc5c8dfabe88fc1af662d6e04f0f",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/sumo/scalarmult.dart",
+      "upstreamSha256": "58c02e653920213f4b708d49703fb0ebecf1f7801094faa20f70b401907312b0",
+      "pinnedSha256": "58c02e653920213f4b708d49703fb0ebecf1f7801094faa20f70b401907312b0",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/sumo/sign_sumo.dart",
+      "upstreamSha256": "d74bec26796f3f5fc46b55d56338499be4d0afefeb3ace9249ac0c10dfadd8af",
+      "pinnedSha256": "d74bec26796f3f5fc46b55d56338499be4d0afefeb3ace9249ac0c10dfadd8af",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/sumo/sodium_sumo.dart",
+      "upstreamSha256": "f15b3a8b6b715aba264e1977221c4c82f39fa7fc39f24564f4bdd11f0c09676e",
+      "pinnedSha256": "f15b3a8b6b715aba264e1977221c4c82f39fa7fc39f24564f4bdd11f0c09676e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/transferrable_secure_key.dart",
+      "upstreamSha256": "f08c6b7e45ee6aaa94ab2f26586134de563012943cc620ec195fc6af145c8cb9",
+      "pinnedSha256": "f08c6b7e45ee6aaa94ab2f26586134de563012943cc620ec195fc6af145c8cb9",
+      "changed": false
+    },
+    {
+      "path": "lib/src/api/xof.dart",
+      "upstreamSha256": "6a0ef4815bb80953232ae0239b9e15efc7026e2de9e698b23d147d23350bd0aa",
+      "pinnedSha256": "6a0ef4815bb80953232ae0239b9e15efc7026e2de9e698b23d147d23350bd0aa",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/aead_aegis256_ffi.dart",
+      "upstreamSha256": "7c94e70f9c33ccf48ed428f1646f579a2f129a02bf56da67f813227d10d9ac83",
+      "pinnedSha256": "7c94e70f9c33ccf48ed428f1646f579a2f129a02bf56da67f813227d10d9ac83",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/aead_base_ffi.dart",
+      "upstreamSha256": "d163b8bc786f51b0918ad29fe0cdc1a5872d3708582b74176359b5d9a8e0473c",
+      "pinnedSha256": "d163b8bc786f51b0918ad29fe0cdc1a5872d3708582b74176359b5d9a8e0473c",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/aead_chacha20poly1305_ffi.dart",
+      "upstreamSha256": "b766e5805eaef7c757e944d13828b1798f95d6cbff975e620a721154dc4dfa1d",
+      "pinnedSha256": "b766e5805eaef7c757e944d13828b1798f95d6cbff975e620a721154dc4dfa1d",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/aead_xchacha20poly1305ietf_ffi.dart",
+      "upstreamSha256": "89e9d02ce1c3508ad7e73ea0f54eadfcd0115f31ee7a2f22733c5b8c1b65a4a0",
+      "pinnedSha256": "89e9d02ce1c3508ad7e73ea0f54eadfcd0115f31ee7a2f22733c5b8c1b65a4a0",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/auth_ffi.dart",
+      "upstreamSha256": "a2db51f5e4b586f4399e2dd7db3758f786655ebe9c9fb0c2a5ed19a5af0de715",
+      "pinnedSha256": "a2db51f5e4b586f4399e2dd7db3758f786655ebe9c9fb0c2a5ed19a5af0de715",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/box_ffi.dart",
+      "upstreamSha256": "5021ae3cf96df381f4c26cdff5cc70995a3150a75208eeef1a53ef643e356655",
+      "pinnedSha256": "5021ae3cf96df381f4c26cdff5cc70995a3150a75208eeef1a53ef643e356655",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/crypto_ffi.dart",
+      "upstreamSha256": "1eeb8db123d125f259247119a66b4b7e55a3925471a03d35ad7343aee1a60d8b",
+      "pinnedSha256": "1eeb8db123d125f259247119a66b4b7e55a3925471a03d35ad7343aee1a60d8b",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/generic_hash_ffi.dart",
+      "upstreamSha256": "b9e254cd77899f423edcc406923340ba6fa67803af13f6170af84c63480f2b3d",
+      "pinnedSha256": "b9e254cd77899f423edcc406923340ba6fa67803af13f6170af84c63480f2b3d",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/generic_hash/generic_hash_consumer_ffi.dart",
+      "upstreamSha256": "868e374eea0787b7ef72606513a7469e310c79fbfb7d56b7ca6b4bdb50549267",
+      "pinnedSha256": "868e374eea0787b7ef72606513a7469e310c79fbfb7d56b7ca6b4bdb50549267",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/isolates/isolate_result.dart",
+      "upstreamSha256": "3bfc11ebaf069e55ad4ba19fc66f3e6438038a39d8f27163be7fb3211808a05e",
+      "pinnedSha256": "3bfc11ebaf069e55ad4ba19fc66f3e6438038a39d8f27163be7fb3211808a05e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/isolates/isolate_result.freezed.dart",
+      "upstreamSha256": "bd3a7467a6071a53fb0fb690717cd27aba9e99e83bf5bfd744ab32a5eb1fff0d",
+      "pinnedSha256": "bd3a7467a6071a53fb0fb690717cd27aba9e99e83bf5bfd744ab32a5eb1fff0d",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/isolates/transferrable_key_pair_ffi.dart",
+      "upstreamSha256": "46cc0f8af2109849593fbe22fd8839a354b8c7d7f5f76e4f5c2132a875b0de64",
+      "pinnedSha256": "46cc0f8af2109849593fbe22fd8839a354b8c7d7f5f76e4f5c2132a875b0de64",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/isolates/transferrable_key_pair_ffi.freezed.dart",
+      "upstreamSha256": "b87f102a4bb8723c0f226bfc28ce37b19f3472889b40718691175176e1ddd46a",
+      "pinnedSha256": "b87f102a4bb8723c0f226bfc28ce37b19f3472889b40718691175176e1ddd46a",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/isolates/transferrable_secure_key_ffi.dart",
+      "upstreamSha256": "50a91a2afaf6dd412a7cb6c0cc138c1f22984d0bfc6c69b59837c89f994fd9d5",
+      "pinnedSha256": "50a91a2afaf6dd412a7cb6c0cc138c1f22984d0bfc6c69b59837c89f994fd9d5",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/isolates/transferrable_secure_key_ffi.freezed.dart",
+      "upstreamSha256": "a48fcae9fd0a05f04b398b068142f8e15ccb2dd71c48bb9e5a7733677e098be5",
+      "pinnedSha256": "a48fcae9fd0a05f04b398b068142f8e15ccb2dd71c48bb9e5a7733677e098be5",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/kdf_hkdf/kdf_hkdf_extract_consumer_ffi.dart",
+      "upstreamSha256": "b615259b7c0c5093e206e41923be7e032fa1d1c9b99ac263d39938dc20d4ef9e",
+      "pinnedSha256": "b615259b7c0c5093e206e41923be7e032fa1d1c9b99ac263d39938dc20d4ef9e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/keygen_mixin.dart",
+      "upstreamSha256": "c313945dd5454eecb035dcc70f78eb84c0a3ca9de195e8f75cd8074bb8b201c1",
+      "pinnedSha256": "c313945dd5454eecb035dcc70f78eb84c0a3ca9de195e8f75cd8074bb8b201c1",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/secret_stream/secret_stream_message_tag_ffix.dart",
+      "upstreamSha256": "7ac4e80339b0616955c55659651f8763669906da69b8f3d3fb45546eb901c4e6",
+      "pinnedSha256": "7ac4e80339b0616955c55659651f8763669906da69b8f3d3fb45546eb901c4e6",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/secret_stream/secret_stream_pull_transformer_ffi.dart",
+      "upstreamSha256": "c8049c973b1ea7b495aa4c6125276e5f4d37c23b147268ddc1aa0c1c488c9219",
+      "pinnedSha256": "c8049c973b1ea7b495aa4c6125276e5f4d37c23b147268ddc1aa0c1c488c9219",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/secret_stream/secret_stream_push_transformer_ffi.dart",
+      "upstreamSha256": "ddd312dca7964d5a4e2265d54f366aa256e97fc03e31ce140d8f5a0c8bb0f22e",
+      "pinnedSha256": "ddd312dca7964d5a4e2265d54f366aa256e97fc03e31ce140d8f5a0c8bb0f22e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/sign/sign_consumer_ffi_mixin.dart",
+      "upstreamSha256": "3ecf8ceb7e38c369688283366145bb517293900625437c9b55cfc29d67cdbc6a",
+      "pinnedSha256": "3ecf8ceb7e38c369688283366145bb517293900625437c9b55cfc29d67cdbc6a",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/sign/signature_consumer_ffi.dart",
+      "upstreamSha256": "2e8c25c65417e123c4621046bd2c78716ff4cbd59698957c8bc301f6724f9386",
+      "pinnedSha256": "2e8c25c65417e123c4621046bd2c78716ff4cbd59698957c8bc301f6724f9386",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/sign/verification_consumer_ffi.dart",
+      "upstreamSha256": "e8d96d345be00fabe8ec9298c64d6f6937fb9c46173d81279d8d9030ab7c255f",
+      "pinnedSha256": "e8d96d345be00fabe8ec9298c64d6f6937fb9c46173d81279d8d9030ab7c255f",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/helpers/xof/xof_consumer_ffi.dart",
+      "upstreamSha256": "564a824174179a22b1f91b3bcfdd6b43dbed0eb0d17c2cedeafa69f4f962f43c",
+      "pinnedSha256": "564a824174179a22b1f91b3bcfdd6b43dbed0eb0d17c2cedeafa69f4f962f43c",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/ip_address_ffi.dart",
+      "upstreamSha256": "f9c936d4feed8947971cdcce5e8028a97d8821fb884d486720bc5dc2b508a818",
+      "pinnedSha256": "f9c936d4feed8947971cdcce5e8028a97d8821fb884d486720bc5dc2b508a818",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/ipcrypt_ffi.dart",
+      "upstreamSha256": "40136c876bf6f19a43961d6bdf74a2a20a5299e25bf8127d8848990973618988",
+      "pinnedSha256": "40136c876bf6f19a43961d6bdf74a2a20a5299e25bf8127d8848990973618988",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/ipcrypt_nd_base_ffi.dart",
+      "upstreamSha256": "62141d8e0e1df0689268edbf307025490a8d3f50927a36bdec584f9d3fb9b589",
+      "pinnedSha256": "62141d8e0e1df0689268edbf307025490a8d3f50927a36bdec584f9d3fb9b589",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/ipcrypt_nd_ffi.dart",
+      "upstreamSha256": "5d9f25c3af8a946bde8ee943dda8ad4df6fc944368daf8e591fa4b9f3025d80d",
+      "pinnedSha256": "5d9f25c3af8a946bde8ee943dda8ad4df6fc944368daf8e591fa4b9f3025d80d",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/ipcrypt_ndx_ffi.dart",
+      "upstreamSha256": "776e9222be3d82b064a11469ead4dd2dbeaaf2ec0eb7dae5d400862b8f406000",
+      "pinnedSha256": "776e9222be3d82b064a11469ead4dd2dbeaaf2ec0eb7dae5d400862b8f406000",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/ipcrypt_pfx_ffi.dart",
+      "upstreamSha256": "16c41df893ae229f088d451094c076b1a97621e65f07ede4a11a57f4c7ec7a1d",
+      "pinnedSha256": "16c41df893ae229f088d451094c076b1a97621e65f07ede4a11a57f4c7ec7a1d",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/kdf_ffi.dart",
+      "upstreamSha256": "d135f1cd29ff6f7454871a14dd79416786d890d9080c94b01ce8c080c7b821eb",
+      "pinnedSha256": "d135f1cd29ff6f7454871a14dd79416786d890d9080c94b01ce8c080c7b821eb",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/kdf_hkdf_base_ffi.dart",
+      "upstreamSha256": "fd194095eba552fdbf6d44992889351b85c037d2c9023058b364b2404efc6e8b",
+      "pinnedSha256": "fd194095eba552fdbf6d44992889351b85c037d2c9023058b364b2404efc6e8b",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/kdf_hkdf_sha256_ffi.dart",
+      "upstreamSha256": "a77e0cbbecd2453f609d93dd69acd691074097eb9e7f213c5279d8f8234bfccb",
+      "pinnedSha256": "a77e0cbbecd2453f609d93dd69acd691074097eb9e7f213c5279d8f8234bfccb",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/kdf_hkdf_sha512_ffi.dart",
+      "upstreamSha256": "dab298d4917bd0fc2fc7a31a3d49c38053ac159dae0718afded3de4d4af7d3e6",
+      "pinnedSha256": "dab298d4917bd0fc2fc7a31a3d49c38053ac159dae0718afded3de4d4af7d3e6",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/kem_ffi.dart",
+      "upstreamSha256": "c1911a1ffe9d344c57899bfd3d44445af2ec90c8670392f461638590f0f895ce",
+      "pinnedSha256": "c1911a1ffe9d344c57899bfd3d44445af2ec90c8670392f461638590f0f895ce",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/kx_ffi.dart",
+      "upstreamSha256": "bc666978954355e93609ea404dea2bec335e40e1a4cc36227311710cbffc7096",
+      "pinnedSha256": "bc666978954355e93609ea404dea2bec335e40e1a4cc36227311710cbffc7096",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/randombytes_ffi.dart",
+      "upstreamSha256": "480dce6c190fd2334e0c3dd66ac65cb2f86ab3337e9bf08411c583473fbac933",
+      "pinnedSha256": "480dce6c190fd2334e0c3dd66ac65cb2f86ab3337e9bf08411c583473fbac933",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/secret_box_ffi.dart",
+      "upstreamSha256": "ae2bc5fe49cc45f14b7d9a2578425b7a48ca1a873a7fe59b8aadab54c787a26e",
+      "pinnedSha256": "ae2bc5fe49cc45f14b7d9a2578425b7a48ca1a873a7fe59b8aadab54c787a26e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/secret_stream_ffi.dart",
+      "upstreamSha256": "485b89bc2ac5d0f6f4e7eb514a1f303617c3ae6e5f9417392f3e717d401edc14",
+      "pinnedSha256": "485b89bc2ac5d0f6f4e7eb514a1f303617c3ae6e5f9417392f3e717d401edc14",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/secure_key_ffi.dart",
+      "upstreamSha256": "a936caff4b43a723baaae1feea57aa5c75c05aa8b2acc2a65101d15e81fa927b",
+      "pinnedSha256": "a936caff4b43a723baaae1feea57aa5c75c05aa8b2acc2a65101d15e81fa927b",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/short_hash_ffi.dart",
+      "upstreamSha256": "24d2aa918fbee40f419c996e08d46c71970f904efd84772380bac6036c5b4b4e",
+      "pinnedSha256": "24d2aa918fbee40f419c996e08d46c71970f904efd84772380bac6036c5b4b4e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/sign_ffi.dart",
+      "upstreamSha256": "b688fa0762310f698d9b0fc86de55d10a7382d88ef7b825d1725778e059e1457",
+      "pinnedSha256": "b688fa0762310f698d9b0fc86de55d10a7382d88ef7b825d1725778e059e1457",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/sodium_ffi.dart",
+      "upstreamSha256": "a35b045b55c155a9c56ca9d19f584e3132afaadcd7b7c083de00bc68f5b14c15",
+      "pinnedSha256": "a35b045b55c155a9c56ca9d19f584e3132afaadcd7b7c083de00bc68f5b14c15",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/sumo/crypto_sumo_ffi.dart",
+      "upstreamSha256": "d844e8a737e88f6879dafc845b2d965d2a391252c014626a515839204a885bfc",
+      "pinnedSha256": "d844e8a737e88f6879dafc845b2d965d2a391252c014626a515839204a885bfc",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/sumo/pwhash_ffi.dart",
+      "upstreamSha256": "7b3a8b2fc4820a8aa5c27a4088f35ed1120fdb80368bb238da9ccc9779cd521a",
+      "pinnedSha256": "7b3a8b2fc4820a8aa5c27a4088f35ed1120fdb80368bb238da9ccc9779cd521a",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/sumo/scalarmult_ffi.dart",
+      "upstreamSha256": "acdcd281b2940ea8b6487e393011f1a49903b3c7fbd11a27638bc89aa29681c8",
+      "pinnedSha256": "acdcd281b2940ea8b6487e393011f1a49903b3c7fbd11a27638bc89aa29681c8",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/sumo/sign_sumo_ffi.dart",
+      "upstreamSha256": "d822237536ce784a547e978fa3f55a1bc7d7e018969d745f06286a82f1fb26d3",
+      "pinnedSha256": "d822237536ce784a547e978fa3f55a1bc7d7e018969d745f06286a82f1fb26d3",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/sumo/sodium_sumo_ffi.dart",
+      "upstreamSha256": "d1d3cf6c920beb7d19405c204f36a60e3d1fb27639fcfd17673d683923a7ba78",
+      "pinnedSha256": "d1d3cf6c920beb7d19405c204f36a60e3d1fb27639fcfd17673d683923a7ba78",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/xof_base_ffi.dart",
+      "upstreamSha256": "3bd952c0fb1c055bd280fdbd91456dfcb9781d121553d8a366ecb086354fd845",
+      "pinnedSha256": "3bd952c0fb1c055bd280fdbd91456dfcb9781d121553d8a366ecb086354fd845",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/xof_shake128_ffi.dart",
+      "upstreamSha256": "693e14feb996e03ef8ae3ecbc7f94021bd4e34e654c244fbb68323d6c31ff3c8",
+      "pinnedSha256": "693e14feb996e03ef8ae3ecbc7f94021bd4e34e654c244fbb68323d6c31ff3c8",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/xof_shake256_ffi.dart",
+      "upstreamSha256": "285a78a1dccb4fd5af07cef055a549df46076402db196244ff262376a33ff326",
+      "pinnedSha256": "285a78a1dccb4fd5af07cef055a549df46076402db196244ff262376a33ff326",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/xof_turboshake128_ffi.dart",
+      "upstreamSha256": "b09e0290af82d15772b3e2439a019ed1a24f922cb1fce82ca6727b5daa111463",
+      "pinnedSha256": "b09e0290af82d15772b3e2439a019ed1a24f922cb1fce82ca6727b5daa111463",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/api/xof_turboshake256_ffi.dart",
+      "upstreamSha256": "e0ab56b2e26e3b70d93038bffc78ca52587a109d447f33a2d96b6a3cbedcc625",
+      "pinnedSha256": "e0ab56b2e26e3b70d93038bffc78ca52587a109d447f33a2d96b6a3cbedcc625",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/bindings/libsodium.ffi.dart",
+      "upstreamSha256": "decf117a40066aefd8ad6aad23d639324a8acee966d4f4b047227e45bc19b8b7",
+      "pinnedSha256": "decf117a40066aefd8ad6aad23d639324a8acee966d4f4b047227e45bc19b8b7",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/bindings/libsodium.ffi.wrapper.dart",
+      "upstreamSha256": "90a2844eea690923fa64f64ad60074322dca5247d874cc88d1255ca83bb2d543",
+      "pinnedSha256": "90a2844eea690923fa64f64ad60074322dca5247d874cc88d1255ca83bb2d543",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/bindings/memory_protection.dart",
+      "upstreamSha256": "e0e5f72d66ce0656d889215e2b1e993deeaab83c23ebb93eb1b3598221711f21",
+      "pinnedSha256": "e0e5f72d66ce0656d889215e2b1e993deeaab83c23ebb93eb1b3598221711f21",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/bindings/secure_key_native.dart",
+      "upstreamSha256": "ba4b753131fc18e42330307af4f8e5570194bf0838ca6178a328f21f8c9378e1",
+      "pinnedSha256": "ba4b753131fc18e42330307af4f8e5570194bf0838ca6178a328f21f8c9378e1",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/bindings/sodium_allocator.dart",
+      "upstreamSha256": "c2fd3b59516bae8c2b8464c3e38bc550c495eea88ec4801d2103a03df6d4e56f",
+      "pinnedSha256": "c2fd3b59516bae8c2b8464c3e38bc550c495eea88ec4801d2103a03df6d4e56f",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/bindings/sodium_finalizer.dart",
+      "upstreamSha256": "61c9460674335e1dd8732ae10431a990e8b28c1f868f0e27ecbef2f6977670dd",
+      "pinnedSha256": "61c9460674335e1dd8732ae10431a990e8b28c1f868f0e27ecbef2f6977670dd",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/bindings/sodium_pointer.dart",
+      "upstreamSha256": "5d14e8e55f7c2813ab43a02ebce22790ab41ca0c34f81f10ae3f05e9e51fcdf7",
+      "pinnedSha256": "5d14e8e55f7c2813ab43a02ebce22790ab41ca0c34f81f10ae3f05e9e51fcdf7",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/bindings/sodium_scope.dart",
+      "upstreamSha256": "d83f646af26ebf17b592edd560f4aa1eda701ab5d9efa8ec8c3f55fbe1cb240d",
+      "pinnedSha256": "d83f646af26ebf17b592edd560f4aa1eda701ab5d9efa8ec8c3f55fbe1cb240d",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/sodium_ffi_init.dart",
+      "upstreamSha256": "1c956aa32ef0bc7c5d2330687558504549005e5b91ff09fb983c229acc04ce75",
+      "pinnedSha256": "1c956aa32ef0bc7c5d2330687558504549005e5b91ff09fb983c229acc04ce75",
+      "changed": false
+    },
+    {
+      "path": "lib/src/ffi/sodium_sumo_ffi_init.dart",
+      "upstreamSha256": "e294ebda342cc5f79f5045681d867f34bc487340026e6bf64f9b7285b11f8886",
+      "pinnedSha256": "e294ebda342cc5f79f5045681d867f34bc487340026e6bf64f9b7285b11f8886",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/common/extensions.dart",
+      "upstreamSha256": "851e1c18846d41bb85138230730ca572c103b2752fe4dde9af08c09b402e1654",
+      "pinnedSha256": "851e1c18846d41bb85138230730ca572c103b2752fe4dde9af08c09b402e1654",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/common/extractor.dart",
+      "upstreamSha256": "b6bc6a97b0609a17f396a49f8eee343ab063971ef167162a1c038b5442af4811",
+      "pinnedSha256": "b6bc6a97b0609a17f396a49f8eee343ab063971ef167162a1c038b5442af4811",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/common/hook_logger.dart",
+      "upstreamSha256": "68b10daca28a74822486714f9274147aba9075bbb4f9fc94ba8e6c62463a935e",
+      "pinnedSha256": "68b10daca28a74822486714f9274147aba9075bbb4f9fc94ba8e6c62463a935e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/constants.dart",
+      "upstreamSha256": "31f1cada5dbc6328556700268e2c48d32af4da22043a808eb18bc50bfab00847",
+      "pinnedSha256": "31f1cada5dbc6328556700268e2c48d32af4da22043a808eb18bc50bfab00847",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/sodium_builder/android_builder.dart",
+      "upstreamSha256": "db55bc64bbeb343954a8ab2b8726cbef0b35816cd6769070c9a5864b4dd9df30",
+      "pinnedSha256": "db55bc64bbeb343954a8ab2b8726cbef0b35816cd6769070c9a5864b4dd9df30",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/sodium_builder/automake_builder.dart",
+      "upstreamSha256": "675c818fe323b90f273c4c875d6e96b4be09a5fc0cd2f7141232fd6f0e143788",
+      "pinnedSha256": "675c818fe323b90f273c4c875d6e96b4be09a5fc0cd2f7141232fd6f0e143788",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/sodium_builder/darwin_builder.dart",
+      "upstreamSha256": "fd5275f65f38369a4b4d9529d1d2b9e93fbe8c7a310062259923f4b6ea0fb5d0",
+      "pinnedSha256": "f6c21fb8365e52f4c2a20ffdddc38fe182214bc0afbf498760e0037891c25a63",
+      "changed": true
+    },
+    {
+      "path": "lib/src/hooks/sodium_builder/ios_builder.dart",
+      "upstreamSha256": "a43072a29a78ed51631a08f8e913f8f912b395c494275ec76bd0b6f49a304c56",
+      "pinnedSha256": "a43072a29a78ed51631a08f8e913f8f912b395c494275ec76bd0b6f49a304c56",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/sodium_builder/linux_builder.dart",
+      "upstreamSha256": "37569ba8bfda428d4dba33cf2c1f0f327308b2eb851f09b30d503562762c1853",
+      "pinnedSha256": "37569ba8bfda428d4dba33cf2c1f0f327308b2eb851f09b30d503562762c1853",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/sodium_builder/macos_builder.dart",
+      "upstreamSha256": "40f3f7ea5f8113d8d078e04a913cce64e36a69d390bda4525581afc4c83aa391",
+      "pinnedSha256": "40f3f7ea5f8113d8d078e04a913cce64e36a69d390bda4525581afc4c83aa391",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/sodium_builder/sodium_builder.dart",
+      "upstreamSha256": "14e2a75ef828fe45475536dcb90afb99437e3415dc97c522f1c6e53959706558",
+      "pinnedSha256": "14e2a75ef828fe45475536dcb90afb99437e3415dc97c522f1c6e53959706558",
+      "changed": false
+    },
+    {
+      "path": "lib/src/hooks/sodium_builder/windows_builder.dart",
+      "upstreamSha256": "2267ecb7041f105cc3d0dd52c65afe083b4a0c30195c578aea6d37201bcea5cf",
+      "pinnedSha256": "2267ecb7041f105cc3d0dd52c65afe083b4a0c30195c578aea6d37201bcea5cf",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/aead_aegis256_js.dart",
+      "upstreamSha256": "3e9e4dd189d20797d1cb8edc590748bff6d55f280313a0285b73db3f15d71e04",
+      "pinnedSha256": "3e9e4dd189d20797d1cb8edc590748bff6d55f280313a0285b73db3f15d71e04",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/aead_base_js.dart",
+      "upstreamSha256": "4cadd6a89cd6acd9d5c4c65a766a7c44835dbfad4ade01e8d678fbc695f935d8",
+      "pinnedSha256": "4cadd6a89cd6acd9d5c4c65a766a7c44835dbfad4ade01e8d678fbc695f935d8",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/aead_chacha20poly1305_js.dart",
+      "upstreamSha256": "45cdc6be47f43833ff279665e500a4ea9708851832d0de4a8679f977f0e17c03",
+      "pinnedSha256": "45cdc6be47f43833ff279665e500a4ea9708851832d0de4a8679f977f0e17c03",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/aead_xchacha20poly1305ietf_js.dart",
+      "upstreamSha256": "0506d648bdd71caf112df14c8d5db3959ab6eaa0115818cd606c918b5811bbd2",
+      "pinnedSha256": "0506d648bdd71caf112df14c8d5db3959ab6eaa0115818cd606c918b5811bbd2",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/auth_js.dart",
+      "upstreamSha256": "072005cdbdafcb5ef2e1116237947428b4b288ffc6c7f7054e2c0a235edbf79c",
+      "pinnedSha256": "072005cdbdafcb5ef2e1116237947428b4b288ffc6c7f7054e2c0a235edbf79c",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/box_js.dart",
+      "upstreamSha256": "ee38b841020aa80ac1ebbe5b084a9a4ab8c32e0e11845d3927ac9e33ade68b1c",
+      "pinnedSha256": "ee38b841020aa80ac1ebbe5b084a9a4ab8c32e0e11845d3927ac9e33ade68b1c",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/crypto_js.dart",
+      "upstreamSha256": "eaaa5872b64e47b235f3afb810907bdd3d40b40b00ba0005eee9c502e496efab",
+      "pinnedSha256": "eaaa5872b64e47b235f3afb810907bdd3d40b40b00ba0005eee9c502e496efab",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/generic_hash_js.dart",
+      "upstreamSha256": "f076ef80e1bb895f51f6a7e674b3b8d4a340bea1a5912996babe7af736c8dfb7",
+      "pinnedSha256": "f076ef80e1bb895f51f6a7e674b3b8d4a340bea1a5912996babe7af736c8dfb7",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/helpers/generic_hash/generic_hash_consumer_js.dart",
+      "upstreamSha256": "224351c0c68a8f7cb3611fdc38e17b7892b2e51d088b07c047f2f1b8cc97048b",
+      "pinnedSha256": "224351c0c68a8f7cb3611fdc38e17b7892b2e51d088b07c047f2f1b8cc97048b",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/helpers/kdf_hkdf/kdf_hkdf_extract_consumer_js.dart",
+      "upstreamSha256": "fdf22553722381c664448c90ab6f51bc3e87355a348a191be790eb00d31d90fb",
+      "pinnedSha256": "fdf22553722381c664448c90ab6f51bc3e87355a348a191be790eb00d31d90fb",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/helpers/secret_stream/secret_stream_message_tag_jsx.dart",
+      "upstreamSha256": "62adad2c7dda72ffebdf45e7737ec3d3cdda6fbd00be500588810f64a1eda306",
+      "pinnedSha256": "62adad2c7dda72ffebdf45e7737ec3d3cdda6fbd00be500588810f64a1eda306",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/helpers/secret_stream/secret_stream_pull_transformer_js.dart",
+      "upstreamSha256": "91b0d59445e73659f32213db2726e8076daa339c267bb6c13e79ec482442c81c",
+      "pinnedSha256": "91b0d59445e73659f32213db2726e8076daa339c267bb6c13e79ec482442c81c",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/helpers/secret_stream/secret_stream_push_transformer_js.dart",
+      "upstreamSha256": "6c4b804e3bfcb20bea1db82a18aef8abe5973b369c33748eabc2977049ca1cb0",
+      "pinnedSha256": "6c4b804e3bfcb20bea1db82a18aef8abe5973b369c33748eabc2977049ca1cb0",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/helpers/sign/sign_consumer_js_mixin.dart",
+      "upstreamSha256": "e8d9b039c0852bddcf0c1398a8dfdb13f1f3818447aa2530821b3be23e857a14",
+      "pinnedSha256": "e8d9b039c0852bddcf0c1398a8dfdb13f1f3818447aa2530821b3be23e857a14",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/helpers/sign/signature_consumer_js.dart",
+      "upstreamSha256": "79c327f3e0610eedf5bef636ffe813543ce248c306a6d693ca1275fa6454681f",
+      "pinnedSha256": "79c327f3e0610eedf5bef636ffe813543ce248c306a6d693ca1275fa6454681f",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/helpers/sign/verification_consumer_js.dart",
+      "upstreamSha256": "f179321eeeeb96986df59cc170ff1157f54b4d16421a6f25727ef7d87b44fb1a",
+      "pinnedSha256": "f179321eeeeb96986df59cc170ff1157f54b4d16421a6f25727ef7d87b44fb1a",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/helpers/xof/xof_consumer_js.dart",
+      "upstreamSha256": "6ec054441eac8d38b9d79694563efbd15ec8e7a7899b1ad51400d65c63a1189e",
+      "pinnedSha256": "6ec054441eac8d38b9d79694563efbd15ec8e7a7899b1ad51400d65c63a1189e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/ip_address_js.dart",
+      "upstreamSha256": "c2c37c9ed8c925c435a5e7e5403545c6bc41b651beb6f175ecf95b57576f4fbf",
+      "pinnedSha256": "c2c37c9ed8c925c435a5e7e5403545c6bc41b651beb6f175ecf95b57576f4fbf",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/ipcrypt_js.dart",
+      "upstreamSha256": "43788c5bdc23df02c341d66265e81c46ded1cef67ae7cc9549f296a6d495a6e4",
+      "pinnedSha256": "43788c5bdc23df02c341d66265e81c46ded1cef67ae7cc9549f296a6d495a6e4",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/ipcrypt_nd_base_js.dart",
+      "upstreamSha256": "89d779da2229e991d3eedeaf23f8f14e5938b07dc46ed8f8ad972aa821a6793a",
+      "pinnedSha256": "89d779da2229e991d3eedeaf23f8f14e5938b07dc46ed8f8ad972aa821a6793a",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/ipcrypt_nd_js.dart",
+      "upstreamSha256": "b5c1fa09aab2a5dd63a2507286bb53a5ea6ab5df7a446f89411b0f01c1f600b0",
+      "pinnedSha256": "b5c1fa09aab2a5dd63a2507286bb53a5ea6ab5df7a446f89411b0f01c1f600b0",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/ipcrypt_ndx_js.dart",
+      "upstreamSha256": "64f99695262f8a2832c7142b53cd9b50905f1eba6b4ef4e22ad3ee7907e7e70d",
+      "pinnedSha256": "64f99695262f8a2832c7142b53cd9b50905f1eba6b4ef4e22ad3ee7907e7e70d",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/ipcrypt_pfx_js.dart",
+      "upstreamSha256": "07f7ad33aa43c5840c9142d1c09bcc9c6a03bf3623f3a5f74b2bff521fcf74fd",
+      "pinnedSha256": "07f7ad33aa43c5840c9142d1c09bcc9c6a03bf3623f3a5f74b2bff521fcf74fd",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/kdf_hkdf_base_js.dart",
+      "upstreamSha256": "0aca5340addcedd794169dd50d884df670dd5ec4ed6704847500ddf67e7cbba2",
+      "pinnedSha256": "0aca5340addcedd794169dd50d884df670dd5ec4ed6704847500ddf67e7cbba2",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/kdf_hkdf_sha256_js.dart",
+      "upstreamSha256": "d6ab398d33b9e220c8f5a41f0625b3528e7a785c738099041b2ce5c0c4cd60b0",
+      "pinnedSha256": "d6ab398d33b9e220c8f5a41f0625b3528e7a785c738099041b2ce5c0c4cd60b0",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/kdf_hkdf_sha512_js.dart",
+      "upstreamSha256": "c9cc8b439902ea6b779552a7342a2918ef4f8bba16e41a523e2db474e16d870a",
+      "pinnedSha256": "c9cc8b439902ea6b779552a7342a2918ef4f8bba16e41a523e2db474e16d870a",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/kdf_js.dart",
+      "upstreamSha256": "59ea3f9e699a5e41c3782ccc4ca654b146aa07c1a7251c160e34af2192d5143b",
+      "pinnedSha256": "59ea3f9e699a5e41c3782ccc4ca654b146aa07c1a7251c160e34af2192d5143b",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/kem_js.dart",
+      "upstreamSha256": "4428bd9ca22674567ca9420b21110a54184ee18c882b380143c7511392d9e37d",
+      "pinnedSha256": "4428bd9ca22674567ca9420b21110a54184ee18c882b380143c7511392d9e37d",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/kx_js.dart",
+      "upstreamSha256": "3f532c5fb3b580a1b5994e12d0094b286e85db6169b2b83e4b565a9e91a77d61",
+      "pinnedSha256": "3f532c5fb3b580a1b5994e12d0094b286e85db6169b2b83e4b565a9e91a77d61",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/randombytes_js.dart",
+      "upstreamSha256": "02686df6e011147039dbbb5f4f8fa3577b83fdf32500d6822535c97ced003cf7",
+      "pinnedSha256": "02686df6e011147039dbbb5f4f8fa3577b83fdf32500d6822535c97ced003cf7",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/secret_box_js.dart",
+      "upstreamSha256": "aef7a7a0f26666d35087d15e48cc318d4530f4f02288d3148d44398505afb247",
+      "pinnedSha256": "aef7a7a0f26666d35087d15e48cc318d4530f4f02288d3148d44398505afb247",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/secret_stream_js.dart",
+      "upstreamSha256": "a85cc338c8bec5869f880ef7574dc00c8b1107a99e3ee10d1f39909464916b05",
+      "pinnedSha256": "a85cc338c8bec5869f880ef7574dc00c8b1107a99e3ee10d1f39909464916b05",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/secure_key_js.dart",
+      "upstreamSha256": "f93544726ba72b3dfe8ca9755094e377968b27849071930bdec0fdf247a86463",
+      "pinnedSha256": "f93544726ba72b3dfe8ca9755094e377968b27849071930bdec0fdf247a86463",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/short_hash_js.dart",
+      "upstreamSha256": "ab7a9b23321652947826c46958fed4362aca56fbd55acbb9d2b02f2d6cd8269c",
+      "pinnedSha256": "ab7a9b23321652947826c46958fed4362aca56fbd55acbb9d2b02f2d6cd8269c",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/sign_js.dart",
+      "upstreamSha256": "c0a810cbd452b86c40fac45b019e2336e674df8c04bf59279ac4c02e7c875e34",
+      "pinnedSha256": "c0a810cbd452b86c40fac45b019e2336e674df8c04bf59279ac4c02e7c875e34",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/sodium_js.dart",
+      "upstreamSha256": "97094d913aa8e50263b5ef67741d9f1cb1c78c8060e78603ea8b24415cfe46ce",
+      "pinnedSha256": "97094d913aa8e50263b5ef67741d9f1cb1c78c8060e78603ea8b24415cfe46ce",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/sumo/crypto_sumo_js.dart",
+      "upstreamSha256": "b6e2faf0815e2836aa7aa7d5a87783362c16375b1b6adb65317850d301bf9bb1",
+      "pinnedSha256": "b6e2faf0815e2836aa7aa7d5a87783362c16375b1b6adb65317850d301bf9bb1",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/sumo/pwhash_js.dart",
+      "upstreamSha256": "a7af26b1e64757022f96afd07fb76a38cac0e5046125e9517b72319cc84d142e",
+      "pinnedSha256": "a7af26b1e64757022f96afd07fb76a38cac0e5046125e9517b72319cc84d142e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/sumo/scalarmult_js.dart",
+      "upstreamSha256": "4be90094e3c7b7987e9a519adad85e5f2acd85c48705088d96fc24af8e228117",
+      "pinnedSha256": "4be90094e3c7b7987e9a519adad85e5f2acd85c48705088d96fc24af8e228117",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/sumo/sign_sumo_js.dart",
+      "upstreamSha256": "9d16a80ac9a8a5bf4a4a8bf7e7438b9750c351b8386c6c499735920023ef684e",
+      "pinnedSha256": "9d16a80ac9a8a5bf4a4a8bf7e7438b9750c351b8386c6c499735920023ef684e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/sumo/sodium_sumo_js.dart",
+      "upstreamSha256": "c7adef6c90edafb1c14b9af4c7371412654d408f353902621c21a2dab6add2cb",
+      "pinnedSha256": "c7adef6c90edafb1c14b9af4c7371412654d408f353902621c21a2dab6add2cb",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/transferrable_secure_key_js.dart",
+      "upstreamSha256": "494e18054bedae60e0cb2f4c23aad152a73b6f2136e2d642013c7760779bfb24",
+      "pinnedSha256": "494e18054bedae60e0cb2f4c23aad152a73b6f2136e2d642013c7760779bfb24",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/xof_base_js.dart",
+      "upstreamSha256": "716b2484de7c21ece8194cb08924fca112993f6329bfdd042c45bee2d9e2121e",
+      "pinnedSha256": "716b2484de7c21ece8194cb08924fca112993f6329bfdd042c45bee2d9e2121e",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/xof_shake128_js.dart",
+      "upstreamSha256": "55ba25ec02ad6725862737f583da3ebd71353bb4737e70a4e1c06b9a3b9427ba",
+      "pinnedSha256": "55ba25ec02ad6725862737f583da3ebd71353bb4737e70a4e1c06b9a3b9427ba",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/xof_shake256_js.dart",
+      "upstreamSha256": "160485369d191bf7c753f447d1f373b493ee06a2978595db836b0b8ae71a1727",
+      "pinnedSha256": "160485369d191bf7c753f447d1f373b493ee06a2978595db836b0b8ae71a1727",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/xof_turboshake128_js.dart",
+      "upstreamSha256": "2446bb56c93369a1720e995b0d9340d016220c0afe5e7ec389c511d98b9945c0",
+      "pinnedSha256": "2446bb56c93369a1720e995b0d9340d016220c0afe5e7ec389c511d98b9945c0",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/api/xof_turboshake256_js.dart",
+      "upstreamSha256": "821a685009fe13e2e71d52572e2c8db7ceeb6b85607e0110f6336320a0355684",
+      "pinnedSha256": "821a685009fe13e2e71d52572e2c8db7ceeb6b85607e0110f6336320a0355684",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/bindings/int_helpers_x.dart",
+      "upstreamSha256": "7290bff3a4fe5ac4c5d15f34ea4b1ffcc2ead3a959e7f6aa382129403968d78d",
+      "pinnedSha256": "7290bff3a4fe5ac4c5d15f34ea4b1ffcc2ead3a959e7f6aa382129403968d78d",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/bindings/js_big_int_x.dart",
+      "upstreamSha256": "3e212c08bae5e666ded4dcfb647a5aca84466e6a94cf2a2806042fd4cdbf4fe2",
+      "pinnedSha256": "3e212c08bae5e666ded4dcfb647a5aca84466e6a94cf2a2806042fd4cdbf4fe2",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/bindings/js_error.dart",
+      "upstreamSha256": "3b1424968c8b5e044bf1201d9227a8fb108f8bb3b3dc552b4012082cb49adac7",
+      "pinnedSha256": "3b1424968c8b5e044bf1201d9227a8fb108f8bb3b3dc552b4012082cb49adac7",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/bindings/lib_sodium_js_loader.dart",
+      "upstreamSha256": "487671174b4522b50860af3a9f6da0db082b056bb69389c34d969c4b650212a6",
+      "pinnedSha256": "487671174b4522b50860af3a9f6da0db082b056bb69389c34d969c4b650212a6",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/bindings/secure_key_nullable_x.dart",
+      "upstreamSha256": "2502ce855a4004343487429ae929e62e2a7b60d0c39f97ee738acd401b3b8fcc",
+      "pinnedSha256": "2502ce855a4004343487429ae929e62e2a7b60d0c39f97ee738acd401b3b8fcc",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/bindings/sodium.js.dart",
+      "upstreamSha256": "4d88d6206badc027b88820cbedf11f98713e57df086666c493077fafbf933dcd",
+      "pinnedSha256": "4d88d6206badc027b88820cbedf11f98713e57df086666c493077fafbf933dcd",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/bindings/sodium_finalizer.dart",
+      "upstreamSha256": "61344c2390c6c5e1bd6107ce1f7404308212216f82c9ffade9547840a9b2a831",
+      "pinnedSha256": "61344c2390c6c5e1bd6107ce1f7404308212216f82c9ffade9547840a9b2a831",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/sodium_js_init.dart",
+      "upstreamSha256": "03f378e5b9e9ce753d35adcd3e7ef28994946ddcfcbf844af1bf45583b0603a2",
+      "pinnedSha256": "03f378e5b9e9ce753d35adcd3e7ef28994946ddcfcbf844af1bf45583b0603a2",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/sodium_sumo_js_init.dart",
+      "upstreamSha256": "c9a1e55baa61a67018c72cb90544d15293dd5fe0e780de7d3dda82a17881c169",
+      "pinnedSha256": "c9a1e55baa61a67018c72cb90544d15293dd5fe0e780de7d3dda82a17881c169",
+      "changed": false
+    },
+    {
+      "path": "lib/src/js/update_web/js_library_loader.dart",
+      "upstreamSha256": "d4d187209ee8aff45592621705193b1c8a467ba62ce0cd5b6d26f8aeade37a84",
+      "pinnedSha256": "d4d187209ee8aff45592621705193b1c8a467ba62ce0cd5b6d26f8aeade37a84",
+      "changed": false
+    },
+    {
+      "path": "lib/src/sodium_init_fallback.dart",
+      "upstreamSha256": "70add82a6d84be6a1ee79cde656cca7d03ec110495c117f99be8f5235b036183",
+      "pinnedSha256": "70add82a6d84be6a1ee79cde656cca7d03ec110495c117f99be8f5235b036183",
+      "changed": false
+    },
+    {
+      "path": "lib/src/sodium_sumo_init_fallback.dart",
+      "upstreamSha256": "3a56158c0d4e1f48b43ff5f6ad1e9933c763ddfe9da0c2efb03e7da9fa491b1d",
+      "pinnedSha256": "3a56158c0d4e1f48b43ff5f6ad1e9933c763ddfe9da0c2efb03e7da9fa491b1d",
+      "changed": false
+    },
+    {
+      "path": "pubspec.yaml",
+      "upstreamSha256": "b41e8cf3c0fa2cf1e63b2d1b9e51e5c8a0761df95b6bea40b30e72b5dc7c6830",
+      "pinnedSha256": "f83fc7e029cb4d0aa06879c016344a967e8fd79c42c9a1b4ffaa02b95efc54d5",
+      "changed": true
+    }
+  ]
+}

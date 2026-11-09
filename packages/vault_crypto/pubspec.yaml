@@ -1,0 +1,11 @@
+name: vault_crypto
+description: Experimental bounded libsodium adapter and interoperability proofs.
+publish_to: none
+version: 0.0.1
+environment:
+  sdk: ^3.13.0
+resolution: workspace
+dependencies:
+  sodium: 4.1.2+1
+dev_dependencies:
+  test: 1.31.1

@@ -1,0 +1,11 @@
+{
+  "sodiumPackage": "4.1.2+1",
+  "packageArchiveSha256": "ecfcfc444ba1651c9b58cb3a84c6d925ab86c6206e40ab1ce0f5d674207d15d2",
+  "nativeSourceArchiveSha256": "5d829f95ea7be72eedf373b197f01df765171da80619b1291692d3f854e10e46",
+  "nativeCore": "1.0.22",
+  "browserArtifactUrl": "https://raw.githubusercontent.com/jedisct1/libsodium.js/a79e5ddbbcfd130e27dcbbda1b5ba072c7a9787d/dist/browsers-sumo/sodium.js",
+  "browserArtifactSha512": "d95956f041be5bcf8a9644027e3f4866138903a38f8fe84fdb0410a0076b0121e201379b8966281b2105c67b7c85e79df6e8a68eab0eea9a8dea48bfdaf0cd2a",
+  "browserWrapperVersion": "0.8.4",
+  "scope": "Local primitive proofs only; no production format/key custody/security admission. Browser artifact is pinned precompiled upstream distribution, not independently rebuilt. Native source archive fixed by hash; upstream minisign verification not yet performed.",
+  "localPatch": "third_party/sodium: Darwin build hook accepts explicit NIX_DOCORG_DEVELOPER_DIR; resolution:workspace removed for path override. Primitive source unchanged."
+}

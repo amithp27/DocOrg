@@ -5,3 +5,7 @@ environment:
 workspace:
   - packages/vault_core
   - apps/docorg
+  - packages/vault_crypto
+dependency_overrides:
+  sodium:
+    path: third_party/sodium

@@ -19,7 +19,7 @@
     "developerDirectory": "/Applications/Xcode.app/Contents/Developer",
     "globalSelectionChanged": false
   },
-  "status": "Step1 Android debug build, shared-core VM/Chrome tests, widget test, analyzer, web release compile PASS; no encrypted storage/crypto acceptance",
+  "status": "Step2a native/browser crypto primitive and Android ARM64 packaging proof PASS; full key custody/format/persistence admission remains open",
   "androidCli": {
     "version": "21.0",
     "url": "https://dl.google.com/android/repository/commandlinetools-mac-15641748_latest.zip",
@@ -49,12 +49,12 @@
   "sodiumSourceInspection": {
     "version": "4.1.2+1",
     "archiveSha256": "ecfcfc444ba1651c9b58cb3a84c6d925ab86c6206e40ab1ce0f5d674207d15d2",
-    "status": "archive verified and hook/licences inspected only; not added to application dependencies",
+    "status": "Experimental path override in third_party/sodium for explicit per-build Darwin SDK; exact source and patch hashes in DOCORG_UPSTREAM.json. No primitive source modifications or production admission.",
     "core": "bundled libsodium-1.0.22-stable source archive; build-to-source/signature/web artifact gates remain"
   },
   "verification": {
     "androidDebugApk": {
-      "path": "apps/docorg/build/app/outputs/flutter-apk/app-debug.apk",
+      "path": ".local/artifacts/step1-shell-debug.apk",
       "sha256": "39c5262092a99f83d298a008fa7a1e0689b1f98f0690080fb0a86a4a01989fe6",
       "bytes": 150368734,
       "minSdk": 24,
@@ -68,6 +68,7 @@
     "staticAnalysis": "PASS",
     "webReleaseBuild": "PASS; no-web-resources-cdn and csp",
     "ios": "not built; deferred Android-first",
-    "crypto": "not implemented/proven"
+    "crypto": "11 native macOS + 11 Chrome tests PASS, upstream vectors and bidirectional native-C/browser streams; Android ARM64 probe compiled only",
+    "step2Evidence": "plan/docs/implementation/evidence/2026-11-09-crypto.json"
   }
 }

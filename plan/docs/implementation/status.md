@@ -25,3 +25,7 @@ Active child T00.2: workspace-local toolchain admission and minimal native/brows
 ## Android-first step1 result — 9 November 2026
 
 User authorized implementation, then selected Android first, step by step, with shared Android/iOS/web core. Step1: project-local verified Flutter3.47.9/Dart3.13.7/JDK21.0.13+9/AndroidSDK; minimal Android debug APK built; core tests pass on VM and Chrome, shell widget test/analyzer/web compile pass. No document intake, encryption or storage exists yet. Native iOS build deferred. T00 remains active because remaining feasibility gates are open. See [PROJECT_LOG](../../../PROJECT_LOG.md), [toolchain manifest](../../../toolchain.json), [development guide](../../../DEVELOPMENT.md). Next packet: bounded step2 native/browser crypto/key proof before real persistence.
+
+## Step2a — 9 November 2026
+
+Crypto primitive/stream acceptance packet PASS:11native Mac+11Chrome tests, upstream vectors and bidirectional nativeC/browser frames;64MiB native KDF isolate and25MiB synthetic file probes; AndroidARM64 crypto developer target compiles/16KiB ELF+ZIP alignment. No phone run,hardware-key custody,codec,recovery or production-memory acceptance. T00/T02 remain open. User devices:S24Ultra,Pixel6a;OS versions unverified. Next visible milestone is fictional Wallet/Document/Add UI preview in the next focused session, while remaining key/storage gates stay separate. See [evidence](evidence/2026-11-09-crypto.md).

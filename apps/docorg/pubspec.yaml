@@ -10,6 +10,8 @@ dependencies:
     sdk: flutter
   vault_core:
     path: ../../packages/vault_core
+  vault_crypto:
+    path: ../../packages/vault_crypto
 dev_dependencies:
   flutter_test:
     sdk: flutter
