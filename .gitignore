@@ -1,0 +1,31 @@
+# Project-local SDKs and caches
+.toolchains/
+.dart_tool/
+.packages
+.pub-cache/
+**/.dart_tool/
+**/build/
+**/.flutter-plugins*
+**/android/local.properties
+**/android/.gradle/
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Runner/GeneratedPluginRegistrant.*
+# Private runtime data and signing
+.local/
+vaults/
+exports/
+recovery-kits/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env
+.env.*
+!.env.example
+# Existing historical source checkpoints
+plan/checkpoints/
+.DS_Store

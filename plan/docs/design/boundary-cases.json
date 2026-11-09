@@ -1,0 +1,1474 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-10-16",
+  "scope": "Finite identity/travel/profile/email boundary decisions; all product verification unrun; not an exhaustive audit or runtime acceptance",
+  "cases": [
+    {
+      "id": "SET01",
+      "category": "Setup and unlock",
+      "task": "T02",
+      "trigger": "Creation canceled before durable bootstrap",
+      "decision": "Discard unpublished staging; an existing vault is unchanged; no empty vault replaces it.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SET02",
+      "category": "Setup and unlock",
+      "task": "T02",
+      "trigger": "Creation committed but app closes before kit verification",
+      "decision": "Reopen locked local vault; show recovery-incomplete state; disable cloud enablement until kit verified.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SET03",
+      "category": "Setup and unlock",
+      "task": "T02",
+      "trigger": "Wrong passphrase, recovery key or corrupted wrapper",
+      "decision": "Return generic unlock failure; retain ciphertext; never reset or erase automatically.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SET04",
+      "category": "Setup and unlock",
+      "task": "T02",
+      "trigger": "Malformed salt/nonce/KDF parameters or huge declared memory",
+      "decision": "Reject bounded parser input before KDF allocation; no automatic downgrade/rewrite.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SET05",
+      "category": "Setup and unlock",
+      "task": "T02",
+      "trigger": "Passphrase contains Unicode, spaces or invalid encoding",
+      "decision": "Use specified exact UTF-8 without trimming; reject invalid input; cross-runtime vectors cover accepted bytes.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SET06",
+      "category": "Setup and unlock",
+      "task": "T02",
+      "trigger": "Biometric enrollment changes or authentication-bound key is inaccessible",
+      "decision": "Require passphrase or verified kit; do not fall back to an unprotected key read.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SET07",
+      "category": "Setup and unlock",
+      "task": "T02",
+      "trigger": "App background/hidden/explicit lock during crypto completion",
+      "decision": "Redact immediately; invalidate unlock generation; discard late plaintext results before publication.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SET08",
+      "category": "Setup and unlock",
+      "task": "T02",
+      "trigger": "New install sees orphaned iOS keychain entry",
+      "decision": "Require explicit recover/re-enroll; never auto-unlock from reinstall-surviving key material.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "KEY01",
+      "category": "Keys and recovery material",
+      "task": "T04",
+      "trigger": "User loses kit but can still unlock device",
+      "decision": "Do not promise to regenerate the original random secret; follow the versioned recovery-envelope replacement flow.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "KEY02",
+      "category": "Keys and recovery material",
+      "task": "T04",
+      "trigger": "User suspects old kit or vault key was copied",
+      "decision": "Full fresh-root vault migration required; replacement recovery wrapper alone cannot revoke copied old root/ciphertext.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "KEY03",
+      "category": "Keys and recovery material",
+      "task": "T04",
+      "trigger": "Replacement kit interrupted before new wrapper is durable",
+      "decision": "Retain old active recovery envelope; do not declare new kit ready.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "KEY04",
+      "category": "Keys and recovery material",
+      "task": "T04",
+      "trigger": "New kit and wrapper verified but old device is offline",
+      "decision": "Old device may still hold root/old key; preserve compatibility and warn old-kit copies may remain usable.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "KEY05",
+      "category": "Keys and recovery material",
+      "task": "T04",
+      "trigger": "All devices lost and no usable kit/backup",
+      "decision": "No server bypass; explain permanent inaccessibility; never sell an email reset as decryption recovery.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "KEY06",
+      "category": "Keys and recovery material",
+      "task": "T04",
+      "trigger": "RNG/native crypto initialization fails",
+      "decision": "Fail closed with retryable local error; no fixed nonce, timestamp seed or weak random fallback.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "KEY07",
+      "category": "Keys and recovery material",
+      "task": "T04",
+      "trigger": "File/manifest context key or object kind is substituted",
+      "decision": "Authentication fails; no preview/export; keep prior known-good copy.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "KEY08",
+      "category": "Keys and recovery material",
+      "task": "T04",
+      "trigger": "Passphrase changes after an attacker copied an older local wrapper",
+      "decision": "Describe rewrap as local credential change only; root compromise response remains full migration.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IMP01",
+      "category": "Import and metadata",
+      "task": "T03",
+      "trigger": "Canceled or denied system picker",
+      "decision": "Return to original screen without a failed-save tile or leaked temporary app copy.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IMP02",
+      "category": "Import and metadata",
+      "task": "T03",
+      "trigger": "Source disappears/changes or read ends early during encryption",
+      "decision": "Abort staging; retain prior state; require reselect/retry and fresh encryption state.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IMP03",
+      "category": "Import and metadata",
+      "task": "T03",
+      "trigger": "Source exceeds 25 MiB precheck or streaming byte count",
+      "decision": "Reject at either boundary; remove incomplete staging; existing files survive.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IMP04",
+      "category": "Import and metadata",
+      "task": "T03",
+      "trigger": "Extension/MIME disagree with bounded signature sniffing",
+      "decision": "Reject unsupported/ambiguous type; do not trust extension or invoke arbitrary external viewer.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IMP05",
+      "category": "Import and metadata",
+      "task": "T03",
+      "trigger": "Image decoder encounters excessive pixels/EXIF orientation",
+      "decision": "Enforce decoded dimension/pixel budget and orientation safely; serial processing; reject beyond limit.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IMP06",
+      "category": "Import and metadata",
+      "task": "T03",
+      "trigger": "PDF is malformed, encrypted or over supported page limit",
+      "decision": "Reject unsupported import with actionable explanation; never remove original or silently strip protection.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IMP07",
+      "category": "Import and metadata",
+      "task": "T03",
+      "trigger": "Duplicate names, duplicate content or long/non-Latin labels",
+      "decision": "Allow separate document IDs; validate name/tag length and safe export filename; no implicit dedup identity merge.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IMP08",
+      "category": "Import and metadata",
+      "task": "T03",
+      "trigger": "Batch contains successes, bad files and cancellation",
+      "decision": "Commit per file; show exact outcomes; retry only failed items; cancel never undoes earlier durable saves.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "LOC01",
+      "category": "Local durability and quota",
+      "task": "T03",
+      "trigger": "Crash before file rename or staged generation commit",
+      "decision": "No visible half-document; startup cleans unreferenced staging after safe grace.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "LOC02",
+      "category": "Local durability and quota",
+      "task": "T03",
+      "trigger": "Crash after ciphertext rename but before SQL visibility",
+      "decision": "Recover orphan reference or safely clean unreferenced ciphertext; no false committed document.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "LOC03",
+      "category": "Local durability and quota",
+      "task": "T13",
+      "trigger": "IDB request succeeds then final transaction aborts",
+      "decision": "Save remains failed/pending; only transaction completion permits local-save confirmation.",
+      "productVerification": "unrun",
+      "releaseScope": "later_browser"
+    },
+    {
+      "id": "LOC04",
+      "category": "Local durability and quota",
+      "task": "T03",
+      "trigger": "Metadata commit refers to missing/corrupt local ciphertext",
+      "decision": "Mark content unavailable/corrupt; retain metadata and recover from verified cloud/backup if possible.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "LOC05",
+      "category": "Local durability and quota",
+      "task": "T03",
+      "trigger": "Native disk fills mid-write (browser quota at T13)",
+      "decision": "Preserve prior committed data and last good copy; report required space, not empty wallet.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "LOC06",
+      "category": "Local durability and quota",
+      "task": "T13",
+      "trigger": "User clears browser data, private session ends or WebKit evicts data",
+      "decision": "Explain browser-copy loss/recover from cloud/backup; persistence request is not a permanence guarantee.",
+      "productVerification": "unrun",
+      "releaseScope": "later_browser"
+    },
+    {
+      "id": "LOC07",
+      "category": "Local durability and quota",
+      "task": "T03",
+      "trigger": "User unpins sole-known-good local bytes",
+      "decision": "Block automatic eviction; require verified other copy or explicit destructive acknowledgement.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "LOC08",
+      "category": "Local durability and quota",
+      "task": "T03",
+      "trigger": "Concurrent local import jobs (browser tabs at T13) commit to the same vault",
+      "decision": "Use local writer coordination plus transactional uniqueness; stale generation cannot overwrite a completed operation.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "VIE01",
+      "category": "Preview and document safety",
+      "task": "T07",
+      "trigger": "One content frame corrupt/missing/reordered or final tag absent",
+      "decision": "Fail whole-file verification; never open an incomplete trusted preview.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "VIE02",
+      "category": "Preview and document safety",
+      "task": "T07",
+      "trigger": "Trailing frames/data appear after declared final file",
+      "decision": "Reject structural mismatch; no permissive partial success.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "VIE03",
+      "category": "Preview and document safety",
+      "task": "T07",
+      "trigger": "PDF contains JavaScript, external resources or embedded attachment actions",
+      "decision": "Disable active/network behavior and unapproved links; use isolated/bounded renderer path.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "VIE04",
+      "category": "Preview and document safety",
+      "task": "T07",
+      "trigger": "Decoded PDF page or image exceeds render budget",
+      "decision": "Stop page/render operation with explanation; retain encrypted original.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "VIE05",
+      "category": "Preview and document safety",
+      "task": "T07",
+      "trigger": "Thumbnail missing or corrupt while original authentic",
+      "decision": "Use a generic silhouette or an already reviewed source-bound safe derivative; never regenerate an unmasked thumbnail as the default. Retain original; any fresh derivative requires current mask/output verification.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "VIE06",
+      "category": "Preview and document safety",
+      "task": "T07",
+      "trigger": "Content fetch canceled/locked mid-download",
+      "decision": "Leave verified existing ciphertext intact; discard unpublished plaintext; show retry state.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "VIE07",
+      "category": "Preview and document safety",
+      "task": "T07",
+      "trigger": "Metadata valid but newest payload unavailable",
+      "decision": "Keep latest causal metadata and show unavailable-content state; never silently substitute stale older payload.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "VIE08",
+      "category": "Preview and document safety",
+      "task": "T07",
+      "trigger": "Viewer crashes or cannot support a valid admitted PDF",
+      "decision": "Keep encrypted source and report the renderer limitation. A separately explicit original export requires the same current scoped local-action proof and full-data warning; no automatic original fallback or server conversion.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EXP01",
+      "category": "Sharing and export",
+      "task": "T13",
+      "trigger": "Web Share unavailable or rejects the prepared File MIME",
+      "decision": "Offer local download; never upload plaintext for a share URL.",
+      "productVerification": "unrun",
+      "releaseScope": "later_browser"
+    },
+    {
+      "id": "EXP02",
+      "category": "Sharing and export",
+      "task": "T13",
+      "trigger": "Preparation consumes web user activation",
+      "decision": "Present a new explicit Share prepared file gesture; do not call share from a stale async gesture.",
+      "productVerification": "unrun",
+      "releaseScope": "later_browser"
+    },
+    {
+      "id": "EXP03",
+      "category": "Sharing and export",
+      "task": "T07",
+      "trigger": "User cancels native OS share sheet (browser sheet at T13)",
+      "decision": "Treat cancellation as normal; close or retain prepared export according to lease policy; no false sharing success.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EXP04",
+      "category": "Sharing and export",
+      "task": "T07",
+      "trigger": "Destination app reads a native shared URI later",
+      "decision": "Grant narrow read access; coordinate lease cleanup with platform behavior; test delayed consumers before promising TTL.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EXP05",
+      "category": "Sharing and export",
+      "task": "T07",
+      "trigger": "App is killed/backgrounded during plaintext handoff",
+      "decision": "Obscure UI; cleanup journal enables next safe sweep; no guarantee suspension erases temp bytes on schedule.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EXP06",
+      "category": "Sharing and export",
+      "task": "T07",
+      "trigger": "Raster selection exceeds ten pages, 12 MP/page or 25 MiB total",
+      "decision": "Apply ten rendered pages and 12 MP/page across the entire prepared operation, plus the general 25 MiB total bound and tighter 6 MiB email bound. Stop before excess; offer a smaller reviewed selection or a separately explicit original choice, never silently fall back from redacted to original.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EXP07",
+      "category": "Sharing and export",
+      "task": "T07",
+      "trigger": "PDF contains signatures/accessibility/text; user selects image conversion",
+      "decision": "Warn that conversion loses signatures/accessibility/text semantics. Preserve encrypted original; its separate export still requires explicit full-data choice and the same current scoped local-action proof.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EXP08",
+      "category": "Sharing and export",
+      "task": "T07",
+      "trigger": "User expects recipient copy to stay encrypted/revocable",
+      "decision": "Explain plaintext handoff and destination control before first share; no remote recall/expiry claim.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CLD01",
+      "category": "Cloud provider and tokens",
+      "task": "T05",
+      "trigger": "Drive consent denied or partial scope granted",
+      "decision": "Keep local wallet usable; show disconnected/insufficient permission; no full-drive scope escalation.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CLD02",
+      "category": "Cloud provider and tokens",
+      "task": "T05",
+      "trigger": "Different Google cloud account from app-login account",
+      "decision": "Display destination identity explicitly; authorize linking and do not confuse email match with ownership.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CLD03",
+      "category": "Cloud provider and tokens",
+      "task": "T05",
+      "trigger": "App folder renamed/moved/trashed or duplicates exist",
+      "decision": "Use saved provider IDs/authenticated vault identity, not folder name; prompt selection/repair; never merge unknown roots.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CLD04",
+      "category": "Cloud provider and tokens",
+      "task": "T05",
+      "trigger": "Upload request times out after provider committed object",
+      "decision": "Retry same persisted pre-generated object ID; inspect 409/existing object and verify expected bytes before reuse.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CLD05",
+      "category": "Cloud provider and tokens",
+      "task": "T05",
+      "trigger": "Provider list returns empty page with next token or incompleteSearch",
+      "decision": "Continue/retry discovery; never infer no documents/deletions from incomplete enumeration.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CLD06",
+      "category": "Cloud provider and tokens",
+      "task": "T05",
+      "trigger": "Pagination cursor rejected or provider changes during list",
+      "decision": "Restart idempotent discovery with bounded budget; preserve trusted local catalog and pending dependencies.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CLD07",
+      "category": "Cloud provider and tokens",
+      "task": "T05",
+      "trigger": "429/403 quota, egress budget or provider outage",
+      "decision": "Classify retryable/backoff vs explicit quota/consent error; retain durable local jobs and local functionality.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CLD08",
+      "category": "Cloud provider and tokens",
+      "task": "T05",
+      "trigger": "Refresh invalid_grant, revoked grant or seven-day testing token expires",
+      "decision": "Ask for reconnect; no infinite refresh loop or destructive catalog reset; publishing-mode test required.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SYN01",
+      "category": "Replication and deletion",
+      "task": "T06",
+      "trigger": "Authenticated child arrives before one of its metadata ancestors",
+      "decision": "Keep pending-dependency state; do not calculate competing heads from a causally incomplete set.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SYN02",
+      "category": "Replication and deletion",
+      "task": "T06",
+      "trigger": "Two concurrent updates have skewed wall clocks",
+      "decision": "Preserve both heads; display deterministic ordering only; explicit resolution references all reviewed heads.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SYN03",
+      "category": "Replication and deletion",
+      "task": "T06",
+      "trigger": "Delete dominates an old revision that arrives much later",
+      "decision": "Keep deleted state after ancestry resolves; old upload cannot silently resurrect it.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SYN04",
+      "category": "Replication and deletion",
+      "task": "T06",
+      "trigger": "Delete and offline edit share the same live parent",
+      "decision": "Show concurrent edit/delete conflict; Keep deleted creates merge tombstone; Keep content creates new document ID.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SYN05",
+      "category": "Replication and deletion",
+      "task": "T06",
+      "trigger": "Update on same document descends from a tombstone",
+      "decision": "Reject forbidden resurrection; restore/new content uses a new document ID and fresh bound context.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SYN06",
+      "category": "Replication and deletion",
+      "task": "T06",
+      "trigger": "RevisionRecord rename references original immutable payload",
+      "decision": "Use original payload-origin context; metadata revision AAD changes independently; no whole-file re-encryption required.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SYN07",
+      "category": "Replication and deletion",
+      "task": "T06",
+      "trigger": "Duplicate operation ID has divergent authenticated content",
+      "decision": "Quarantine identity collision/corruption; never select by filename/time or overwrite known valid record.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SYN08",
+      "category": "Replication and deletion",
+      "task": "T06",
+      "trigger": "Missing/cyclic/cross-document parents or excessive conflict fan-in",
+      "decision": "Unknown authenticated metadata parents remain pending; reject proven cycles/cross-record edges and invalid schema. Bound conflict fan-in and incremental merges without silently dropping heads; payload absence is separate from causal readiness.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "BAK01",
+      "category": "Backup and restore",
+      "task": "T04",
+      "trigger": "Full backup begins while edits/replication continue",
+      "decision": "Freeze causally closed metadata snapshot, pin referenced ciphertext and fetch missing remote-only dependencies.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "BAK02",
+      "category": "Backup and restore",
+      "task": "T04",
+      "trigger": "Remote-only historical dependency cannot be fetched",
+      "decision": "Do not label archive complete; preserve staging/retry or fail with missing-dependency report.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "BAK03",
+      "category": "Backup and restore",
+      "task": "T04",
+      "trigger": "User requests encrypted archive of selected documents",
+      "decision": "Not in v1; original vault root must never be put into a selected-document archive; future design requires independent keys.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "BAK04",
+      "category": "Backup and restore",
+      "task": "T04",
+      "trigger": "Archive part missing, hash wrong or inventory incomplete",
+      "decision": "Reject isolated import as incomplete; no replacing good local vault; report exact safe missing-part identifiers.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "BAK05",
+      "category": "Backup and restore",
+      "task": "T04",
+      "trigger": "Archive includes paths, duplicate object IDs or oversized/decompression payload",
+      "decision": "Use path-free IDs/bounded parser; reject traversal/collisions/bombs before extraction/visibility.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "BAK06",
+      "category": "Backup and restore",
+      "task": "T04",
+      "trigger": "Restore crashes midway or disk fills",
+      "decision": "Resume verified staging or retry; preserve old valid vault and prior completed backup.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "BAK07",
+      "category": "Backup and restore",
+      "task": "T04",
+      "trigger": "Old authentic backup is restored over newer seen state",
+      "decision": "Explicit isolated restore/new destination and rollback warning; no silently replacing newer trusted generation.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "BAK08",
+      "category": "Backup and restore",
+      "task": "T04",
+      "trigger": "Untrusted recovery envelope has a larger version/timestamp",
+      "decision": "No largest-version authority rule; verify against provided kit and vault identity; preserve rollback limits.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IDN01",
+      "category": "Identity and sessions",
+      "task": "T05",
+      "trigger": "OAuth callback has wrong state/nonce/issuer/audience/signature",
+      "decision": "Reject before session/grant linkage; consume/invalidate attempt per bounded transaction rules.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IDN02",
+      "category": "Identity and sessions",
+      "task": "T05",
+      "trigger": "Callback replay or native handoff code reused",
+      "decision": "Atomic single-use redemption tied to original challenge; one success at most; no raw session in URL.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IDN03",
+      "category": "Identity and sessions",
+      "task": "T05",
+      "trigger": "Attacker supplies return URI/client/provider endpoint",
+      "decision": "Exact google/apple provider and return/discovery allowlists; reject other providers, arbitrary redirects, email/password routes or client-selected endpoints. No SSRF/mix-up target or silent identity/cloud authorization coupling.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IDN04",
+      "category": "Identity and sessions",
+      "task": "T05",
+      "trigger": "Apple form-post callback lacks normal SameSite cookie",
+      "decision": "Validate server-held OAuth transaction binding and provider data; no broad CSRF bypass on product mutations.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IDN05",
+      "category": "Identity and sessions",
+      "task": "T05",
+      "trigger": "Two provider identities share email or Apple relay email changes",
+      "decision": "No automatic account merge; use issuer+subject and explicit reauthenticated linking.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IDN06",
+      "category": "Identity and sessions",
+      "task": "T05",
+      "trigger": "App account logs out while local vault is unlocked",
+      "decision": "Lock local UI by default and revoke this app session; ciphertext stays; provider disconnect/erase are explicit separate actions.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IDN07",
+      "category": "Identity and sessions",
+      "task": "T05",
+      "trigger": "Last usable login identity is unlinked or provider becomes unavailable",
+      "decision": "Prevent accidental orphaning; require another verified identity or explicit account deletion; local vault recovery remains independent.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IDN08",
+      "category": "Identity and sessions",
+      "task": "T05",
+      "trigger": "Malicious request uses another account grant/session/deletion receipt",
+      "decision": "Enforce ownership at every lookup; no token issuance or cross-account status disclosure.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PAY01",
+      "category": "Payment and account lifecycle",
+      "task": "T09",
+      "trigger": "Purchase stays PENDING or user cancels payment",
+      "decision": "No premium entitlement from pending/client flag; local documents remain usable.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PAY02",
+      "category": "Payment and account lifecycle",
+      "task": "T09",
+      "trigger": "Valid PURCHASED event occurs while app offline/closed",
+      "decision": "Backend verifies and durably retries acknowledgement/entitlement reconciliation within platform deadline.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PAY03",
+      "category": "Payment and account lifecycle",
+      "task": "T09",
+      "trigger": "Same purchase proof attached to two app users",
+      "decision": "Unique store identity and explicit owner mapping; no email-only transfer or duplicate grant.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PAY04",
+      "category": "Payment and account lifecycle",
+      "task": "T09",
+      "trigger": "Webhook duplicated/out of order or missed during outage",
+      "decision": "Persist authenticated event then reconcile authoritative current store state; replay cannot revive refunded entitlement.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PAY05",
+      "category": "Payment and account lifecycle",
+      "task": "T09",
+      "trigger": "Subscription expires/refunds while document is cloud-only",
+      "decision": "Existing-file retrieval/decryption/export/recovery stays available; new paid convenience actions may stop.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PAY06",
+      "category": "Payment and account lifecycle",
+      "task": "T09",
+      "trigger": "Client clock changes or cached entitlement signature invalid",
+      "decision": "No premium grant from untrusted time/invalid signature; preserve local existing-file access.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PAY07",
+      "category": "Payment and account lifecycle",
+      "task": "T09",
+      "trigger": "Account deletion while subscription active or cloud consent already revoked",
+      "decision": "Do not require cancel/key for account deletion; explain billing/manage path and incomplete user-cloud erase separately.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PAY08",
+      "category": "Payment and account lifecycle",
+      "task": "T09",
+      "trigger": "Deletion job crashes or stale DB backup is restored",
+      "decision": "Durable deletion status and recovery holds prevent silent account/session/grant resurrection; lawful minimal ledger policy reviewed.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "OPS01",
+      "category": "Operations and trust",
+      "task": "T10",
+      "trigger": "API/DB unavailable or token-service sunset",
+      "decision": "Cached local wallet opens; cloud reconnect unavailable is honest; verified portable backup/local export path remains.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "OPS02",
+      "category": "Operations and trust",
+      "task": "T10",
+      "trigger": "Token encryption key rotated/lost or DB restored without key",
+      "decision": "Fail closed on provider grants and reconnect; no fabricated refresh success; separate key recovery is tested.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "OPS03",
+      "category": "Operations and trust",
+      "task": "T10",
+      "trigger": "Compromised provider grant, vault root or native code delivery; future vault origin at T13",
+      "decision": "Distinct incident paths; token revoke does not revoke copied document keys; malicious app/origin code can steal at next unlock.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "OPS04",
+      "category": "Operations and trust",
+      "task": "T10",
+      "trigger": "Client/app update introduces unsupported vault version",
+      "decision": "Open read-only if explicitly compatible, otherwise retain bytes and explain upgrade; no in-place destructive migration.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "OPS05",
+      "category": "Operations and trust",
+      "task": "T10",
+      "trigger": "Database/app rollback crosses incompatible schema migration",
+      "decision": "Use rehearsed backward-compatible rollback window or forward repair; no untested downgrade with real accounts.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "OPS06",
+      "category": "Operations and trust",
+      "task": "T10",
+      "trigger": "Telemetry/crash/log/support request contains filenames/keys/tokens",
+      "decision": "Redact at source; no automatic document upload/session replay; support never asks for kit/passphrase.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "OPS07",
+      "category": "Operations and trust",
+      "task": "T10",
+      "trigger": "Critical dependency advisory or native binary provenance missing",
+      "decision": "Block affected release, replace/pin/review artifact and rerun relevant gates; source licence alone does not admit binary.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "OPS08",
+      "category": "Operations and trust",
+      "task": "T10",
+      "trigger": "Source bundle verified but Mac lost before off-device transfer",
+      "decision": "Report local-only protection; source, runtime DB, signing and user-vault recovery remain separate.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "UXR01",
+      "category": "UI and accessibility",
+      "task": "T08",
+      "trigger": "Large text/translation/RTL/long duplicate labels",
+      "decision": "Reflow with complete accessible names and visible actions; no clipped destructive action or color-only status.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "UXR02",
+      "category": "UI and accessibility",
+      "task": "T08",
+      "trigger": "Keyboard/screen reader enters sheet and returns",
+      "decision": "Visible focus/trap-free accessible navigation; restore sensible focus on cancel/close/lock.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "UXR03",
+      "category": "UI and accessibility",
+      "task": "T08",
+      "trigger": "Reduced motion or low-powered device",
+      "decision": "Respect reduced motion; defer heavy work off UI thread; no lock animation delays redaction.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "UXR04",
+      "category": "UI and accessibility",
+      "task": "T08",
+      "trigger": "User saves local file while upload still pending",
+      "decision": "Say Saved on this device; only verified remote commit shows cloud-confirmed; no generic safe/backed-up shield.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "UXR05",
+      "category": "UI and accessibility",
+      "task": "T08",
+      "trigger": "Recovery warning dismissed or comprehension task fails",
+      "decision": "Local continuation allowed with clear risk; cloud enable gate requires verified kit; repair flow in study.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "UXR06",
+      "category": "UI and accessibility",
+      "task": "T08",
+      "trigger": "Novice cannot find/share within acceptance task",
+      "decision": "Treat UI gate as failed and repair before feature expansion; report sample/task denominators.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "UXR07",
+      "category": "UI and accessibility",
+      "task": "T08",
+      "trigger": "No phone exists during Mac-only development",
+      "decision": "Proceed with compile/simulator lane; real-device biometric/share/performance acceptance remains open before release.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "UXR08",
+      "category": "UI and accessibility",
+      "task": "T08",
+      "trigger": "Native platform lacks requested optional capability (browser at T13)",
+      "decision": "Show tested fallback/clear unavailable action; platform-specific parity limits documented rather than fake success.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "KEY09",
+      "category": "Keys and recovery material",
+      "task": "T04",
+      "trigger": "Replacement kit E2 is used with an old offline E1-only archive",
+      "decision": "No implicit compatibility: retain matching old kit or create/verify a new E2 complete backup; distinguish cloud-ready from archive-ready.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "BAK09",
+      "category": "Backup and restore",
+      "task": "T04",
+      "trigger": "Public bootstrap format/suite/vault facts disagree with kit-authenticated envelope",
+      "decision": "Reject mismatch before restored state publication; untrusted bootstrap never overrides trusted kit context.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "IDN09",
+      "category": "Identity and sessions",
+      "task": "T05",
+      "trigger": "A provider script is proposed on a locked /auth route of vault origin",
+      "decision": "Reject same-origin execution at every lifecycle state; redirect baseline or distinct auth origin with narrow verified handoff.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "SYN09",
+      "category": "Replication and deletion",
+      "task": "T06",
+      "trigger": "An old scan response arrives after cursor rejection/restart with same query/cursor",
+      "decision": "Check captured generation token before applying/completing scan; reject stale callback without clearing trusted records.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "WAL01",
+      "category": "Identity wallet records",
+      "task": "T03",
+      "trigger": "One passport is linked from Wallet and two trips or shares a title with another record",
+      "decision": "Keep one canonical random item ID with several references; duplicate labels/pixels do not imply identity equality or copied records.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "WAL02",
+      "category": "Identity wallet records",
+      "task": "T03",
+      "trigger": "User selects passport/Aadhaar/tax-PAN template or imports a QR image",
+      "decision": "Treat as user-provided copy and declared template, never Verified/eKYC/issued/accepted-for-travel. Issuer verification requires separate admitted integration.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "WAL03",
+      "category": "Identity wallet records",
+      "task": "T03",
+      "trigger": "Source roles/front/back/pages are reordered or a crop/replacement is saved",
+      "decision": "Preserve immutable originals and explicit role/geometry. New content/crop receives a fresh asset/context; a display order is not cryptographic identity.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "WAL04",
+      "category": "Identity wallet records",
+      "task": "T03",
+      "trigger": "A caller submits an ambiguous PAN key or casts an identifier to a number",
+      "decision": "Separate tax_pan_number from gated payment_card_pan. Preserve text, leading zeros, letters and exact user formatting; do not guess a tax/payment meaning.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "WAL05",
+      "category": "Identity wallet records",
+      "task": "T03",
+      "trigger": "Visa validity, permitted stay, entry count or admitted-until is missing or partial",
+      "decision": "Store distinct optional facts with precision; never derive entry eligibility or silently equate validity end with permitted stay.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "WAL06",
+      "category": "Identity wallet records",
+      "task": "T03",
+      "trigger": "An identity item has no source, too many assets or oversized aggregate sources",
+      "decision": "Reject kind/schema/bounds before visibility; identity source is required, card references/profile have their own source-free contracts. Enforce <=8 assets, <=25 MiB each and <=100 MiB aggregate.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "FLD01",
+      "category": "Structured fields and review",
+      "task": "T03",
+      "trigger": "OCR produces a candidate while the user has not accepted it",
+      "decision": "Keep candidate/raw transcript transient and isolated in Review fields; exclude values from normal copy/search/revisions/history/backup.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "FLD02",
+      "category": "Structured fields and review",
+      "task": "T03",
+      "trigger": "User rejects/cancels a candidate or locks during review",
+      "decision": "Discard candidate values and drafts; retain only bounded value-free decision/provenance codes where needed. Previously accepted fields are not overwritten by rejected text.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "FLD03",
+      "category": "Structured fields and review",
+      "task": "T03",
+      "trigger": "Source/rotation/crop/transform is replaced after accepting extracted fields",
+      "decision": "Mark dependent confirmed values stale and disable fast copy until reconfirmed. Retain manual values only by explicit user choice; never rewrite original pixels.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "FLD04",
+      "category": "Structured fields and review",
+      "task": "T03",
+      "trigger": "User normalizes spaces/case or enters a partial date",
+      "decision": "Preserve exact string/explicit precision; normalized comparison/copy form is separate and visibly confirmed. Format plausibility is not issuer authentication.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "FLD05",
+      "category": "Structured fields and review",
+      "task": "T03",
+      "trigger": "Field review exceeds 32 fields, 2048 UTF-8 bytes/value or 64 KiB metadata",
+      "decision": "Reject bounded command/codec input; aggregate bound wins over independent per-field maxima. No truncation or oversized preallocation.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "FLD06",
+      "category": "Structured fields and review",
+      "task": "T03",
+      "trigger": "Concurrent reviewed field edits arrive from two devices",
+      "decision": "Preserve revision heads for explicit review; no last-arrival or silent per-field merge loses the reviewed provenance/source binding.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "TRP01",
+      "category": "Trips and offline ownership",
+      "task": "T06",
+      "trigger": "Local-only passport is added to an already synced trip",
+      "decision": "Store membership in encrypted device overlay only. Cloud record excludes the local ID/count/title/thumbnail/hash/subject/search derivatives; another device gets no private-membership placeholder.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "TRP02",
+      "category": "Trips and offline ownership",
+      "task": "T06",
+      "trigger": "User enables trip sync, moves a collection or chooses Make offline",
+      "decision": "Never promote any item replication policy through grouping or a download action; item promotion is a separate explicit durable choice.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "TRP03",
+      "category": "Trips and offline ownership",
+      "task": "T06",
+      "trigger": "User unlinks a document or deletes one trip",
+      "decision": "Remove only that membership/trip metadata and its owned pin reason; retain canonical item, other trip links and independent pins.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "TRP04",
+      "category": "Trips and offline ownership",
+      "task": "T06",
+      "trigger": "Referenced item was deleted elsewhere or has a duplicate label",
+      "decision": "Show missing/deleted reference with explicit remove/replace action; never silently bind a same-named replacement or resurrect same-ID content.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "TRP05",
+      "category": "Trips and offline ownership",
+      "task": "T06",
+      "trigger": "Trip membership, overlay generation, item revision or required source changes during download",
+      "decision": "Invalidate old completion tuple. Late success cannot mark new current membership complete; newly added/large assets require new bounded download action.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "TRP06",
+      "category": "Trips and offline ownership",
+      "task": "T06",
+      "trigger": "Member has pending ancestry, conflicting heads, missing body or unverified bytes",
+      "decision": "Partial/unavailable state, never complete. Readiness binds current trip/overlay/member/source IDs/digests/contexts and committed verified local evidence.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "TRP07",
+      "category": "Trips and offline ownership",
+      "task": "T06",
+      "trigger": "One trip unpins bytes also held by another trip/manual pin/reader/export/backup",
+      "decision": "Retain until every applicable ownership reason is released; source deletion and disposable downloaded-cache eviction remain separate.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "TRP08",
+      "category": "Trips and offline ownership",
+      "task": "T06",
+      "trigger": "Trip exceeds one level, 500 links or admitted serialized-byte cap",
+      "decision": "Reject without truncating membership; larger/nested collections require a separately measured revised contract.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "MAS01",
+      "category": "Masking and sensitive actions",
+      "task": "T07",
+      "trigger": "Tile/detail would show a blurred original or hidden unmasked semantic text",
+      "decision": "Default to generic silhouette or reviewed safe derivative. Decorative blur/overlay/DOM-hidden strings never authorize readable original pixels or accessibility values.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "MAS02",
+      "category": "Masking and sensitive actions",
+      "task": "T07",
+      "trigger": "Some PDF pages/identity surfaces have no reviewed mask coverage",
+      "decision": "Conceal unknown pages; inspect number/name/photo/DOB/address/expiry and QR/barcode/MRZ surfaces explicitly. No all-sensitive-data detection guarantee.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "MAS03",
+      "category": "Masking and sensitive actions",
+      "task": "T07",
+      "trigger": "Orientation/page box/renderer geometry changes after mask review",
+      "decision": "Invalidate source-bound plan/derivative until reviewed for exact source/digest/page/transform/version. Screen coordinates or filename cannot substitute for binding.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "MAS04",
+      "category": "Masking and sensitive actions",
+      "task": "T07",
+      "trigger": "A redacted copy is produced from annotated/source PDF or retains hidden objects",
+      "decision": "Require fresh flattened raster/image-only PDF and verification excluding text layers, attachments, thumbnails, EXIF/location and source objects. Never edit source in place.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "MAS05",
+      "category": "Masking and sensitive actions",
+      "task": "T07",
+      "trigger": "Safe rendering, verification or output inspection fails",
+      "decision": "Block redacted preparation and offer review/retry/deselect. No silent skip, successful redacted label or fallback to original.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "MAS06",
+      "category": "Masking and sensitive actions",
+      "task": "T07",
+      "trigger": "Reveal/copy/redacted export/original export starts with only account session",
+      "decision": "Require explicit current scoped recent local-action proof; local guest/offline access works without server reauth. Batch uses one reviewed scoped proof, not per-attachment nagging.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "MAS07",
+      "category": "Masking and sensitive actions",
+      "task": "T07",
+      "trigger": "Async reveal/copy/export finishes after lock/navigation/background/revision/expiry or supported active capture",
+      "decision": "Recheck generation/revision/action/capture before pixels, clipboard or new grants; conceal/revoke stale results. Detection is best-effort and cannot recall earlier external copies or prevent every iOS screenshot.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "MAS08",
+      "category": "Masking and sensitive actions",
+      "task": "T07",
+      "trigger": "User copies one field or clipboard changes before proposed cleanup",
+      "decision": "Copy only requested accepted/current value with explicit formatting choice; report success only after actual write. Use supported sensitive/local-only/expiry controls; proposed45-second cleanup only if still app-owned, never overwrite newer content.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CRD01",
+      "category": "Payment reference cards",
+      "task": "T03",
+      "trigger": "Manual or non-UI caller creates/updates a card reference",
+      "decision": "Enforce exact issuer(bank/issuer label), nickname, last4 and optional month/year expiry allowlist with assets=[]; last4 is exactly four ASCII digits. No full-PAN or generic secret route.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CRD02",
+      "category": "Payment reference cards",
+      "task": "T03",
+      "trigger": "Caller submits payment_card_pan,CVV/CVC/CID,PIN,OTP,track or unknown fields",
+      "decision": "Reject unsupported reference-card data regardless of UI or encrypted storage. Do not solicit/parse/copy those secrets; no semantic detection promise for arbitrary mislabeled imports.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CRD03",
+      "category": "Payment reference cards",
+      "task": "T15",
+      "trigger": "A full payment card image/PAN extension is requested",
+      "decision": "Not admitted in baseline; optional full-card extension requires separate qualified scope/technical review and fresh estimated admission before activation.",
+      "productVerification": "unrun",
+      "releaseScope": "later_sensitive_cards"
+    },
+    {
+      "id": "CRD04",
+      "category": "Payment reference cards",
+      "task": "T03",
+      "trigger": "Reference card appears in Share all IDs or identity-field copy projection",
+      "decision": "Exclude from bulk identity selection; use only its separately reviewed reference presentation. A reference is not a payment instrument or payment authentication.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "RES01",
+      "category": "Replication policy and residency",
+      "task": "T06",
+      "trigger": "UI would label a pending promotion/restored snapshot as globally never uploaded",
+      "decision": "Show cloud-pending or current-device/history-unknown evidence. On this device is current device policy/evidence, never a universal absence guarantee.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "RES02",
+      "category": "Replication policy and residency",
+      "task": "T06",
+      "trigger": "Publication outbox serializes a trip from stale UI membership",
+      "decision": "Recheck current known per-item explicit eligibility and exclude all local-only derivatives; durable intent precedes publication. Causal dependency readiness remains a separate gate.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "RES03",
+      "category": "Replication policy and residency",
+      "task": "T06",
+      "trigger": "User disconnects/Stop syncing after publishing an item",
+      "decision": "Control this device future activity only; retain cloud-copies-may-remain warning. No baseline make-local-only-again operation, instant offline-peer revocation or historical erasure claim.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "RES04",
+      "category": "Replication policy and residency",
+      "task": "T06",
+      "trigger": "Older pre-promotion backup merges with newer known publication evidence",
+      "decision": "Do not downgrade known policy/publication; retain restored uncertainty and source-device overlay semantics. Isolated restore cannot prove post-backup global history and never silently enqueues all records.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "RES05",
+      "category": "Replication policy and residency",
+      "task": "T06",
+      "trigger": "Item says original is in cloud while catalog/details/safe thumbnail exist locally",
+      "decision": "Explain original residency separately from metadata/thumbnail residency; icon must not claim zero local data. Eviction/re-download requires actual verified-byte evidence.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "RES06",
+      "category": "Replication policy and residency",
+      "task": "T06",
+      "trigger": "Owner deliberately creates whole-vault encrypted backup including device-only records",
+      "decision": "Explain explicit export can include local-only fields/assets/overlays/policies/history. Restore overlays into a new device namespace and preserve policy; replication exclusion is not a never-leaves-device promise.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PRF01",
+      "category": "Private profile",
+      "task": "T16",
+      "trigger": "Guest creates private profile without account login",
+      "decision": "Store one optional encrypted vault profile, separate from minimal account subject/email/session. No profile fields enter account API/backend/telemetry.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PRF02",
+      "category": "Private profile",
+      "task": "T16",
+      "trigger": "Google/Apple login returns name/email or profile edits occur",
+      "decision": "Never silently populate profile from provider; require user confirmation. Saving contact/address never modifies accepted ID/travel fields or original pixels.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PRF03",
+      "category": "Private profile",
+      "task": "T16",
+      "trigger": "User selects Use profile detail on a document field",
+      "decision": "Propose editable value with provenance and require item-level review; do not infer legal identity match or silently overwrite a source-reviewed field.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PRF04",
+      "category": "Private profile",
+      "task": "T16",
+      "trigger": "Profile tile requests an ID-derived face or full contact value",
+      "decision": "Use generic initials/avatar initially and masked safe projection. Per-field reveal/copy follows current local-action lease; no extracted-ID-photo default.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PRF05",
+      "category": "Private profile",
+      "task": "T16",
+      "trigger": "User leaves profile data incomplete or email app asks for recipient",
+      "decision": "No completeness score/required extra personal fields, contacts permission or automatic recipient from profile/account email. Review recipient in actual composer.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "PRF06",
+      "category": "Private profile",
+      "task": "T16",
+      "trigger": "User deletes profile or restores an old profile revision",
+      "decision": "Do not delete/overwrite identity/travel items. Explain retained encrypted history/backup limits and preserve separate current item provenance.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EML01",
+      "category": "Bulk identity email handoff",
+      "task": "T16",
+      "trigger": "Share all IDs traverses multiple trip links or other wallet kinds",
+      "decision": "Freeze unique active canonical identity IDs only; exclude profile, card references, travel-only items, recovery kits and other secrets. Reject ineligible explicit selection rather than silently omit.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EML02",
+      "category": "Bulk identity email handoff",
+      "task": "T16",
+      "trigger": "Item/source/plan/selection changes, conflict remains or a cloud source is unavailable",
+      "decision": "Invalidate batch and give per-item retry/review/deselect. No stale output, silent selected-item omission or incomplete attachment success.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EML03",
+      "category": "Bulk identity email handoff",
+      "task": "T16",
+      "trigger": "Email batch exceeds ten IDs,ten actual attachments or6MiB raw output bytes",
+      "decision": "Reject app admission or offer smaller explicit reviewed batch/derivative. Count front/back outputs separately; Base64/MIME overhead grows size and provider limits can be smaller. No universal email acceptance promise.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EML04",
+      "category": "Bulk identity email handoff",
+      "task": "T16",
+      "trigger": "Rendered derivatives span many selected items or several outputs",
+      "decision": "Apply <=10 rendered pages and<=12MP/page to the entire batch, not separately per item/attachment; preserve the6MiB email aggregate bound. Original passthrough obeys source bounds and never resets accumulated rendering work.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EML05",
+      "category": "Bulk identity email handoff",
+      "task": "T16",
+      "trigger": "Redacted or original bulk export lacks current recent local-action proof",
+      "decision": "Require one explicit batch-scoped proof over frozen IDs/revisions/assets/mode/selection; both modes use same proof lifetime/invalidation. Original full-data warning is separate from redacted preference.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EML06",
+      "category": "Bulk identity email handoff",
+      "task": "T16",
+      "trigger": "No attachment-capable composer/target,or adapter falls back to mailto",
+      "decision": "Check actual attachment capability before preparation/handoff; no attachmentless mailto, IDs in URL, server upload or fabricated success. Offer explicit compatible share/Save to Files/configure-mail route.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EML07",
+      "category": "Bulk identity email handoff",
+      "task": "T16",
+      "trigger": "Recipient draft is entered or app/account/profile contains an email address",
+      "decision": "Recipient review occurs in actual mail composer; no automatic choice, app-owned draft persistence/log/upload/contact autocomplete or mailbox-verification claim.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EML08",
+      "category": "Bulk identity email handoff",
+      "task": "T16",
+      "trigger": "Composer dismisses,cancels,rejects some attachments or reports queue state",
+      "decision": "Preserve actual prepared/handedOff/queuedByMailApp/dismissed/unknown/failed outcome; never Sent or delivered. User reviews recipient, exact count/size/files and Send in mail app.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EML09",
+      "category": "Bulk identity email handoff",
+      "task": "T16",
+      "trigger": "OS composer reads files slowly across vault background/lock",
+      "decision": "Narrow ExportLease may retain prepared read-only grants while vault UI/keys relock; no continuing unrelated decrypt jobs or cleanup when Promise returns. Inventory aliases/caches and sweep when eligible; no recall/secure-erasure promise.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "EML10",
+      "category": "Bulk identity email handoff",
+      "task": "T16",
+      "trigger": "Prepared filename contains an ID number or user expects encrypted email",
+      "decision": "Default generic filenames and explain attachments are unencrypted external copies; redacted content can remain sensitive, originals retain source data/codes. No recovery/authentication secrets in batch.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    },
+    {
+      "id": "CRD05",
+      "category": "Payment reference cards",
+      "task": "T03",
+      "trigger": "Source-bearing identity/general item is converted through a non-UI command to card_reference",
+      "decision": "Reject while any source asset or non-allowlisted field remains; kind change cannot retain a hidden card image or full card data behind a reference tile.",
+      "productVerification": "unrun",
+      "releaseScope": "mobile_launch_or_portable_core"
+    }
+  ]
+}

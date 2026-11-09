@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>DocWallet — fictional design preview</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="preview.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#screen-content">Skip to the sample screen</a>
+  <aside class="desktop-rail" aria-label="Design preview navigation">
+    <a class="brand" href="?screen=wallet"><span class="brand-mark" aria-hidden="true"></span><span>docwallet<span class="brand-period">.</span></span></a>
+    <p class="rail-intro">The things you need.<br>A little closer.</p>
+    <p class="rail-label">THE WALLET</p>
+    <nav id="desktop-nav" aria-label="Sample screens"></nav>
+    <div class="rail-bottom"><span class="tiny-dot" aria-hidden="true"></span> AN ORIGINAL DESIGN STUDY<br><a href="galleryboard.html">View the screen collection <span aria-hidden="true">↗</span></a></div>
+  </aside>
+  <main class="preview-stage">
+    <div class="phone-column">
+      <div class="preview-notice"><strong>Design preview</strong><span>Fictional data · no real encryption/storage</span></div>
+      <div class="phone" aria-label="DocWallet fictional mobile screen">
+        <div class="status-bar" aria-hidden="true"><span>9:41</span><span class="status-hardware"><svg viewBox="0 0 20 14"><path d="M1 5c5-5 13-5 18 0M4 8c3-3 9-3 12 0M7 11c2-2 4-2 6 0"/><circle cx="10" cy="13" r=".7"/></svg><span class="battery"></span></span></div>
+        <div class="phone-screen" id="screen-content" tabindex="-1"></div>
+        <nav class="bottom-nav" id="mobile-nav" aria-label="Main navigation"></nav>
+        <div class="home-indicator" aria-hidden="true"></div>
+        <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+      </div>
+    </div>
+    <aside class="study-notes" aria-label="Notes about this design preview"><span class="study-number" id="study-number">01 / 08</span><h2 id="study-title"></h2><p id="study-description"></p><div class="study-divider"></div><p class="study-kicker">TRY THE DETAILS</p><ul id="study-hints"></ul><p class="study-footnote">All actions are simulated. No files, identity checks, clipboard writes, account connections, email or payments occur.</p></aside>
+  </main>
+  <dialog id="action-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description"><form method="dialog"><button class="dialog-close icon-button" value="cancel" aria-label="Close dialog">×</button><span class="dialog-symbol" id="dialog-symbol" aria-hidden="true"></span><p class="eyebrow">DESIGN SIMULATION</p><h2 id="dialog-title"></h2><p id="dialog-description"></p><div id="dialog-extra"></div><div class="dialog-actions"><button class="button primary" id="dialog-confirm" value="confirm">Confirm in preview</button><button class="button quiet" value="cancel">Cancel</button></div><p class="dialog-note">Fictional preview. No authentication or external action.</p></form></dialog>
+</body>
+</html>

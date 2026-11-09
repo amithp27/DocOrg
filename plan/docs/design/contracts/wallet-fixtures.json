@@ -1,0 +1,254 @@
+{
+  "fixture_version": 1,
+  "notice": "Fictional, deliberately invalid identity/payment identifiers. No government/card validity is implied. Last4 is only a four-character reference, never a full card number.",
+  "cases": [
+    {
+      "name": "candidate accepted with explicit review",
+      "kind": "review",
+      "candidate": "DEMO-PASSPORT-NOT-VALID",
+      "decision": "accept",
+      "expected": {
+        "persisted": "DEMO-PASSPORT-NOT-VALID",
+        "code": "accepted"
+      }
+    },
+    {
+      "name": "rejected value absent from durable record",
+      "kind": "review",
+      "candidate": "REJECTED-DEMO-NOT-VALID",
+      "decision": "reject",
+      "expected": {
+        "persisted": null,
+        "code": "rejected"
+      }
+    },
+    {
+      "name": "unconfirmed value absent from durable record",
+      "kind": "review",
+      "candidate": "UNREVIEWED-DEMO-NOT-VALID",
+      "decision": "unreviewed",
+      "expected": {
+        "persisted": null,
+        "code": "unreviewed"
+      }
+    },
+    {
+      "name": "edited value replaces transient candidate",
+      "kind": "review",
+      "candidate": "WRONG-DEMO-NOT-VALID",
+      "decision": "edit",
+      "edited": "CORRECTED-DEMO-STILL-NOT-VALID",
+      "expected": {
+        "persisted": "CORRECTED-DEMO-STILL-NOT-VALID",
+        "code": "edited"
+      }
+    },
+    {
+      "name": "reference fields only",
+      "kind": "card_reference",
+      "fields": {
+        "nickname": "Fictional reference",
+        "issuer": "Example issuer",
+        "last4": "0427",
+        "expiry": "2031-04"
+      },
+      "assets": [],
+      "expected": "accepted"
+    },
+    {
+      "name": "full payment PAN field rejected regardless of value",
+      "kind": "card_reference",
+      "fields": {
+        "last4": "0427",
+        "payment_card_pan": "DEMO-NOT-A-CARD"
+      },
+      "assets": [],
+      "expected": "unsupported-card-data"
+    },
+    {
+      "name": "verification code field rejected regardless of value",
+      "kind": "card_reference",
+      "fields": {
+        "last4": "0427",
+        "cvv": "NOT-A-CODE"
+      },
+      "assets": [],
+      "expected": "unsupported-card-data"
+    },
+    {
+      "name": "reference image is not accepted",
+      "kind": "card_reference",
+      "fields": {
+        "last4": "0427"
+      },
+      "assets": [
+        "demo:card-front-not-real"
+      ],
+      "expected": "unsupported-card-data"
+    },
+    {
+      "name": "reference last4 is exactly digits",
+      "kind": "card_reference",
+      "fields": {
+        "last4": "X427"
+      },
+      "assets": [],
+      "expected": "invalid-last4"
+    },
+    {
+      "name": "duplicate trip links count one canonical identity",
+      "kind": "selection",
+      "ids": [
+        "demo:id-a",
+        "demo:id-a",
+        "demo:id-b"
+      ],
+      "expected": [
+        "demo:id-a",
+        "demo:id-b"
+      ]
+    },
+    {
+      "name": "explicit bulk card reference is rejected rather than skipped",
+      "kind": "selection",
+      "ids": [
+        "demo:id-a",
+        "demo:card-reference"
+      ],
+      "expected": "not-active-identity"
+    },
+    {
+      "name": "explicit bulk profile is rejected rather than skipped",
+      "kind": "selection",
+      "ids": [
+        "demo:profile"
+      ],
+      "expected": "not-active-identity"
+    },
+    {
+      "name": "explicit bulk travel item is rejected rather than skipped",
+      "kind": "selection",
+      "ids": [
+        "demo:travel"
+      ],
+      "expected": "not-active-identity"
+    },
+    {
+      "name": "explicit bulk kit is rejected rather than skipped",
+      "kind": "selection",
+      "ids": [
+        "demo:kit"
+      ],
+      "expected": "not-active-identity"
+    },
+    {
+      "name": "email raw app cap accepts exact six MiB",
+      "kind": "limits",
+      "items": 1,
+      "sizes": [
+        6291456
+      ],
+      "expected": "accepted"
+    },
+    {
+      "name": "email raw app cap rejects one byte over",
+      "kind": "limits",
+      "items": 1,
+      "sizes": [
+        6291457
+      ],
+      "expected": "email-raw-limit"
+    },
+    {
+      "name": "attachment count is not item count",
+      "kind": "limits",
+      "items": 1,
+      "sizes": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "expected": "attachment-count-limit"
+    },
+    {
+      "name": "item count bound",
+      "kind": "limits",
+      "items": 11,
+      "sizes": [
+        1
+      ],
+      "expected": "item-count-limit"
+    },
+    {
+      "name": "mailto is not an attachment route",
+      "kind": "route",
+      "capability": "mailto",
+      "observed": "handedOff",
+      "expected": "attachment-capability-unavailable"
+    },
+    {
+      "name": "mail queued is not sent",
+      "kind": "route",
+      "capability": "attachment-composer",
+      "observed": "queuedByMailApp",
+      "expected": "queuedByMailApp"
+    },
+    {
+      "name": "fabricated Sent is rejected",
+      "kind": "route",
+      "capability": "attachment-composer",
+      "observed": "Sent",
+      "expected": "unobservable-outcome"
+    },
+    {
+      "name": "nested issuer structure is not a string field",
+      "kind": "card_reference",
+      "fields": {
+        "issuer": {
+          "cvv": "NOT-A-CODE"
+        },
+        "last4": "0427"
+      },
+      "assets": [],
+      "expected": "invalid-reference-field-value"
+    },
+    {
+      "name": "boolean issuer is not a string field",
+      "kind": "card_reference",
+      "fields": {
+        "issuer": true,
+        "last4": "0427"
+      },
+      "assets": [],
+      "expected": "invalid-reference-field-value"
+    },
+    {
+      "name": "UTF8 reference value exceeds2048bytes",
+      "kind": "card_reference",
+      "fields": {
+        "nickname": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "last4": "0427"
+      },
+      "assets": [],
+      "expected": "reference-field-byte-limit"
+    },
+    {
+      "name": "UTF8 reference value at2048bytes",
+      "kind": "card_reference",
+      "fields": {
+        "nickname": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "last4": "0427"
+      },
+      "assets": [],
+      "expected": "accepted"
+    }
+  ]
+}

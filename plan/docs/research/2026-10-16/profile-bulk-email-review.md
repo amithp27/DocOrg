@@ -1,0 +1,79 @@
+# Private profile and bulk identity email: focused design review
+
+Primary-source review, **accessed 2026-10-16**. Planning/source documentation only; no email was composed/sent, no account/client installed, no private data processed and no project files edited. The user asked for the feature, not for an actual message to be sent now. Package documentation/source/licence inspection is not runtime acceptance or a complete dependency audit.
+
+## Recommendation
+
+The proposed direction is coherent: an encrypted private profile distinct from the optional app/cloud account; a deliberate, bounded export of selected current identity copies; explicit original versus reviewed-redacted choices; native mail composer or OS sharing; no DocWallet SMTP/backend plaintext path. Adopt it provisionally with the changes below. Label the action **Prepare ID email** or **Share IDs**, then let the owner review the native composer. Never claim DocWallet delivered the message.
+
+Two material qualifications: **15 MiB of attachment bytes is not universally conservative once MIME encoding is counted**, and the currently documented **flutter_email_sender Android implementation retains its attachment copies for three days**. Neither short cleanup nor immediate recipient consumption can be assumed from a share/composer Future completing.
+
+## Private profile boundaries
+
+Profile is optional encrypted owner-entered data: user-chosen name/contact details and explicitly linked canonical identity item IDs. Its fields, avatar/derivatives, links and any indexes follow the same encrypted metadata, locality, revision/conflict, backup and reveal rules as other private records. Login provider identity/email is separate operational account data; changing a private profile email/name does not change or prove an Apple/Google claim, create a recovery factor, fetch issuer facts or grant access to another person. Local profile creation/edit/use requires no login. No contact-library permission is needed to type a recipient in the native composer.
+
+Keep profile-to-item association explicit. “All my IDs” must not accidentally mean every identity-shaped item in the vault, every member of a trip, old revisions, unrelated people's documents, profile fields or the app-account email. Show the exact unique item list and selected current assets/pages. Trip duplicates resolve to canonical item IDs once. Exclude card references, credentials, recovery material and whole-vault encrypted backups. A user must expressly select any profile details included in the email body; default body/subject/filenames contain no ID numbers, DOB/address or login/account metadata.
+
+For local-only profiles/items, deliberate email sharing is an external disclosure and does not silently enable Drive replication. Explain the actual boundary: DocWallet's automatic sync remains off; the selected mail app/provider and recipient may store/upload the exported copy, including drafts, sent mail, backups and cloud links. Deleting the profile/item or stopping sync cannot recall it.
+
+## Selection, formats and bounds
+
+- Proposed <=10 unique identity items, <=10 outgoing attachments and <=15 MiB total **materialized attachment bytes** are product preparation caps, not standards/provider limits. Apply each cap after conversion/redaction, count all selected pages/front/back outputs and reject the complete preparation if a cap is exceeded. Do not silently omit files/pages or send the first ten. One item with eight source assets is not automatically one attachment.
+- The review screen lists each outgoing filename, item/current revision/source digest, pages/sides, original or specific safe derivative and byte size. Missing originals, stale masks/fields, unresolved source conflicts or failed derivative verification block that output. No automatic fallback from redacted to original, no fallback from missing attachment to a text-only message, no lossy compression/re-encoding/merged PDF without explicit selected behavior and preview.
+- Bind a BulkExportIntent to the exact item revisions/assets, output mode, mask/renderer version and vault unlock generation. Recheck immediately before native transfer; source/selection/recipient-mode changes invalidate preparation. Recipient edits in the native composer remain outside DocWallet's final control.
+- Require explicit recent local action authentication before materializing/disclosing sensitive originals. The final review explains that redacted copies can still contain intentionally visible personal information and are not issuer credentials. Never brand ordinary email encrypted end to end merely because vault storage is encrypted.
+
+## Native platform facts
+
+| Path | Primary contract | Design consequence |
+| --- | --- | --- |
+| iOS MessageUI | [MFMailComposeViewController](https://developer.apple.com/documentation/messageui/mfmailcomposeviewcontroller) provides an editable native composer after checking canSendMail; the person can change recipients/content | Owner approval happens in native UI; no silent send or assumed account availability |
+| iOS attachments | [addAttachmentData](https://developer.apple.com/documentation/messageui/mfmailcomposeviewcontroller/addattachmentdata%28_%3Amimetype%3Afilename%3A%29) takes Data, MIME type and filename; multiple attachments must be added before presentation | Bound memory and filenames; Data API is not evidence of streaming or zero-copy behavior |
+| iOS result | [MFMailComposeResult.sent](https://developer.apple.com/documentation/messageui/mfmailcomposeresult/sent) means queued in the user's outbox | Show “Queued in Mail” only for the exact admitted native result, never delivered; composer documentation says the queued message can be deleted before transmission |
+| Android sharing | [Send data to other apps](https://developer.android.com/develop/ui/compose/sharing/send) documents ACTION_SEND_MULTIPLE with EXTRA_STREAM URI list and an OS chooser | A selected target/share result does not prove mail delivery; common SEND_MULTIPLE is not intrinsically email-only |
+| Android attachment access | [Secure file sharing](https://developer.android.com/training/secure-file-sharing/share-file) uses content URIs with temporary per-URI access | Private FileProvider export directory, narrow read grants, no file:// or public MediaStore export; review every URI and any ClipData propagation |
+| Email-only intent distinction | [Android common intents](https://developer.android.com/guide/components/intents-common) recommends ACTION_SENDTO+mailto for email-only handling | Do not infer that this supplies a portable multiple-attachment standard; an email-only bridge must prove actual target filtering plus attachment compatibility |
+
+The Android guide warns mixed MIME attachments can be ambiguous. Use each content URI's truthful MIME type and a correctly admitted aggregate intent type; do not fake `message/rfc822` to pretend every matched receiver is a safe email client. Neutral filenames matter because the chooser/recipient sees names. Avoid original filenames containing numbers or personal names by default, while showing the exact names before handoff.
+
+## mailto, MIME overhead and provider behavior
+
+[RFC 6068](https://www.rfc-editor.org/rfc/rfc6068) defines a message template with recipients/header/body fields and warns about disclosure/logging and user approval. It provides no portable file-attachment mechanism or universal URL-length allowance. Do not embed ID/profile contents, local paths, secrets or bulk serialized documents in mailto URLs, URI query strings, logs or analytics. In the no-native-attachment case, report the limitation and offer an explicitly chosen OS share/download route; do not open a text-only mailto and imply IDs were attached.
+
+[RFC 2045 section 6.8](https://www.rfc-editor.org/rfc/rfc2045) specifies Base64's approximately 33% expansion and line wrapping. **Calculated**, not runtime-measured: 15*1024*1024 raw bytes -> 20,971,520 Base64 bytes -> about 21,523,404 bytes (20.526 MiB /21.523 decimal MB) with CRLF wrapping, before multipart headers, filenames, body/signature and any encryption envelope. Formula: sum 4*ceil(fileBytes/3), plus wrapping/header estimates. The actual mail client chooses transport representation; this is planning headroom, not its exact final MIME size.
+
+Microsoft's [Outlook size guidance](https://support.microsoft.com/en-us/outlook/reduce-attachment-size-to-send-large-files-with-outlook) describes 20 MB Internet-mail and 10 MB default Exchange paths including message/attachment size, while another [Outlook.com help page](https://support.microsoft.com/en-us/support/known-issues/unable-to-attach-files-in-outlook-com) describes 25 MB. These concern differing clients/accounts/settings; do not turn them into one universal limit. Consider a 6 MiB suggested raw batch target if seeking more room for some 10 MB paths (about8.61 decimal MB encoded/wrapped before other parts), with a 15 MiB hard app cap still labelled potentially unsupported; even the smaller target cannot guarantee receipt. Recipient-side limits also remain unknown.
+
+Google's [Gmail attachment guidance](https://support.google.com/mail/answer/6584?hl=en-uk) says personal Gmail has a 25 MB attachment limit, Workspace administrators can set limits, and an oversized attachment can be replaced by a Drive link. DocWallet must not implement its own cloud-link fallback, but cannot guarantee a receiving mail app never uploads/saves/transforms a handoff. Tell the owner to inspect attachments, recipients and any link permissions in the chosen client before sending. App-side caps reduce risk; they cannot control another app's behavior or the final message after user editing.
+
+## Flutter OSS bridge candidates and admission findings
+
+| Candidate | Inspected evidence/licence | Recommendation |
+| --- | --- | --- |
+| [share_plus](https://pub.dev/packages/share_plus), displayed13.3.1 | BSD-3-Clause package; [repository licence](https://raw.githubusercontent.com/fluttercommunity/plus_plugins/main/packages/share_plus/share_plus/LICENSE) inspected. Wraps OS share UI and supports file lists | Plausible generic sharing adapter, not email-only or delivery proof; pin exact package and native implementations before admission |
+| [flutter_email_sender](https://pub.dev/packages/flutter_email_sender), main page snapshot11.1.0; [changelog](https://pub.dev/packages/flutter_email_sender/changelog)11.2.0 | Apache-2.0 declared by package and [repository](https://github.com/sidlatau/flutter_email_sender). Federated native/platform packages, recently changed result/fallback behavior | Candidate only. Exact artifact/version/licence/transitive platform review required; defaults conflict with plaintext lifecycle goals |
+| Narrow project-owned Flutter platform channel | Application source under chosen OSS licence; uses the same admitted OS APIs | More maintenance/testing, but can own file grants, capability/fallback/result policy and observable alias lifetime; still cannot erase recipient/mail copies |
+
+**flutter_email_sender findings:** README advertises email-only Android target selection, MessageUI on iOS and capability reporting. When native iOS mail is unavailable, it now falls back to mailto; attachments are unsupported there. Check supportsAttachments, not canSend alone, and forbid this implicit fallback for bulk IDs. The 11.2.0 changelog says Android retains plugin attachment copies **three days** to survive deferred uploads; earlier README describes cache copying. That is a material plaintext-retention trade-off, not a harmless implementation detail. The changelog also records older iOS behavior that silently left out unreadable attachments and later changed to throwing. Exact admitted release behavior matters.
+
+**share_plus findings:** its documentation says XFile.fromData writes temporary cached files and advises application cleanup. It exposes success/dismissed/unavailable share outcomes, not confirmed email delivery. A raw result may identify a target app; do not log that or recipient/content as telemetry by default. Its web file path can fall back to downloading; later web scope must explicitly disable that fallback unless selected by the owner. File list support is not proof every target accepts every attachment/MIME mix.
+
+The package-main/changelog/version search snapshots disagree on the latest flutter_email_sender version (10.0.1 cached versions search,11.1.0 main page,11.2.0 changelog). Record this retrieval drift and choose no pin from this report. Native implementation file retrieval attempts returned cache errors; only published maintainer docs/changelog/repository metadata and share_plus licence were inspected. No claim of native source audit is made.
+
+## Handoff lease and cancellation semantics
+
+The native-handoff exception should be **a separate exact exported-plaintext capability**, not an exception that keeps the vault unlocked. Normal background lock revokes reveal leases and clears root/field state; an already approved native composer or selected recipient may retain the bounded prepared copies. No background task may decrypt extra documents or extend selection. Late callbacks cannot revive an unlocked view, start another export or silently retry.
+
+Before native handoff: cancel/failure removes app-owned generated files, aliases and grants, with no send attempt. After handoff: normal vault cleanup cannot guarantee destruction of Mail drafts/outbox/recipient copies. On Android, selected client reading may occur after chooser/activity return; deleting every URI source at return can break attachments, while retaining it exposes plaintext longer. The adapter needs a documented finite retention/grant strategy and honest external-copy boundary, proven per admitted clients. A three-day plugin copy cannot be described as a 30/45-second cleaned export.
+
+iOS can report cancelled/saved/queued/failed; the composer must be dismissed and app-owned cleanup reconciled. Saved draft/queued message means an external copy exists even before delivery. Android unknown/share-dismissed cannot prove no receiving app copied a URI. Do not auto-resend on unknown or after process death. A minimal encrypted local event may record preparation/handoff if the owner wants history, but avoid storing recipients/body by default and never record “Delivered.”
+
+## Acceptance gates before implementation admission
+
+1. Freeze private profile schema/sensitivity/local-cloud policy and distinguish owner-entered contact from app identity/recovery. Define profile deletion and backups without removing unrelated documents.
+2. Freeze bulk selection/dedup/page/output rules, exact caps and failure behavior. Include >10 IDs, multi-asset items, duplicate trip links, stale masks/conflicts, source replacement and no-card/no-recovery-material tests with fictional files.
+3. Freeze exact bridge/release/transitive licences, local-path/grant/copy inventories, cache backup exclusion, native memory budgets, handoff timing and cleanup. Resolve three-day retention before a security promise.
+4. Test configured/no-Mail iPhone, no Android email app, multiple clients, mixed MIME, attachment refusal, cancellation/draft/queued/unknown, foreground/background/lock/crash/deferred reads and no silent fallback. Test attachment contents/count and URI authorization, not just a successful Future.
+5. Verify UI never says sent/delivered without the precise supported distinction; email/profile recipients/IDs never enter URLs/logs/crash reports; actual outgoing files match reviewed derivatives. Physical device/mail-client tests are still unrun and require separate authorized implementation/fixtures.
+
+Primary-source observations above support the proposed privacy boundary with these qualifications. No mail service/account access, real sending or production security/compliance acceptance is claimed.

@@ -1,0 +1,52 @@
+# Resume DocWallet
+
+**Implementation update — 9 November 2026:** Android-first step1 built; portable core VM/Chrome tests, widget test, analyzer and web compile pass. T00 active, no encrypted storage yet. iOS execution deferred, platform agnostic core retained. Read [PROJECT_LOG](../../PROJECT_LOG.md) for exact next step2 crypto proof and [development guide](../../DEVELOPMENT.md) for commands. Prior planning-only authorization below is superseded by the user's implementation request.
+
+**9 November 2026 current direction:** local-only milestone first; retain account/cloud/commercial roadmap for later. Keep this Mac on macOS 14.5. Phones from around 2015 on updated OS are the compatibility goal, not original 2015 OS releases. Shared Android/iOS/web core and early browser byte/compile evidence are required. See [current readiness review](implementation/readiness-2026-11-09.md) and [project log](../../PROJECT_LOG.md); older host paths, milestone sequencing and dated evidence below are historical where superseded.
+
+Updated16 October2026,Asia/Kolkata. **SCOPE-03 planning/research/sample revision complete. The encrypted application is not built.** Target is `/Users/mamith/amith/private/project_docwallet`;do not modify unrelated `project_ftree`. All required continuation context is now in this repository;temporary staging is not needed to resume.
+
+## Read first
+
+1. [Overview](../README.md),[product scope](planning/product-scope.md),[requirements](planning/requirements.md),[platform scope](planning/platform-scope.md),[data model](planning/data-model.md),[decision history](decisions/decision-log.md).
+2. [Design entry](design/README.md),[UI](design/ui.md),[privacy actions](design/privacy-actions.md),[profile/email](design/profile-sharing.md),[security](design/security.md),HLD/LLD/runtime/replication/backup/account API linked there.
+3. [Implementation entry](implementation/README.md),[status](implementation/status.md),[tracking](implementation/tracking.md),[setup](implementation/prototype-setup.md),[Mac software](implementation/mac-software.md),[work packages](implementation/work-packages.md),[roadmap](implementation/roadmap.md),[runbook](implementation/agent-runbook.md),[model workflow](implementation/model-workflow.md).
+4. [16October research](research/2026-10-16/README.md),[review ledger](reviews/review-ledger.md),[scope inventory](reviews/2026-10-16-scope-impact.json),[actual evidence](implementation/evidence/2026-10-16-scope.md),[risks](planning/risks.md),[validation](implementation/validation.md),[release](operations/release.md).
+
+## Confirmed product and provisional implementation
+
+Primary use:identity copies(DL,passport,Aadhaar,tax PAN) and per-trip tickets/visas/bookings,reusing canonical IDs. Front/back/PDF sources;manual or reviewed local parsing fields;explicit reveal/copy/download/share. Private user profile and Share all IDs via mail are now current. Google/Apple-only account sign-in;local creation without sign-in explicitly confirmed. Payment launch explicitly reference-only(bank/nickname,last4/expiry),no full payment PAN/images/CVV/PIN/OTP. Tax PAN is separate.
+
+Android/iOS launch first;browser-compatible domain/format/core and early browser vector/compile smoke now;full browser vault later T13. Public support/privacy/account-deletion website current. OSS implementation/development/operations;explicit platform build/sign/store/login/user-cloud exceptions persist. Existing home Mac is the only personal development workstation. Don't require proprietary OCR/BaaS/PDF/build/telemetry SaaS.
+
+Flutter/Dart+sodium+OS PDF adapter/pdfx is first native feasibility candidate;Expo remains challenger. Preferred crypto proof target:libsodium XChaCha20-Poly1305 secretstream files,XChaChaAEAD metadata/envelopes,Argon2id passphrase wrapping,random256-bitroot/contentkeys. Exact suite/byte format,KDF/nonce/purpose constants and maintained native/browser artifacts are **not admitted** until T00/T02/expert gates. OS-local authenticated envelopes don't imply XChaCha executes in Secure Enclave/StrongBox. More cipher layers don't repair compromised unlocked code. No unhackable/AI-proof/archival-forward-secrecy claim.
+
+## Critical design joins to preserve
+
+Source,accepted field and source-bound mask/derivative are separate. No original behind a visual blur;generic conceal until reviewed fresh flattened output. QR/MRZ/hidden objects independently sensitive. Source replacement invalidates dependent review/copy. Rejected/unconfirmed OCR values/transcripts transient by default. Optional local OSS OCR T14 can end in tested manual fallback;no proprietary engine/CDN/cloud inference shortcut.
+
+Recent local presence/action proof scopes reveal/copy/redacted and original export.30sforeground reveal/45sclipboard are provisional limited targets;lock/background/navigation/revision/capture detection/late callback checks explicit. Platform capture/clipboard/cleanup cannot be universal guarantees. Copies already exported can't be recalled. Native handoff has a narrow prepared-plaintext lease while vault UI/keys relock,not indefinite general unlock.
+
+Trip is links,not copies or upload consent. Cloud allowlist excludes device-only membership IDs/counts/titles/thumbs/hash/subject derivatives;encrypted device overlays stay local. Promotion explicit/pending/durable;disconnect stops this device,not offline peers/history. Device badge describes known state,not global never-uploaded. Restored older snapshots preserve policy and cannot downgrade known publication. Offline count binds exact trip/overlay/member/item/source tuple and verified committed local bytes,pins separate from ownership.
+
+PrivateProfile encrypted,optional,separate from provider-account email and ID facts;no silent populate/overwrite. BulkIDs deduplicate active canonical identities,exclude profile/kits/card refs/travel-only items,freeze revisions/source/plan/format and check exact output coverage. No silent omission/original fallback. Email<=10IDs/10attachments/6MiB raw +aggregate10renderedpages/12MP;not a provider guarantee. Recipient/finalSend in mail app,no app SMTP/mailto substitution/delivery claim. Inspected3-day plugin cache rejected as-is pending exact adapter proof.
+
+Preserve earlier key/causal/backup rules:immutable kit/envelope pair,E2 doesn't recover E1-only offline archive;replacement doesn't revoke old root/kit;whole retained-vault backup contains actual dependency bytes/envelope/inventory/completion. Explicit backup may include local-only items/profile/overlays;reconnect cannot auto-upload them. Authenticate/schema-check before semantic IDs,unknown parents pending,body availability separate,authenticated collisions repair,delete/edit conflicts,stale-generation scan rejection,no timestamp winner/automatic remote historyGC.
+
+## Delivered artifacts and actual limits
+
+[Eight-screen gallery](design/samples/galleryboard.html),[click-through](design/samples/index.html),[PNG board](design/samples/renders/screen-collection.png) and[guide](design/samples/README.md) are original fictional studies. All security/login/clipboard/OCR/share/mail behavior simulated;no persistent state/realfiles/actualmail. Firefox158 normal/ReducedMotion render+bounded interaction checks and root visual inspection are in dated evidence,not native usability/privacy/performance acceptance. Difficult setup/recovery/error/mask-edit states and novice studies remain required.
+
+Current22requirements/17task metadata and163finiteboundary decisions checked;all product cases unrun. Wallet doc model260expectations/25fixtures/28leasecases/9offlinemutations;older causal model120schedules/648expectations/17heads. Trusted symbolic auth/renderer/commit inputs don't prove real crypto/disk/provider/native behavior. Model doesn't test final grant/handoff race. Seven new primary-source reports,15topical passes and focused defect/readbacks are not independent professional audits or completeness proof. Prior15October reports/concepts/evidence retained as dated history.
+
+No installs,scaffold,app build,real crypto/native/browser-core/a11y/performance/phone tests,accounts,real documents,emails,uploads,purchases,deployments or professional audit. Mac inventory remains15October observation:arm64/macOS26.7,48GiB RAM,18reported physical/logical CPU counts,~759.6GiB free;Git/Python/Firefox present,CLT selected/fullXcode unavailable at selected/standardpaths,Flutter/Dart/Android usualpaths absent. Recheck exact tool/source/SDK compatibility before installing.
+
+## Next packet and continuity
+
+Current authorization covers docs/contracts/models/renders/checkscripts only. When construction requested,claim **T00.1**:inspect current Mac/tools and supported exact OSS/native/WASM/SDK matrix;readsetup+technology;record compatibility/licence/advisory gaps. Then bounded admitted installs/minimal native scaffold and native crypto/PDF/clipboard/mail feasibility plus portable browser-core byte proof. Don't mass-generate screens/backend or bypass missing primitives. Read work-package/dependency gates,including T04+T16 profilebackup revalidation beforeT08.
+
+Backlog15planned(T00–T12,T14,T16),T13browser/T15fullpayment deferred/unestimated.720–1248base focused human-equivalent hours,one35%reserve972–1685;not agent runtime,personal capacity or a date. Physical Android/iPhone access,qualified review,launch countries/entity/licence/pricing/budget,exact codecs/pins and off-device destination remain unresolved at gates.
+
+On pause stop new work,save nonsecretWIP,update status/evidence/RESUME,inspect exactdiff,commit andverifylocalbundle pertracking. No product process is running;owned documentation browser processes terminated. Resolve current HEAD fromGit. New milestone subject:`docs: redesign DocWallet for private identity travel and reviewed sharing`;actual checkpoint results/manifest follow in evidence/ignoredcheckpoints,avoiding self-referential hashes. Priorb9f9f50/3d60edf verified15October bundles remain history. **Local source checkpoints only;no off-device transfer or Mac-loss protection.** Source bundles exclude runtime vaults,keys,signing credentials and don't prove runtime recovery.
+
+Verified SCOPE-03 design commit:1721e9b6dd192fc88fae882d6b6982faee83a16c;local bundle `checkpoints/20261016T031857Z-scope3-design/` withSHA256/all-ref mirror/fsck/freshHEAD+metadata/models PASS. This continuity note follows;resolve currentHEAD/final ignored manifest for the complete source checkpoint. Still local only.

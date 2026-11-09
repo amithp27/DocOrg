@@ -1,0 +1,657 @@
+{
+  "date": "2026-10-16",
+  "recorded_at_utc": "2026-10-16T03:16:04Z",
+  "display_timezone": "Asia/Kolkata (UTC+05:30)",
+  "scope": "Fictional offline HTML design preview only",
+  "browsers": [
+    {
+      "browserName": "firefox",
+      "browserVersion": "158.0",
+      "platformName": "mac"
+    },
+    {
+      "browserName": "firefox",
+      "browserVersion": "158.0",
+      "platformName": "mac"
+    }
+  ],
+  "counts": {
+    "pass": 90,
+    "fail": 0,
+    "unrun": 0
+  },
+  "navigation_settle_seconds": 0.35,
+  "method": "Python stdlib + fresh headless Firefox; WebDriver findElement/click/key actions; explicitly named DOM input/synthetic blur; iframe layout inspection",
+  "external_operation_controls": "File URLs only; fresh throwaway profiles; HTTP(S) proxy fails closed to loopback; sample CSP; clipboard/share/open/fetch/XHR spies block and count calls",
+  "owned_browser_processes_stopped": true,
+  "cleanup_check": "Success requires each attempted Firefox root to exit, its owned process group to cease existing, and temporary profile cleanup to complete. OS-spawned helpers outside the owned group are not enumerated.",
+  "sample_sha256": {
+    "index.html": "11e65c82b2d9b23244412f3d59e4835ebb1fc499e74ca3fb4fd838cfbb21153d",
+    "styles.css": "e2c3588aa71836bca5b68b9a181ea04aa118756a80c54a72c009b66edb82a7ec",
+    "preview.js": "f2b6c2c7f5c099f2de25ee3340b3c2a616775db74dd8fb0ac0d2c8ed4396bf05",
+    "galleryboard.html": "1a4688b05aec5ad7efe0eaf3e7566194a1e2fb7328e341d47c460dcb421d6ab7",
+    "gallery.css": "91f0e2d7b2561978e3fc24291b3bd57eb614d0802b1c95279f14950990c7b169"
+  },
+  "checks": [
+    {
+      "check": "wallet settled render is opaque and local",
+      "status": "pass",
+      "method": "WebDriver DOM inspection after navigation settle"
+    },
+    {
+      "check": "identity settled render is opaque and local",
+      "status": "pass",
+      "method": "WebDriver DOM inspection after navigation settle"
+    },
+    {
+      "check": "trips settled render is opaque and local",
+      "status": "pass",
+      "method": "WebDriver DOM inspection after navigation settle"
+    },
+    {
+      "check": "trip settled render is opaque and local",
+      "status": "pass",
+      "method": "WebDriver DOM inspection after navigation settle"
+    },
+    {
+      "check": "review settled render is opaque and local",
+      "status": "pass",
+      "method": "WebDriver DOM inspection after navigation settle"
+    },
+    {
+      "check": "share settled render is opaque and local",
+      "status": "pass",
+      "method": "WebDriver DOM inspection after navigation settle"
+    },
+    {
+      "check": "settings settled render is opaque and local",
+      "status": "pass",
+      "method": "WebDriver DOM inspection after navigation settle"
+    },
+    {
+      "check": "profile settled render is opaque and local",
+      "status": "pass",
+      "method": "WebDriver DOM inspection after navigation settle"
+    },
+    {
+      "check": "Gallery contains eight loaded opaque sample frames",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Wallet search narrows fictional names",
+      "status": "pass",
+      "method": "DOM input event + WebDriver DOM inspection"
+    },
+    {
+      "check": "Wallet opens correct identity context",
+      "status": "pass",
+      "method": "WebDriver findElement/click + DOM inspection"
+    },
+    {
+      "check": "Aadhaar sharing preserves selected document",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Favorites filter and focus stay on chosen control",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Travel filter finds passport and preserves focus",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Wallet: no clipboard/mail/share/network API invocation",
+      "status": "pass",
+      "method": "Blocked API spies plus WebDriver DOM inspection",
+      "detail": {
+        "clipboardWrites": 0,
+        "clipboardReads": 0,
+        "shares": 0,
+        "opens": 0,
+        "fetches": 0,
+        "xhr": 0,
+        "mailtos": 0
+      }
+    },
+    {
+      "check": "Wallet: page resources remain local files",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Identity starts with source and fields concealed",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Concealed source caption layers above generic illustration",
+      "status": "pass",
+      "method": "Computed CSS stacking levels; human render review remains separate"
+    },
+    {
+      "check": "Reveal requires mock presence dialog",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Modal Shift-Tab keeps focus inside dialog",
+      "status": "pass",
+      "method": "WebDriver key actions + DOM inspection"
+    },
+    {
+      "check": "Escape cancels reveal and restores invoking focus",
+      "status": "pass",
+      "method": "WebDriver key actions + DOM inspection"
+    },
+    {
+      "check": "Confirmed field reveal is scoped",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Copy feedback is explicitly simulated without value echo",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Identity copy: no clipboard/mail/share/network API invocation",
+      "status": "pass",
+      "method": "Blocked API spies plus WebDriver DOM inspection",
+      "detail": {
+        "clipboardWrites": 0,
+        "clipboardReads": 0,
+        "shares": 0,
+        "opens": 0,
+        "fetches": 0,
+        "xhr": 0,
+        "mailtos": 0
+      }
+    },
+    {
+      "check": "Identity copy: page resources remain local files",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Source reveal shows only intentionally invalid sample",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Synthetic background blur immediately conceals source",
+      "status": "pass",
+      "method": "Synthetic window blur + WebDriver DOM inspection"
+    },
+    {
+      "check": "Actual 30-second foreground lease expires",
+      "status": "pass",
+      "method": "Real elapsed time + WebDriver polling",
+      "detail": {
+        "elapsed_seconds": 30.31
+      }
+    },
+    {
+      "check": "Navigation removes revealed document context",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Tax PAN options preserve Device & Drive meaning",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Trip begins three of four offline on this device",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Trip ticket opens correct copy context",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Trip visa opens correct copy context",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Trip booking opens correct copy context",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Offline simulation preserves local-only passport",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Trip: no clipboard/mail/share/network API invocation",
+      "status": "pass",
+      "method": "Blocked API spies plus WebDriver DOM inspection",
+      "detail": {
+        "clipboardWrites": 0,
+        "clipboardReads": 0,
+        "shares": 0,
+        "opens": 0,
+        "fetches": 0,
+        "xhr": 0,
+        "mailtos": 0
+      }
+    },
+    {
+      "check": "Trip: page resources remain local files",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Review save requires acknowledgment",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Corrected fictional field is retained after save",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Editing invalidates visible review and acknowledgment",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Manual fallback has empty optional fields and correct origin",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Optional blank manual fields can be saved in preview",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Review: no clipboard/mail/share/network API invocation",
+      "status": "pass",
+      "method": "Blocked API spies plus WebDriver DOM inspection",
+      "detail": {
+        "clipboardWrites": 0,
+        "clipboardReads": 0,
+        "shares": 0,
+        "opens": 0,
+        "fetches": 0,
+        "xhr": 0,
+        "mailtos": 0
+      }
+    },
+    {
+      "check": "Review: page resources remain local files",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Bulk selection names the four IDs only",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Original selection waits for confirmation",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Original confirmation restores radio focus",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Preparation remains explicitly simulated",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Changing copy mode invalidates prepared state",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Email review uses fixed invalid recipient and no server email",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Email handoff reports no composer or send",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Mock Share performs no real handoff",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Mock Save creates no download",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Bulk email/share/save: no clipboard/mail/share/network API invocation",
+      "status": "pass",
+      "method": "Blocked API spies plus WebDriver DOM inspection",
+      "detail": {
+        "clipboardWrites": 0,
+        "clipboardReads": 0,
+        "shares": 0,
+        "opens": 0,
+        "fetches": 0,
+        "xhr": 0,
+        "mailtos": 0
+      }
+    },
+    {
+      "check": "Bulk email/share/save: page resources remain local files",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Synthetic background resets full-copy preview/preparation",
+      "status": "pass",
+      "method": "Synthetic window blur + WebDriver DOM inspection"
+    },
+    {
+      "check": "Settings offers exactly Google and Apple plus no-login local use",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Google login does not implicitly connect Drive",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Apple login does not implicitly connect Drive",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Drive has its own permission explanation",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Drive consent remains simulated and preserves local items",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Account and Drive: no clipboard/mail/share/network API invocation",
+      "status": "pass",
+      "method": "Blocked API spies plus WebDriver DOM inspection",
+      "detail": {
+        "clipboardWrites": 0,
+        "clipboardReads": 0,
+        "shares": 0,
+        "opens": 0,
+        "fetches": 0,
+        "xhr": 0,
+        "mailtos": 0
+      }
+    },
+    {
+      "check": "Account and Drive: page resources remain local files",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Profile email starts concealed and is distinct from provider",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Profile email reveal is a fixed invalid sample",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Profile copy is simulated and reconceals the email",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Synthetic background immediately conceals profile email",
+      "status": "pass",
+      "method": "Synthetic window blur + WebDriver DOM inspection"
+    },
+    {
+      "check": "Fixed profile edit is separate from identity fields",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Profile: no clipboard/mail/share/network API invocation",
+      "status": "pass",
+      "method": "Blocked API spies plus WebDriver DOM inspection",
+      "detail": {
+        "clipboardWrites": 0,
+        "clipboardReads": 0,
+        "shares": 0,
+        "opens": 0,
+        "fetches": 0,
+        "xhr": 0,
+        "mailtos": 0
+      }
+    },
+    {
+      "check": "Profile: page resources remain local files",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "wallet actual 320px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 320,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "identity actual 320px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 320,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "trips actual 320px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 320,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "trip actual 320px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 320,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "review actual 320px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 320,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "share actual 320px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 320,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "settings actual 320px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 320,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "profile actual 320px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 320,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "wallet actual 390px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 390,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "identity actual 390px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 390,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "trips actual 390px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 390,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "trip actual 390px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 390,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "review actual 390px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 390,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "share actual 390px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 390,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "settings actual 390px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 390,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "profile actual 390px iframe has no horizontal overflow",
+      "status": "pass",
+      "method": "Actual iframe viewport + WebDriver DOM inspection",
+      "detail": {
+        "width": 390,
+        "documentOverflow": false,
+        "phoneOverflow": false,
+        "contentOverflow": false
+      }
+    },
+    {
+      "check": "Wide desktop exposes sidebar without horizontal overflow",
+      "status": "pass",
+      "method": "WebDriver DOM inspection"
+    },
+    {
+      "check": "Reduced Motion media query and arrival animation disabled",
+      "status": "pass",
+      "method": "Fresh Firefox reduced-motion preference + computed CSS"
+    },
+    {
+      "check": "Reduced Motion removes toast transition",
+      "status": "pass",
+      "method": "Computed CSS under real media preference"
+    },
+    {
+      "check": "Every attempted browser root/group stopped and temporary profile removed",
+      "status": "pass",
+      "method": "Owned process poll + killpg(0) + TemporaryDirectory cleanup"
+    }
+  ],
+  "limits": [
+    "No native build, real user presence, clipboard, mail composer, account, cloud, encryption or redaction execution.",
+    "Synthetic window blur is a DOM lifecycle check, not an OS background/capture test.",
+    "Narrow widths are actual 320/390px iframe CSS viewports, not physical devices.",
+    "API spies and local resource timing are not process-wide packet capture or a complete security audit.",
+    "Keyboard modal checks are bounded; VoiceOver/TalkBack, large text and novice studies remain unrun.",
+    "No pixel-diff or visual acceptance is asserted by this script; renders require human inspection."
+  ]
+}

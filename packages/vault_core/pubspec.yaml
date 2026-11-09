@@ -1,0 +1,9 @@
+name: vault_core
+description: Portable DocOrg domain and workflow boundaries.
+publish_to: none
+version: 0.0.1
+environment:
+  sdk: ^3.13.0
+resolution: workspace
+dev_dependencies:
+  test: 1.31.1

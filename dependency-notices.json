@@ -1,0 +1,627 @@
+{
+  "recorded": "2026-11-09",
+  "scope": "T00 Dart/Flutter dependency licence-file inventory only, not full legal/advisory/SBOM admission; Android/JDK distributions have separate platform/OSS notices",
+  "packages": [
+    {
+      "package": "_fe_analyzer_shared",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "efa31b5ac790016736fa9761642b0af16d37cd4fb483de2905adb5258cb89722"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "analyzer",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "7e124af6a556f045cb3a20cafbdaa31602ac2c82cbcb3c3b15faaaf514b06028"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "args",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "dfb09c74e29386cd3e2719f32d4995d59526179753931d31840757c77fbf2791"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "async",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff15faa32a2e638107b7789592b14426162a75ba620044ee2340a20ec6ce5e73"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "boolean_selector",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "b71519245009a3b8f126196a5408ec031e216e8e0d985085958c6543f82a8a2a"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "characters",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "0371d1da6a57fb791db29d29b95333429205f51f3cb2eb3a0c12d91838a38744"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "cli_config",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "605bcf409f2347e3bcc9905ab70a2f3218e841bae372b0cbfbf305a222f74222"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "cli_util",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff15faa32a2e638107b7789592b14426162a75ba620044ee2340a20ec6ce5e73"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "clock",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "collection",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff15faa32a2e638107b7789592b14426162a75ba620044ee2340a20ec6ce5e73"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "convert",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ad6a71997da90924b2cfb1fb47ec46537f70faf469efe016168794ae45ed6888"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "coverage",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "crypto",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ad6a71997da90924b2cfb1fb47ec46537f70faf469efe016168794ae45ed6888"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "fake_async",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "ffi",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "0371d1da6a57fb791db29d29b95333429205f51f3cb2eb3a0c12d91838a38744"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "file",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "f6df86b1412172537273e8e80ee2fb8a66aa7307ce0b39ea5ddab47ca41b8c49"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "flutter",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "a598db94b6290ffbe10b5ecf911057b6a943351c727fdda9e5f2891d68700a20"
+        }
+      ],
+      "origin": "Flutter SDK"
+    },
+    {
+      "package": "flutter_lints",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "89519eca6f7b9529b35bdddd623a58c3af06a88c458dbd6531ddb4675acf75a9"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "flutter_test",
+      "licenseFiles": [
+        {
+          "name": "Flutter SDK LICENSE",
+          "sha256": "a598db94b6290ffbe10b5ecf911057b6a943351c727fdda9e5f2891d68700a20"
+        }
+      ],
+      "origin": "Flutter SDK",
+      "licenseSource": "Flutter SDK root LICENSE (BSD-3-Clause), bundled FlutterTest package"
+    },
+    {
+      "package": "frontend_server_client",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "2cfa3ee8e7512e6d44c854b986510810fadc815f93f890373b3a81c1b6ccd256"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "glob",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "http_multi_server",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff0b91d4f3c32b25cb6ec84985e8da89b0ba2a2b2f7eef353cda5e5423a20390"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "http_parser",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "io",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ea97a7558a7bd7cee4e2355f7529e3cbebb0dcbb546ddb9a90f10c9eb6b08da5"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "leak_tracker",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "08a004aa8956c3cf3b24f7f69c966247233953e18e6afaa61191ea47b7eb70f6"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "leak_tracker_flutter_testing",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "08a004aa8956c3cf3b24f7f69c966247233953e18e6afaa61191ea47b7eb70f6"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "leak_tracker_testing",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "08a004aa8956c3cf3b24f7f69c966247233953e18e6afaa61191ea47b7eb70f6"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "lints",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "421fe78c3b5df297f8b4ab2c74f2450a274ee6d245a113091f6b9f90570af193"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "logging",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "dfb09c74e29386cd3e2719f32d4995d59526179753931d31840757c77fbf2791"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "matcher",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "material_color_utilities",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "d103f246ef4c18dab8af0c1dcf6a8af884e5cff554da7261a48ac43c17d98f2e"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "meta",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "b71519245009a3b8f126196a5408ec031e216e8e0d985085958c6543f82a8a2a"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "mime",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff15faa32a2e638107b7789592b14426162a75ba620044ee2340a20ec6ce5e73"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "node_preamble",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "41997ee02074e3796e539b81b4501ed7d8bc1a620d11ef32cf56494e778461a9"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "package_config",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "0371d1da6a57fb791db29d29b95333429205f51f3cb2eb3a0c12d91838a38744"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "path",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "pool",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "pub_semver",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "shelf",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff0b91d4f3c32b25cb6ec84985e8da89b0ba2a2b2f7eef353cda5e5423a20390"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "shelf_packages_handler",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "b71519245009a3b8f126196a5408ec031e216e8e0d985085958c6543f82a8a2a"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "shelf_static",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ad6a71997da90924b2cfb1fb47ec46537f70faf469efe016168794ae45ed6888"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "shelf_web_socket",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff0b91d4f3c32b25cb6ec84985e8da89b0ba2a2b2f7eef353cda5e5423a20390"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "sky_engine",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c0040023a5789bf56d6bf41fd44f08b21758523d41f128fb7dd6beb398d1191"
+        }
+      ],
+      "origin": "Flutter SDK"
+    },
+    {
+      "package": "source_map_stack_trace",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ad6a71997da90924b2cfb1fb47ec46537f70faf469efe016168794ae45ed6888"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "source_maps",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff0b91d4f3c32b25cb6ec84985e8da89b0ba2a2b2f7eef353cda5e5423a20390"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "source_span",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "stack_trace",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff0b91d4f3c32b25cb6ec84985e8da89b0ba2a2b2f7eef353cda5e5423a20390"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "stream_channel",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff15faa32a2e638107b7789592b14426162a75ba620044ee2340a20ec6ce5e73"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "string_scanner",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "term_glyph",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ea97a7558a7bd7cee4e2355f7529e3cbebb0dcbb546ddb9a90f10c9eb6b08da5"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "test",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "test_api",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff1b9f0df9036c04be424b1e3ce12789bea880ad5ffc3a48e069ae2d40a087a4"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "test_core",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff1b9f0df9036c04be424b1e3ce12789bea880ad5ffc3a48e069ae2d40a087a4"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "typed_data",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ff15faa32a2e638107b7789592b14426162a75ba620044ee2340a20ec6ce5e73"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "vector_math",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "vm_service",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "ad6a71997da90924b2cfb1fb47ec46537f70faf469efe016168794ae45ed6888"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "watcher",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "web",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "aa913ff50d7542eb8cc35b9f48a80928ac6819ba9057f85d424655e3e8dc271c"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "web_socket",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "cbe822ef3446af4366b2b82c48b0979d0b12865edfe74c22b9aa617fc362d6e0"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "web_socket_channel",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "a4b5d7d31626e90b77e8696f1c47643aa31f52e17c1907c1ab60b068110e6e10"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "webkit_inspection_protocol",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "eb9a6b9672316612439514f10b5d3b24bcd140313c96a73c370bb7b07897a8cd"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    },
+    {
+      "package": "yaml",
+      "licenseFiles": [
+        {
+          "name": "LICENSE",
+          "sha256": "d47b93335401b052d79a2f5a3710e4cf7b5aed782faedf84d40fbdd6eb934ec7"
+        }
+      ],
+      "origin": "pub.dev hosted; exact archive hashes in pubspec.lock"
+    }
+  ]
+}

@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "b9f9f50f959d7f13d5a70c96a690685904781313",
+  "frozenDate": "2026-10-16",
+  "purpose": "Frozen per-file scope-impact coverage only,not exhaustive repository correctness/security audit",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "17d997c7901dfb385d3de8a0f2946901ab4dc608cee1effc00b609951b30fc1d",
+      "disposition": "inspected_unaffected",
+      "rationale": "Scope inspection: existing exclusions still cover local secrets/vaults/tool caches and checkpoints;no new runtime paths created."
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "6d75e7b484e8da85876d9d80b5eb44c08b7a487bddb5ec3c93e5fbf1ff2778c4",
+      "disposition": "reconciled_current",
+      "rationale": "Scope/authority/OSS/local/card/profile/trip/sample/review discipline reconciled."
+    },
+    {
+      "path": "README.md",
+      "sha256": "4078eb541373c6a8c7e62844ddef7d39e63f08229686ce8555ac67ea9b10d0b3",
+      "disposition": "reconciled_current",
+      "rationale": "Current product/navigation/evidence entry points and honest stack/forecast baseline."
+    },
+    {
+      "path": "docs/RESUME.md",
+      "sha256": "ddb5be1167f58348afecdc80da038395ac9b4b4b24c0e1fd54dee417882a6126",
+      "disposition": "reconciled_current",
+      "rationale": "Current durable handoff and next exact packet;no dependence on temp stage."
+    },
+    {
+      "path": "docs/decisions/decision-log.md",
+      "sha256": "d38ede093e9bd551a9a04b4cbdd21b47157ac7d43c63725a375626374677312f",
+      "disposition": "reconciled_current",
+      "rationale": "Append confirmed C16\u2013C21 and provisional D25\u2013D33;preserve earlier decisions."
+    },
+    {
+      "path": "docs/design/backup-format.md",
+      "sha256": "b8ae2adec67bb2b63e53c756450e9893199815893c035c3bcd873c753c3bce18",
+      "disposition": "reconciled_current",
+      "rationale": "Complete retained history/assets/fields/profile/tripoverlay/policy joins;explicit export not automatic cloud promotion."
+    },
+    {
+      "path": "docs/design/boundary-cases.json",
+      "sha256": "ac22b83c480e5bef370ecca37761acdf86df5197b54a2442d8dcf4ce65deb0bc",
+      "disposition": "reconciled_current",
+      "rationale": "Legacy decisions checked for scope conflicts;new typed/field/trip/privacy/ref/profile/mail task-owned unrun cases."
+    },
+    {
+      "path": "docs/design/boundary-cases.md",
+      "sha256": "afcb3ed36dae406192fd54fcde542dfb89461f668dc994ee604621c787247cd6",
+      "disposition": "reconciled_current",
+      "rationale": "Generated current boundary view;matches JSON authority."
+    },
+    {
+      "path": "docs/design/concepts/ui-directions.png",
+      "sha256": "e291b711e4d1f6a4630e44f5405138b68eeb14ab0a7f3d2e4d164a68d1d391eb",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/design/concepts/ui-directions.svg",
+      "sha256": "841ff884af128a4cbde93f25852a5e6734d52855c1414727b1497b39dc515153",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/design/hld.md",
+      "sha256": "908881a90638615382ec3951a8797a5fe1707dffd5009463685b6d080495cbd7",
+      "disposition": "reconciled_current",
+      "rationale": "Typed-source,trip,profile and bulk handoff modules/trust planes."
+    },
+    {
+      "path": "docs/design/identity-api.md",
+      "sha256": "8751928b1aca69efd0f3f64c50b0bedc79be3092615fce01098818f7c43ae5d1",
+      "disposition": "reconciled_current",
+      "rationale": "Google/Apple allowlist and no private vault/profile/recipient API data."
+    },
+    {
+      "path": "docs/design/lld.md",
+      "sha256": "599f536ba1fa02a44f6985cdec8ff3f2967004eb60126df70df2be217b9a605c",
+      "disposition": "reconciled_current",
+      "rationale": "Ports/commands/sourcebound fields/masks/trips/profile/batch and strict card schema;exact codec still gated."
+    },
+    {
+      "path": "docs/design/runtime-boundaries.md",
+      "sha256": "07b04b4fd3103e5c545700a255fbe8cfa6e4744057fb890137cc186f31059fd6",
+      "disposition": "reconciled_current",
+      "rationale": "Source/OCR/safe derivatives/reveal/copy/mail plaintext lifecycle and resource joins."
+    },
+    {
+      "path": "docs/design/security.md",
+      "sha256": "b73e86d87b972db477518a0ede0f7841f85335bf203a75b00d9e009d409f54b0",
+      "disposition": "reconciled_current",
+      "rationale": "Identity/profile threat boundaries and preferred XChaCha/Argon2 algorithm proposal;no implementation admission."
+    },
+    {
+      "path": "docs/design/storage-sync.md",
+      "sha256": "3d03e9cf2e2f15336c414a58b45a6b6839b146414431def093fb76c3d4e46140",
+      "disposition": "reconciled_current",
+      "rationale": "Allowlisted cloud projection/deviceoverlay/profile policy and monotonic restored evidence;old causal protocol preserved."
+    },
+    {
+      "path": "docs/design/technology.md",
+      "sha256": "ca15e6cc23d432f5f79d1168ff5b02890df89a912ee6eaa1847632d2c5966de6",
+      "disposition": "reconciled_current",
+      "rationale": "OSS OCR/native capture/clipboard/mail proof and manual fallback;stack still candidate."
+    },
+    {
+      "path": "docs/design/ui.md",
+      "sha256": "dcf1c37b5c314dbb2614f8bc1c30b85c7d703c950ea4131ff1991c1a0713a2eb",
+      "disposition": "reconciled_current",
+      "rationale": "Current Wallet/Trips/Settings/eight screens,private profile/bulk workflow and native study acceptance."
+    },
+    {
+      "path": "docs/implementation/README.md",
+      "sha256": "36b0701b090d6e7e9258322f9b7f12bcaf36cb961ca5ae0130c5eb7e53926123",
+      "disposition": "reconciled_current",
+      "rationale": "Reconcile22requirements/17parents and currentvsdeferred authority."
+    },
+    {
+      "path": "docs/implementation/agent-runbook.md",
+      "sha256": "778e935b71cc1841e69c6011d0210e5e9e9f710a902017d99825bf65c759212a",
+      "disposition": "reconciled_current",
+      "rationale": "Bounded packets/current scope/simulatedsample vsnative evidence."
+    },
+    {
+      "path": "docs/implementation/backlog.json",
+      "sha256": "5bdd9c11959f3998ecf1e5f5a17d410faedfc09cc25c8f8bc3d9944294241765",
+      "disposition": "reconciled_current",
+      "rationale": "T14/T16 current,T13/T15deferred,requirementmapping and expanded uncalibrated estimates."
+    },
+    {
+      "path": "docs/implementation/evidence/2026-10-15-planning.md",
+      "sha256": "98fc5654edc317b37278eb927ad5cdd2b2df158b368b4b39c41f29a3b55dc333",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/implementation/evidence/2026-10-15-reresearch.md",
+      "sha256": "5771b93871d68e5909ea4486cd8bf6701fef42e2d2342a5bf2343c3164036829",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/implementation/mac-software.md",
+      "sha256": "aaa5f09d2e8f8095552c01a995c3a4f4e92da7c9fde6ad46dbe0b8fb59185d75",
+      "disposition": "reconciled_current",
+      "rationale": "Preserve actual host inventory;conditional OSS OCR/mail tools,no install."
+    },
+    {
+      "path": "docs/implementation/prototype-setup.md",
+      "sha256": "aa1758f5831b1af599e8d54c5f1618d6db4744ba898cbedabd11633869fa1a24",
+      "disposition": "reconciled_current",
+      "rationale": "Identity/profile/mail admission checklist,source proof before installs/builds."
+    },
+    {
+      "path": "docs/implementation/roadmap.md",
+      "sha256": "b10471fbd8f9e74ba37001cff5676df8b32ed643adaa16d4a06902bbf2ea6b20",
+      "disposition": "reconciled_current",
+      "rationale": "Current task sequencing/integration joins and generated forecast."
+    },
+    {
+      "path": "docs/implementation/status.md",
+      "sha256": "c4b166f67bb776467a7e345ff06a634bfe62a0ab4cc742d59f2251c836fa4600",
+      "disposition": "reconciled_current",
+      "rationale": "Current packet completion/evidence and all app tasks unstarted."
+    },
+    {
+      "path": "docs/implementation/tracking.md",
+      "sha256": "d9f606fbc0e37fbfa30f7fdcfb87fa78dd8678d9016676e17642029f229df6d1",
+      "disposition": "reconciled_current",
+      "rationale": "Append changes/issues/profile/mail/local-card confirmations;checkpoint recipe preserved."
+    },
+    {
+      "path": "docs/implementation/validation.md",
+      "sha256": "32fc9c9210770815abf7549b1e1c35557df99d498fcfcd6f964f65263fe51eaa",
+      "disposition": "reconciled_current",
+      "rationale": "Actual stage evidence separated from native/physical tests;profilebackup integration join."
+    },
+    {
+      "path": "docs/implementation/work-packages.md",
+      "sha256": "cc2c9a991b9673f0ff1d2943ef46c57e7cb8f53cf5e252327bcecebe2377462e",
+      "disposition": "reconciled_current",
+      "rationale": "Each parent current exit evidence;T04+T16 restore revalidation beforeT08."
+    },
+    {
+      "path": "docs/operations/release.md",
+      "sha256": "9072bddcc19f795f5cc5f1c66dffc6f77f6a7f2b38066eb12160069bc02fdb2a",
+      "disposition": "reconciled_current",
+      "rationale": "Profile/ID/payment/mail legal/store/data-map/claims gates;no approval inferred."
+    },
+    {
+      "path": "docs/planning/platform-scope.md",
+      "sha256": "e4b77f52ff3b239a47808aef1059bdea050be5ac359fc4c3050dded5f0912bd5",
+      "disposition": "reconciled_current",
+      "rationale": "New typed/trip/profile contracts must stay portable while browser vault deferred."
+    },
+    {
+      "path": "docs/planning/requirements.md",
+      "sha256": "657b3ca6c542b5f55d62ccd0a53fbe7390b97f7811a6a56765b6308ccce7d562",
+      "disposition": "reconciled_current",
+      "rationale": "R01\u2013R22 current measurable scope and bounds."
+    },
+    {
+      "path": "docs/planning/risks.md",
+      "sha256": "5cd17e313b94a9a843fd32099e02d33e6f29698a68f97eb89208103f3ab1873b",
+      "disposition": "reconciled_current",
+      "rationale": "New identity/mask/trip/profile/mail/provenance risks and confirmed answers."
+    },
+    {
+      "path": "docs/research/2026-10-15/README.md",
+      "sha256": "f9544f1be341e0eb47fd79f62e1dcc518ac10a30f04621b09a15a67710156fa1",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/research/2026-10-15/cloud-review.md",
+      "sha256": "6e7d743d234d4d9ad8bd5ed7ea8ed15a27ec6ba0c2d47685168544d180cf7720",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/research/2026-10-15/crypto-review.md",
+      "sha256": "f4656d5b4ca244196b637c58c6842d232a4016aad20f13665e4474a2c62a9871",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/research/2026-10-15/identity-operations.md",
+      "sha256": "423c28c9dfa74a69b25249bcd19221ba749322f11b77a6e85d0d327b614ff7c8",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/research/2026-10-15/integration-decisions.md",
+      "sha256": "ec56483453485ee7deed9b70cb78cdc9ad85563453654ce8ebc7cb8b6849b71b",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/research/2026-10-15/platform-review.md",
+      "sha256": "36b689782f5d91abecd4589b0a167741b2b54de5d52679801c2ceae5e694ece3",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/research/market/README.md",
+      "sha256": "769f3e4c80e6a4737083047ea924ee7b483a101d25a2d064d36ffa26f82063cc",
+      "disposition": "reconciled_current",
+      "rationale": "Historical ten-family index linked to current scope supplement."
+    },
+    {
+      "path": "docs/research/market/adjacent-competitors.md",
+      "sha256": "8c56f68d80406ee77de6a361061ccf67cda986e27510a9e85ba7c0abcd91c644",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/research/market/document-competitors.md",
+      "sha256": "dc8d7509a0909dc9287cddc28b2986bdae80b7f2b1427f0ec63d1f3e02d7c5e6",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/research/market/privacy-competitors.md",
+      "sha256": "3bd8aa5d8829ed5e3cecc97b467ae2aa76528321d696c44e259ee0a839646b29",
+      "disposition": "retained_historical",
+      "rationale": "Dated prior source/evidence/concept artifact;preserve original observation and limits. Current scope supersession is explicit in revision index/current authorities. Scope-impact classification only,no new full-source/runtime audit."
+    },
+    {
+      "path": "docs/research/sources.md",
+      "sha256": "338ab4f7dde6be594c9ce8115a1ced573731e0198c54d04986bf0f11d7d60b47",
+      "disposition": "reconciled_current",
+      "rationale": "Dated supplement and source vsruntime distinction."
+    },
+    {
+      "path": "docs/reviews/review-ledger.md",
+      "sha256": "db9b286e2b1bf826895399d34e42ce3dd85d5c9232e9030c371fd79c1c4c5d18",
+      "disposition": "reconciled_current",
+      "rationale": "Record actual15topical passes/focused defects/limits;not repeatedcommand-asreview."
+    },
+    {
+      "path": "docs/tools/check_causal_model.py",
+      "sha256": "f172159cc9b545f6182cf124c2373080c872c595227eb47e3aaf2aa9b8ec8914",
+      "disposition": "inspected_unaffected",
+      "rationale": "Unchanged bounded causal protocol remains valid under generalized encrypted record envelope;does not model new trip/profile/privacy behavior."
+    },
+    {
+      "path": "docs/tools/validate_plan.py",
+      "sha256": "cdd571235d9b407c9576f9ee5fa475aac61adbf26f204050d1abccd6d6e3d6b6",
+      "disposition": "reconciled_current",
+      "rationale": "Update22requirements/17task invariants/deferredscopes/boundarycategories plus metadata regressions."
+    }
+  ],
+  "completedDate": "2026-10-16",
+  "limits": "Baseline SHA256 identifies starting bytes. Dispositions record finite impact/readback,not full revalidation of historical sources. New-file list excludes this self-inventory;generated render content and evidence have separate limitations. Final commit identifies reviewed version;no self-referential final hash required.",
+  "newFiles": [
+    {
+      "path": "docs/design/README.md",
+      "reviewScope": "Current authority/evidence/handoff artifact;local links/metadata and affected conceptual joins reviewed."
+    },
+    {
+      "path": "docs/design/contracts/README.md",
+      "reviewScope": "Bounded symbolic documentation contract/model;root source/probe review;auth/render/disk/native assumptions not proved."
+    },
+    {
+      "path": "docs/design/contracts/wallet-fixtures.json",
+      "reviewScope": "Bounded symbolic documentation contract/model;root source/probe review;auth/render/disk/native assumptions not proved."
+    },
+    {
+      "path": "docs/design/privacy-actions.md",
+      "reviewScope": "Current authority/evidence/handoff artifact;local links/metadata and affected conceptual joins reviewed."
+    },
+    {
+      "path": "docs/design/profile-sharing.md",
+      "reviewScope": "Current authority/evidence/handoff artifact;local links/metadata and affected conceptual joins reviewed."
+    },
+    {
+      "path": "docs/design/samples/README.md",
+      "reviewScope": "Original offline sample/source/Firefox checker;fictional ephemerals,explicit simulation limits;bounded source/browser review."
+    },
+    {
+      "path": "docs/design/samples/gallery.css",
+      "reviewScope": "Original offline sample/source/Firefox checker;fictional ephemerals,explicit simulation limits;bounded source/browser review."
+    },
+    {
+      "path": "docs/design/samples/galleryboard.html",
+      "reviewScope": "Original offline sample/source/Firefox checker;fictional ephemerals,explicit simulation limits;bounded source/browser review."
+    },
+    {
+      "path": "docs/design/samples/index.html",
+      "reviewScope": "Original offline sample/source/Firefox checker;fictional ephemerals,explicit simulation limits;bounded source/browser review."
+    },
+    {
+      "path": "docs/design/samples/preview.js",
+      "reviewScope": "Original offline sample/source/Firefox checker;fictional ephemerals,explicit simulation limits;bounded source/browser review."
+    },
+    {
+      "path": "docs/design/samples/renders/email-review.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/identity-revealed.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/identity.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/preview-evidence.md",
+      "reviewScope": "Original offline sample/source/Firefox checker;fictional ephemerals,explicit simulation limits;bounded source/browser review."
+    },
+    {
+      "path": "docs/design/samples/renders/profile.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/render-evidence.json",
+      "reviewScope": "Original offline sample/source/Firefox checker;fictional ephemerals,explicit simulation limits;bounded source/browser review."
+    },
+    {
+      "path": "docs/design/samples/renders/review.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/screen-collection.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/settings.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/share-prepared.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/share.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/trip.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/trips.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/renders/wallet.png",
+      "reviewScope": "Firefox fictional-screen render;visual inspection and bounded DOM checker,not native/UI/a11y/security acceptance."
+    },
+    {
+      "path": "docs/design/samples/styles.css",
+      "reviewScope": "Original offline sample/source/Firefox checker;fictional ephemerals,explicit simulation limits;bounded source/browser review."
+    },
+    {
+      "path": "docs/implementation/evidence/2026-10-16-scope.md",
+      "reviewScope": "Current authority/evidence/handoff artifact;local links/metadata and affected conceptual joins reviewed."
+    },
+    {
+      "path": "docs/implementation/model-workflow.md",
+      "reviewScope": "Current authority/evidence/handoff artifact;local links/metadata and affected conceptual joins reviewed."
+    },
+    {
+      "path": "docs/planning/data-model.md",
+      "reviewScope": "Current authority/evidence/handoff artifact;local links/metadata and affected conceptual joins reviewed."
+    },
+    {
+      "path": "docs/planning/product-scope.md",
+      "reviewScope": "Current authority/evidence/handoff artifact;local links/metadata and affected conceptual joins reviewed."
+    },
+    {
+      "path": "docs/planning/prototype-plan.md",
+      "reviewScope": "Current authority/evidence/handoff artifact;local links/metadata and affected conceptual joins reviewed."
+    },
+    {
+      "path": "docs/research/2026-10-16/README.md",
+      "reviewScope": "Primary-source report/index integrated at topic joins;dated source claims/uncertainty retained."
+    },
+    {
+      "path": "docs/research/2026-10-16/identity-details-market.md",
+      "reviewScope": "Primary-source report/index integrated at topic joins;dated source claims/uncertainty retained."
+    },
+    {
+      "path": "docs/research/2026-10-16/local-only-trip-policy-review.md",
+      "reviewScope": "Primary-source report/index integrated at topic joins;dated source claims/uncertainty retained."
+    },
+    {
+      "path": "docs/research/2026-10-16/market-identity-travel.md",
+      "reviewScope": "Primary-source report/index integrated at topic joins;dated source claims/uncertainty retained."
+    },
+    {
+      "path": "docs/research/2026-10-16/payment-card-market.md",
+      "reviewScope": "Primary-source report/index integrated at topic joins;dated source claims/uncertainty retained."
+    },
+    {
+      "path": "docs/research/2026-10-16/platform-ocr-ui.md",
+      "reviewScope": "Primary-source report/index integrated at topic joins;dated source claims/uncertainty retained."
+    },
+    {
+      "path": "docs/research/2026-10-16/profile-bulk-email-review.md",
+      "reviewScope": "Primary-source report/index integrated at topic joins;dated source claims/uncertainty retained."
+    },
+    {
+      "path": "docs/research/2026-10-16/security-identity-cards.md",
+      "reviewScope": "Primary-source report/index integrated at topic joins;dated source claims/uncertainty retained."
+    },
+    {
+      "path": "docs/reviews/2026-10-16-core-review.md",
+      "reviewScope": "Current authority/evidence/handoff artifact;local links/metadata and affected conceptual joins reviewed."
+    },
+    {
+      "path": "docs/tools/check_preview.py",
+      "reviewScope": "Original offline sample/source/Firefox checker;fictional ephemerals,explicit simulation limits;bounded source/browser review."
+    },
+    {
+      "path": "docs/tools/check_wallet_model.py",
+      "reviewScope": "Bounded symbolic documentation contract/model;root source/probe review;auth/render/disk/native assumptions not proved."
+    }
+  ]
+}

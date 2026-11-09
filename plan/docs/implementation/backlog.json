@@ -1,0 +1,397 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-11-09",
+  "estimateUnit": "human-equivalent focused hours; uncalibrated, not agent runtime",
+  "reservePercent": 35,
+  "capacityHoursPerWeek": [
+    10,
+    20,
+    35
+  ],
+  "tasks": [
+    {
+      "id": "T00",
+      "title": "Mac tooling, dependency and native feasibility freeze",
+      "dependencies": [],
+      "hoursLow": 32,
+      "hoursHigh": 56,
+      "phase": "P0",
+      "status": "active",
+      "owner": "Codex",
+      "evidence": [],
+      "requirements": [
+        "R01",
+        "R07",
+        "R10",
+        "R11",
+        "R13",
+        "R14",
+        "R15",
+        "R17"
+      ],
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates.",
+      "releaseScope": "mobile_launch"
+    },
+    {
+      "id": "T01",
+      "title": "Identity/travel UI concepts,fictional click-through and novice study",
+      "dependencies": [
+        "T00"
+      ],
+      "hoursLow": 40,
+      "hoursHigh": 64,
+      "phase": "P1",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R06",
+        "R14",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R21",
+        "R22"
+      ],
+      "releaseScope": "mobile_launch",
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates."
+    },
+    {
+      "id": "T02",
+      "title": "Vault format, native/WASM crypto vectors and key lifecycle",
+      "dependencies": [
+        "T00"
+      ],
+      "hoursLow": 56,
+      "hoursHigh": 96,
+      "phase": "P2",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R03",
+        "R12",
+        "R13",
+        "R15",
+        "R17"
+      ],
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates.",
+      "releaseScope": "mobile_launch"
+    },
+    {
+      "id": "T03",
+      "title": "Typed identity items,structured fields,trips and durable encrypted repository",
+      "dependencies": [
+        "T01",
+        "T02"
+      ],
+      "hoursLow": 64,
+      "hoursHigh": 112,
+      "phase": "P2",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R02",
+        "R04",
+        "R07",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R20"
+      ],
+      "releaseScope": "mobile_launch",
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates."
+    },
+    {
+      "id": "T04",
+      "title": "Recovery kit and portable backup/clean restore",
+      "dependencies": [
+        "T03"
+      ],
+      "hoursLow": 48,
+      "hoursHigh": 80,
+      "phase": "P2",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R03",
+        "R04",
+        "R14",
+        "R16"
+      ],
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates.",
+      "releaseScope": "mobile_launch"
+    },
+    {
+      "id": "T05",
+      "title": "Accounts, OAuth and narrow-scope Drive adapter",
+      "dependencies": [
+        "T04"
+      ],
+      "hoursLow": 40,
+      "hoursHigh": 64,
+      "phase": "P3",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R04",
+        "R08",
+        "R19"
+      ],
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates.",
+      "releaseScope": "mobile_launch"
+    },
+    {
+      "id": "T06",
+      "title": "Policy-aware cloud replication,trip membership/offline state and conflicts",
+      "dependencies": [
+        "T05"
+      ],
+      "hoursLow": 80,
+      "hoursHigh": 136,
+      "phase": "P3",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R04",
+        "R13",
+        "R16",
+        "R18"
+      ],
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates.",
+      "releaseScope": "mobile_launch"
+    },
+    {
+      "id": "T07",
+      "title": "Sensitive preview,reveal/copy,redacted/original export and native share",
+      "dependencies": [
+        "T03"
+      ],
+      "hoursLow": 80,
+      "hoursHigh": 136,
+      "phase": "P2",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R05",
+        "R14",
+        "R15",
+        "R17",
+        "R22"
+      ],
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates.",
+      "releaseScope": "mobile_launch"
+    },
+    {
+      "id": "T08",
+      "title": "Platform usability, accessibility and performance closure",
+      "dependencies": [
+        "T04",
+        "T06",
+        "T07",
+        "T14",
+        "T16"
+      ],
+      "hoursLow": 56,
+      "hoursHigh": 96,
+      "phase": "P4",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R01",
+        "R06",
+        "R07",
+        "R13",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R21",
+        "R22"
+      ],
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates.",
+      "releaseScope": "mobile_launch"
+    },
+    {
+      "id": "T09",
+      "title": "Commercial entitlement, restore and account deletion",
+      "dependencies": [
+        "T05",
+        "T08"
+      ],
+      "hoursLow": 32,
+      "hoursHigh": 56,
+      "phase": "P4",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R08",
+        "R09"
+      ],
+      "releaseScope": "mobile_launch",
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates."
+    },
+    {
+      "id": "T10",
+      "title": "Security review fixes, operations and recovery drills",
+      "dependencies": [
+        "T06",
+        "T08",
+        "T09"
+      ],
+      "hoursLow": 64,
+      "hoursHigh": 112,
+      "phase": "P5",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R03",
+        "R09",
+        "R11",
+        "R12",
+        "R17",
+        "R20",
+        "R21",
+        "R22"
+      ],
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates.",
+      "releaseScope": "mobile_launch"
+    },
+    {
+      "id": "T11",
+      "title": "Physical-device beta, stores and launch readiness",
+      "dependencies": [
+        "T10"
+      ],
+      "hoursLow": 24,
+      "hoursHigh": 40,
+      "phase": "P5",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R01",
+        "R09",
+        "R19",
+        "R20"
+      ],
+      "releaseScope": "mobile_launch",
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates."
+    },
+    {
+      "id": "T12",
+      "title": "Support, release rollback and first-cohort observation",
+      "dependencies": [
+        "T11"
+      ],
+      "hoursLow": 16,
+      "hoursHigh": 32,
+      "phase": "P5",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R09"
+      ],
+      "releaseScope": "mobile_launch",
+      "estimateBasis": "Identity/travel scope: typed source assets,fields,trip overlays,masked derivatives and action/privacy tests. Unmeasured human-equivalent planning range; calibration at proof gates."
+    },
+    {
+      "id": "T13",
+      "title": "Deferred full browser vault UI, storage, auth, preview/share and release",
+      "dependencies": [
+        "T12"
+      ],
+      "hoursLow": null,
+      "hoursHigh": null,
+      "phase": "Later",
+      "status": "deferred",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R01",
+        "R13"
+      ],
+      "releaseScope": "later_browser",
+      "estimateBasis": "Explicitly deferred and unestimated; early browser-compatible core proof remains in T00/T02/T03/T06/T08."
+    },
+    {
+      "id": "T14",
+      "title": "Optional local OCR/capture admission and user-reviewed field/mask assistance",
+      "dependencies": [
+        "T00",
+        "T03",
+        "T07"
+      ],
+      "hoursLow": 48,
+      "hoursHigh": 96,
+      "phase": "P2",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R11",
+        "R12",
+        "R14",
+        "R15",
+        "R17"
+      ],
+      "releaseScope": "mobile_launch",
+      "estimateBasis": "Bounded OSS/native engine/model/provenance/accuracy/geometry proof and optional integration. Manual fields remain usable; failed admission records explicit fallback/removes unsupported route before beta."
+    },
+    {
+      "id": "T15",
+      "title": "Optional full payment PAN/card-image extension after qualified scope and technical review",
+      "dependencies": [
+        "T10"
+      ],
+      "hoursLow": null,
+      "hoursHigh": null,
+      "phase": "Later",
+      "status": "deferred",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R03",
+        "R17",
+        "R20"
+      ],
+      "releaseScope": "later_sensitive_cards",
+      "estimateBasis": "Full payment-card extension is outside the confirmed reference-only launch scope and remains unadmitted; reference-card baseline and prohibited-secret policy covered now. Re-estimate before activation."
+    },
+    {
+      "id": "T16",
+      "title": "Private profile and reviewed bulk ID/email attachment handoff",
+      "dependencies": [
+        "T03",
+        "T07"
+      ],
+      "hoursLow": 40,
+      "hoursHigh": 72,
+      "phase": "P2",
+      "status": "planned",
+      "owner": null,
+      "evidence": [],
+      "requirements": [
+        "R05",
+        "R15",
+        "R17",
+        "R21",
+        "R22"
+      ],
+      "releaseScope": "mobile_launch",
+      "estimateBasis": "Encrypted local profile,explicit field provenance,bounded batch preparation/capability/recipient/composer/cache tests. No app SMTP/backend document email;unmeasured planning estimate."
+    }
+  ],
+  "revisionReason": "User authorized implementation on 9 November 2026. T00 bounded local toolchain/core/native/browser feasibility active; local-only first, no macOS upgrade. Existing programme estimates unchanged pending measurements."
+}

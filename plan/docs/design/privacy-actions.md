@@ -1,0 +1,38 @@
+# Sensitive documents: preview, reveal, copy and share
+
+Revised 16 October 2026. This is the authority for sensitive presentation/export actions. Cryptographic keys/recovery remain in [security](security.md); logical provenance/policy is in [data model](../planning/data-model.md). Requirements are planned; none has passed native/runtime verification.
+
+## Concealment is the default
+
+Wallet/trip tiles use a generic document/card silhouette with user-chosen title and an optional disclosed suffix,not an unmasked source image under a blur. Detail view uses a reviewed safe derivative,or conceals the entire page with a clear Reveal original action. Names,photo,DOB,address,numbers,expiry details,QR/barcodes and passport MRZ can all disclose identity; booking references and boarding codes can disclose travel access. Never infer a page is safe because the printed number was masked.
+
+The requested blurred visual may be decorative over already removed pixels. **CSS blur,opaque overlay over a full original,PDF annotation,DOM-hidden text or a censored preview of a still-readable original is not a redacted export.** Derived preview/share pixels are flattened from trusted bounded rendering,covered with opaque masks,then encoded into a fresh image or image-only PDF with no original text layer,attachments,thumbnails,EXIF/location or hidden source objects. PDF source is never edited in place. Record which pages/regions are reviewed; unknown pages remain concealed. A 'redacted' label requires successful source-bound plan/output verification. Manual review can still miss something; no automated all-sensitive-data detection claim.
+
+Mask coordinates bind exact immutable asset/page/orientation/crop/render geometry/version. Source replacement,EXIF handling,PDF page box/rotation or renderer transform change invalidates derivative+review. QR/MRZ/OCR parsing is optional/excluded admission,not proof a mask covers its content. Aadhaar masked-number presentation is not the same as deleting information carried in its QR. Prefer an official masked Aadhaar source where available; we do not fetch or verify it.
+
+## Action authorization and lifetime
+
+| Action | Gate and result |
+| --- | --- |
+| Browse tiles/search | Unlocked vault only; safe projection and plain residency status; no full identifier in app-generated field labels or a11y |
+| Reveal field/source | Explicit action + recent local user-presence/passphrase proof,scoped item/revision/generation. Proposed30-second foreground lease,extend only by deliberate action; lock/background/revision change,detail dismissal/navigation or detected active recording/mirroring immediately revokes |
+| Copy field | Only user-entered/confirmed current value; explicit full-versus-formatted choice; same local action gate. No need to reveal every other field or source page |
+| Review extracted fields | User selects source,type,accepts/edits candidates. OCR confidence does not bypass confirmation or user presence for later copying |
+| Share/Save redacted copy | Recent scoped local action proof for the reviewed selection,exact reviewed plan/source,complete safe-raster generation,output inspection and explicit preview. Exclude hidden text/QR/MRZ by selected reviewed masks; output is not an official credential |
+| Share/Save original | Separate explicit choice with full-data warning and local action proof. It contains all source data/codes/metadata; never inherit a prior redacted-share preference silently |
+
+Local action authentication is not a server account reauth requirement: an offline local wallet must still reveal/copy/export. Use actual Keychain/Keystore/user-presence guarantees where available; successful widget navigation or app-session validity alone is not user presence. A Promise can finish after lock: generation/revision/action checks must run before producing pixels,clipboard writes or external file grants. Scope to requested values; app state/logs/URL/crash/a11y trees must not contain unrevealed values. Before reveal/full-data action,check an already-active supported capture/mirroring state;block the action and conceal while detected. Recheck state at late completion. Detection is platform/best-effort,not universal prevention;an iOS screenshot can occur before notification and existing external grants/copies cannot be recalled. User-authored titles may themselves contain secrets;warn against it and offer a generic title,but never promise semantic detection. Native trusted execution/compromised endpoint limits remain disclosed.
+
+## Clipboard and external copies
+
+Default UI copies the requested field only,not the whole OCR transcript/document. Use platform sensitive/local-only/expiry capabilities where supported through an admitted native adapter; current generic Flutter Clipboard API is not proof these flags are set. Proposed expiry target45 seconds,with cleanup only when still app-owned and eligible. Do not read the clipboard continuously,overwrite newer user content,or promise recipients/keyboard/clipboard managers cannot retain it. Platform clipboard indicators and limitations are explained once contextually. Toast/status says 'Copied' only after actual successful write,without repeating the value.
+
+Share/download creates an unencrypted external copy. Separate original/redacted choices and show selected pages and conversion losses. Redacted boarding/ticket codes can be unusable; original operational code reveal/share is deliberate. App cannot recall recipient copies,guarantee screenshot prevention,or ensure physical acceptance of a saved image. Privacy mode hides previews while retaining names/types selected by the user; app-switcher redaction/Android FLAG_SECURE are defense in depth,not an iOS/web universal screenshot block. Include native aliases/hardlinks/IPC/renderer buffers and cache inventories per [runtime](runtime-boundaries.md).
+
+## Payment cards and identity assurance
+
+Core identity PAN means India's tax identifier. Payment PAN is a different field/risk. Confirmed launch supports reference cards only (nickname/issuer,last4,optional expiry). Full payment PAN entry/copy and any card-image workflow are a separately gated extension,not inferred safe from encryption or a consumer app label. No feature solicits/parses/copies CVV/CVC/CID,PIN,OTP,track or authentication secrets. Raw card fronts/backs can contain these values even when UI blur hides them; baseline card reference UI does not accept/store card photographs. Generic import cannot magically guarantee it recognizes every mislabeled secret; do not market perfect prevention.
+
+The PCI SSC explicitly distinguishes particular consumer-device scenarios and service-provider/password-vault storage of verification codes; it does not give a blanket exemption for an encrypted personal vault. Exact product/payment-brand/legal scope and technical controls need qualified review before full card capture is admitted. [PCI FAQ1574](https://www.pcisecuritystandards.org/faqs/1574/),accessed 2026-10-16. No PCI compliance/out-of-scope claim is made.
+
+ID capture/OCR is storage of user-provided copies. Do not use Verified,government-approved,eKYC,issued credential,accepted-for-travel or Aadhaar authentication badges. Issuer integration/offline-verification/QR signature validation require separate jurisdictional/regulatory/product review and consent. Privacy laws,UIDAI rules and store declarations must be evaluated for the actual launch regions/service roles; don't assume a personal user's domestic-use exemption covers the commercial operator. [Research](../research/2026-10-16/security-identity-cards.md) records primary sources,phased-law caveats and limits.

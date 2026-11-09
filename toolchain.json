@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "recorded": "2026-11-09",
+  "hostOS": "macOS 14.5",
+  "flutter": {
+    "hash": "c197ca5199e9ee5661e865596c9c07294dfab51c",
+    "channel": "stable",
+    "version": "3.47.9",
+    "dart_sdk_version": "3.13.7",
+    "dart_sdk_arch": "arm64",
+    "release_date": "2026-10-29T19:05:00.489218Z",
+    "archive": "stable/macos/flutter_macos_arm64_3.47.9-stable.zip",
+    "sha256": "6545b85938745dc5070e9faf2adf70233c1811009d87fe6d27bfcda5a04b7698",
+    "url": "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.47.9-stable.zip"
+  },
+  "xcode": {
+    "version": "15.4",
+    "build": "15F31d",
+    "developerDirectory": "/Applications/Xcode.app/Contents/Developer",
+    "globalSelectionChanged": false
+  },
+  "status": "Step1 Android debug build, shared-core VM/Chrome tests, widget test, analyzer, web release compile PASS; no encrypted storage/crypto acceptance",
+  "androidCli": {
+    "version": "21.0",
+    "url": "https://dl.google.com/android/repository/commandlinetools-mac-15641748_latest.zip",
+    "repositorySha1": "b62a5d8cf63ded173b47be867be4ee058ceda6df",
+    "observedSha256": "a2253766e128f6d4ff594d23857b67f52028a7e8773b2634dcc3d3e60d13b290"
+  },
+  "java": {
+    "version": "21.0.13+9.0.LTS",
+    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13_9.tar.gz",
+    "sha256": "bf036b35b071bfb2f54f2c0af8ee8d88afa95ee6eb3dce02c0f94cfc2524d04a",
+    "scope": "project-local"
+  },
+  "android": {
+    "compileSdk": 36,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "sdkPlatformRevision": 2,
+    "buildTools": "36.0.0",
+    "platformTools": "37.0.1",
+    "gradle": "9.3.1",
+    "agp": "9.1.0",
+    "kotlin": "2.4.0",
+    "license": "android-sdk-license reviewed and accepted for explicit platform build-tools exception; no unrelated preview licenses accepted",
+    "gradleDistributionSha256": "17f277867f6914d61b1aa02efab1ba7bb439ad652ca485cd8ca6842fccec6e43",
+    "ndk": "28.2.13676358"
+  },
+  "sodiumSourceInspection": {
+    "version": "4.1.2+1",
+    "archiveSha256": "ecfcfc444ba1651c9b58cb3a84c6d925ab86c6206e40ab1ce0f5d674207d15d2",
+    "status": "archive verified and hook/licences inspected only; not added to application dependencies",
+    "core": "bundled libsodium-1.0.22-stable source archive; build-to-source/signature/web artifact gates remain"
+  },
+  "verification": {
+    "androidDebugApk": {
+      "path": "apps/docorg/build/app/outputs/flutter-apk/app-debug.apk",
+      "sha256": "39c5262092a99f83d298a008fa7a1e0689b1f98f0690080fb0a86a4a01989fe6",
+      "bytes": 150368734,
+      "minSdk": 24,
+      "targetSdk": 36,
+      "allowBackup": false,
+      "installedOrRun": false
+    },
+    "coreVmTests": 3,
+    "coreChromeTests": 3,
+    "widgetTests": 1,
+    "staticAnalysis": "PASS",
+    "webReleaseBuild": "PASS; no-web-resources-cdn and csp",
+    "ios": "not built; deferred Android-first",
+    "crypto": "not implemented/proven"
+  }
+}

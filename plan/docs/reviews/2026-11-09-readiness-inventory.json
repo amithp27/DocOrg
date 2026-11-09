@@ -1,0 +1,841 @@
+{
+  "date": "2026-11-09",
+  "baselineHead": "973c4eb",
+  "scope": "Imported plan inventory before session edits. Coverage at document/context level, not an exhaustive line-by-line audit, dependency audit or archive-restore proof.",
+  "markdownDocuments": 61,
+  "files": [
+    {
+      "path": "plan/AGENTS.md",
+      "bytes": 3576,
+      "sha256": "075e7b7228eed1eef820a1018be0d1797819a5601b5b3d61e034a22a327df00e",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/README.md",
+      "bytes": 4446,
+      "sha256": "e920eac7ebaf6a6f86734661c20a730fea511ede8fece971ddcce29f482a9aa8",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/checkpoints/20261015T080451Z/BRANCH.txt",
+      "bytes": 5,
+      "sha256": "6403203dd5a0867eb14d104ee8a73730bd72dd9ad92e78d996a6dba0a5dcfc01",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T080451Z/HEAD.txt",
+      "bytes": 41,
+      "sha256": "f0d8bbd50def0460c227005d397d2ab71836cc8ac3711aa0b1d799c996ee5f40",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T080451Z/SHA256SUMS",
+      "bytes": 91,
+      "sha256": "34e1d3f15ca8fc5da967eceb228577c741670a615af3acbbf8cfa3771cb4cbda",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T080451Z/manifest.json",
+      "bytes": 344,
+      "sha256": "b71072b8d94d9790e94781f10cbfc92c7a74d8b28693c37e6d8e5ec9f9866e72",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T080451Z/project-docwallet.bundle",
+      "bytes": 80137,
+      "sha256": "f33759b2baf1b61f14579640b5bde167423a825c082aee403b0df6604b17710b",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T080451Z/refs.txt",
+      "bytes": 57,
+      "sha256": "84ffe2fccda71367fa217b1f949b97ccfb40a929dd30f9ba1c07ccae2a5d8765",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110842Z/BRANCH.txt",
+      "bytes": 5,
+      "sha256": "6403203dd5a0867eb14d104ee8a73730bd72dd9ad92e78d996a6dba0a5dcfc01",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110842Z/HEAD.txt",
+      "bytes": 41,
+      "sha256": "536a7a1d7db35ac39a92ebfe6b8f16a4917bc510a3ca4d05bead9c251f677c75",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110842Z/SHA256SUMS",
+      "bytes": 91,
+      "sha256": "a0b48dc593485f87821656ef408bdb0859e639d82a877b0b150c4dad5a1284fb",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110842Z/manifest.json",
+      "bytes": 1656,
+      "sha256": "6ad3c79229ad346edea8c7f740ae052227ff827d0078dd74ed72b697985318ef",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110842Z/project-docwallet.bundle",
+      "bytes": 648399,
+      "sha256": "e084a3440cf408285f5e56735a7b37b3bcfa27ed33d6e84eecfdc172396847d1",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110842Z/refs.txt",
+      "bytes": 57,
+      "sha256": "93167db7fa18b1ce636a54da0fec3924b6c5e227d372d8135d3d27cd97cae506",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110951Z/BRANCH.txt",
+      "bytes": 5,
+      "sha256": "6403203dd5a0867eb14d104ee8a73730bd72dd9ad92e78d996a6dba0a5dcfc01",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110951Z/HEAD.txt",
+      "bytes": 41,
+      "sha256": "73bd82a3eb213eb7c10374072680498160e0627f61014d74905bcb96a2033833",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110951Z/SHA256SUMS",
+      "bytes": 91,
+      "sha256": "03a8529314e26d13e29da853b6ce477cf0f93e97e05433c14737971feeabf8a5",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110951Z/manifest.json",
+      "bytes": 1609,
+      "sha256": "13c6bbd249cc7cfecb0eef2d8776216ebd81cfbd3a2452880329db8896f8efe0",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110951Z/project-docwallet.bundle",
+      "bytes": 649771,
+      "sha256": "b631951e69c8c071aec67a2f4ecc5fd9ca65547fb019e660521e06bce4b995fc",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261015T110951Z/refs.txt",
+      "bytes": 57,
+      "sha256": "e7a3df94c94dca4a509a5c4decb19c6410a1f9b2877c46d20de9366d1a23b8e3",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031857Z-scope3-design/BRANCH.txt",
+      "bytes": 5,
+      "sha256": "6403203dd5a0867eb14d104ee8a73730bd72dd9ad92e78d996a6dba0a5dcfc01",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031857Z-scope3-design/HEAD.txt",
+      "bytes": 41,
+      "sha256": "8667bd58c1a464e0b90ebeb27656b69dd812ba2691f09831833575e42774497a",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031857Z-scope3-design/SHA256SUMS",
+      "bytes": 91,
+      "sha256": "3d23c8f383010d16ece4979dc27e026a0c3ec97503ea437592e2e44a92d4985d",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031857Z-scope3-design/manifest.json",
+      "bytes": 2420,
+      "sha256": "1de23cbb94cfc0f438323b4980b4b6dbccc84ae739ba2b512fc656aed8322f65",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031857Z-scope3-design/project-docwallet.bundle",
+      "bytes": 2164845,
+      "sha256": "7bfdba20fa5228a01db665bf9146e8a16f4a5f6845b92895224c8531be7b8cc4",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031857Z-scope3-design/refs.txt",
+      "bytes": 57,
+      "sha256": "c6c76114222af1e42f152d692434db0810a8e85bd968bbf3b4f0084fe3b4cac3",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031858Z-scope3-handoff/BRANCH.txt",
+      "bytes": 5,
+      "sha256": "6403203dd5a0867eb14d104ee8a73730bd72dd9ad92e78d996a6dba0a5dcfc01",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031858Z-scope3-handoff/HEAD.txt",
+      "bytes": 41,
+      "sha256": "b1822bd9d5ef98cbd72a6739eed824159515cce963783ea08b78f644f5262e26",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031858Z-scope3-handoff/SHA256SUMS",
+      "bytes": 91,
+      "sha256": "9d1ba3e010b8e302b2c8eae6e4a709f0a3d24e68f4ab737fd6bc695e5201be4f",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031858Z-scope3-handoff/manifest.json",
+      "bytes": 2406,
+      "sha256": "7836c3ca079168e61d4575464bc4a79685d7cf96536b58429c39ceba9b2bf6b7",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031858Z-scope3-handoff/project-docwallet.bundle",
+      "bytes": 2165704,
+      "sha256": "370eaa533cbbc8de5fdb594353b1261040e8b852c380e568f989d2cb347190a8",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/checkpoints/20261016T031858Z-scope3-handoff/refs.txt",
+      "bytes": 57,
+      "sha256": "416529463a5a30cdae052ebd281c39206fb183c3d338ce6284d07bbc1255ff59",
+      "category": "historical-source-checkpoint",
+      "disposition": "retained; archive not restored this session"
+    },
+    {
+      "path": "plan/docs/RESUME.md",
+      "bytes": 9457,
+      "sha256": "27ee968e347412330d55849ad490720860baf5f0592ce2ca19fe2a5bb00f8186",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/decisions/decision-log.md",
+      "bytes": 13358,
+      "sha256": "78cffad72ae542198cc9f529f68569a6c8b678f78397742de445824bb2925609",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/README.md",
+      "bytes": 1865,
+      "sha256": "0d14987f71d3f2a51e146e2bdd78179a4c6dc80e91878598d46019b37887f185",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/backup-format.md",
+      "bytes": 8658,
+      "sha256": "48b12c013e54423903732b3119fa3000e09447848b2343bb80f98d9e3f324072",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/boundary-cases.json",
+      "bytes": 69420,
+      "sha256": "c0185bfcc8746c73734d39b6024909566de053786191e935f87fd8d2047dc370",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/boundary-cases.md",
+      "bytes": 39652,
+      "sha256": "c2406362484f76c55b694ac8e52ee7057a5c14033b606f4a30d4ffce796cf7a4",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/concepts/ui-directions.png",
+      "bytes": 420218,
+      "sha256": "e291b711e4d1f6a4630e44f5405138b68eeb14ab0a7f3d2e4d164a68d1d391eb",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/concepts/ui-directions.svg",
+      "bytes": 20947,
+      "sha256": "841ff884af128a4cbde93f25852a5e6734d52855c1414727b1497b39dc515153",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/contracts/README.md",
+      "bytes": 9479,
+      "sha256": "f85a97bc3577d355201dfdc7c8611b97498a4cc8ddc2dab4bf0b0518ce56afc3",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/contracts/wallet-fixtures.json",
+      "bytes": 10206,
+      "sha256": "bc24286314a10dbdaa9684eb0b4338d735589d89bdf832ba525cb713c70aec65",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/hld.md",
+      "bytes": 7750,
+      "sha256": "7c79c3e789851a4aa6255e5ccfc9922cce1f1abfff82549ad7fd4f2548e55626",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/identity-api.md",
+      "bytes": 13218,
+      "sha256": "d4b8d929a4a761905a9c5ce2e94e4a57d9287b272a14513558ca90caa440bf66",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/lld.md",
+      "bytes": 11209,
+      "sha256": "43620b4457f71048e3b697d66f7f943f857a973fdebceb6f904053bff42ef089",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/privacy-actions.md",
+      "bytes": 7655,
+      "sha256": "1bb0b439c8fc4f03eac0fb5608df0d7c3f02d8651d00caa162da17adede27bba",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/profile-sharing.md",
+      "bytes": 7154,
+      "sha256": "95aecd74582a0b6ff6b3286009c9ae8168af8ae3b3e436c80e6fece3c52d8e44",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/runtime-boundaries.md",
+      "bytes": 13206,
+      "sha256": "64518e18b52746f44aee9ca713b71d3a8de3d6511e5ab27e046636748cebf3cf",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/samples/README.md",
+      "bytes": 8260,
+      "sha256": "a8caff54ee74ade646fcd1e05efda579e0981a3c9f30a9a2f3cee62f7265bb4b",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/samples/gallery.css",
+      "bytes": 2726,
+      "sha256": "91f0e2d7b2561978e3fc24291b3bd57eb614d0802b1c95279f14950990c7b169",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/samples/galleryboard.html",
+      "bytes": 4185,
+      "sha256": "1a4688b05aec5ad7efe0eaf3e7566194a1e2fb7328e341d47c460dcb421d6ab7",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/samples/index.html",
+      "bytes": 3327,
+      "sha256": "11e65c82b2d9b23244412f3d59e4835ebb1fc499e74ca3fb4fd838cfbb21153d",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/samples/preview.js",
+      "bytes": 47511,
+      "sha256": "f2b6c2c7f5c099f2de25ee3340b3c2a616775db74dd8fb0ac0d2c8ed4396bf05",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/email-review.png",
+      "bytes": 101684,
+      "sha256": "c12884f0dd0a47b2d03c0cd139b00747e4e7efe8cd8bf4e934639489475d796e",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/identity-revealed.png",
+      "bytes": 70700,
+      "sha256": "ce61827440e976369cc8f4562a724856bf9571fc96b1c02834fbefcfff84281f",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/identity.png",
+      "bytes": 58437,
+      "sha256": "b25d52fe6abee1007abed5cea147d0debf75804bc87953a294aa18df7defb2fb",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/preview-evidence.md",
+      "bytes": 10004,
+      "sha256": "91b1baa48453fe7d7222a516196d4cd6a070d90968b920a0e41e424dd6944650",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/profile.png",
+      "bytes": 66792,
+      "sha256": "ae452656f5258da5306c91929ab9b252713ceb996e71db8f8deb3a8cb5708fe4",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/render-evidence.json",
+      "bytes": 20300,
+      "sha256": "641188dffc4c061a2ba34674ad84f0288c2e72bad34513db18b5ba924fd463e0",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/review.png",
+      "bytes": 72135,
+      "sha256": "98d9efb34e1f2acd416a619d8500604dab134e10c63c59251d09028e86e8fa37",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/screen-collection.png",
+      "bytes": 596334,
+      "sha256": "4490e6e1979a56ef839fc8d2c42cb14e4b4e4df6d28c83209d19b63a2cc34db6",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/settings.png",
+      "bytes": 70680,
+      "sha256": "aca848912093e0e206aed3cb0e7ddde93fd608335f248c62ae4b3fb3bfae7e6d",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/share-prepared.png",
+      "bytes": 74076,
+      "sha256": "32208652d27b3fc156e27fbb400659e03785457ffce9e198b86706137ac0d37c",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/share.png",
+      "bytes": 64915,
+      "sha256": "1c286577151a42da1524c7e9b7e2fbe728f3e61579a9c4ea8249b57d7d555d01",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/trip.png",
+      "bytes": 65062,
+      "sha256": "b84ef4cbe68eb07530f4f9c1d74e7478ea4f5aa754c3fc175503db01efd30dbd",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/trips.png",
+      "bytes": 74624,
+      "sha256": "7c8006b8a90f0e0e1c9b4f214c211ea286c7daf01d7626f0c947e272b376ec54",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/renders/wallet.png",
+      "bytes": 68829,
+      "sha256": "e7b4ecb86f244e6c78c4a1954f24d0ee1812d2f7fc962855fb4a4a73fd44ec7d",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/design/samples/styles.css",
+      "bytes": 30331,
+      "sha256": "e2c3588aa71836bca5b68b9a181ea04aa118756a80c54a72c009b66edb82a7ec",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/security.md",
+      "bytes": 17356,
+      "sha256": "8cc9381fb368eba7b7f3732018d766f25c8285fdcc781f2acec63424e33af1ca",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/storage-sync.md",
+      "bytes": 14108,
+      "sha256": "a3dcaa175a2387ae1b0839321299267bbae7a4e95e504f130fb87b1a5dd2f544",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/technology.md",
+      "bytes": 14319,
+      "sha256": "ab77a986e9f36c3885a64769fd2a96df234fe6dadbf8534a12e8ff6c85640d4e",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/design/ui.md",
+      "bytes": 10707,
+      "sha256": "364a926cffc7f20ed8dbb3b55a48f5a60e8cec324060893db02c0cc2f7ec7d5a",
+      "category": "current-design-contract",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/README.md",
+      "bytes": 5138,
+      "sha256": "a2190ec4ddd5859e0a3f1bbe47571dc67d427d79c6400580e5a722cb1891e5dc",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/agent-runbook.md",
+      "bytes": 4892,
+      "sha256": "52a4a5ba709717c3abc165c90b726af7c8a42fbff2a392463fd16a9a97d2c048",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/backlog.json",
+      "bytes": 11811,
+      "sha256": "bd2827d5bb7c9904aa472183dd61909654beace41e21ead13c7c5d2fc35f9dee",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/evidence/2026-10-15-planning.md",
+      "bytes": 3832,
+      "sha256": "98fc5654edc317b37278eb927ad5cdd2b2df158b368b4b39c41f29a3b55dc333",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/implementation/evidence/2026-10-15-reresearch.md",
+      "bytes": 10845,
+      "sha256": "5771b93871d68e5909ea4486cd8bf6701fef42e2d2342a5bf2343c3164036829",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/implementation/evidence/2026-10-16-scope.md",
+      "bytes": 7782,
+      "sha256": "45669983123e273f5332c500139a7ea0833b6c31acf3116b33ba673089217572",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/implementation/mac-software.md",
+      "bytes": 9878,
+      "sha256": "9a915e178b0f739c3edeee75480de201c7a0f04ba9783fec31e73af0555ef682",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/model-workflow.md",
+      "bytes": 1880,
+      "sha256": "2fa5d3b9a0ba2a62cdaa3fb38db2d327130c0133f2d6efa7c0b54094106e54ad",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/prototype-setup.md",
+      "bytes": 11613,
+      "sha256": "400f6719b0e3f503cf810bf6260569f7beb68dc05e07c2c5cacf84fb3fdb89ab",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/roadmap.md",
+      "bytes": 6514,
+      "sha256": "c9381a21010ae6bd307a960351a075e280884fe4035faf09d96affb455eff1ab",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/status.md",
+      "bytes": 2300,
+      "sha256": "16bbff11736e682dd69ef53a954e5a2987cb38e1338493b06babbd13f9d70c1c",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/tracking.md",
+      "bytes": 14009,
+      "sha256": "00e9c0fe4f1735a9cc4607209588a4f19be3e53fa300ca7d0dd3c92bf851313c",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/validation.md",
+      "bytes": 10874,
+      "sha256": "b91f856506bf03aeffed6649bcbdff56d25eb6016938dc48fb9dd619dbb49953",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/implementation/work-packages.md",
+      "bytes": 8706,
+      "sha256": "22f226de21e68771f7b9353d2ff265ea8023a0401d2af78753b194dac83f05fb",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/operations/release.md",
+      "bytes": 14771,
+      "sha256": "8e1623267d65e0b5a4b6cfbe6c85dab37657dc032b856b527cee0dfc853d4fb8",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/planning/data-model.md",
+      "bytes": 11826,
+      "sha256": "ded9801173e971a744de29fcb0ae6b1d16705b221e9a91f5f6c5e56664edf2d1",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/planning/platform-scope.md",
+      "bytes": 5133,
+      "sha256": "c494187a52cf2c740c0985a1af7564d87010fea30b4b336d2a12a66083f7648d",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/planning/product-scope.md",
+      "bytes": 6179,
+      "sha256": "721be64ca1674e12361fd4e010593a95e9c3fe5f4d6342e0030d636be0c824dc",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/planning/prototype-plan.md",
+      "bytes": 3088,
+      "sha256": "6c47978338ff33dbd5ab572759ba651523739883b5357b536a43658f046c7633",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/planning/requirements.md",
+      "bytes": 9126,
+      "sha256": "91766c809a2030af714457ad16a8648652590fea6bd92bf3c9f135c6a25ed364",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/planning/risks.md",
+      "bytes": 8800,
+      "sha256": "278a49a03359cb47b760d8cc2cb6f6eefbf6890f44c89c2e46259b5657a953d1",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/research/2026-10-15/README.md",
+      "bytes": 2868,
+      "sha256": "f9544f1be341e0eb47fd79f62e1dcc518ac10a30f04621b09a15a67710156fa1",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-15/cloud-review.md",
+      "bytes": 36372,
+      "sha256": "6e7d743d234d4d9ad8bd5ed7ea8ed15a27ec6ba0c2d47685168544d180cf7720",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-15/crypto-review.md",
+      "bytes": 27437,
+      "sha256": "f4656d5b4ca244196b637c58c6842d232a4016aad20f13665e4474a2c62a9871",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-15/identity-operations.md",
+      "bytes": 8236,
+      "sha256": "423c28c9dfa74a69b25249bcd19221ba749322f11b77a6e85d0d327b614ff7c8",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-15/integration-decisions.md",
+      "bytes": 8241,
+      "sha256": "ec56483453485ee7deed9b70cb78cdc9ad85563453654ce8ebc7cb8b6849b71b",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-15/platform-review.md",
+      "bytes": 34029,
+      "sha256": "36b689782f5d91abecd4589b0a167741b2b54de5d52679801c2ceae5e694ece3",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-16/README.md",
+      "bytes": 5903,
+      "sha256": "2154d0eead3471c9ac51207d9e71927bfe35d4c346c7e7d912d70d349af5b1f0",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-16/identity-details-market.md",
+      "bytes": 17880,
+      "sha256": "0e595bddcbb3b640fea67e762eb9dc6b6bc2e74ada120263c9703d33a0a1c4d7",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-16/local-only-trip-policy-review.md",
+      "bytes": 6924,
+      "sha256": "1ba168b18cb5645328907cbf34636ed204bbc0053a17a2af52890c61a8869d59",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-16/market-identity-travel.md",
+      "bytes": 24759,
+      "sha256": "2cd5cb9461ae73bfa57ed2abcbe8b41c8912865717420774fa60c97527aacba8",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-16/payment-card-market.md",
+      "bytes": 14824,
+      "sha256": "07d6b1ecfb5da58add58929baf355e7aa3f10ee2974222af6c1c4ed01d8f0bab",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-16/platform-ocr-ui.md",
+      "bytes": 27715,
+      "sha256": "7f039aef5052a8afdbf7613e2388c431eb6bf75b132fcf2276ab92b00f08da52",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-16/profile-bulk-email-review.md",
+      "bytes": 15878,
+      "sha256": "3e4bc537647258db83bc97f5056d2c49413750cc26f442208773a580f7b87284",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/2026-10-16/security-identity-cards.md",
+      "bytes": 27033,
+      "sha256": "4d317c25225b1bfd15cd59f83487aa07d1fa37b49a800ce05fdd8132df511c53",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/market/README.md",
+      "bytes": 10439,
+      "sha256": "80154ed16293520ef9001c79512c1fa50d9f62259c4ffc223d4cca8ba1727aa7",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/market/adjacent-competitors.md",
+      "bytes": 5092,
+      "sha256": "8c56f68d80406ee77de6a361061ccf67cda986e27510a9e85ba7c0abcd91c644",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/market/document-competitors.md",
+      "bytes": 17859,
+      "sha256": "dc8d7509a0909dc9287cddc28b2986bdae80b7f2b1427f0ec63d1f3e02d7c5e6",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/market/privacy-competitors.md",
+      "bytes": 21445,
+      "sha256": "3bd8aa5d8829ed5e3cecc97b467ae2aa76528321d696c44e259ee0a839646b29",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/research/sources.md",
+      "bytes": 13202,
+      "sha256": "abbd556feaf192836664ac2f78941c663da7e442b8b5d471e7f7013f51ce91ba",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/reviews/2026-10-16-core-review.md",
+      "bytes": 12600,
+      "sha256": "447a194015da8128255836f426a46dc1d21048a20715e91facadc7c3dc708da0",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/reviews/2026-10-16-scope-impact.json",
+      "bytes": 25111,
+      "sha256": "1b22d8fa841384fe8abc2c06f099ff1f40b50348e3dc6c19d4703ddea2f37420",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/reviews/review-ledger.md",
+      "bytes": 16137,
+      "sha256": "d12e40840d56059159a7ac02744d5b9fc0fa6d0df20ead8a112ec476c1027e42",
+      "category": "dated-research-or-evidence",
+      "disposition": "context/readiness review; historical claims not independently revalidated"
+    },
+    {
+      "path": "plan/docs/tools/check_causal_model.py",
+      "bytes": 13081,
+      "sha256": "f172159cc9b545f6182cf124c2373080c872c595227eb47e3aaf2aa9b8ec8914",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/tools/check_preview.py",
+      "bytes": 37432,
+      "sha256": "0b92ad22d099eef6ea332afcb6a5e9ab3d284e7347190594f2d56eb43dfa4982",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/tools/check_wallet_model.py",
+      "bytes": 44183,
+      "sha256": "d5ccee6c50148e5d7bcabed1f0809697060cf22d0fa7e73e64e846125cbd438d",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    },
+    {
+      "path": "plan/docs/tools/validate_plan.py",
+      "bytes": 20835,
+      "sha256": "56417700cc09aac4c791802bcc09e1cdbbc3e134a709038cee5eb00f31e40266",
+      "category": "planning-delivery-guidance",
+      "disposition": "reviewed as planning baseline; no runtime acceptance"
+    }
+  ]
+}

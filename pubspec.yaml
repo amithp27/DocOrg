@@ -1,0 +1,7 @@
+name: docorg_workspace
+publish_to: none
+environment:
+  sdk: ^3.13.0
+workspace:
+  - packages/vault_core
+  - apps/docorg
