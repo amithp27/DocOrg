@@ -12,8 +12,8 @@ Last updated: 9 November 2026. This is the active local-first delivery checklist
 - [ ] Admit a reviewed durable streaming format and private crash-safe staging for at least the user-requested 100 MB per file; measure memory and lifecycle on both phones. Neither experimental framing is a production design.
 - [x] Exercise synthetic recovery-key and fixed-profile Argon2id passphrase envelopes with tamper/identity/wrong-secret tests and native-C fixtures on Dart and Chrome.
 - [ ] Define authenticated metadata/envelopes, key purpose registry, exact KDF profile and recovery semantics; obtain independent review before admitting a format.
-- [x] Prove synthetic native-isolate KDF scheduling, single-flight per worker and stale-result rejection; browser worker is explicitly fail-closed.
-- [ ] Implement bounded KDF/envelope parsing and lifecycle with measured device memory/scheduling, a global job limit and a real browser worker; retain portable byte compatibility.
+- [x] Prove synthetic native-isolate KDF scheduling, single-flight shared across worker instances on one Dart isolate and stale-result rejection; browser worker is explicitly fail-closed.
+- [ ] Implement bounded KDF/envelope parsing and lifecycle with measured device memory/scheduling, a cross-isolate/process job limit and a real browser worker; retain portable byte compatibility.
 
 ## 2. Android security and device proof
 

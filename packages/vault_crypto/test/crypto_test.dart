@@ -972,6 +972,11 @@ void main() {
         worker.derive(password: password, salt: salt, checkActive: () {}),
         throwsStateError,
       );
+      final secondWorker = ExperimentalPassphraseWorker(sodium);
+      await expectLater(
+        secondWorker.derive(password: password, salt: salt, checkActive: () {}),
+        throwsStateError,
+      );
       final result = await pending;
       addTearDown(result.dispose);
       final bytes = result.extractBytes();

@@ -8,9 +8,11 @@ import '../experimental_passphrase_envelope.dart';
 final class ExperimentalPassphraseWorker {
   ExperimentalPassphraseWorker(this._sodium);
   final SodiumSumo _sodium;
-  bool _busy = false;
+  static bool _busy = false;
 
-  /// A single job per worker instance at a time; this is not a global limit. Caller owns input and returned secure key. If
+  /// One job per Dart isolate at a time, shared across worker instances.
+  /// This is not a cross-isolate or cross-process scheduler. Caller owns input
+  /// and returned secure key. If
   /// [checkActive] throws after the job finishes the result is disposed and
   /// not returned. Running Argon2 is not interruptible through this API.
   /// Password/isolate copying and process-crash cleanup are not guaranteed.
