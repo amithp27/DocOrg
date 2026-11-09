@@ -127,7 +127,7 @@ class _WalletPageState extends State<WalletPage> {
                         ),
                       ),
                     ),
-                    _HeaderAction(
+                    _IconAction(
                       label: 'Document',
                       tooltip: 'Add document',
                       onPressed: () => Navigator.push(
@@ -138,7 +138,7 @@ class _WalletPageState extends State<WalletPage> {
                       ),
                       icon: Icons.add_rounded,
                     ),
-                    _HeaderAction(
+                    _IconAction(
                       label: 'User',
                       tooltip: 'Account',
                       onPressed: () => showDialog<void>(
@@ -256,33 +256,45 @@ class _WalletPageState extends State<WalletPage> {
   }
 }
 
-class _HeaderAction extends StatelessWidget {
-  const _HeaderAction({
+class _IconAction extends StatelessWidget {
+  const _IconAction({
     required this.label,
     required this.tooltip,
     required this.icon,
-    required this.onPressed,
+    this.onPressed,
   });
   final String label, tooltip;
   final IconData icon;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) => Tooltip(
     message: tooltip,
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(14),
-        child: SizedBox(
-          width: 60,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 24),
-              const SizedBox(height: 3),
-              Text(label, style: const TextStyle(color: muted, fontSize: 10)),
-            ],
+    child: Semantics(
+      button: true,
+      enabled: onPressed != null,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(14),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
+            child: SizedBox(
+              width: 64,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: onPressed == null ? muted : null, size: 24),
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: muted, fontSize: 10),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -440,24 +452,10 @@ class _DocumentAction extends StatelessWidget {
   final IconData icon;
   final String label;
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: '$label available after upload',
-    child: Semantics(
-      label: '$label unavailable until a document is uploaded',
-      button: true,
-      enabled: false,
-      child: SizedBox(
-        width: 64,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: muted, size: 24),
-            const SizedBox(height: 4),
-            Text(label, style: const TextStyle(color: muted, fontSize: 10)),
-          ],
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => _IconAction(
+    icon: icon,
+    label: label,
+    tooltip: '$label available after upload',
   );
 }
 
@@ -478,7 +476,8 @@ class _DetailRow extends StatelessWidget {
           ],
         ),
       ),
-      IconButton(
+      _IconAction(
+        label: 'Copy',
         tooltip: copyable
             ? 'Copy $label'
             : 'Full number unavailable in preview',
@@ -491,7 +490,7 @@ class _DetailRow extends StatelessWidget {
                 }
               }
             : null,
-        icon: const Icon(Icons.copy_rounded, size: 20),
+        icon: Icons.copy_rounded,
       ),
     ],
   );
@@ -621,19 +620,19 @@ class AddDraftPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              Wrap(
+              const Wrap(
                 spacing: 12,
                 runSpacing: 12,
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: null,
-                    icon: const Icon(Icons.folder_open_rounded),
-                    label: const Text('Select file'),
+                  _IconAction(
+                    icon: Icons.folder_open_rounded,
+                    label: 'Select file',
+                    tooltip: 'Select file coming soon',
                   ),
-                  OutlinedButton.icon(
-                    onPressed: null,
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('Capture photo'),
+                  _IconAction(
+                    icon: Icons.photo_camera_outlined,
+                    label: 'Capture photo',
+                    tooltip: 'Capture photo coming soon',
                   ),
                 ],
               ),

@@ -25,22 +25,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Select file'), findsOneWidget);
     expect(find.text('Capture photo'), findsOneWidget);
-    expect(
-      tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Select file'),
-          )
-          .onPressed,
-      isNull,
+    expect(find.byTooltip('Select file coming soon'), findsOneWidget);
+    expect(find.byTooltip('Capture photo coming soon'), findsOneWidget);
+    final select = find.descendant(
+      of: find.byTooltip('Select file coming soon'),
+      matching: find.byType(InkWell),
     );
-    expect(
-      tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Capture photo'),
-          )
-          .onPressed,
-      isNull,
+    final camera = find.descendant(
+      of: find.byTooltip('Capture photo coming soon'),
+      matching: find.byType(InkWell),
     );
+    expect(tester.widget<InkWell>(select).onTap, isNull);
+    expect(tester.widget<InkWell>(camera).onTap, isNull);
     expect(find.text('Friendly name (optional)'), findsOneWidget);
     expect(
       find.text('This is a preview. Nothing you enter will be saved.'),
@@ -68,9 +64,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(
-      MaterialApp(home: AddDraftPage(doc: samples[0])),
-    );
+    await tester.pumpWidget(MaterialApp(home: AddDraftPage(doc: samples[0])));
     await tester.scrollUntilVisible(
       find.text('Capture photo'),
       200,
