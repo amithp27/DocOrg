@@ -57,6 +57,13 @@ void main() {
         );
         id[0] = 0;
       }
+      for (final index in [0, 4, 5, 6]) {
+        final altered = context()..[index] ^= 1;
+        await expectLater(
+          crypto.decryptComplete(frames, key: key, context: altered),
+          throwsA(anything),
+        );
+      }
     },
   );
 
