@@ -1,0 +1,124 @@
+@TestOn('vm')
+library;
+
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:sodium/sodium_sumo.dart';
+import 'package:test/test.dart';
+import 'package:vault_crypto/experimental_context.dart';
+import 'package:vault_crypto/experimental_stream_decryption.dart';
+import 'package:vault_crypto/experimental_stream_pipeline.dart';
+import 'package:vault_crypto/src/native/experimental_ciphertext_spool.dart';
+
+final class _CountingQuarantine implements ExperimentalPlaintextQuarantine {
+  int bytes = 0;
+  bool discarded = false;
+  @override
+  Future<void> append(Uint8List chunk) async {
+    if (chunk.any((v) => v != 0))
+      throw StateError('Unexpected synthetic content');
+    bytes += chunk.length;
+  }
+
+  @override
+  Future<void> discard() async {
+    discarded = true;
+    bytes = 0;
+  }
+}
+
+void main() {
+  late SodiumSumo sodium;
+  late Directory root;
+  setUpAll(() async => sodium = await SodiumSumoInit.init());
+  setUp(
+    () async => root = await Directory.systemTemp.createTemp('docsafe-test-'),
+  );
+  tearDown(() async {
+    if (await root.exists()) await root.delete(recursive: true);
+  });
+
+  test('synthetic 100 MiB is encrypted to disk then authenticated from bounded chunks', () async {
+    final key = sodium.secureRandom(32);
+    addTearDown(key.dispose);
+    final context = ExperimentalPayloadContext(
+      vaultId: Uint8List(16),
+      documentId: Uint8List(16),
+      payloadId: Uint8List(16),
+    );
+    Stream<Uint8List> input() async* {
+      final chunk = Uint8List(65536);
+      for (var i = 0; i < 1600; i++) {
+        yield chunk;
+      }
+    }
+
+    final spool = await ExperimentalCiphertextSpool.write(
+      parent: root,
+      ciphertext: ExperimentalStreamPipeline.encrypt(
+        sodium: sodium,
+        key: key,
+        context: context,
+        plaintext: input(),
+        checkActive: () {},
+      ),
+      checkActive: () {},
+    );
+    addTearDown(spool.dispose);
+    expect(await spool.length(), greaterThan(100 * 1024 * 1024));
+    final quarantine = _CountingQuarantine();
+    await ExperimentalStreamPipeline.decryptToQuarantine(
+      sodium: sodium,
+      key: key,
+      context: context,
+      ciphertext: spool.read(),
+      quarantine: quarantine,
+      checkActive: () {},
+    );
+    expect(quarantine.bytes, 100 * 1024 * 1024);
+    expect(quarantine.discarded, isFalse);
+    await spool.dispose();
+    await spool.dispose();
+    expect(await root.list().toList(), isEmpty);
+    await expectLater(spool.read().toList(), throwsStateError);
+  });
+
+  test('source failure and session lock remove temporary ciphertext', () async {
+    Stream<Uint8List> broken() async* {
+      yield Uint8List(3);
+      throw StateError('synthetic failure');
+    }
+
+    await expectLater(
+      ExperimentalCiphertextSpool.write(
+        parent: root,
+        ciphertext: broken(),
+        checkActive: () {},
+      ),
+      throwsStateError,
+    );
+    expect(await root.list().toList(), isEmpty);
+    var checks = 0;
+    await expectLater(
+      ExperimentalCiphertextSpool.write(
+        parent: root,
+        ciphertext: Stream.value(Uint8List(10)),
+        checkActive: () {
+          if (++checks > 2) throw StateError('session closed');
+        },
+      ),
+      throwsStateError,
+    );
+    expect(await root.list().toList(), isEmpty);
+    await expectLater(
+      ExperimentalCiphertextSpool.write(
+        parent: root,
+        ciphertext: Stream.value(Uint8List(65554)),
+        checkActive: () {},
+      ),
+      throwsFormatException,
+    );
+    expect(await root.list().toList(), isEmpty);
+  });
+}

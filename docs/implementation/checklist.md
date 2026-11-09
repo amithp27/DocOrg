@@ -9,7 +9,8 @@ Last updated: 9 November 2026. This is the active local-first delivery checklist
 - [x] Test experimental 25 MiB in-memory ciphertext framing and context interpretation, including truncation, alteration and resource limits. Candidate bytes are not a frozen production format.
 - [x] Prove synthetic 100 MiB chunked encryption/decryption on host Dart and Chrome, with final-tag verification and test-quarantine failure handling.
 - [x] Prove an experimental identity-bound streaming framing/parser and 100 MiB pipeline on host Dart and Chrome, with malformed, truncated, tampered, lock and backpressure tests.
-- [ ] Admit a reviewed durable streaming format and private crash-safe staging for at least the user-requested 100 MB per file; measure memory and lifecycle on both phones. Neither experimental framing is a production design.
+- [x] Exercise synthetic 100 MiB ciphertext-only temporary-file write/read and cleanup on host; test source failure and session interruption.
+- [ ] Admit a reviewed durable streaming format and private crash-safe staging for at least the user-requested 100 MB per file; measure memory and lifecycle on both phones. The host spool and experimental framing are not production designs.
 - [x] Exercise synthetic recovery-key and fixed-profile Argon2id passphrase envelopes with tamper/identity/wrong-secret tests and native-C fixtures on Dart and Chrome.
 - [ ] Define authenticated metadata/envelopes, key purpose registry, exact KDF profile and recovery semantics; obtain independent review before admitting a format.
 - [x] Prove synthetic native-isolate KDF scheduling, single-flight shared across worker instances on one Dart isolate and stale-result rejection; browser worker is explicitly fail-closed.
