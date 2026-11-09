@@ -1,0 +1,42 @@
+# DocSafe implementation checklist
+
+Last updated: 9 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
+
+## 1. Portable security foundation — in progress
+
+- [x] Select the experimental primitives: XChaCha20-Poly1305 secretstream, XChaCha20-Poly1305 AEAD, Argon2id and libsodium purpose KDF.
+- [x] Exercise primitive vectors and native/browser interoperability; test complete-file authentication and candidate context substitution.
+- [x] Test experimental 25 MiB in-memory ciphertext framing and context interpretation, including truncation, alteration and resource limits. Candidate bytes are not a frozen production format.
+- [x] Prove synthetic 100 MiB chunked encryption/decryption on host Dart and Chrome, with final-tag verification and test-quarantine failure handling.
+- [ ] Design and verify an authenticated, durable streaming format and private crash-safe staging for at least the user-requested 100 MB per file; measure memory and lifecycle on both phones. The earlier 25 MiB experimental format is not the production design.
+- [ ] Define authenticated metadata/envelopes, key purpose registry, exact KDF profile and recovery semantics; obtain independent review before admitting a format.
+- [ ] Implement bounded KDF/envelope parsing and lifecycle with memory/scheduling evidence; retain portable byte compatibility.
+
+## 2. Android security and device proof
+
+- [ ] Define Android biometric/device PIN/password/pattern authentication policy, version-specific behavior, auth-bound key use and safe recovery from invalidated keys.
+- [ ] Define iOS Face ID/Touch ID/device-passcode key access; do not assume Android patterns exist on iOS or that biometric settings transfer between phones.
+- [ ] Build a synthetic-only Android Keystore adapter and test actual key authorization, cancellation, backgrounding, lock/enrollment changes and hardware backing on the S24 Ultra and Pixel 6a.
+- [ ] Run and review the preview on real Android devices. A debug build has compiled; no phone run yet.
+
+## 3. First local wallet
+
+- [ ] Add document selection, bounded validation and encrypted local save/retrieve with atomic publication, interrupted-write recovery and lifecycle locking.
+- [ ] Implement complete portable encrypted backup plus a separate recovery secret and clean-device restore to a newly installed app, including same-platform and cross-platform formats. Explicitly verify restoration on the new phone before old data is erased.
+- [ ] Cover lost/broken old phone, forgotten recovery secret, phone/OS upgrade, app reinstall/uninstall, biometric enrollment or lock changes, corrupted/incomplete backup and offline restore. Document that no backup plus no working old phone means no recovery.
+- [ ] Keep vault ciphertext in app-private storage, avoid plaintext document copies, protect destructive actions with confirmation/recovery and clearly explain OS uninstall/reset and backup limitations. Device sandboxing does not protect against a compromised unlocked device.
+- [ ] Connect preview to real local data with accessible empty, error, lock and recovery states.
+
+## 4. Document workflows and product polish
+
+- [ ] Add local parsing with explicit user review/correction and manual fallback; protect field copy and clipboard lifecycle.
+- [ ] Add document view, controlled share/download, delete and re-upload with reviewed source handling and platform-specific security boundaries.
+- [ ] Test usability, accessibility, performance and security on real phones; refine interface and motion.
+
+## 5. Later platform and optional services
+
+- [ ] Add and test iOS adapters on real devices, retaining the portable core; resolve release tooling separately.
+- [ ] Evaluate full browser vault and worker boundaries; retain portable tests in the meantime.
+- [ ] Design optional Google/Apple sign-in and user-selected cloud sync separately from local vault unlock/recovery.
+
+Current next action: review the streaming proof and establish a durable authenticated streaming format and crash-safe quarantine design; the existing 25 MiB framing is only an in-memory experiment. Do not connect either experiment to real files. Android physical checks await a connected phone. User requests status at least every two minutes, 20% quota warning/checkpoint and a 2% remaining handoff threshold for this run.

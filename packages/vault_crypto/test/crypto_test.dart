@@ -5,6 +5,9 @@ import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_crypto/vault_crypto.dart';
 import 'package:vault_crypto/experimental_context.dart';
+import 'package:vault_crypto/experimental_framing.dart';
+import 'package:vault_crypto/experimental_stream_encryption.dart';
+import 'package:vault_crypto/experimental_stream_decryption.dart';
 
 import 'vectors.dart';
 import 'interop_vectors.dart';
@@ -19,6 +22,27 @@ Uint8List offsetView(Uint8List value) {
   final buffer = Uint8List(value.length + 10)
     ..setRange(5, value.length + 5, value);
   return Uint8List.sublistView(buffer, 5, value.length + 5);
+}
+
+class _TestQuarantine implements ExperimentalPlaintextQuarantine {
+  int bytes = 0;
+  bool discarded = false;
+  bool failAppend = false;
+  final bool expectZero;
+  _TestQuarantine({this.expectZero = false});
+  @override
+  Future<void> append(Uint8List chunk) async {
+    if (failAppend) throw StateError('synthetic write failure');
+    if (expectZero && chunk.any((b) => b != 0))
+      throw StateError('corrupted output');
+    bytes += chunk.length;
+  }
+
+  @override
+  Future<void> discard() async {
+    discarded = true;
+    bytes = 0;
+  }
 }
 
 void main() {
@@ -64,6 +88,333 @@ void main() {
           throwsA(anything),
         );
       }
+    },
+  );
+
+  test(
+    'framed ciphertext requires complete authentication before release',
+    () async {
+      final crypto = VaultCrypto(sodium);
+      addTearDown(crypto.dispose);
+      final key = crypto.newKey();
+      final context = Uint8List.fromList([1, 2, 3]);
+      final plaintext = Uint8List.fromList(
+        List.generate(70000, (i) => i % 256),
+      );
+      final encrypted = await crypto.encryptComplete(
+        plaintext,
+        key: key,
+        context: context,
+      );
+      final encoded = ExperimentalCiphertextFraming.encode(encrypted);
+      final decoded = ExperimentalCiphertextFraming.decode(encoded);
+      expect(
+        await crypto.decryptComplete(decoded, key: key, context: context),
+        plaintext,
+      );
+      for (final index in [11, 39, encoded.length - 1]) {
+        final changed = Uint8List.fromList(encoded)..[index] ^= 1;
+        final frames = ExperimentalCiphertextFraming.decode(changed);
+        await expectLater(
+          crypto.decryptComplete(frames, key: key, context: context),
+          throwsA(anything),
+        );
+      }
+      final reordered = [decoded[0], decoded[2], decoded[1]];
+      final swapped = ExperimentalCiphertextFraming.decode(
+        ExperimentalCiphertextFraming.encode(reordered),
+      );
+      await expectLater(
+        crypto.decryptComplete(swapped, key: key, context: context),
+        throwsA(anything),
+      );
+      final withoutFinal = ExperimentalCiphertextFraming.decode(
+        ExperimentalCiphertextFraming.encode([decoded[0], decoded[1]]),
+      );
+      await expectLater(
+        crypto.decryptComplete(withoutFinal, key: key, context: context),
+        throwsA(anything),
+      );
+    },
+  );
+
+  test(
+    'synthetic streaming encryption interoperates with complete decryption',
+    () async {
+      final key = sodium.secureRandom(32);
+      addTearDown(key.dispose);
+      final context = Uint8List.fromList([7, 8, 9]);
+      for (final size in [0, 1, 65536, 65537, 196608]) {
+        final original = Uint8List.fromList(
+          List.generate(size, (i) => i % 251),
+        );
+        Stream<Uint8List> input() async* {
+          for (var i = 0; i < size; i += 65536) {
+            yield Uint8List.fromList(
+              original.sublist(i, (i + 65536).clamp(0, size)),
+            );
+          }
+        }
+
+        final frames = await ExperimentalStreamEncryption.encrypt(
+          sodium: sodium,
+          key: key,
+          context: context,
+          plaintext: input(),
+        ).toList();
+        final parts = await sodium.crypto.secretStream
+            .pullEx(
+              cipherStream: Stream.fromIterable(
+                frames.map(
+                  (f) => SecretStreamCipherMessage(f, additionalData: context),
+                ),
+              ),
+              key: key,
+            )
+            .toList();
+        expect(parts.last.tag, SecretStreamMessageTag.finalPush);
+        expect(parts.expand((part) => part.message).toList(), original);
+        for (final part in parts) {
+          part.message.fillRange(0, part.message.length, 0);
+        }
+      }
+    },
+  );
+
+  test(
+    'synthetic streaming encryption enforces chunk and 100 MiB bounds',
+    () async {
+      final key = sodium.secureRandom(32);
+      addTearDown(key.dispose);
+      final aad = Uint8List.fromList([1]);
+      Stream<Uint8List> chunks(int count) async* {
+        final chunk = Uint8List(65536);
+        for (var i = 0; i < count; i++) {
+          yield chunk;
+        }
+      }
+
+      var frameCount = 0;
+      await for (final _ in ExperimentalStreamEncryption.encrypt(
+        sodium: sodium,
+        key: key,
+        context: aad,
+        plaintext: chunks(1600),
+      )) {
+        frameCount++;
+      }
+      expect(frameCount, 1601);
+      await expectLater(
+        ExperimentalStreamEncryption.encrypt(
+          sodium: sodium,
+          key: key,
+          context: aad,
+          plaintext: chunks(1601),
+        ).drain<void>(),
+        throwsArgumentError,
+      );
+      for (final invalid in [Uint8List(0), Uint8List(65537)]) {
+        await expectLater(
+          ExperimentalStreamEncryption.encrypt(
+            sodium: sodium,
+            key: key,
+            context: aad,
+            plaintext: Stream.value(invalid),
+          ).drain<void>(),
+          throwsArgumentError,
+        );
+      }
+    },
+  );
+
+  test('stream decryption quarantines until final authentication and rejects failure cases', () async {
+    final key = sodium.secureRandom(32);
+    final otherKey = sodium.secureRandom(32);
+    addTearDown(key.dispose);
+    addTearDown(otherKey.dispose);
+    final aad = Uint8List.fromList([4, 5, 6]);
+    Stream<Uint8List> plaintext() async* {
+      yield Uint8List(65536);
+      yield Uint8List(11);
+    }
+
+    final encrypted = await ExperimentalStreamEncryption.encrypt(
+      sodium: sodium,
+      key: key,
+      context: aad,
+      plaintext: plaintext(),
+    ).toList();
+    final good = _TestQuarantine(expectZero: true);
+    await ExperimentalStreamDecryption.decryptToQuarantine(
+      sodium: sodium,
+      key: key,
+      context: aad,
+      frames: Stream.fromIterable(encrypted),
+      quarantine: good,
+      checkActive: () {},
+    );
+    expect(good.bytes, 65547);
+    expect(good.discarded, isFalse);
+    final corrupt = encrypted.map(Uint8List.fromList).toList();
+    corrupt.last[0] ^= 1;
+    final cases = <List<Uint8List>>[
+      [],
+      [encrypted.first],
+      encrypted.sublist(0, encrypted.length - 1),
+      corrupt,
+      [encrypted[0], encrypted[2], encrypted[1]],
+      [...encrypted, encrypted.last],
+      [Uint8List(23), encrypted.last],
+    ];
+    for (final bad in cases) {
+      final quarantine = _TestQuarantine();
+      await expectLater(
+        ExperimentalStreamDecryption.decryptToQuarantine(
+          sodium: sodium,
+          key: key,
+          context: aad,
+          frames: Stream.fromIterable(bad),
+          quarantine: quarantine,
+          checkActive: () {},
+        ),
+        throwsA(anything),
+      );
+      expect(quarantine.discarded, isTrue);
+      expect(quarantine.bytes, 0);
+    }
+    for (final invalidKeyOrContext in [true, false]) {
+      final quarantine = _TestQuarantine();
+      await expectLater(
+        ExperimentalStreamDecryption.decryptToQuarantine(
+          sodium: sodium,
+          key: invalidKeyOrContext ? otherKey : key,
+          context: invalidKeyOrContext ? aad : Uint8List.fromList([9]),
+          frames: Stream.fromIterable(encrypted),
+          quarantine: quarantine,
+          checkActive: () {},
+        ),
+        throwsA(anything),
+      );
+      expect(quarantine.discarded, isTrue);
+    }
+    final failedWrite = _TestQuarantine()..failAppend = true;
+    await expectLater(
+      ExperimentalStreamDecryption.decryptToQuarantine(
+        sodium: sodium,
+        key: key,
+        context: aad,
+        frames: Stream.fromIterable(encrypted),
+        quarantine: failedWrite,
+        checkActive: () {},
+      ),
+      throwsStateError,
+    );
+    expect(failedWrite.discarded, isTrue);
+    final cancelled = _TestQuarantine();
+    var checks = 0;
+    await expectLater(
+      ExperimentalStreamDecryption.decryptToQuarantine(
+        sodium: sodium,
+        key: key,
+        context: aad,
+        frames: Stream.fromIterable(encrypted),
+        quarantine: cancelled,
+        checkActive: () {
+          if (++checks > 3) throw StateError('session closed');
+        },
+      ),
+      throwsStateError,
+    );
+    expect(cancelled.discarded, isTrue);
+  });
+
+  test('synthetic streaming roundtrip reaches 100 MiB without collecting ciphertext', () async {
+    final key = sodium.secureRandom(32);
+    addTearDown(key.dispose);
+    final aad = Uint8List.fromList([1]);
+    Stream<Uint8List> input() async* {
+      final chunk = Uint8List(65536);
+      for (var i = 0; i < 1600; i++) {
+        yield chunk;
+      }
+    }
+
+    final quarantine = _TestQuarantine(expectZero: true);
+    final ciphertext = ExperimentalStreamEncryption.encrypt(
+      sodium: sodium,
+      key: key,
+      context: aad,
+      plaintext: input(),
+    );
+    await ExperimentalStreamDecryption.decryptToQuarantine(
+      sodium: sodium,
+      key: key,
+      context: aad,
+      frames: ciphertext,
+      quarantine: quarantine,
+      checkActive: () {},
+    );
+    expect(quarantine.bytes, 100 * 1024 * 1024);
+    expect(quarantine.discarded, isFalse);
+  });
+
+  test(
+    'stream failures and excess frame counts abort synthetic output',
+    () async {
+      final key = sodium.secureRandom(32);
+      addTearDown(key.dispose);
+      final aad = Uint8List.fromList([1]);
+      Stream<Uint8List> brokenInput() async* {
+        yield Uint8List(8);
+        throw StateError('synthetic source error');
+      }
+
+      await expectLater(
+        ExperimentalStreamEncryption.encrypt(
+          sodium: sodium,
+          key: key,
+          context: aad,
+          plaintext: brokenInput(),
+        ).drain<void>(),
+        throwsStateError,
+      );
+      Stream<Uint8List> tinyChunks() async* {
+        for (
+          var i = 0;
+          i < ExperimentalStreamEncryption.maxDataFrames + 1;
+          i++
+        ) {
+          yield Uint8List(1);
+        }
+      }
+
+      await expectLater(
+        ExperimentalStreamEncryption.encrypt(
+          sodium: sodium,
+          key: key,
+          context: aad,
+          plaintext: tinyChunks(),
+        ).drain<void>(),
+        throwsArgumentError,
+      );
+      Stream<Uint8List> brokenFrames() async* {
+        yield Uint8List(24);
+        throw StateError('synthetic frame source error');
+      }
+
+      final quarantine = _TestQuarantine();
+      await expectLater(
+        ExperimentalStreamDecryption.decryptToQuarantine(
+          sodium: sodium,
+          key: key,
+          context: aad,
+          frames: brokenFrames(),
+          quarantine: quarantine,
+          checkActive: () {},
+        ),
+        throwsA(anything),
+      );
+      expect(quarantine.discarded, isTrue);
     },
   );
 

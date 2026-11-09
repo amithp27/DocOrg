@@ -54,7 +54,7 @@ These choices are the implementation direction, **not a claim that the current a
 
 | Algorithm/control | Intended use and reason | Current evidence |
 | --- | --- | --- |
-| XChaCha20-Poly1305 secretstream | Authenticated document contents, including final-frame verification and ordering. | Bounded 25 MiB in-memory proof tested on macOS/Chrome; no durable storage integration. |
+| XChaCha20-Poly1305 secretstream | Authenticated document contents, including final-frame verification and ordering. | Bounded 25 MiB in-memory proof plus synthetic 100 MiB streaming round trip tested on macOS/Chrome; no durable storage integration. |
 | XChaCha20-Poly1305 AEAD | Authenticate/encrypt metadata and portable key envelopes, binding purpose/object/version context. | Primitive vectors pass; final context codec/envelope format pending. |
 | Argon2id13 | Memory-hard passphrase-derived wrapping keys. | Upstream vector and host isolate probe pass; phone calibration and final parameter policy pending. |
 | Libsodium BLAKE2b-based KDF | Separate keys for distinct purposes. | Native/browser vectors, including 64-bit key IDs, pass; final domain constants pending. |
@@ -81,6 +81,6 @@ See [security authority](docs/design/security.md), [crypto adapter](docs/impleme
 4. Encrypted backup/restore and progressively refined UI; the fictional clickable UI is available for early review.
 5. iOS adapters and device evidence; full browser wallet later while preserving core compatibility now.
 
-Read [documentation map](docs/README.md), [resume guide](docs/RESUME.md), [decisions](docs/decisions/decision-log.md) and [project log](docs/project-log.md). Historical research and inventories keep their original dates/paths; [migration inventory](docs/reviews/2026-11-09-documentation-move.json) maps old locations to the new layout. Root `AGENTS.md` remains for agent discovery; third-party and platform asset documentation remains beside its source.
+Track the current work in the [implementation checklist](docs/implementation/checklist.md). Read [documentation map](docs/README.md), [resume guide](docs/RESUME.md), [decisions](docs/decisions/decision-log.md) and [project log](docs/project-log.md). Historical research and inventories keep their original dates/paths; [migration inventory](docs/reviews/2026-11-09-documentation-move.json) maps old locations to the new layout. Root `AGENTS.md` remains for agent discovery; third-party and platform asset documentation remains beside its source.
 
 Personal Codex usage checks and checkpoint thresholds are documented in [development continuity](docs/operations/codex-continuity.md). They are workstation preferences, not an application dependency or account-wide ChatGPT configuration.
