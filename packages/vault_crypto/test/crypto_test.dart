@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -12,6 +13,7 @@ import 'package:vault_crypto/experimental_stream_framing.dart';
 import 'package:vault_crypto/experimental_stream_pipeline.dart';
 import 'package:vault_crypto/experimental_recovery_envelope.dart';
 import 'package:vault_crypto/experimental_passphrase_envelope.dart';
+import 'package:vault_crypto/experimental_passphrase_worker.dart';
 
 import 'vectors.dart';
 import 'interop_vectors.dart';
@@ -939,6 +941,65 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test(
+    'passphrase worker isolates native work or fails closed on web',
+    () async {
+      final worker = ExperimentalPassphraseWorker(sodium);
+      final password = Uint8List.fromList(
+        utf8.encode('public test passphrase'),
+      );
+      final salt = Uint8List.fromList(List.generate(16, (i) => i));
+      if (!const bool.fromEnvironment('dart.library.io')) {
+        await expectLater(
+          worker.derive(password: password, salt: salt, checkActive: () {}),
+          throwsUnsupportedError,
+        );
+        return;
+      }
+      var ticks = 0;
+      final timer = Timer.periodic(
+        const Duration(milliseconds: 2),
+        (_) => ticks++,
+      );
+      addTearDown(timer.cancel);
+      final pending = worker.derive(
+        password: password,
+        salt: salt,
+        checkActive: () {},
+      );
+      await expectLater(
+        worker.derive(password: password, salt: salt, checkActive: () {}),
+        throwsStateError,
+      );
+      final result = await pending;
+      addTearDown(result.dispose);
+      final bytes = result.extractBytes();
+      try {
+        expect(
+          asHex(bytes),
+          '14608a7edd2d9e6a0ed326ab5c419b15a4d10ef2c9fa3d00bf8e816a174718d6',
+        );
+      } finally {
+        bytes.fillRange(0, bytes.length, 0);
+      }
+      expect(ticks, greaterThan(0));
+      var active = true;
+      final stale = worker.derive(
+        password: password,
+        salt: salt,
+        checkActive: () {
+          if (!active) throw StateError('locked');
+        },
+      );
+      active = false;
+      await expectLater(stale, throwsStateError);
+      await expectLater(
+        worker.derive(password: Uint8List(0), salt: salt, checkActive: () {}),
+        throwsArgumentError,
+      );
+    },
+  );
 
   test('upstream XChaCha vector with offset byte views and binary AAD', () {
     final key = sodium.secureCopy(

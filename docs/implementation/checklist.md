@@ -12,7 +12,8 @@ Last updated: 9 November 2026. This is the active local-first delivery checklist
 - [ ] Admit a reviewed durable streaming format and private crash-safe staging for at least the user-requested 100 MB per file; measure memory and lifecycle on both phones. Neither experimental framing is a production design.
 - [x] Exercise synthetic recovery-key and fixed-profile Argon2id passphrase envelopes with tamper/identity/wrong-secret tests and native-C fixtures on Dart and Chrome.
 - [ ] Define authenticated metadata/envelopes, key purpose registry, exact KDF profile and recovery semantics; obtain independent review before admitting a format.
-- [ ] Implement bounded KDF/envelope parsing and lifecycle with memory/scheduling evidence; retain portable byte compatibility.
+- [x] Prove synthetic native-isolate KDF scheduling, single-flight per worker and stale-result rejection; browser worker is explicitly fail-closed.
+- [ ] Implement bounded KDF/envelope parsing and lifecycle with measured device memory/scheduling, a global job limit and a real browser worker; retain portable byte compatibility.
 
 ## 2. Android security and device proof
 
@@ -24,7 +25,9 @@ Last updated: 9 November 2026. This is the active local-first delivery checklist
 
 ## 3. First local wallet
 
-- [ ] Add document selection, bounded validation and encrypted local save/retrieve with atomic publication, interrupted-write recovery and lifecycle locking.
+- [ ] Add both document import routes: select an existing file and capture a fresh photo. Bring both into the same bounded validation/encryption workflow; support cancellation and explicit permissions.
+- [ ] For camera captures, test orientation, focus/glare, image size, metadata and source/temporary copies; never silently save plaintext to a public gallery. Images use a shared image-processing path; PDFs may require separate extraction.
+- [ ] Add encrypted local save/retrieve with atomic publication, interrupted-write recovery and lifecycle locking.
 - [ ] Implement complete portable encrypted backup plus a separate recovery secret and clean-device restore to a newly installed app, including same-platform and cross-platform formats. Explicitly verify restoration on the new phone before old data is erased.
 - [ ] Cover lost/broken old phone, forgotten recovery secret, phone/OS upgrade, app reinstall/uninstall, biometric enrollment or lock changes, corrupted/incomplete backup and offline restore. Document that no backup plus no working old phone means no recovery.
 - [ ] Keep vault ciphertext in app-private storage, avoid plaintext document copies, protect destructive actions with confirmation/recovery and clearly explain OS uninstall/reset and backup limitations. Device sandboxing does not protect against a compromised unlocked device.
