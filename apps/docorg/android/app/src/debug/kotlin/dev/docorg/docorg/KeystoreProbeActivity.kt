@@ -35,6 +35,7 @@ class KeystoreProbeActivity : Activity() {
     private var cancellation: CancellationSignal? = null
     private var generation = 0
     private var foreground = false
+    private var denialDetail = "unknown"
     private var encrypted: ByteArray? = null
     private var iv: ByteArray? = null
     private val aad = "DocSafe synthetic keystore probe v1".toByteArray(Charsets.UTF_8)
@@ -103,7 +104,7 @@ class KeystoreProbeActivity : Activity() {
             val backing = backingDescription(key)
             val unauthenticated = deniesUnauthenticatedUse(key)
             if (!unauthenticated) {
-                finishTest("INCONCLUSIVE: could not establish an authentication-required denial.")
+                finishTest("INCONCLUSIVE: could not establish an authentication-required denial. Detail: $denialDetail")
                 return
             }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -179,14 +180,27 @@ class KeystoreProbeActivity : Activity() {
         return try {
             val attempt = Cipher.getInstance("AES/GCM/NoPadding")
             attempt.init(Cipher.ENCRYPT_MODE, key)
-            attempt.doFinal(ByteArray(32))
+            attempt.doFinal(ByteArray(32)).fill(0)
+            denialDetail = "operation unexpectedly succeeded"
             false
         } catch (e: Exception) {
             var cause: Throwable? = e
+            val classes = mutableListOf<String>()
             while (cause != null) {
-                if (cause is UserNotAuthenticatedException) return true
+                classes.add(cause.javaClass.simpleName)
+                if (cause is UserNotAuthenticatedException) {
+                    denialDetail = "UserNotAuthenticatedException"
+                    return true
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    cause is android.security.KeyStoreException && cause.requiresUserAuthentication()
+                ) {
+                    denialDetail = "KeyStoreException requires user authentication"
+                    return true
+                }
                 cause = cause.cause
             }
+            denialDetail = classes.joinToString(" → ")
             false
         }
     }
