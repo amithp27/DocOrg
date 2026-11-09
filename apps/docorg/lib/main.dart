@@ -626,12 +626,12 @@ class AddDraftPage extends StatelessWidget {
                 children: [
                   _IconAction(
                     icon: Icons.folder_open_rounded,
-                    label: 'Select file',
+                    label: 'Select',
                     tooltip: 'Select file coming soon',
                   ),
                   _IconAction(
                     icon: Icons.photo_camera_outlined,
-                    label: 'Capture photo',
+                    label: 'Capture',
                     tooltip: 'Capture photo coming soon',
                   ),
                 ],

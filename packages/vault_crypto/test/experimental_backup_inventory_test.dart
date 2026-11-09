@@ -1,0 +1,255 @@
+import 'dart:typed_data';
+
+import 'package:sodium/sodium_sumo.dart';
+import 'package:test/test.dart';
+import 'package:vault_crypto/experimental_backup_inventory.dart';
+
+Uint8List objectId(int value) => Uint8List(16)..[15] = value;
+void main() {
+  late SodiumSumo sodium;
+  late SecureKey key;
+  late Uint8List vault, snapshot, envelope;
+  late List<Uint8List> data;
+  late List<ExperimentalBackupEntry> entries;
+  late ExperimentalInventorySession session;
+  setUpAll(() async => sodium = await SodiumSumoInit.init());
+  setUp(() {
+    session = ExperimentalInventorySession();
+    key = sodium.secureRandom(32);
+    vault = objectId(10);
+    snapshot = objectId(11);
+    envelope = objectId(1);
+    data = [
+      Uint8List.fromList([1, 2]),
+      Uint8List.fromList([3, 4, 5]),
+      Uint8List.fromList([6, 7, 8, 9]),
+    ];
+    entries = List.generate(
+      3,
+      (i) => ExperimentalBackupEntry(
+        id: objectId(i + 1),
+        kind: i + 1,
+        length: data[i].length,
+        digest: sodium.crypto.genericHash.call(message: data[i], outLen: 32),
+      ),
+    );
+  });
+  tearDown(() => key.dispose());
+  Uint8List seal(List<ExperimentalBackupEntry> objects) =>
+      ExperimentalBackupInventory.seal(
+        sodium: sodium,
+        inventoryKey: key,
+        vaultId: vault,
+        snapshotId: snapshot,
+        envelopeId: envelope,
+        entries: objects,
+      );
+  ExperimentalBackupInventory open(Uint8List encoded) =>
+      ExperimentalBackupInventory.open(
+        sodium: sodium,
+        inventoryKey: key,
+        expectedVaultId: vault,
+        expectedSnapshotId: snapshot,
+        expectedEnvelopeId: envelope,
+        encoded: encoded,
+        session: session,
+      );
+
+  test(
+    'only complete, authentic and matching object sets are accepted',
+    () async {
+      final inventory = open(seal(entries.reversed.toList()));
+      final tokens = <ExperimentalVerifiedObject>[];
+      for (var i = 0; i < data.length; i++) {
+        tokens.add(
+          await inventory.verifyObject(
+            id: objectId(i + 1),
+            ciphertext: Stream.value(data[i]),
+          ),
+        );
+      }
+      inventory.requireComplete(tokens);
+      expect(
+        () => inventory.requireComplete(tokens.take(2)),
+        throwsFormatException,
+      );
+      expect(
+        () => inventory.requireComplete([...tokens, tokens[0]]),
+        throwsFormatException,
+      );
+      final otherInventory = open(seal(entries));
+      expect(
+        () => otherInventory.requireComplete(tokens),
+        throwsFormatException,
+      );
+      await expectLater(
+        inventory.verifyObject(
+          id: objectId(99),
+          ciphertext: Stream.value(data[0]),
+        ),
+        throwsFormatException,
+      );
+      await expectLater(
+        inventory.verifyObject(
+          id: objectId(1),
+          ciphertext: Stream.value(Uint8List.fromList([1, 3])),
+        ),
+        throwsFormatException,
+      );
+      await expectLater(
+        inventory.verifyObject(
+          id: objectId(1),
+          ciphertext: Stream.value(Uint8List(1)),
+        ),
+        throwsFormatException,
+      );
+      await expectLater(
+        inventory.verifyObject(
+          id: objectId(1),
+          ciphertext: Stream.value(Uint8List(3)),
+        ),
+        throwsFormatException,
+      );
+      session.invalidate();
+      session = ExperimentalInventorySession(); // A later unlock cannot revive old tokens.
+      expect(() => inventory.requireComplete(tokens), throwsStateError);
+      await expectLater(
+        inventory.verifyObject(
+          id: objectId(1),
+          ciphertext: Stream.value(data[0]),
+        ),
+        throwsStateError,
+      );
+    },
+  );
+
+  test('lock during object hashing invalidates the in-flight proof', () async {
+    final inventory = open(seal(entries));
+    Stream<Uint8List> interrupted() async* {
+      yield Uint8List.fromList([1]);
+      session.invalidate();
+      yield Uint8List.fromList([2]);
+    }
+
+    await expectLater(
+      inventory.verifyObject(id: objectId(1), ciphertext: interrupted()),
+      throwsStateError,
+    );
+    session = ExperimentalInventorySession();
+    await expectLater(
+      inventory.verifyObject(
+        id: objectId(1),
+        ciphertext: Stream.value(data[0]),
+      ),
+      throwsStateError,
+    );
+  });
+
+  test('tampered inventory and swapped recovery identities fail closed', () {
+    expect(
+      () => seal(
+        List.filled(ExperimentalBackupInventory.maxEntries + 1, entries[0]),
+      ),
+      throwsFormatException,
+    );
+    final encoded = seal(entries);
+    for (var i = 0; i < encoded.length; i++) {
+      final changed = Uint8List.fromList(encoded)..[i] ^= 1;
+      expect(() => open(changed), throwsA(anything), reason: 'byte $i');
+    }
+    expect(
+      () => open(Uint8List.sublistView(encoded, 0, encoded.length - 1)),
+      throwsA(anything),
+    );
+    expect(() => open(Uint8List.fromList([...encoded, 0])), throwsA(anything));
+    expect(
+      () => seal([entries[0], entries[0], entries[1]]),
+      throwsFormatException,
+    );
+    expect(() => seal([entries[1], entries[2]]), throwsFormatException);
+    final mismatch = ExperimentalBackupEntry(
+      id: objectId(7),
+      kind: 1,
+      length: 2,
+      digest: entries[0].digest,
+    );
+    expect(() => seal([mismatch, entries[1]]), throwsFormatException);
+    expect(
+      () => ExperimentalBackupEntry(
+        id: Uint8List(15),
+        kind: 1,
+        length: 1,
+        digest: Uint8List(32),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => ExperimentalBackupEntry(
+        id: objectId(1),
+        kind: 4,
+        length: 1,
+        digest: Uint8List(32),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => ExperimentalBackupEntry(
+        id: objectId(1),
+        kind: 1,
+        length: 0,
+        digest: Uint8List(32),
+      ),
+      throwsArgumentError,
+    );
+  });
+  test('even authenticated malformed inventory structures are rejected', () {
+    final valid = seal(entries);
+    final header = Uint8List.fromList(Uint8List.sublistView(valid, 0, 77));
+    final oldNonce = Uint8List.sublistView(header, 53, 77);
+    final original = sodium.crypto.aeadXChaCha20Poly1305IETF.decrypt(
+      cipherText: Uint8List.sublistView(valid, 77),
+      nonce: oldNonce,
+      key: key,
+      additionalData: header,
+    );
+    Uint8List reseal(void Function(Uint8List) mutate) {
+      final plain = Uint8List.fromList(original);
+      mutate(plain);
+      final candidateHeader = Uint8List.fromList(header);
+      final freshNonce = sodium.randombytes.buf(24);
+      candidateHeader.setRange(53, 77, freshNonce);
+      final encrypted = sodium.crypto.aeadXChaCha20Poly1305IETF.encrypt(
+        message: plain,
+        nonce: freshNonce,
+        key: key,
+        additionalData: candidateHeader,
+      );
+      plain.fillRange(0, plain.length, 0);
+      return Uint8List.fromList([...candidateHeader, ...encrypted]);
+    }
+
+    final invalidCount = reseal(
+      (p) => ByteData.sublistView(p).setUint16(0, 65535, Endian.big),
+    );
+    final duplicateId = reseal((p) => p.setRange(55, 71, p, 2));
+    final invalidKind = reseal((p) => p[18] = 4);
+    final zeroLength = reseal(
+      (p) => ByteData.sublistView(p).setUint32(19, 0, Endian.big),
+    );
+    final noEnvelope = reseal((p) => p[18] = 3);
+    final twoCatalogs = reseal((p) => p[124] = 2);
+    final wrongEnvelope = reseal((p) => p[17] = 7);
+    for (final invalid in [
+      invalidCount,
+      duplicateId,
+      invalidKind,
+      zeroLength,
+      noEnvelope,
+      twoCatalogs,
+      wrongEnvelope,
+    ]) {
+      expect(() => open(invalid), throwsFormatException);
+    }
+    original.fillRange(0, original.length, 0);
+  });
+}

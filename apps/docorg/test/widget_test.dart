@@ -23,8 +23,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Passport'));
     await tester.pumpAndSettle();
-    expect(find.text('Select file'), findsOneWidget);
-    expect(find.text('Capture photo'), findsOneWidget);
+    expect(find.text('Select'), findsOneWidget);
+    expect(find.text('Capture'), findsOneWidget);
     expect(find.byTooltip('Select file coming soon'), findsOneWidget);
     expect(find.byTooltip('Capture photo coming soon'), findsOneWidget);
     final select = find.descendant(
@@ -66,7 +66,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(MaterialApp(home: AddDraftPage(doc: samples[0])));
     await tester.scrollUntilVisible(
-      find.text('Capture photo'),
+      find.text('Capture'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
