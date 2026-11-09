@@ -1,11 +1,11 @@
 {
-  "name": "DocOrg development",
-  "short_name": "DocOrg",
+  "name": "DocSafe development",
+  "short_name": "DocSafe",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#100F1F",
   "theme_color": "#100F1F",
-  "description": "DocOrg development shell; document storage is not enabled.",
+  "description": "DocSafe development shell; document storage is not enabled.",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [

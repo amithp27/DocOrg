@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
-        android:label="docorg"
+        android:label="DocSafe"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

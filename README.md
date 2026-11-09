@@ -1,4 +1,4 @@
-# DocOrg
+# DocSafe
 
 A personal document wallet for keeping identity and travel documents close at hand, with encrypted local storage as the first product milestone. Android comes first; shared code and ciphertext compatibility across Android, iOS and web are requirements. Accounts and optional cloud replication remain a later roadmap.
 
@@ -6,12 +6,12 @@ A personal document wallet for keeping identity and travel documents close at ha
 
 **This is an early development project. The app cannot save or retrieve documents yet. Do not use real documents.**
 
-- Built: a minimal dark/purple Flutter development screen, portable Dart core, and experimental crypto adapter.
+- Built: a dark/purple fictional-data clickable wallet preview, portable Dart core, and experimental crypto adapter.
 - Verified: Android debug compilation; core VM/browser tests; native macOS and Chrome crypto vectors and bidirectional stream interchange; widget accessibility-size check; web compilation; Android ARM64 crypto probe packaging/alignment.
-- Pending: clickable Wallet → Document detail → Add document preview, hardware-backed keys, authentication, canonical encrypted format, import/storage, recovery, physical-phone tests and independent security review. iOS has not been built or run.
+- Pending: hardware-backed keys, authentication, canonical encrypted format, import/storage, recovery, physical-phone tests and independent security review. iOS has not been built or run.
 - Test phones available: Samsung S24 Ultra and Pixel 6a; OS versions/device connections remain unverified. Supporting older phones depends on their updated OS and tested plugin support, not release year alone.
 
-Latest update: documentation consolidated under [docs](docs/README.md), with a reproducible local preview command. The three-screen preview previously promised for the next focused UI session is **not implemented yet**. [Project log](docs/project-log.md) records actual work and the exact next action.
+Latest update: the fictional-data Wallet → Document detail → Add document preview is available. Search, navigation and a temporary draft field are interactive; files cannot be selected or saved. [Project log](docs/project-log.md) records actual work and the exact next action.
 
 ## View the current app
 
@@ -22,7 +22,7 @@ cd /Users/amith/Desktop/Projects/private/project_docwallet/DocOrg
 ./tools/preview
 ```
 
-Wait for the build and server message, then open **http://127.0.0.1:8765** in Chrome. Keep the terminal running; press Ctrl+C to stop. This currently shows the development screen, not the planned three-screen wallet. The server is accessible only on this Mac. Use `DOCORG_PREVIEW_PORT=8766 ./tools/preview` if the port is occupied.
+Wait for the build and server message, then open **http://127.0.0.1:8765** in Chrome. Keep the terminal running; press Ctrl+C to stop. This shows the fictional-data clickable wallet preview. The server is accessible only on this Mac. Use `DOCORG_PREVIEW_PORT=8766 ./tools/preview` if the port is occupied.
 
 The older [eight-screen design study](docs/design/samples/index.html) can be opened directly in a browser from VS Code's file explorer. It uses fictional data and an earlier paper/teal design; all actions are simulated. It is separate from the Flutter app and the requested dark/purple direction.
 
@@ -33,7 +33,7 @@ For Android, enable USB debugging, connect a test phone and run from `apps/docor
 ../../tools/flutterw run -d <device-id> -t lib/main.dart
 ```
 
-Replace `<device-id>` with the listed Android ID. This installs/runs the development shell. `lib/crypto_probe_main.dart` is a separate developer target, not the wallet UI. Never assume an existing `app-debug.apk` contains the normal app: both targets share build output paths.
+Replace `<device-id>` with the listed Android ID. This installs/runs the preview. `lib/crypto_probe_main.dart` is a separate developer target, not the wallet UI. Never assume an existing `app-debug.apk` contains the normal app: both targets share build output paths.
 
 ## Technology and rationale
 
@@ -78,7 +78,7 @@ See [security authority](docs/design/security.md), [crypto adapter](docs/impleme
 1. Toolchain, shared core and Android shell — initial proof complete.
 2. Crypto/key/format feasibility — primitive proofs complete; hardware keys and codec pending.
 3. Encrypted local import/save/retrieve, then crash recovery.
-4. Encrypted backup/restore and progressively refined UI; the fictional clickable UI can be reviewed earlier.
+4. Encrypted backup/restore and progressively refined UI; the fictional clickable UI is available for early review.
 5. iOS adapters and device evidence; full browser wallet later while preserving core compatibility now.
 
 Read [documentation map](docs/README.md), [resume guide](docs/RESUME.md), [decisions](docs/decisions/decision-log.md) and [project log](docs/project-log.md). Historical research and inventories keep their original dates/paths; [migration inventory](docs/reviews/2026-11-09-documentation-move.json) maps old locations to the new layout. Root `AGENTS.md` remains for agent discovery; third-party and platform asset documentation remains beside its source.

@@ -3,18 +3,42 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('first-build screen reflows on a small phone at 200% text', (
-    tester,
-  ) async {
+  testWidgets('sample wallet opens details and add flow', (tester) async {
+    await tester.pumpWidget(const DocSafeApp());
+    expect(find.text('DocSafe'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Passport'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Passport'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alex Morgan'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Add a document'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Add a document'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Passport'));
+    await tester.pumpAndSettle();
+    expect(find.text('File selection is coming soon'), findsOneWidget);
+    expect(
+      find.text('This is a preview. Nothing you enter will be saved.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('wallet reflows on a small phone at 200% text', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(const DocOrgApp());
-    expect(find.text('DocOrg'), findsOneWidget);
-    expect(find.text('Development build'), findsOneWidget);
+    await tester.pumpWidget(const DocSafeApp());
+    expect(find.text('DocSafe'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
