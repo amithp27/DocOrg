@@ -6,7 +6,7 @@ Revised 16 October 2026. This owns logical item/field/asset/trip policy. [LLD](.
 
 | Aggregate/type | Required meaning and invariant |
 | --- | --- |
-| WalletItem | Random itemId; kind identity/travel_document/general_document/card_reference; template, encrypted title/tags/person reference, field set and ordered assets. Single vault owner; a person reference does not create account membership/permissions |
+| WalletItem | Random itemId; kind identity/travel_document/general_document/card_reference; template, encrypted title/tags/person references, field set and ordered assets. Personal IDs and individual visas link to one person; shared documents may link to several, independently of trip membership. Single vault owner; person references do not create account membership/permissions |
 | Custom document | A general_document with user-entered encrypted title and no required predefined template; intake and storage rules match other documents |
 | IdentityTemplate | driving_licence, passport, aadhaar, tax_pan, voter ID, work/education ID and other. Template is user-selected; no citizenship/issuer authenticity inferred from an image or checksum |
 | Person | Opaque personId and encrypted display details for the owner or a family member under the profile. Distinct IDs may have the same name; deletion must not silently delete linked documents. This is not a shared user account. |

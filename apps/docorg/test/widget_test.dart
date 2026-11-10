@@ -67,7 +67,17 @@ void main() {
     expect(find.text('Document name'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Insurance policy');
     expect(find.text('Insurance policy'), findsOneWidget);
-    expect(find.text('Whose document?'), findsOneWidget);
+    expect(find.text('Belongs to'), findsOneWidget);
+    final family = find.widgetWithText(FilterChip, 'Jordan (sample)');
+    await tester.tap(family);
+    await tester.pump();
+    expect(tester.widget<FilterChip>(family).selected, isTrue);
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Myself'))
+          .selected,
+      isTrue,
+    );
     expect(find.text('Select'), findsOneWidget);
     expect(find.text('Capture'), findsOneWidget);
     expect(
@@ -94,6 +104,52 @@ void main() {
     await tester.tap(find.text('Visa'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Share available after upload'), findsOneWidget);
+  });
+
+  testWidgets('identity selects one person while travel can select several', (
+    tester,
+  ) async {
+    await tester.pumpWidget(MaterialApp(home: AddDraftPage(doc: samples[0])));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Jordan (sample)'));
+    await tester.pump();
+    expect(
+      tester
+          .widget<ChoiceChip>(
+            find.widgetWithText(ChoiceChip, 'Jordan (sample)'),
+          )
+          .selected,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Myself'))
+          .selected,
+      isFalse,
+    );
+    final ticket = additionalDocumentTemplates.firstWhere(
+      (doc) => doc.title == 'Travel ticket',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddDraftPage(key: const ValueKey('travel'), doc: ticket),
+      ),
+    );
+    await tester.tap(find.widgetWithText(FilterChip, 'Jordan (sample)'));
+    await tester.pump();
+    expect(
+      tester
+          .widget<FilterChip>(
+            find.widgetWithText(FilterChip, 'Jordan (sample)'),
+          )
+          .selected,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Myself'))
+          .selected,
+      isTrue,
+    );
   });
 
   testWidgets('person filter restricts fictional wallet search results', (
@@ -148,7 +204,7 @@ void main() {
       ]) {
         await tester.scrollUntilVisible(
           find.text(title),
-          180,
+          40,
           scrollable: find.byType(Scrollable).first,
         );
         expect(find.text(title), findsOneWidget);

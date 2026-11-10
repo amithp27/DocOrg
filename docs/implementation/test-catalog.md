@@ -79,6 +79,9 @@ Names and intent for the current automated test cases and completed manual/probe
 | payment card images stay deferred and invalid document names fail | Keep full card images deferred and reject invalid synthetic names. |
 | family search intersects selected person and document name | Check a person filter narrows name search even when people share display names. |
 | family removal cannot silently delete linked documents | Refuse to remove a person while documents remain linked and test reassignment. |
+| shared document appears for each linked person without duplicate results | Verify a shared synthetic document appears for each linked person and only once overall. |
+| personal IDs allow one person while travel and property can be shared | Enforce single-person personal IDs and permit shared travel, insurance and property records. |
+| identity selects one person while travel can select several | Check the preview offers a single choice for IDs and multiple choices for shared documents. |
 | travel itinerary opens a folder of sample documents | Check a fictional itinerary opens a collection and its sample document detail. |
 | trip links multiple wallet items without copying or deleting them | Check a sample item can be linked to multiple trips and unlinked without deleting the wallet item. |
 | trip rejects invalid input and enforces a bounded membership count | Check invalid trip data and oversized sample memberships are rejected. |

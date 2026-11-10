@@ -37,6 +37,7 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 - [ ] Save a user-named custom document without a predefined template through the same encrypted file/photo intake and recovery flow.
 - [x] Show requested document categories and disabled credit/debit card placeholders in the fictional preview.
 - [x] Test synthetic family-person references, multiple documents and person-filtered search on Dart and Chrome; no encrypted storage is connected.
+- [x] Test fictional single-person identity selection and multi-person shared-document selection, including travel; no actual family or document persistence.
 - [x] Measure an initial synthetic 1,000-item in-memory host search baseline; device and end-to-end performance remain unmeasured.
 - [ ] Add family members under the signed-in profile, link documents to stable person IDs, and dynamically search by document or person name with an optional restrictive person filter. Keep the flow intuitive, prevent accidental loss on reassignment/removal, and measure realistic-device latency.
 - [ ] After other milestones, separately design and review full credit/debit card images and numbers; keep placeholders disabled until approved and implemented.

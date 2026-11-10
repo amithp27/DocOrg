@@ -13,7 +13,7 @@ void main() {
         id: 'document-$item',
         kind: ExperimentalDocumentKind.custom,
         name: 'Synthetic document $item',
-        personId: 'person-${item % 10}',
+        personIds: {'person-${item % 10}'},
       ),
     );
   }

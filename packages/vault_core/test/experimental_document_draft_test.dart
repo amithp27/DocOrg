@@ -3,6 +3,33 @@ import 'package:vault_core/experimental_document_draft.dart';
 
 void main() {
   test(
+    'personal IDs allow one person while travel and property can be shared',
+    () {
+      expect(
+        () => ExperimentalDocumentDraft(
+          id: 'id',
+          kind: ExperimentalDocumentKind.aadhaar,
+          name: 'ID',
+          personIds: {'self', 'family'},
+        ),
+        throwsArgumentError,
+      );
+      for (final kind in [
+        ExperimentalDocumentKind.property,
+        ExperimentalDocumentKind.insurance,
+        ExperimentalDocumentKind.travelDocument,
+      ]) {
+        final doc = ExperimentalDocumentDraft(
+          id: 'shared',
+          kind: kind,
+          name: 'Shared',
+          personIds: {'self', 'family'},
+        );
+        expect(doc.personIds, {'self', 'family'});
+      }
+    },
+  );
+  test(
     'document drafts allow separate family and multiple vehicle entries',
     () {
       final drafts = [
@@ -10,36 +37,36 @@ void main() {
           id: 'pan-1',
           kind: ExperimentalDocumentKind.taxPan,
           name: 'PAN',
-          personId: 'self',
+          personIds: {'self'},
         ),
         ExperimentalDocumentDraft(
           id: 'pan-2',
           kind: ExperimentalDocumentKind.taxPan,
           name: 'PAN',
-          personId: 'family',
+          personIds: {'family'},
         ),
         ExperimentalDocumentDraft(
           id: 'rc-1',
           kind: ExperimentalDocumentKind.vehicleRegistration,
           name: 'Car RC',
-          personId: 'self',
+          personIds: {'self'},
         ),
         ExperimentalDocumentDraft(
           id: 'rc-2',
           kind: ExperimentalDocumentKind.vehicleRegistration,
           name: 'Bike RC',
-          personId: 'family',
+          personIds: {'family'},
         ),
         ExperimentalDocumentDraft(
           id: 'custom',
           kind: ExperimentalDocumentKind.custom,
           name: 'Other document',
-          personId: 'self',
+          personIds: {'self'},
         ),
       ];
       expect(drafts.map((draft) => draft.id).toSet(), hasLength(5));
       expect(drafts.every((draft) => draft.mayPrepareAsset), isTrue);
-      expect(drafts[1].personId, 'family');
+      expect(drafts[1].personIds, {'family'});
     },
   );
 
@@ -52,7 +79,7 @@ void main() {
         id: 'card',
         kind: kind,
         name: 'Card',
-        personId: 'self',
+        personIds: {'self'},
       );
       expect(card.mayPrepareAsset, isFalse);
     }
@@ -61,7 +88,7 @@ void main() {
         id: 'x',
         kind: ExperimentalDocumentKind.custom,
         name: ' ',
-        personId: 'self',
+        personIds: {'self'},
       ),
       throwsArgumentError,
     );
@@ -70,7 +97,7 @@ void main() {
         id: 'x',
         kind: ExperimentalDocumentKind.custom,
         name: 'Doc',
-        personId: 'x' * 129,
+        personIds: {'x' * 129},
       ),
       throwsArgumentError,
     );

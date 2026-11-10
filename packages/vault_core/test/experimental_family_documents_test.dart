@@ -8,8 +8,34 @@ void main() {
         id: id,
         kind: ExperimentalDocumentKind.taxPan,
         name: name,
-        personId: person,
+        personIds: {person},
       );
+
+  test(
+    'shared document appears for each linked person without duplicate results',
+    () {
+      final index = ExperimentalFamilyDocuments(selfId: 'self');
+      index.addFamilyMember(id: 'family', name: 'Jordan');
+      final people = {'self', 'family'};
+      index.addDocument(
+        ExperimentalDocumentDraft(
+          id: 'property',
+          kind: ExperimentalDocumentKind.property,
+          name: 'Property',
+          personIds: people,
+        ),
+      );
+      people.clear(); // Caller cannot mutate the saved links.
+      expect(index.search(personId: 'self').single.id, 'property');
+      expect(index.search(personId: 'family').single.id, 'property');
+      expect(index.search(query: 'jordan').single.id, 'property');
+      expect(index.search().length, 1);
+      expect(() => index.removeFamilyMember('family'), throwsStateError);
+      index.assignPeople('property', {'self'});
+      index.removeFamilyMember('family');
+      expect(index.search().single.id, 'property');
+    },
+  );
 
   test('family search intersects selected person and document name', () {
     final index = ExperimentalFamilyDocuments(selfId: 'self');
@@ -44,7 +70,7 @@ void main() {
     index.addDocument(doc('1', 'PAN', 'family'));
     expect(() => index.removeFamilyMember('family'), throwsStateError);
     expect(() => index.removeFamilyMember('self'), throwsStateError);
-    index.assignPerson('1', 'self');
+    index.assignPeople('1', {'self'});
     index.removeFamilyMember('family');
     expect(index.search(personId: 'self').single.id, '1');
   });

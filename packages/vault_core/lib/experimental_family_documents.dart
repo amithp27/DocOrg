@@ -30,7 +30,7 @@ final class ExperimentalFamilyDocuments {
   }
 
   void addDocument(ExperimentalDocumentDraft document) {
-    if (!_people.containsKey(document.personId))
+    if (!document.personIds.every(_people.containsKey))
       throw StateError('Unknown person');
     if (_documents.containsKey(document.id))
       throw StateError('Duplicate document');
@@ -39,18 +39,20 @@ final class ExperimentalFamilyDocuments {
     _documents[document.id] = document;
   }
 
-  void assignPerson(String documentId, String personId) {
+  void assignPeople(String documentId, Set<String> personIds) {
     final document = _documents[documentId];
-    if (document == null || !_people.containsKey(personId))
+    if (document == null ||
+        personIds.isEmpty ||
+        !personIds.every(_people.containsKey))
       throw StateError('Unknown document or person');
-    _documents[documentId] = document.forPerson(personId);
+    _documents[documentId] = document.forPeople(personIds);
   }
 
   /// Refuses deletion while documents reference the person; never deletes docs.
   void removeFamilyMember(String personId) {
     if (personId == selfId || !_people.containsKey(personId))
       throw StateError('Cannot remove person');
-    if (_documents.values.any((doc) => doc.personId == personId))
+    if (_documents.values.any((doc) => doc.personIds.contains(personId)))
       throw StateError('Person has linked documents');
     _people.remove(personId);
   }
@@ -66,9 +68,11 @@ final class ExperimentalFamilyDocuments {
     return List.unmodifiable(
       _documents.values.where(
         (doc) =>
-            (personId == null || doc.personId == personId) &&
+            (personId == null || doc.personIds.contains(personId)) &&
             (doc.name.toLowerCase().contains(normalized) ||
-                _people[doc.personId]!.toLowerCase().contains(normalized)),
+                doc.personIds.any(
+                  (id) => _people[id]!.toLowerCase().contains(normalized),
+                )),
       ),
     );
   }

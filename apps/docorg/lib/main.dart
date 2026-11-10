@@ -38,6 +38,7 @@ class SampleDocument {
     this.isTrip = false,
     this.comingLater = false,
     this.sampleOwnerId = 'self',
+    this.singlePerson = false,
   });
   final String title, subtitle;
   final IconData icon;
@@ -45,6 +46,7 @@ class SampleDocument {
   final bool isTrip;
   final bool comingLater;
   final String sampleOwnerId;
+  final bool singlePerson;
 }
 
 const samples = [
@@ -53,6 +55,7 @@ const samples = [
     'Identity · Sample document',
     Icons.public_rounded,
     Color(0xFFBDA1FF),
+    singlePerson: true,
   ),
   SampleDocument(
     'Driving licence',
@@ -60,6 +63,7 @@ const samples = [
     Icons.badge_outlined,
     Color(0xFFFFC5AC),
     sampleOwnerId: 'family',
+    singlePerson: true,
   ),
   SampleDocument(
     'Travel itinerary',
@@ -78,9 +82,27 @@ const customDocument = SampleDocument(
 );
 
 const additionalDocumentTemplates = [
-  SampleDocument('PAN card', '', Icons.badge_outlined, violet),
-  SampleDocument('Aadhaar card', '', Icons.badge_outlined, violet),
-  SampleDocument('Voter ID', '', Icons.how_to_vote_outlined, violet),
+  SampleDocument(
+    'PAN card',
+    '',
+    Icons.badge_outlined,
+    violet,
+    singlePerson: true,
+  ),
+  SampleDocument(
+    'Aadhaar card',
+    '',
+    Icons.badge_outlined,
+    violet,
+    singlePerson: true,
+  ),
+  SampleDocument(
+    'Voter ID',
+    '',
+    Icons.how_to_vote_outlined,
+    violet,
+    singlePerson: true,
+  ),
   SampleDocument(
     'Credit card',
     '',
@@ -95,10 +117,21 @@ const additionalDocumentTemplates = [
     violet,
     comingLater: true,
   ),
-  SampleDocument('Work or education ID', '', Icons.school_outlined, violet),
+  SampleDocument(
+    'Work or education ID',
+    '',
+    Icons.school_outlined,
+    violet,
+    singlePerson: true,
+  ),
   SampleDocument('Insurance', '', Icons.health_and_safety_outlined, violet),
   SampleDocument('Property document', '', Icons.home_outlined, violet),
   SampleDocument('Vehicle RC', '', Icons.directions_car_outlined, violet),
+  SampleDocument('Visa', '', Icons.public_rounded, violet, singlePerson: true),
+  SampleDocument('Travel ticket', '', Icons.flight_takeoff_rounded, violet),
+  SampleDocument('Stay booking', '', Icons.hotel_outlined, violet),
+  SampleDocument('Cab booking', '', Icons.directions_car_outlined, violet),
+  SampleDocument('Coupon', '', Icons.confirmation_num_outlined, violet),
 ];
 
 class WalletPage extends StatefulWidget {
@@ -867,10 +900,20 @@ class AddPage extends StatelessWidget {
   );
 }
 
-class AddDraftPage extends StatelessWidget {
+class AddDraftPage extends StatefulWidget {
   const AddDraftPage({super.key, required this.doc, this.isCustom = false});
   final SampleDocument doc;
   final bool isCustom;
+
+  @override
+  State<AddDraftPage> createState() => _AddDraftPageState();
+}
+
+class _AddDraftPageState extends State<AddDraftPage> {
+  final selectedPeople = <String>{'self'};
+  SampleDocument get doc => widget.doc;
+  bool get isCustom => widget.isCustom;
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -918,27 +961,40 @@ class AddDraftPage extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: 'self',
-                isExpanded: true,
-                items: const [
-                  DropdownMenuItem(value: 'self', child: Text('Myself')),
-                  DropdownMenuItem(
-                    value: 'family',
-                    child: Text('Jordan (sample)'),
-                  ),
+              const SizedBox(height: 28),
+              const Text('Belongs to', style: TextStyle(color: muted)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final person in [
+                    ('self', 'Myself'),
+                    ('family', 'Jordan (sample)'),
+                  ])
+                    if (doc.singlePerson)
+                      ChoiceChip(
+                        label: Text(person.$2),
+                        selected: selectedPeople.contains(person.$1),
+                        onSelected: (_) => setState(() {
+                          selectedPeople
+                            ..clear()
+                            ..add(person.$1);
+                        }),
+                      )
+                    else
+                      FilterChip(
+                        label: Text(person.$2),
+                        selected: selectedPeople.contains(person.$1),
+                        onSelected: (selected) => setState(() {
+                          if (selected) {
+                            selectedPeople.add(person.$1);
+                          } else if (selectedPeople.length > 1) {
+                            selectedPeople.remove(person.$1);
+                          }
+                        }),
+                      ),
                 ],
-                onChanged: (_) {},
-                decoration: InputDecoration(
-                  labelText: 'Whose document?',
-                  filled: true,
-                  fillColor: panel,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
               ),
               const SizedBox(height: 24),
               const Wrap(

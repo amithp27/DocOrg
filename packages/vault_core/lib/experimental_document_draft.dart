@@ -12,6 +12,8 @@ enum ExperimentalDocumentKind {
   insurance,
   property,
   vehicleRegistration,
+  visa,
+  travelDocument,
   custom,
   creditCardPlaceholder,
   debitCardPlaceholder,
@@ -22,6 +24,17 @@ extension ExperimentalDocumentKindPolicy on ExperimentalDocumentKind {
   bool get isDeferredPaymentCard =>
       this == ExperimentalDocumentKind.creditCardPlaceholder ||
       this == ExperimentalDocumentKind.debitCardPlaceholder;
+
+  bool get isPersonalIdentity => switch (this) {
+    ExperimentalDocumentKind.passport ||
+    ExperimentalDocumentKind.drivingLicence ||
+    ExperimentalDocumentKind.taxPan ||
+    ExperimentalDocumentKind.aadhaar ||
+    ExperimentalDocumentKind.voterId ||
+    ExperimentalDocumentKind.workOrEducationId ||
+    ExperimentalDocumentKind.visa => true,
+    _ => false,
+  };
 }
 
 final class ExperimentalDocumentDraft {
@@ -29,14 +42,16 @@ final class ExperimentalDocumentDraft {
     required this.id,
     required this.kind,
     required this.name,
-    required this.personId,
-  }) {
+    required Set<String> personIds,
+  }) : personIds = Set.unmodifiable(personIds) {
     if (id.trim().isEmpty ||
         id.length > 128 ||
         name.trim().isEmpty ||
         name.length > 256 ||
-        personId.trim().isEmpty ||
-        personId.length > 128) {
+        personIds.isEmpty ||
+        personIds.length > 32 ||
+        (kind.isPersonalIdentity && personIds.length != 1) ||
+        personIds.any((id) => id.trim().isEmpty || id.length > 128)) {
       throw ArgumentError('Invalid synthetic document draft');
     }
   }
@@ -46,14 +61,14 @@ final class ExperimentalDocumentDraft {
   final String name;
 
   /// Opaque reference only; it does not create an account or verify identity.
-  final String personId;
+  final Set<String> personIds;
 
-  ExperimentalDocumentDraft forPerson(String newPersonId) =>
+  ExperimentalDocumentDraft forPeople(Set<String> newPersonIds) =>
       ExperimentalDocumentDraft(
         id: id,
         kind: kind,
         name: name,
-        personId: newPersonId,
+        personIds: newPersonIds,
       );
 
   bool get mayPrepareAsset => !kind.isDeferredPaymentCard;
