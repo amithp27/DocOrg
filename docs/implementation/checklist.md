@@ -95,4 +95,4 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 - [ ] Evaluate full browser vault and worker boundaries; retain portable tests in the meantime.
 - [ ] Design optional Google/Apple sign-in and user-selected cloud sync separately from local vault unlock/recovery.
 
-Current next action: design session-safe, crash-safe staging and a complete encrypted backup/restore inventory; review candidate envelope and streaming formats and measure KDF/device behavior. Do not connect experimental code to real files. Android physical checks await a connected phone. User requests status at least every two minutes, 20% quota warning/checkpoint and a 2% remaining handoff threshold for this run.
+Current next action: continue session-safe, crash-safe staging and complete encrypted backup/restore inventory; review candidate envelopes and streaming formats and measure KDF/device behavior. Do not connect experimental code to real files. Android physical checks await a connected phone. Send concise progress updates at least every two minutes. Do not check or report usage unless the user asks to resume tracking.
