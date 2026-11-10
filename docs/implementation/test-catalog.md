@@ -410,3 +410,15 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Connected Select/Capture UI | Persist reviewed typed input, keep capture cancellation locked, close source and remove drafts on background. |
 
 [Scope, reproduction and remaining gates](evidence/2026-11-10-reviewed-intake.md).
+
+## Archive finalization
+
+| Test name | Intent |
+| --- | --- |
+| Retained archive readback and restore | Match exact sealed ciphertext before publishing; restore generated document from its matching kit. |
+| Transport corruption and failed EOF | Refuse changed, truncated, extended or failed producer output; preserve prior backup. |
+| Archive cancellation and cleanup | Join stalled/late I/O, retain pins and exact owners on failed interrupt/close, coalesce repeated cancellation. |
+| Uncertain archive publication | Reconcile lost replies and late publication without deletion or automatic retry. |
+| Host archive finalization | Exercise actual file/directory flush, atomic no-overwrite and four publication-process exits in isolated generated storage. |
+
+[Detailed scope and reproduction](evidence/2026-11-10-archive-finalization.md).

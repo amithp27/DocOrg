@@ -1,6 +1,6 @@
 # Amith's application acceptance tests
 
-Recorded: 10 November 2026. Status: planned, not executed.
+Recorded: 10 November 2026. This is the acceptance specification; [execution ledger](evidence/2026-11-10-amith-tests.md) records per-case backend/component results and unmet prerequisites. Full application acceptance remains pending; unsupported workflows are not counted as passed.
 
 Run these tests when the relevant application workflows are ready, before accepting the application for real documents. Use fictional identities and generated files in an isolated test vault. “Upload” means local document import today; repeat applicable tests for cloud transfer only if implemented. Mark unavailable features as not applicable with a reason, never as passed.
 
