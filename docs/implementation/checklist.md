@@ -164,4 +164,16 @@ Current next action: physically validate the generated persisted-wallet screen; 
 
 - [x] Connect a separate generated-data persisted wallet screen to unlock/import/list/name search/UTC sort/detail/logical delete and relock/reopen, with metadata concealment on lifecycle loss. Automated UI/startup tests and Android build pass; no physical acceptance yet.
 - [x] Coalesce Android root cancel/close ownership and retain retryable failed release; scoped adapter tests pass.
-- [ ] Run this new generated-wallet screen on Android through unlock, save, relock/reopen, background/form/detail concealment and cancellation; preserve retained enrollment and restore any temporary device settings.
+- [x] Run S24 generated-wallet unlock, save, search/sort/detail, cancel/confirmed logical delete, relock/process reopen and detail/draft concealment; Back during unlock stays locked. Native branded icon/capture/Pixel coverage remains open; original wake0 restored.
+
+
+## Current authorized offline delivery — 10 November, latest steering
+
+User explicitly requested continuing without waiting for phone/input, finishing the following three lanes, then reviewing combined logic/boundaries/corner cases and executing `amiths_tests.md` plus related tests. Keep device/provider-only cases explicitly unverified when prerequisites are absent; do not replace end-to-end acceptance with component benchmarks. Full real-data/security admission remains separate.
+
+- [x] Complete S24 generated persisted-wallet physical flow: manual unlock, optional name/save, live search, old/new sorting, details, delete cancellation/confirmation, relock/reopen, open-detail/draft concealment, process restart and Back during unlock. Original USB awake0 restored/read back; phone may disconnect.
+- [x] Generate richer primary gold F1CB7F, highlight FFE3A3 and deeper B9822D with matching native document/shield/white-lock glyphs; Android adaptive/legacy/round, iOS opaque and web icons. App55/analyzer/build/icon/launcher manifest checks pass; no branded phone run yet.
+- [ ] Finish controlled native source intake and cancellation/size/EOF tests with the existing portable crypto import. Keep external real-picker admission disabled until required native/security gates; no arbitrary URI/path fallback.
+- [ ] Implement bounded private viewer and camera adapters plus owned staging/revocation/cleanup; preserve same portable import pipeline and metadata conventions.
+- [ ] Implement encrypted profile/family persistence/reference invariants and provider-account/login ports/UI, separate from vault unlock; require real provider configuration rather than fabricating login. Keep cloud disabled.
+- [ ] Run combined implementation review and final regressions, then every runnable Amith S01–S10/P01–P25/recovery/message scenario with per-case build/workload/results/evidence. Record unavailable prerequisites/capacity limits honestly; do not call them passed.

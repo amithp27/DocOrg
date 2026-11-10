@@ -16,11 +16,11 @@ A personal document wallet for keeping identity and travel documents close at ha
 | Local document application services | Generated streamed import, authenticated list/search/sort and revision-bound logical delete pass native/browser checks; 250 MiB native-host import/reopen passes. A separate generated-data wallet UI connects unlock/import/list/search/delete and relocking. Actual file/camera/viewer admission and persistent family/profile/trip models remain open. |
 | Later platforms/services | iOS adapters, full browser vault, login, translations and OCR remain. Cloud and government integrations are future work; full payment-card images are deferred. |
 
-Latest update: the portable UI controller and separate Android generated-wallet screen now connect retained encrypted storage to unlock, optional naming, save, dynamic name search, UTC sorting, details and confirmed logical deletion. Relock/reopen restores saved summaries; backgrounding clears list/detail/form metadata. Discovery never silently creates a wallet or switches from a missing requested locator. Full crypto regression: 137 VM/122 Chrome; app/channel/preview: 55. New Android UI compiles; physical UI/authentication evidence for this screen is pending. The earlier S24 retained-document restart and 250 MiB bridge results retain their dated scope. See [local document slice](docs/implementation/local-document-slice.md) and [checklist](docs/implementation/checklist.md).
+Latest update: S24 generated-wallet UI checks pass for manual unlock, named saves, search/sort, details, delete cancellation/confirmation, background detail/draft concealment, process restart and Back during unlock. Richer gold colors and matching document/shield/white-lock launcher/Recents icons are generated for Android/iOS/web. The new branded APK is rebuilt offline; its device visual review remains pending. Debug launcher routing now matches the selected Dart target; release excludes debug aliases/probes. Existing crypto137 VM/122 Chrome and app55 regressions pass; source/view/camera and private profile/provider-account work continues. See [checklist](docs/implementation/checklist.md).
 
 | Test device | Observed OS | Completed evidence |
 | --- | --- | --- |
-| Samsung S24 Ultra | Android 16 | Preview reviewed; retained root/catalog and generated-document restart, Home cancellation, 250 MiB encrypted bridge/reopen, earlier 100 MiB crypto/private storage, coordination and eight publication restarts. |
+| Samsung S24 Ultra | Android 16 | Preview reviewed; retained root/catalog, generated-document restart and persisted UI checks, Home cancellation, 250 MiB encrypted bridge/reopen, earlier 100 MiB crypto/private storage, coordination and eight publication restarts. |
 | Pixel 6a | Android 17 | Brighter-gold preview installed; synthetic process coordination and eight publication restarts. Hardware-key/authentication and large-file checks remain. |
 
 Supporting older phones depends on their updated OS and the tested dependency intersection, not release year alone. The current coordination prototype requires Android API 26+; the shell's API 24 minimum is not a completed security support promise. iOS has not been built or run.
@@ -34,7 +34,7 @@ cd /Users/amith/Desktop/Projects/private/project_docwallet/DocOrg
 ./tools/preview
 ```
 
-Wait for the build and server message, then open the URL in Chrome. Keep the terminal running; press Ctrl+C to stop. The server is accessible only on this Mac. Current styling uses charcoal surfaces, brighter champagne-gold actions and a white lock; icon actions retain small labels. Login, file selection/camera, saving and document actions remain disabled placeholders.
+Wait for the build and server message, then open the URL in Chrome. Keep the terminal running; press Ctrl+C to stop. The server is accessible only on this Mac. Current styling uses charcoal surfaces, richer gold #F1CB7F with #FFE3A3 highlights/#B9822D depth, and a white lock; icon actions retain small labels. Login, file selection/camera, saving and document actions remain disabled placeholders.
 
 For Android, enable USB debugging, connect a test phone and run from `apps/docorg`:
 
@@ -53,7 +53,7 @@ An ignored review APK is saved at `.local/verification/docsafe-enrolled-wallet-u
 
 ```sh
 .toolchains/android-sdk/platform-tools/adb install -r .local/verification/docsafe-enrolled-wallet-ui.apk
-.toolchains/android-sdk/platform-tools/adb shell am start -S -n dev.docorg.docorg/.CatalogBridgeProbeActivity
+.toolchains/android-sdk/platform-tools/adb shell am start -n dev.docorg.docorg/.GeneratedWalletLauncher
 ```
 
 If multiple phones are connected, add `-s <device-id>` after `adb`. If multiple test wallets exist, select the exact locator on screen; never guess the latest. To rebuild, run from `apps/docorg`:
@@ -62,7 +62,7 @@ If multiple phones are connected, add `-s <device-id>` after `adb`. If multiple 
 ../../tools/flutterw build apk --debug --target-platform android-arm64 --no-pub -t lib/enrolled_wallet_main.dart
 ```
 
-Install that build's APK and launch the same debug activity above. The normal `MainActivity` does not provide these experimental channels. This target and the normal preview share APK output paths/package data; the normal output is restored to `main.dart` after verification. Local review APKs are not included in Git/source bundles.
+Install that build's APK, then tap the **DocSafe app icon** or use the launcher command above. Only this developer target enables the debug launcher alias; the normal preview keeps MainActivity and release has no debug alias. This target and the normal preview share APK output paths/package data; the normal output is restored to `main.dart` after verification. Local review APKs are not included in Git/source bundles.
 
 ## Technology and rationale
 
@@ -76,6 +76,8 @@ Install that build's APK and launch the same debug activity above. The normal `M
 | Python standard library | Documentation, provenance checks and local preview serving; no product backend. |
 
 Exact sources, versions and checksums: [toolchain.json](toolchain.json), [pubspec.lock](pubspec.lock), [dependency notices](dependency-notices.json). SDKs/caches live in ignored `.toolchains/`; a fresh clone does not include them. The preview script expects this Mac's installed project-local SDK and resolved dependencies. See [development guide](docs/development.md) for build/test commands and [setup guide](docs/implementation/prototype-setup.md) for admission checks. Application dependencies must be open source; permitted platform build/signing tools are recorded exceptions.
+
+Brand colors and launcher composition have one source at [brand.json](assets/brand/brand.json). Regenerate with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swift -module-cache-path .local/verification/swift-module-cache tools/render_brand_icons.swift` from the root. This macOS development tool extracts the same existing Material glyphs used in the app; it adds no product runtime dependency. Android adaptive/legacy/round resources, opaque iOS PNGs, web icons, SVG and Dart colors are generated together. The white lock remains white. iOS icon artifacts are validated; iOS has not been built/run.
 
 ## Encryption direction and evidence
 

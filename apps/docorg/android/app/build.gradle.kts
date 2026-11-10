@@ -30,6 +30,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Only the generated-wallet developer target needs native storage channels.
+            // Normal preview/debug probes keep MainActivity as their default launcher.
+            val generatedWallet = project.findProperty("target")?.toString()
+                ?.replace('\\', '/')?.substringAfterLast('/') == "enrolled_wallet_main.dart"
+            manifestPlaceholders["docSafeMainEnabled"] = (!generatedWallet).toString()
+            manifestPlaceholders["docSafeWalletLauncherEnabled"] = generatedWallet.toString()
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Release signing is deliberately unconfigured until an owned key is provisioned.

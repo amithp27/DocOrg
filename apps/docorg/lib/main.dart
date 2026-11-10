@@ -5,12 +5,10 @@ import 'package:vault_core/experimental_family_documents.dart';
 import 'package:vault_core/experimental_language_options.dart';
 import 'package:vault_core/experimental_trip_travelers.dart';
 
-void main() => runApp(const DocSafeApp());
+import 'brand/brand_colors.dart';
+export 'brand/brand_colors.dart';
 
-const ink = Color(0xFF151820);
-const panel = Color(0xFF252A37);
-const muted = Color(0xFFBDB9B1);
-const accent = Color(0xFFE3C18D);
+void main() => runApp(const DocSafeApp());
 
 class DocSafeApp extends StatelessWidget {
   const DocSafeApp({super.key, this.home = const WalletPage()});
@@ -25,8 +23,8 @@ class DocSafeApp extends StatelessWidget {
       colorScheme: const ColorScheme.dark(
         primary: accent,
         onPrimary: ink,
-        primaryContainer: Color(0xFF51412F),
-        onPrimaryContainer: Color(0xFFF4DFC3),
+        primaryContainer: brandPrimaryContainer,
+        onPrimaryContainer: accentHighlight,
         secondary: Color(0xFFC9BBA5),
         onSecondary: ink,
         secondaryContainer: Color(0xFF403A31),
@@ -64,7 +62,12 @@ class DocSafeMark extends StatelessWidget {
     width: 42,
     height: 42,
     decoration: BoxDecoration(
-      color: accent,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [accentHighlight, accent, accentDeep],
+        stops: [0, .56, 1],
+      ),
       borderRadius: BorderRadius.circular(14),
     ),
     child: const Stack(
@@ -115,7 +118,7 @@ const samples = [
     'Passport',
     'Identity · Sample document',
     Icons.public_rounded,
-    Color(0xFFE3C18D),
+    accent,
     kind: ExperimentalDocumentKind.passport,
   ),
   SampleDocument(
@@ -560,7 +563,7 @@ class DetailPage extends StatelessWidget {
                 height: 210,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF4A4036), Color(0xFF252A37)],
+                    colors: [Color(0xFF664A21), panel],
                   ),
                   borderRadius: BorderRadius.circular(24),
                 ),

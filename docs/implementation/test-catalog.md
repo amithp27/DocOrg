@@ -288,3 +288,19 @@ The table groups intent where tests share a suite. For exact executable cases, s
 | reject invalid lengths and unaccepted backing without silent fallback | Join cancellation/cleanup ownership, reject stale/invalid key access and retain explicit cleanup retry. |
 | pending unlock rejects concurrent work and cannot survive cancellation | Join cancellation/cleanup ownership, reject stale/invalid key access and retain explicit cleanup retry. |
 | failed cleanup stays closed and permits explicit cleanup retry | Join cancellation/cleanup ownership, reject stale/invalid key access and retain explicit cleanup retry. |
+
+
+## S24 physical generated UI and branding — 10 November 2026
+
+| Test name | Intent |
+| --- | --- |
+| S24 generated wallet manual unlock and two named saves | Authenticate existing retained state and publish generated pattern files through the UI/native bridge. |
+| S24 live no-hit/hit name search and old/new ordering | Verify actual persisted summaries and timestamps drive search/sort. |
+| S24 detail and delete confirmation Cancel | Show stored metadata and keep the document after cancelling deletion. |
+| S24 background detail and unfinished form | Hide document/draft names and Save after lifecycle lock. |
+| S24 Back during unlock | Return to the locked wallet without exposed summaries; initial too-early Back was inconclusive and retried. |
+| S24 process restart and authentication | Reopen both retained generated documents after process death. |
+| S24 confirmed logical deletion and final lock | Remove only reviewed test records from the active catalog, preserve prior ciphertext and finish locked. |
+| USB wake restoration/readback | Restore captured device preference exactly after testing. |
+| Generated/native/normal/release launcher manifests | Select one appropriate launcher per build and keep debug aliases/probes out of release. |
+| Shared native/web/iOS brand artifacts | Check source colors, PNG dimensions/CRC, opaque iOS assets and white native lock. |
