@@ -1,0 +1,221 @@
+package dev.docorg.docorg
+
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import java.io.IOException
+import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicLong
+import dev.docorg.docorg.storage.ExperimentalStorageCoordinator
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+
+/** Debug-only, newly generated test stores. No arbitrary paths, real intake or keys. */
+class CatalogBridgeProbeActivity : FlutterActivity() {
+    private class Session(val token: String, val fixture: String, val epoch: Long, val lease: ExperimentalStorageCoordinator.Lease) {
+        val cancelled = AtomicBoolean(false)
+        var writer: ExperimentalStorageCoordinator.Lease.ObjectWrite? = null
+        var reader: InputStream? = null
+        var readBytes = 0L
+    }
+    private val current = AtomicReference<Session?>()
+    private val pending = AtomicBoolean(false)
+    private val cancellationPending = AtomicBoolean(false)
+    private val foreground = AtomicBoolean(false)
+    private val foregroundEpoch = AtomicLong(0)
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var thread: HandlerThread
+    private lateinit var io: Handler
+    private lateinit var channel: MethodChannel
+    // Confined to io; these paths were created by this exact probe instance.
+    private val fixtures = linkedMapOf<String, Path>()
+    private val closedTokens = linkedSetOf<String>()
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        thread = HandlerThread("DocSafe ciphertext storage").apply { start() }
+        io = Handler(thread.looper)
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.catalog_store")
+        channel.setMethodCallHandler { call, result ->
+            if (Build.VERSION.SDK_INT < 26) { result.error("unsupported", "Android API 26 required for this probe", null); return@setMethodCallHandler }
+            if (call.method == "cancel") {
+                if (!cancellationPending.compareAndSet(false, true)) { result.error("busy", "Cancellation barrier active", null); return@setMethodCallHandler }
+                val suppliedToken = try { token(call) } catch (error: Exception) {
+                    cancellationPending.set(false)
+                    result.error("storage_failure", error.javaClass.simpleName, null)
+                    return@setMethodCallHandler
+                }
+                val session = current.get()
+                if (session != null && suppliedToken == session.token) {
+                    session.cancelled.set(true)
+                    session.lease.requestCancellation() // Before the worker queue, even during a write.
+                }
+                io.post {
+                    var failure: Exception? = null
+                    try {
+                        if (!closedTokens.contains(suppliedToken)) {
+                            val active = requireSession(call, allowCancelled = true)
+                            active.lease.invalidateAndAwait()
+                            closeHandles(active)
+                        }
+                    } catch (error: Exception) { failure = error }
+                    // Release admission BEFORE a reply can trigger the next call.
+                    cancellationPending.set(false)
+                    val error = failure
+                    main.post { if (error == null) result.success(null) else result.error("storage_failure", error.javaClass.simpleName, null) }
+                }
+                return@setMethodCallHandler
+            }
+            // One ordinary message in flight: bound queued ciphertext memory.
+            if (!pending.compareAndSet(false, true)) { result.error("busy", "Another bounded storage call is active", null); return@setMethodCallHandler }
+            val epoch = foregroundEpoch.get()
+            io.post {
+                var value: Any? = null
+                var failure: Exception? = null
+                try { value = execute(call, epoch) } catch (error: Exception) { failure = error }
+                pending.set(false)
+                val error = failure
+                val response = value
+                main.post {
+                    if (error == null) result.success(response)
+                    else result.error(if (call.method == "commit") "commit_uncertain" else "storage_failure", error.javaClass.simpleName, null)
+                }
+            }
+        }
+    }
+
+    private fun token(call: MethodCall): String {
+        val value = call.argument<String>("token") ?: throw IOException("Session token required")
+        check(value.matches(Regex("[0-9a-f]{32}")))
+        return value
+    }
+    private fun requireSession(call: MethodCall, allowCancelled: Boolean = false): Session {
+        val active = current.get() ?: throw IOException("No active session")
+        check(active.token == token(call)) { "Stale session" }
+        if (!allowCancelled) check(!active.cancelled.get() && foreground.get() && active.epoch == foregroundEpoch.get()) { "Session revoked" }
+        return active
+    }
+    private fun objectId(call: MethodCall): String {
+        val id = call.argument<String>("id") ?: throw IOException("Object ID required")
+        check(id.matches(Regex("[0-9a-f]{32}")))
+        return id
+    }
+    private fun bytes(call: MethodCall, name: String, optional: Boolean = false): ByteArray? {
+        val value = call.argument<ByteArray>(name)
+        if (optional && value == null) return null
+        check(value != null && value.isNotEmpty() && value.size <= 65536) { "Message byte bounds" }
+        return value
+    }
+    private fun openFixture(id: String, epoch: Long): Map<String, String> {
+        check(foreground.get() && epoch == foregroundEpoch.get() && current.get() == null)
+        val root = fixtures[id] ?: throw IOException("Unknown synthetic fixture")
+        val session = Session(UUID.randomUUID().toString().replace("-", ""), id, epoch, StorageProofIo.acquire(root))
+        current.set(session)
+        // Backgrounding may have raced slow acquire. Never return a usable lease.
+        if (!foreground.get() || epoch != foregroundEpoch.get()) {
+            session.cancelled.set(true); session.lease.requestCancellation(); closeSession(session)
+            throw IOException("Backgrounded during acquire")
+        }
+        return mapOf("fixture" to id, "token" to session.token)
+    }
+    private fun closeHandles(session: Session) {
+        var failure: Exception? = null
+        try { session.writer?.close(); session.writer = null } catch (error: Exception) { failure = error }
+        try { session.reader?.close(); session.reader = null } catch (error: Exception) { if (failure == null) failure = error }
+        failure?.let { throw it }
+    }
+    private fun closeSession(session: Session) {
+        closeHandles(session)
+        session.lease.close()
+        current.compareAndSet(session, null)
+        closedTokens.add(session.token)
+        while (closedTokens.size > 16) closedTokens.remove(closedTokens.first())
+    }
+    private fun cleanupFixture(id: String) {
+        check(current.get()?.fixture != id)
+        val root = fixtures[id] ?: throw IOException("Unknown synthetic fixture")
+        check(root == root.toRealPath())
+        val entries = mutableListOf<Path>()
+        Files.newDirectoryStream(root).use { stream -> for (entry in stream) {
+            check(entries.size < 100)
+            val name = entry.fileName.toString()
+            check(name == "coordinator.lock" || name == "head.enc" || name.matches(Regex("[0-9a-f]{32}\\.(enc|pending)")))
+            check(Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS))
+            entries.add(entry)
+        } }
+        for (entry in entries) Files.delete(entry)
+        Files.delete(root)
+        fixtures.remove(id)
+    }
+    private fun execute(call: MethodCall, epoch: Long): Any? {
+        if (call.method == "create") {
+            check(foreground.get() && epoch == foregroundEpoch.get() && fixtures.size < 4 && current.get() == null)
+            val id = UUID.randomUUID().toString().replace("-", "")
+            val root = Files.createDirectory(noBackupFilesDir.canonicalFile.toPath().resolve("docsafe-catalog-proof-$id")).toRealPath()
+            fixtures[id] = root
+            return openFixture(id, epoch)
+        }
+        if (call.method == "reopen") return openFixture(call.argument<String>("fixture") ?: throw IOException("Fixture required"), epoch)
+        if (call.method == "cleanup") { cleanupFixture(call.argument<String>("fixture") ?: throw IOException("Fixture required")); return null }
+        val token = token(call)
+        if (call.method in setOf("close", "closeRead", "abortWrite") && closedTokens.contains(token)) return null
+        val session = requireSession(call, call.method in setOf("close", "closeRead", "abortWrite"))
+        when (call.method) {
+            "beginWrite" -> {
+                check(session.writer == null && session.reader == null)
+                session.writer = session.lease.beginObject(objectId(call), {}, {})
+            }
+            "write" -> (session.writer ?: throw IOException("No owned writer")).write(bytes(call, "bytes")!!)
+            "finishWrite" -> { val writer = session.writer ?: throw IOException("No owned writer"); writer.finish(); session.writer = null }
+            "abortWrite" -> { session.writer?.close(); session.writer = null }
+            "openRead" -> { check(session.reader == null && session.writer == null); session.reader = session.lease.readObject(objectId(call)); session.readBytes = 0 }
+            "read" -> {
+                val input = session.reader ?: throw IOException("No owned reader")
+                val buffer = ByteArray(65536)
+                val count = input.read(buffer)
+                if (count < 0) { input.close(); session.reader = null; return null }
+                check(count > 0)
+                session.readBytes += count
+                check(session.readBytes <= ExperimentalStorageCoordinator.MAX_OBJECT_BYTES)
+                return buffer.copyOf(count)
+            }
+            "closeRead" -> { session.reader?.close(); session.reader = null }
+            "head" -> return session.lease.readHead()
+            "commit" -> session.lease.commitHead(bytes(call, "expected", true), bytes(call, "next")!!, {}, {}, {})
+            "close" -> closeSession(session)
+            else -> throw IOException("Unknown storage method")
+        }
+        return null
+    }
+    override fun onResume() { super.onResume(); foreground.set(true) }
+    override fun onPause() {
+        foreground.set(false)
+        foregroundEpoch.incrementAndGet()
+        current.get()?.let { session ->
+            session.cancelled.set(true); session.lease.requestCancellation()
+            if (::channel.isInitialized) channel.invokeMethod("revoked", session.token)
+            io.post { try { session.lease.invalidateAndAwait(); closeSession(session) } catch (_: Exception) { /* Retain failed ownership. */ } }
+        }
+        super.onPause()
+    }
+    override fun onDestroy() {
+        if (::channel.isInitialized) channel.setMethodCallHandler(null)
+        if (::io.isInitialized) io.post {
+            try {
+                current.get()?.let { it.lease.requestCancellation(); it.lease.invalidateAndAwait(); closeSession(it) }
+                for (id in fixtures.keys.toList()) cleanupFixture(id)
+            } catch (_: Exception) { /* Preserve uncertain synthetic evidence. */ }
+            finally { thread.quitSafely() }
+        }
+        super.onDestroy()
+    }
+}

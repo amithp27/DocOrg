@@ -90,6 +90,7 @@ public final class ExperimentalStorageCoordinator {
         private boolean closed;
         private int readers;
         private int snapshots;
+        private ObjectWrite activeWriter;
         private final java.util.concurrent.atomic.AtomicBoolean cancelled =
                 new java.util.concurrent.atomic.AtomicBoolean();
 
@@ -127,6 +128,7 @@ public final class ExperimentalStorageCoordinator {
         /** Pins a cooperating snapshot across all its separately opened readers. */
         public synchronized AutoCloseable pinSnapshot(byte[] expectedHead) throws IOException {
             check();
+            if (activeWriter != null) throw new IOException("Object write active");
             if (!Arrays.equals(readHead(), expectedHead)) throw new IOException("Stale snapshot");
             snapshots++;
             return new AutoCloseable() {
@@ -170,7 +172,7 @@ public final class ExperimentalStorageCoordinator {
                 byte[] expectedHead, byte[] nextHead, ActiveSession session,
                 Checkpoint checkpoint) throws IOException {
             check(); id(objectId);
-            if (readers != 0 || snapshots != 0) throw new IOException("Snapshot readers active");
+            if (readers != 0 || snapshots != 0 || activeWriter != null) throw new IOException("Snapshot readers active");
             if (nextHead == null || nextHead.length < 1 || nextHead.length > MAX_HEAD_BYTES)
                 throw new IOException("Invalid proposed head");
             byte[] next = nextHead.clone();
@@ -183,35 +185,83 @@ public final class ExperimentalStorageCoordinator {
         /** Installs immutable ciphertext without changing document visibility. */
         public synchronized void installObject(String objectId, InputStream ciphertext,
                 ActiveSession session, Checkpoint checkpoint) throws IOException {
-            check(); id(objectId);
-            if (readers != 0 || snapshots != 0) throw new IOException("Snapshot readers active");
-            checkSession(session);
-            Path target = root.resolve(objectId + ".enc");
-            // Failures deliberately leave evidence for authenticated recovery.
-            try (FileChannel output = FileChannel.open(target, StandardOpenOption.CREATE_NEW,
-                    StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
-                checkpoint.reach("object_created");
+            try (ObjectWrite writer = beginObject(objectId, session, checkpoint)) {
                 byte[] buffer = new byte[65536];
-                long total = 0;
                 for (int count; (count = ciphertext.read(buffer)) != -1;) {
-                    checkSession(session);
                     if (count == 0) throw new IOException("Nonprogressing source");
-                    total += count;
-                    if (total > MAX_OBJECT_BYTES) throw new IOException("Object too large");
-                    ByteBuffer chunk = ByteBuffer.wrap(buffer, 0, count);
-                    while (chunk.hasRemaining()) output.write(chunk);
-                    checkpoint.reach("object_chunk");
+                    writer.write(java.util.Arrays.copyOf(buffer, count));
                 }
-                if (total == 0) throw new IOException("Empty object");
-                output.force(true);
-                checkpoint.reach("object_synced");
+                writer.finish();
             }
-            check(); checkSession(session);
-            // A complete immutable object remains unreferenced until head commit.
-            // CREATE_NEW avoids overwrite without requiring Android hard links.
-            checkpoint.reach("object_closed");
-            sync.sync(root);
-            checkpoint.reach("object_directory_synced");
+        }
+
+        /** Incremental channel API; one owned write, <=64 KiB per call. */
+        public synchronized ObjectWrite beginObject(String objectId,
+                ActiveSession session, Checkpoint checkpoint) throws IOException {
+            check(); id(objectId); checkSession(session);
+            if (readers != 0 || snapshots != 0 || activeWriter != null)
+                throw new IOException("Storage readers/writer active");
+            FileChannel output = FileChannel.open(root.resolve(objectId + ".enc"),
+                    StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+            ObjectWrite writer = new ObjectWrite(output, session, checkpoint);
+            activeWriter = writer;
+            try { checkpoint.reach("object_created"); return writer; }
+            catch (IOException | RuntimeException failure) {
+                try { writer.close(); } catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+                throw failure;
+            }
+        }
+
+        public final class ObjectWrite implements AutoCloseable {
+            private final FileChannel output;
+            private final ActiveSession session;
+            private final Checkpoint checkpoint;
+            private long bytes;
+            private boolean closed, failed;
+            private ObjectWrite(FileChannel output, ActiveSession session, Checkpoint checkpoint) {
+                this.output = output; this.session = session; this.checkpoint = checkpoint;
+            }
+            private void checkWriting() throws IOException {
+                check(); checkSession(session);
+                if (closed || failed || activeWriter != this) throw new IOException("Object writer invalid");
+            }
+            public void write(byte[] chunk) throws IOException {
+                synchronized (Lease.this) {
+                    checkWriting();
+                    try {
+                        if (chunk.length < 1 || chunk.length > 65536 || bytes + chunk.length > MAX_OBJECT_BYTES)
+                            throw new IOException("Object write bounds");
+                        bytes += chunk.length;
+                        ByteBuffer buffer = ByteBuffer.wrap(chunk);
+                        while (buffer.hasRemaining()) output.write(buffer);
+                        checkpoint.reach("object_chunk");
+                    } catch (IOException failure) { failed = true; throw failure; }
+                }
+            }
+            public void finish() throws IOException {
+                synchronized (Lease.this) {
+                    checkWriting();
+                    try {
+                        if (bytes == 0) throw new IOException("Empty object");
+                        output.force(true);
+                        checkpoint.reach("object_synced");
+                        output.close(); closed = true; activeWriter = null;
+                        check(); checkSession(session);
+                        // Complete ciphertext is still invisible until the head switch.
+                        checkpoint.reach("object_closed");
+                        sync.sync(root);
+                        checkpoint.reach("object_directory_synced");
+                    } catch (IOException failure) { failed = true; throw failure; }
+                }
+            }
+            /** Abort closes only its owned handle; unreferenced bytes are retained. */
+            @Override public void close() throws IOException {
+                synchronized (Lease.this) {
+                    if (closed) return;
+                    output.close(); closed = true;
+                    if (activeWriter == this) activeWriter = null;
+                }
+            }
         }
 
         /**
@@ -224,7 +274,7 @@ public final class ExperimentalStorageCoordinator {
                 ActiveSession session, ActiveSession verifyDependencies,
                 Checkpoint checkpoint) throws IOException {
             check(); checkSession(session);
-            if (readers != 0 || snapshots != 0) throw new IOException("Snapshot readers active");
+            if (readers != 0 || snapshots != 0 || activeWriter != null) throw new IOException("Snapshot readers active");
             if (nextHead == null || nextHead.length < 1 || nextHead.length > MAX_HEAD_BYTES)
                 throw new IOException("Invalid proposed head");
             byte[] next = nextHead.clone();
@@ -232,7 +282,7 @@ public final class ExperimentalStorageCoordinator {
             if (!Arrays.equals(readHead(), expected)) throw new IOException("Stale head");
             verifyDependencies.check();
             check(); checkSession(session);
-            if (readers != 0 || snapshots != 0) throw new IOException("Unclosed dependency readers");
+            if (readers != 0 || snapshots != 0 || activeWriter != null) throw new IOException("Unclosed dependency readers");
             String temporary = UUID.randomUUID().toString().replace("-", "");
             Path pending = root.resolve(temporary + ".pending");
             try (FileChannel output = FileChannel.open(pending, StandardOpenOption.CREATE_NEW,
@@ -254,6 +304,7 @@ public final class ExperimentalStorageCoordinator {
         /** No arbitrary filenames/paths. Returns an owned read handle, which caller must close. */
         public synchronized InputStream readObject(String objectId) throws IOException {
             check(); id(objectId);
+            if (activeWriter != null) throw new IOException("Object write active");
             Path path = root.resolve(objectId + ".enc");
             identity(path, false);
             FileChannel file = FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
@@ -284,7 +335,7 @@ public final class ExperimentalStorageCoordinator {
          */
         public synchronized int recoverTemporary(ActiveSession verifyCommitted) throws IOException {
             check(); verifyCommitted.check(); check();
-            if (readers != 0 || snapshots != 0) throw new IOException("Snapshot readers active");
+            if (readers != 0 || snapshots != 0 || activeWriter != null) throw new IOException("Snapshot readers active");
             java.util.List<Path> candidates = new java.util.ArrayList<>();
             int count = 0;
             try (DirectoryStream<Path> entries = Files.newDirectoryStream(root)) {
@@ -306,7 +357,7 @@ public final class ExperimentalStorageCoordinator {
             if (closed) return;
             // Retain process admission if identity/close fails. Restart required.
             check();
-            if (readers != 0 || snapshots != 0) throw new IOException("Snapshot readers active");
+            if (readers != 0 || snapshots != 0 || activeWriter != null) throw new IOException("Snapshot readers active");
             lock.release();
             channel.close();
             closed = true;

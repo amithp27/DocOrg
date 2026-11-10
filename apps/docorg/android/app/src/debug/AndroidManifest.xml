@@ -12,5 +12,6 @@
         <activity android:name=".StreamProbeActivity" android:exported="true" android:label="DocSafe stream test" />
         <activity android:name=".StorageCoordinatorProbeActivity" android:exported="true" android:label="DocSafe coordination test" />
         <service android:name=".StorageCoordinatorContenderService" android:exported="false" android:process=":storage_proof" />
+        <activity android:name=".CatalogBridgeProbeActivity" android:exported="true" android:label="DocSafe encrypted storage proof" />
     </application>
 </manifest>

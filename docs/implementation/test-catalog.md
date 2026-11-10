@@ -4,6 +4,16 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Incremental native object write finish/abort | Keep readers/commit/release excluded during an owned write and preserve committed data after cancellation. |
+| store probe saves verifies reopens and cancels with no original content-key handle | Exercise real candidate crypto over a test storage port with new key sessions and no persisted root. |
+| corrupt installed bytes never commit and still release the synthetic fixture | Prevent a damaged staged file from becoming a committed document. |
+| key revocation before native create prevents any storage operation | Reject an operation invalidated before its storage lease exists. |
+| channel writes bounded snapshots serially and aborts failed streams | Split ciphertext into <=64 KiB messages and clean up a failed source. |
+| read cancellation closes the owned reader without draining all bytes | Release an early-terminated native read without eager whole-file consumption. |
+| cancel bypasses a pending write and late success cannot finish publication | Revoke an in-flight operation and reject stale replies. |
+| failed cancellation or close can be retried while local access stays revoked | Retain fail-closed access while allowing cleanup recovery. |
+| foreign lifecycle events cannot revoke a new session and matching events do | Scope key/session revocation to its exact native token. |
+| commit transport failure is uncertain rather than assumed uncommitted | Require authenticated reconciliation when a response cannot establish commit outcome. |
 | encrypted catalog reopens names owners UTC dates and multiple assets with session-owned keys | Recover encrypted metadata/key references and bind verified output to its exact live-session catalog. |
 | head and catalog reject every changed byte wrong vault key and foreign session | Reject altered encrypted bytes and identities or proof reuse across sessions. |
 | missing corrupt and valid substituted payloads cannot authorize publication | Require the exact authenticated file set before catalog publication. |

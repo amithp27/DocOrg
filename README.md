@@ -11,12 +11,12 @@ A personal document wallet for keeping identity and travel documents close at ha
 | Clickable UI | Working fictional-data preview: wallet/search, document details, custom types, family filters, named trips, traveler-linked sample IDs and sorting. Data is temporary. |
 | Portable encryption | Tested primitives, authenticated streaming, key envelopes and synthetic 100 MiB processing. Production format/key custody remain open. |
 | Android storage foundation | Synthetic process coordination and eight publication restart boundaries pass on S24 Ultra and Pixel 6a. Production wallet integration is in progress. |
-| Encrypted catalog | Candidate names, owner references, UTC creation dates, content keys and multiple file references authenticate and verify on native Dart/Chrome. Host integration with native publication passes; final Android bridge/session binding remains. |
+| Encrypted catalog/storage bridge | Candidate metadata/file verification and host publication integration pass. A bounded Android bridge and save/reopen/cancellation probe compile, with portable/mocked tests; new phone/lifecycle validation and production key custody remain. |
 | Backup/recovery | Bounded archive prototype and fresh-process recovery of one synthetic document pass. Complete retained-vault backup and clean-device restore are pending. |
 | Real document wallet | File/camera intake, durable document/family/trip/profile data, production unlock and document actions are not yet enabled. |
 | Later platforms/services | iOS adapters, full browser vault, login, translations and OCR remain. Cloud and government integrations are future work; full payment-card images are deferred. |
 
-Latest update: slightly brighter champagne gold is live in the preview. Pixel 6a passed the same process-coordination/eight restart checks as S24 Ultra. The new encrypted catalog also rejects altered data, wrong identities, missing/substituted files, stale sessions and malformed fields. See the [active checklist](docs/implementation/checklist.md), [storage checkpoint](docs/implementation/storage-foundation-checkpoint.md) and [project log](docs/project-log.md) for exact test scope.
+Latest update: the brighter-gold preview is live; both reference phones passed the preceding synthetic coordination/eight restart checks. The new [Android catalog bridge](docs/implementation/android-catalog-bridge.md) streams ciphertext, guards session/commit boundaries and supports generated-data save/reopen verification. It is built and tested with host/mocked ports; physical bridge tests and hardware root custody are next. See the [active checklist](docs/implementation/checklist.md), [storage checkpoint](docs/implementation/storage-foundation-checkpoint.md) and [project log](docs/project-log.md).
 
 | Test device | Observed OS | Completed evidence |
 | --- | --- | --- |
@@ -139,6 +139,7 @@ The [complete test catalog](docs/implementation/test-catalog.md) lists individua
 | Preview and accessibility | Check navigation, custom document naming and large-text layouts using fictional data. |
 | Build, provenance and planning | Check debug/release boundaries, pinned crypto sources, compilation and documentation consistency. |
 | Fragmented-source intake | Normalize small provider chunks; preserve bytes, enforce bounds/backpressure and verify a 100 MiB stream without excessive framing. |
+| Bounded Android channel and generated save/reopen | Check serialized ciphertext messages, key/session invalidation, safe cleanup/retry and unknown commit outcomes; physical bridge validation remains pending. |
 | Synthetic copy/encryption/decryption cost probe | Compare output sizes and host elapsed time against buffered plain-file copying; separate these results from phone/battery/product performance. |
 
 ## Development sequence and documentation

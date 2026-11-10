@@ -233,6 +233,41 @@ public final class StorageCoordinatorProof {
             require(Arrays.equals(lease.readHead(), edited));
             passed++;
         } finally { clean(batchRoot); }
+        Path incrementalRoot = Files.createTempDirectory("docsafe-incremental-proof-").toRealPath();
+        try {
+            seed(incrementalRoot);
+            try (Lease lease = acquire(incrementalRoot)) {
+                try (Lease.ObjectWrite writer = lease.beginObject(NEW, () -> {}, step -> {})) {
+                    writer.write(Arrays.copyOfRange(NEW_BYTES, 0, 65536));
+                    expectFailure(lease::close);
+                    expectFailure(() -> lease.readObject(OLD));
+                    expectFailure(() -> lease.commitHead(head(OLD, OLD_BYTES), head(NEW, NEW_BYTES),
+                            () -> {}, () -> {}, step -> {}));
+                    writer.write(Arrays.copyOfRange(NEW_BYTES, 65536, NEW_BYTES.length));
+                    writer.finish();
+                }
+                require(Arrays.equals(lease.readHead(), head(OLD, OLD_BYTES)));
+                try (InputStream input = lease.readObject(NEW)) { require(Arrays.equals(input.readAllBytes(), NEW_BYTES)); }
+                lease.commitHead(head(OLD, OLD_BYTES), head(NEW, NEW_BYTES), () -> {}, () -> {}, step -> {});
+                verify(lease);
+            }
+            passed++;
+        } finally { clean(incrementalRoot); }
+        Path abortRoot = Files.createTempDirectory("docsafe-incremental-abort-proof-").toRealPath();
+        try {
+            seed(abortRoot);
+            try (Lease lease = acquire(abortRoot)) {
+                try (Lease.ObjectWrite writer = lease.beginObject(NEW, () -> {}, step -> {})) {
+                    writer.write(new byte[] {7});
+                    lease.requestCancellation();
+                    expectFailure(writer::finish);
+                }
+                verify(lease);
+                expectFailure(() -> lease.commitHead(head(OLD, OLD_BYTES), head(NEW, NEW_BYTES), () -> {}, () -> {}, step -> {}));
+            }
+            try (Lease lease = acquire(abortRoot)) { verify(lease); }
+            passed++;
+        } finally { clean(abortRoot); }
         // Symlink lock and changed lock identity fail closed.
         Path identityRoot = Files.createTempDirectory("docsafe-lock-identity-proof-").toRealPath();
         try {
