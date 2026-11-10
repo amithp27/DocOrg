@@ -4,8 +4,10 @@
 The parent controls its temporary root and runs one writer at a time. The
 payload and index are public placeholders, not encrypted vault metadata.
 """
+import fcntl
 import os
 from pathlib import Path
+import select
 import sqlite3
 import subprocess
 import sys
@@ -38,6 +40,8 @@ def worker(root, stop):
     def crash(step):
         if stop == step:
             os._exit(73)
+    lock = (root / 'writer.lock').open('a+b')
+    fcntl.flock(lock, fcntl.LOCK_EX)
     db = connect(root)
     db.execute('INSERT INTO operations VALUES (1, ?)', ('staging',))
     db.commit()
@@ -45,6 +49,10 @@ def worker(root, stop):
     with (root / 'new.partial').open('xb') as output:
         output.write(NEW[:8])
         output.flush()
+        if stop == 'hold':
+            os.fsync(output.fileno())
+            print('READY', flush=True)
+            sys.stdin.readline()
         crash('partial')
         output.write(NEW[8:])
         output.flush()
@@ -70,28 +78,34 @@ def worker(root, stop):
     db.commit()
     crash('committed')
     db.close()
+    lock.close()
 
 
 def recover(root):
     # Isolated single-writer fixture only: no general directory traversal.
-    db = connect(root)
+    lock = (root / 'writer.lock').open('a+b')
     try:
-        db.execute('BEGIN IMMEDIATE')
-        current = db.execute('SELECT name FROM objects WHERE id=1').fetchone()[0]
-        if current not in ('old.enc', 'new.enc'):
-            raise RuntimeError('unexpected index reference')
-        current_path = root / current
-        expected = OLD if current == 'old.enc' else NEW
-        if not current_path.is_file() or current_path.read_bytes() != expected:
-            raise RuntimeError('committed object missing or incomplete')
-        for name in ('new.partial', 'new.enc'):
-            if name != current:
-                (root / name).unlink(missing_ok=True)
-        db.execute('DELETE FROM operations WHERE id=1')
-        db.commit()
-        return current
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        db = connect(root)
+        try:
+            db.execute('BEGIN IMMEDIATE')
+            current = db.execute('SELECT name FROM objects WHERE id=1').fetchone()[0]
+            if current not in ('old.enc', 'new.enc'):
+                raise RuntimeError('unexpected index reference')
+            current_path = root / current
+            expected = OLD if current == 'old.enc' else NEW
+            if not current_path.is_file() or current_path.read_bytes() != expected:
+                raise RuntimeError('committed object missing or incomplete')
+            for name in ('new.partial', 'new.enc'):
+                if name != current:
+                    (root / name).unlink(missing_ok=True)
+            db.execute('DELETE FROM operations WHERE id=1')
+            db.commit()
+            return current
+        finally:
+            db.close()
     finally:
-        db.close()
+        lock.close()
 
 
 def main():
@@ -128,7 +142,36 @@ def main():
                 raise RuntimeError('recovery accepted ' + fault + ' committed data')
             if (root / 'new.partial').read_bytes() != b'preserve evidence':
                 raise RuntimeError('recovery destroyed evidence after ' + fault)
-    print('PASS: 8 journal exit points, repeated recovery, missing/corrupt preservation')
+    with tempfile.TemporaryDirectory(prefix='docsafe-journal-live-') as temp:
+        root = Path(temp)
+        setup(root)
+        proc = subprocess.Popen(
+            [sys.executable, __file__, '--worker', str(root), 'hold'],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+        )
+        try:
+            readable, _, _ = select.select([proc.stdout], [], [], 10)
+            if not readable or proc.stdout.readline().strip() != 'READY':
+                raise RuntimeError('writer did not reach live barrier')
+            try:
+                recover(root)
+            except BlockingIOError:
+                pass
+            else:
+                raise RuntimeError('recovery overlapped active writer')
+            if not (root / 'new.partial').exists():
+                raise RuntimeError('active partial disappeared')
+            proc.kill()
+            proc.wait(timeout=5)
+            if recover(root) != 'old.enc' or (root / 'new.partial').exists():
+                raise RuntimeError('recovery failed after writer exit')
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
+            proc.stdin.close()
+            proc.stdout.close()
+    print('PASS: journal crash/recovery and live-writer exclusion')
 
 
 if __name__ == '__main__':
