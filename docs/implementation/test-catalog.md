@@ -97,6 +97,10 @@ Names and intent for the current automated test cases and completed manual/probe
 | passport MRZ rejects damaged checksums, formats and unsupported numbers | Reject malformed, tampered or unsupported synthetic passport MRZ text. |
 | PAN text candidates retain review offsets without guessing identity | Return distinct format-shaped candidates with offsets for explicit review. |
 | PAN text candidate extraction rejects excessive input without OCR correction | Reject oversized input and avoid guessing characters altered by OCR. |
+| extracted PAN-shaped text stays unaccepted until explicitly reviewed | Check a candidate never becomes a reviewed field without an explicit action. |
+| candidate fields require explicit approval and permit correction | Check accept, edit, reject and manual-entry behavior. |
+| lock or close prevents access to candidate review results | Check the synthetic session refuses later access after lock or close. |
+| review rejects duplicate IDs and invalid manual values | Reject ambiguous synthetic candidates and invalid field input. |
 | Aadhaar-shaped candidates mask the first eight digits and retain review offsets | Check masked presentation and source offsets for fictional number-shaped text. |
 | Aadhaar-shaped extraction avoids longer numbers and never repairs OCR text | Avoid guessing OCR substitutions or extracting from longer numbers. |
 | tagged travelers expose only their existing requested IDs | Check synthetic traveler IDs are selected by stable person reference, not names. |
