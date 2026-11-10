@@ -14,6 +14,30 @@ final class ExperimentalOperationEnvelope {
       _headerBytes + ExperimentalOperationRecord.encodedBytes + 16;
   static const _domain = [0x44, 0x53, 0x4f, 0x45, 1]; // DSOE v1
 
+  /// Candidate purpose separation only. Context and ID are not a frozen
+  /// registry; the caller owns and must dispose the returned synthetic key.
+  static SecureKey deriveSyntheticJournalKey({
+    required SodiumSumo sodium,
+    required SecureKey rootKey,
+    required void Function() checkActive,
+  }) {
+    checkActive();
+    if (rootKey.length != 32) throw ArgumentError('Invalid synthetic root key');
+    final derived = sodium.crypto.kdf.deriveFromKey(
+      masterKey: rootKey,
+      context: 'DSJRNL01',
+      subkeyId: BigInt.zero,
+      subkeyLen: 32,
+    );
+    try {
+      checkActive();
+      return derived;
+    } catch (_) {
+      derived.dispose();
+      rethrow;
+    }
+  }
+
   static void _validate(
     SecureKey key,
     Uint8List vaultId,

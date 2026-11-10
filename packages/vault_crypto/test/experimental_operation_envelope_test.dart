@@ -21,6 +21,57 @@ void main() {
     wrongKey.dispose();
   });
 
+  test(
+    'synthetic journal key is purpose separated and rejects a stale derivation',
+    () {
+      final derived = ExperimentalOperationEnvelope.deriveSyntheticJournalKey(
+        sodium: sodium,
+        rootKey: key,
+        checkActive: () {},
+      );
+      final again = ExperimentalOperationEnvelope.deriveSyntheticJournalKey(
+        sodium: sodium,
+        rootKey: key,
+        checkActive: () {},
+      );
+      final otherPurpose = sodium.crypto.kdf.deriveFromKey(
+        masterKey: key,
+        context: 'DSOTHER1',
+        subkeyId: BigInt.zero,
+        subkeyLen: 32,
+      );
+      try {
+        expect(
+          derived.runUnlockedSync(
+            (a) => again.runUnlockedSync((b) => sodium.memcmp(a, b)),
+          ),
+          isTrue,
+        );
+        expect(
+          derived.runUnlockedSync(
+            (a) => otherPurpose.runUnlockedSync((b) => sodium.memcmp(a, b)),
+          ),
+          isFalse,
+        );
+        var checks = 0;
+        expect(
+          () => ExperimentalOperationEnvelope.deriveSyntheticJournalKey(
+            sodium: sodium,
+            rootKey: key,
+            checkActive: () {
+              if (++checks == 2) throw StateError('Locked');
+            },
+          ),
+          throwsStateError,
+        );
+      } finally {
+        derived.dispose();
+        again.dispose();
+        otherPurpose.dispose();
+      }
+    },
+  );
+
   test('synthetic operation envelope authenticates all bytes and trusted identities', () {
     final record = ExperimentalOperationRecord(
       operationId: id(2),

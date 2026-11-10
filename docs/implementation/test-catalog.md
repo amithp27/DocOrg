@@ -63,6 +63,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | synthetic operation record rejects malformed headers and lengths | Reject truncated, invalid or out-of-bounds synthetic records. |
 | synthetic operation envelope authenticates all bytes and trusted identities | Reject altered encrypted records, incorrect keys and mismatched expected identities. |
 | synthetic operation envelope rejects lock before or after crypto | Reject operation records if the session closes around encryption or decryption. |
+| synthetic journal key is purpose separated and rejects a stale derivation | Check candidate key separation and discard a result when the session closes during derivation. |
 | sample wallet opens details and add flow | Check preview navigation, custom naming or accessibility-sized layout. |
 | wallet reflows on a small phone at 200% text | Check preview navigation, custom naming or accessibility-sized layout. |
 | custom document accepts a name without selecting a template | Check preview navigation, custom naming or accessibility-sized layout. |
