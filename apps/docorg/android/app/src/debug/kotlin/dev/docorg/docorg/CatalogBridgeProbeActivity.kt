@@ -36,6 +36,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var thread: HandlerThread
     private lateinit var io: Handler
+    private lateinit var rootBridge: ExperimentalRootKeyBridge
     private lateinit var channel: MethodChannel
     // Confined to io; these paths were created by this exact probe instance.
     private val fixtures = linkedMapOf<String, Path>()
@@ -43,6 +44,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"))
         thread = HandlerThread("DocSafe ciphertext storage").apply { start() }
         io = Handler(thread.looper)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.catalog_store")
@@ -208,8 +210,9 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
         return null
     }
-    override fun onResume() { super.onResume(); foreground.set(true) }
+    override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume() }
     override fun onPause() {
+        if (::rootBridge.isInitialized) rootBridge.pause()
         foreground.set(false)
         foregroundEpoch.incrementAndGet()
         current.get()?.let { session ->
@@ -220,6 +223,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        if (::rootBridge.isInitialized) rootBridge.destroy()
         if (::channel.isInitialized) channel.setMethodCallHandler(null)
         if (::io.isInitialized) io.post {
             try {

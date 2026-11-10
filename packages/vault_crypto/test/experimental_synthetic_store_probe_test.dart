@@ -82,21 +82,134 @@ final class _MemoryStore implements ExperimentalSyntheticCiphertextStore {
   }
 }
 
+final class _TestCustody implements ExperimentalSyntheticRootCustody {
+  Uint8List? temporary, secret, recovered;
+  bool wrong = false;
+  void Function()? onUnwrap;
+  @override
+  Future<Uint8List> wrap(Uint8List root, Uint8List vault) async {
+    temporary = root;
+    secret = Uint8List.fromList(root);
+    return Uint8List(100)..[0] = 1;
+  }
+
+  @override
+  Future<Uint8List> unwrap(Uint8List envelope, Uint8List vault) async {
+    expect(temporary!.every((b) => b == 0), isTrue);
+    expect(envelope.length, 100);
+    expect(envelope.first, 1);
+    recovered = Uint8List.fromList(secret!);
+    if (wrong) recovered![0] ^= 1;
+    onUnwrap?.call();
+    return recovered!;
+  }
+
+  void close() {
+    secret?.fillRange(0, secret!.length, 0);
+  }
+}
+
 void main() {
-  test('probe supports a non-aligned source tail and rejects unsafe size requests', () async {
+  test('protected root reopen uses installed envelope and wipes temporary root transfers', () async {
     final fixture = _Fixture();
-    await runSyntheticCatalogStoreProbe(plaintextBytes: 65536 + 37,
-      create: () async => _MemoryStore(fixture), reopen: (_) async => _MemoryStore(fixture),
-      cleanup: (_) async { fixture.removed = true; });
-    expect(fixture.commits, 1); expect(fixture.removed, isTrue);
-    var opened = false;
-    for (final size in [0, 100 * 1024 * 1024 + 1]) {
-      await expectLater(runSyntheticCatalogStoreProbe(plaintextBytes: size,
-        create: () async { opened = true; return _MemoryStore(_Fixture()); },
-        reopen: (_) async => _MemoryStore(_Fixture()), cleanup: (_) async {}), throwsArgumentError);
+    final custody = _TestCustody();
+    try {
+      await runSyntheticCatalogStoreProbe(
+        rootCustody: custody,
+        create: () async => _MemoryStore(fixture),
+        reopen: (_) async => _MemoryStore(fixture),
+        cleanup: (_) async {
+          fixture.removed = true;
+        },
+      );
+      expect(fixture.commits, 1);
+      expect(fixture.removed, isTrue);
+      expect(custody.recovered!.every((b) => b == 0), isTrue);
+    } finally {
+      custody.close();
     }
-    expect(opened, isFalse);
   });
+  test(
+    'wrong recovered root cannot reopen the authenticated catalog',
+    () async {
+      final fixture = _Fixture();
+      final custody = _TestCustody()..wrong = true;
+      try {
+        await expectLater(
+          runSyntheticCatalogStoreProbe(
+            rootCustody: custody,
+            create: () async => _MemoryStore(fixture),
+            reopen: (_) async => _MemoryStore(fixture),
+            cleanup: (_) async {
+              fixture.removed = true;
+            },
+          ),
+          throwsA(anything),
+        );
+        expect(fixture.commits, 1);
+        expect(fixture.removed, isTrue);
+        expect(custody.recovered!.every((b) => b == 0), isTrue);
+      } finally {
+        custody.close();
+      }
+    },
+  );
+  test('revocation while unwrapping discards recovered bytes instead of reviving keys', () async {
+    final fixture = _Fixture();
+    final custody = _TestCustody();
+    void Function()? revoke;
+    custody.onUnwrap = () => revoke!();
+    try {
+      await expectLater(
+        runSyntheticCatalogStoreProbe(
+          rootCustody: custody,
+          registerKeyRevocation: (callback) => revoke = callback,
+          create: () async => _MemoryStore(fixture),
+          reopen: (_) async => _MemoryStore(fixture),
+          cleanup: (_) async {
+            fixture.removed = true;
+          },
+        ),
+        throwsStateError,
+      );
+      expect(fixture.removed, isTrue);
+      expect(custody.recovered!.every((b) => b == 0), isTrue);
+    } finally {
+      custody.close();
+    }
+  });
+  test(
+    'probe supports a non-aligned source tail and rejects unsafe size requests',
+    () async {
+      final fixture = _Fixture();
+      await runSyntheticCatalogStoreProbe(
+        plaintextBytes: 65536 + 37,
+        create: () async => _MemoryStore(fixture),
+        reopen: (_) async => _MemoryStore(fixture),
+        cleanup: (_) async {
+          fixture.removed = true;
+        },
+      );
+      expect(fixture.commits, 1);
+      expect(fixture.removed, isTrue);
+      var opened = false;
+      for (final size in [0, 100 * 1024 * 1024 + 1]) {
+        await expectLater(
+          runSyntheticCatalogStoreProbe(
+            plaintextBytes: size,
+            create: () async {
+              opened = true;
+              return _MemoryStore(_Fixture());
+            },
+            reopen: (_) async => _MemoryStore(_Fixture()),
+            cleanup: (_) async {},
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(opened, isFalse);
+    },
+  );
   test('background revokes keys rejects a stale commit and preserves authenticated head bytes', () async {
     final fixture = _Fixture();
     _MemoryStore? active;

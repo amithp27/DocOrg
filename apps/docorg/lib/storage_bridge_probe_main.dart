@@ -2,9 +2,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 
 import 'dev/experimental_android_ciphertext_store.dart';
+import 'dev/experimental_android_root_custody.dart';
 
 void main() => runApp(const MaterialApp(home: _Probe()));
 
@@ -33,6 +35,7 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
           await run(
             background: options?['mode'] == 'background',
             large: options?['mode'] == 'large',
+            protectedRoot: options?['mode'] == 'protected',
           );
         } on TimeoutException {
           await ExperimentalAndroidCiphertextStore.report('FAIL_NOT_RESUMED');
@@ -70,7 +73,12 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
   String status =
       'Generated-data encrypted save/reopen test. No real documents or persisted vault keys.';
   bool busy = false;
-  Future<void> run({bool background = false, bool large = false}) async {
+  Future<void> run({
+    bool background = false,
+    bool large = false,
+    bool protectedRoot = false,
+  }) async {
+    final custody = protectedRoot ? ExperimentalAndroidRootCustody() : null;
     final watch = Stopwatch()..start();
     final bytes = large ? 100 * 1024 * 1024 : 24 * 8192;
     setState(() {
@@ -81,6 +89,7 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
     try {
       await runSyntheticCatalogStoreProbe(
         plaintextBytes: bytes,
+        rootCustody: custody,
         create: () => ExperimentalAndroidCiphertextStore.open(),
         reopen: (fixture) =>
             ExperimentalAndroidCiphertextStore.open(fixture: fixture),
@@ -115,11 +124,14 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
                   (store as ExperimentalAndroidCiphertextStore)
                       .nativeRejectsStaleCommitForProbe(expected, next),
       );
+      await custody?.close();
       await ExperimentalAndroidCiphertextStore.report(
         background
             ? 'PASS_BACKGROUND'
             : large
             ? 'PASS_LARGE'
+            : protectedRoot
+            ? 'PASS_PROTECTED_ROOT'
             : 'PASS_NORMAL',
         elapsedMs: watch.elapsedMilliseconds,
         plainBytes: bytes,
@@ -128,12 +140,16 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
         setState(
           () => status = background
               ? 'PASS: background revoked keys; native stale commit rejected; original encrypted state preserved.'
-              : 'PASS: encrypted save/reopen ${large ? "100 MiB" : "192 KiB"} in ${watch.elapsedMilliseconds} ms, including verification and cancellation. Synthetic data only.',
+              : 'PASS: ${custody == null ? "" : "${custody.backing} protected root; "}encrypted save/reopen ${large ? "100 MiB" : "192 KiB"} in ${watch.elapsedMilliseconds} ms, including verification and cancellation. Synthetic data only.',
         );
       }
     } catch (error, trace) {
       debugPrint(
-        'Synthetic catalog probe failure: ${error is StateError ? error.message : error.runtimeType}\n$trace',
+        'Synthetic catalog probe failure: ${error is PlatformException
+            ? error.code
+            : error is StateError
+            ? error.message
+            : error.runtimeType}\n$trace',
       );
       await ExperimentalAndroidCiphertextStore.report(
         'FAIL_${error.runtimeType}',
@@ -141,10 +157,21 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
       if (mounted) {
         setState(
           () => status =
-              'INCONCLUSIVE: ${error.runtimeType}. Generated fixture only.',
+              'INCONCLUSIVE: ${error is PlatformException ? error.code : error.runtimeType}. Generated fixture only.',
         );
       }
     } finally {
+      try {
+        await custody?.close();
+      } catch (_) {
+        await ExperimentalAndroidCiphertextStore.report('FAIL_ROOT_CLEANUP');
+        if (mounted) {
+          setState(
+            () => status =
+                'INCONCLUSIVE: synthetic key cleanup failed; retry required.',
+          );
+        }
+      }
       if (mounted) setState(() => busy = false);
     }
   }
@@ -163,6 +190,12 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
               ElevatedButton(
                 onPressed: busy ? null : () => run(),
                 child: const Text('Start encrypted save/reopen'),
+              ),
+              ElevatedButton(
+                onPressed: busy ? null : () => run(protectedRoot: true),
+                child: const Text(
+                  'Start protected-root save/reopen (2 prompts)',
+                ),
               ),
               ElevatedButton(
                 onPressed: busy ? null : () => run(background: true),

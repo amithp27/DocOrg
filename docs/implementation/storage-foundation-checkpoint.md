@@ -4,6 +4,8 @@
 
 Latest bridge continuation: S24 generated normal/background/fresh retry and 100 MiB save/reopen/cancellation pass; keys revoke on Home and native rejects the old token without changing committed head. See [measurements/limits](evidence/2026-11-10-bridge-and-index.md). Session metadata paging/ordering is tested on Dart/Chrome and host 1k/10k/50k workloads; it is neither encrypted persistence nor a final database choice. Hardware root custody, isolated restored-state publication and complete retained dependency closure remain next.
 
+Root/restore continuation: a bound 100-byte Android local envelope, hardware/per-operation policy gate and joined root/catalog probe compile; physical joined authentication remains a device gate. Isolated restore now authenticates the recovery envelope/inventory, verifies exact document-asset closure and installed ciphertext after archive EOF, then publishes into a new store. Eight VM/Chrome cases and native host success/truncation/head-sync/head-rename reconciliation pass. This does not complete durable key enrollment, phone restore or full family/profile/trip/history schema. See [evidence](evidence/2026-11-10-root-and-isolated-restore.md).
+
 ## Components
 
 | Component | Implemented behavior | Remaining boundary |

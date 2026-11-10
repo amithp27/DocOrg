@@ -50,6 +50,12 @@ final class _DiscardSink implements ExperimentalPlaintextQuarantine {
 
 Uint8List _id(int n) => Uint8List(16)..[15] = n;
 
+/// Optional platform custody for generated roots only; no production admission.
+abstract interface class ExperimentalSyntheticRootCustody {
+  Future<Uint8List> wrap(Uint8List root, Uint8List vaultId);
+  Future<Uint8List> unwrap(Uint8List envelope, Uint8List vaultId);
+}
+
 Future<void> runSyntheticCatalogStoreProbe({
   required Future<ExperimentalSyntheticCiphertextStore> Function() create,
   required Future<ExperimentalSyntheticCiphertextStore> Function(String fixture)
@@ -57,6 +63,7 @@ Future<void> runSyntheticCatalogStoreProbe({
   required Future<void> Function(String fixture) cleanup,
   void Function(void Function()? revoke)? registerKeyRevocation,
   int plaintextBytes = 24 * 8192,
+  ExperimentalSyntheticRootCustody? rootCustody,
   Future<void> Function()? waitForBackgroundAndResume,
   Future<bool> Function(
     ExperimentalSyntheticCiphertextStore store,
@@ -68,7 +75,7 @@ Future<void> runSyntheticCatalogStoreProbe({
   if (plaintextBytes < 1 || plaintextBytes > 100 * 1024 * 1024)
     throw ArgumentError('Synthetic size bounds');
   final sodium = await SodiumSumoInit.init();
-  final root = sodium.secureRandom(32);
+  SecureKey? root = sodium.secureRandom(32);
   SecureKey? content = sodium.secureRandom(32);
   ExperimentalWalletCatalogSession? keys;
   ExperimentalSyntheticCiphertextStore? store;
@@ -80,7 +87,8 @@ Future<void> runSyntheticCatalogStoreProbe({
     keys?.close();
     content?.dispose();
     content = null;
-    root.dispose();
+    root?.dispose();
+    root = null;
   }
 
   void check() {
@@ -106,12 +114,28 @@ Future<void> runSyntheticCatalogStoreProbe({
   try {
     registerKeyRevocation?.call(disposeKeys);
     check();
+    Uint8List? protectedRoot;
+    if (rootCustody != null) {
+      final temporary = root!.runUnlockedSync(Uint8List.fromList);
+      try {
+        protectedRoot = await rootCustody.wrap(temporary, _id(1));
+      } finally {
+        temporary.fillRange(0, temporary.length, 0);
+      }
+    }
+    check();
+    if (protectedRoot != null && protectedRoot.length != 100) {
+      throw const FormatException('Local root envelope bounds');
+    }
     store = await create();
     fixture = store.fixtureId;
     store.onRevoked = disposeKeys;
+    if (protectedRoot != null) {
+      await store.installObject(_id(10), Stream.value(protectedRoot));
+    }
     keys = ExperimentalWalletCatalogSession.open(
       sodium: sodium,
-      rootKey: root,
+      rootKey: root!,
       vaultId: _id(1),
     );
     final contentKey = content!;
@@ -196,14 +220,40 @@ Future<void> runSyntheticCatalogStoreProbe({
     await store.commitHead(null, keys.headForCommit(proof, sealed.head));
     keys.close();
     keys = null;
+    Uint8List? storedRoot;
+    if (rootCustody != null) {
+      final encoded = BytesBuilder();
+      await for (final chunk in store.readObject(_id(10))) {
+        check();
+        if (encoded.length + chunk.length > 100)
+          throw const FormatException('Local root bounds');
+        encoded.add(chunk);
+      }
+      storedRoot = encoded.takeBytes();
+      if (storedRoot.length != 100)
+        throw const FormatException('Local root bounds');
+    }
     await store.close();
     store = null;
-
+    if (rootCustody != null) {
+      root!.dispose();
+      root = null;
+      final recovered = await rootCustody.unwrap(storedRoot!, _id(1));
+      try {
+        if (disposed || recovered.length != 32)
+          throw StateError('Recovered root session revoked or malformed');
+        root = sodium.secureCopy(recovered);
+      } finally {
+        recovered.fillRange(0, recovered.length, 0);
+      }
+    }
+    check();
     store = await reopen(fixture);
+
     store.onRevoked = disposeKeys;
     keys = ExperimentalWalletCatalogSession.open(
       sodium: sodium,
-      rootKey: root,
+      rootKey: root!,
       vaultId: _id(1),
     );
     final savedHead = await store.readHead();

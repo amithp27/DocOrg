@@ -30,6 +30,7 @@ Future user-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Co
 - [x] Run an initial synthetic per-operation authentication and wrap/unwrap on S24 Ultra (Android 16); Android reports trusted execution environment key backing.
 - [x] Verify cancellation of the first synthetic S24 Ultra authentication prompt, and user-reported cancellation of the second prompt after completing the first.
 - [ ] Test backgrounding, device-credential/pattern fallback, lock/enrollment changes, recovery, tampering and crash cleanup on S24 Ultra and Pixel 6a. Support/API policy for Android 7–10 remains open.
+- [x] Build a debug hardware-gated, per-operation authenticated root-envelope/catalog integration; pass host envelope and portable/mocked stale-root checks. Physical joined test and durable enrollment remain open.
 - [ ] Build and review the production Android Keystore adapter and recovery behavior; the debug test is not connected to the wallet.
 - [x] Install and visually review the fictional-data debug preview on the S24 Ultra (Android 16); user confirmed it looks good.
 - [ ] Complete Android accessibility, performance, lifecycle and security checks on S24 Ultra and Pixel 6a; run and review the preview on Pixel 6a.
@@ -81,6 +82,7 @@ Future user-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Co
 - [x] Implement bounded experimental single-part archive transport and test 100 MiB streaming on native Dart and Chrome; placeholder bootstrap in the large transport test is not complete authenticated backup evidence.
 - [x] Recover one synthetic document's encrypted name/content in a fresh host process using only an archive and separate kit; reject corruption, changed context, wrong secret, truncation, missing completion and trailing data. This is not clean-device/full-vault restore.
 - [ ] Verify real recovery envelope/catalog authentication and full document dependency closure, immutable staged plaintext/ciphertext and atomic publication across cancellation/crash before treating an archive as complete.
+- [x] Implement/test isolated restore of the bounded encrypted document catalog and exact asset closure on VM/Chrome; native host success/truncation/head-sync/head-rename exits reconcile safely without changing the original directory. Full retained-wallet schema/device restore remain open.
 - [ ] Implement complete portable encrypted backup plus a separate recovery secret and clean-device restore to a newly installed app, including same-platform and cross-platform formats. Explicitly verify restoration on the new phone before old data is erased.
 - [ ] Cover lost/broken old phone, forgotten recovery secret, phone/OS upgrade, app reinstall/uninstall, biometric enrollment or lock changes, corrupted/incomplete backup and offline restore. Document that no backup plus no working old phone means no recovery.
 - [ ] Keep vault ciphertext in app-private storage, avoid plaintext document copies, protect destructive actions with confirmation/recovery and clearly explain OS uninstall/reset and backup limitations. Device sandboxing does not protect against a compromised unlocked device.
@@ -125,3 +127,19 @@ Future user-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Co
 - [ ] Design optional Google/Apple sign-in and user-selected cloud sync separately from local vault unlock/recovery.
 
 Current next action: bind hardware-protected root/session custody to the debug catalog bridge, then complete isolated-destination restore and full retained dependency schema. S24 bridge normal/background/100 MiB tests pass; Pixel bridge, release memory, KDF/lifecycle and independent review remain open. Session metadata pagination passes native/browser tests and host scale workloads; protected persistent indexing is not admitted. Do not connect experimental code to real files. Keep concise progress updates and usage tracking off.
+
+## Account continuity and private family data — latest requirements
+
+- [ ] Keep optional Google/Apple account sign-in persistent across normal use every few days/weeks, subject to provider expiry/revocation and explicit logout. Exact inactivity/refresh policy remains to be defined; never extend a token beyond provider authorization.
+- [ ] Keep account identity/session separate from vault unlock. Background/inactivity must still revoke vault access; persistent login never means keeping vault keys unlocked.
+- [ ] Encrypt family members, private profile, links and search metadata at rest; exclude them from logs, analytics and plaintext preferences. Keep tokens in a separately protected platform credential store.
+- [ ] Store ciphertext in app-private internal storage, keep providers/components private, disable uncontrolled OS backup, and expose only deliberate short-lived share/export grants. Verify ordinary-app isolation. Rooted/compromised OS and plaintext already exported are explicit limits; never promise universal exclusion of all external software.
+
+- [ ] Add **User → Backup & recovery** with encrypted export, restore and separate recovery-key setup/check. Local recovery must remain reachable without provider login. Require vault authentication, keep recovery secret separate from backup and distinguish encrypted backup from ordinary document sharing/download.
+
+## Data preservation across versions — highest priority
+
+- [ ] Preserve all documents, user-entered fields, family/profile/trip links, timestamps, keys and retained history across supported app upgrades. Never treat a schema/version/read error as an empty/new vault.
+- [ ] Use versioned authenticated schemas, preflight space/dependency checks, copy-on-write or transactional migrations, durable checkpoints and a verified recovery/rollback path. Do not overwrite/delete the last usable committed state until its replacement is verified and durable.
+- [ ] Older apps must detect newer unsupported formats and refuse modification, retaining bytes and offering a compatible-version/recovery path. Downgrade compatibility is not automatic backward migration or a reason to reset data.
+- [ ] Test upgrade from every supported schema, interrupted migration/process death, full storage, failed verification, key/envelope version changes, duplicate/stale migration runs, restore across versions and attempted downgrade. Reopen and verify original documents and all user metadata after every supported transition.

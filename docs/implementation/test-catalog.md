@@ -187,3 +187,16 @@ The table groups intent where tests share a suite. For exact executable cases, s
 | Metadata owner/type mutation | Preserve shared ownership and stable links through rename/reassignment/removal. |
 | Metadata session/cursor invalidation | Reject foreign, changed-filter, mutated or locked-session continuation. |
 | Metadata host scale workloads | Measure 1k/10k/50k synthetic records; distinguish fast pages from full substring scans. |
+
+## Local root and isolated restore continuation — 10 November 2026
+
+| Test name | Intent |
+| --- | --- |
+| Local root envelope host proof | Reject all byte mutations, invalid context/length/key and cipher mismatch; exercise provider-generated nonce. |
+| Protected-root save/reopen orchestration | Read installed envelope, dispose old root and verify catalog with a recovered root; wipe temporary transfers. |
+| Wrong/stale recovered root | Reject wrong keys and discard late unlock bytes after revocation. |
+| Android root channel mocks | Enforce bounds/hardware result policy, one operation, cancellation and explicit cleanup retry. |
+| Isolated multi-document restore | Preserve names, UTC dates, stable shared owners and multiple payloads after exact verification. |
+| Restore completion and closure | Reject truncation/trailing data and missing/extra/corrupt payloads before publication. |
+| Restore destination/uncertain publication | Preserve nonempty destinations and retain uncertain commits/release failures for repair. |
+| Native isolated restore process exits | Reconcile before/after head switch, authenticate restored files and leave original directory untouched. |

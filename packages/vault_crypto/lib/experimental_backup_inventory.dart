@@ -442,6 +442,29 @@ final class ExperimentalBackupInventory {
     }
   }
 
+  /// Compare authenticated catalog asset references against the exact inventory
+  /// payload set. Does not verify bytes, AEADs, publication or full wallet schema.
+  void requireExactPayloadEntries(
+    Iterable<ExperimentalBackupEntry> candidates,
+  ) {
+    _session._checkActive();
+    final seen = <String>{};
+    for (final candidate in candidates) {
+      if (candidate.kind != 3 ||
+          !seen.add(_hex(candidate._id)) ||
+          seen.length > maxEntries) {
+        throw const FormatException('Duplicate or invalid catalog payload');
+      }
+      requireMatchingEntry(candidate);
+    }
+    final expected = _entries.where((entry) => entry.kind == 3);
+    if (expected.length != seen.length ||
+        expected.any((entry) => !seen.contains(_hex(entry._id)))) {
+      throw const FormatException('Catalog payload closure mismatch');
+    }
+    _session._checkActive();
+  }
+
   /// Hash only the object selected by ID; never buffers the entire object.
   Future<ExperimentalVerifiedObject> verifyObject({
     required Uint8List id,

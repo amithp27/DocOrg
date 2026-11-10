@@ -112,6 +112,7 @@ final class ExperimentalCatalogHead {
   final Uint8List _snapshot, _catalogId, _digest;
   final int _length;
   Uint8List get catalogId => Uint8List.fromList(_catalogId);
+  Uint8List get snapshotId => Uint8List.fromList(_snapshot);
 }
 
 final class ExperimentalOpenedCatalog {
