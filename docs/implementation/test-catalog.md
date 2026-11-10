@@ -477,3 +477,17 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Export controller action/busy state | Reject old unlock actions and edits while exporting; successful release refreshes the same wallet. |
 
 [Results and limits](evidence/2026-11-11-session-export.md).
+
+## Recovery kit candidate
+
+| Test name | Intent |
+| --- | --- |
+| Kit independent vector | Match fixed candidate bytes with Python SDK and native libsodium C. |
+| Kit canonical parser and safe errors | Reject corrupt/oversized/version/alias inputs without including kit bytes in errors. |
+| Kit one-owner transfer | Copy mutable inputs, transfer the secret once and reject access after disposal. |
+| Kit envelope pairing | A correct checksum cannot authenticate another secret; replacement leaves the old valid pair usable. |
+| Kit-to-session export | Use reimported generated kit material after original setup handles are disposed. |
+| Recovery setup checks | Require exact public envelope readback and saved-kit IDs/secret before transient registration prerequisites pass. |
+| Recovery setup lifecycle | Bound active setups, reject stale head/action and dispose before mutation input or synchronously on lock. |
+
+[Candidate bytes, results and remaining registration/UI gates](recovery-kit-candidate.md).

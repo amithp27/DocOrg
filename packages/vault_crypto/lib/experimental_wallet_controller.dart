@@ -13,6 +13,7 @@ import 'package:vault_core/experimental_private_trips.dart';
 import 'experimental_enrolled_wallet_session.dart';
 import 'experimental_archive_acquisition.dart';
 import 'experimental_archive_export.dart';
+import 'experimental_recovery_candidate.dart';
 import 'experimental_document_view.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_wallet_documents.dart';
@@ -265,6 +266,17 @@ final class ExperimentalWalletController {
   }
 
   Future<void> refresh() => _operation((session) async {});
+  Future<ExperimentalRecoveryKitCandidate> createRecoveryKitCandidate({
+    required Uint8List reviewedHead,
+    required ExperimentalWalletAction action,
+  }) {
+    requireAction(action);
+    final head = Uint8List.fromList(reviewedHead);
+    return _operation(
+      (session) => session.createRecoveryKitCandidate(reviewedHead: head),
+    );
+  }
+
   Future<ExperimentalExportReceipt> exportRetainedArchive({
     required Uint8List reviewedHead,
     required ExperimentalWalletAction action,

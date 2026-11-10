@@ -15,6 +15,7 @@ import 'experimental_archive_export.dart';
 import 'experimental_document_import.dart';
 import 'experimental_retained_backup.dart';
 import 'experimental_recovery_envelope.dart';
+import 'experimental_recovery_candidate.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_documents.dart';
@@ -47,6 +48,7 @@ final class ExperimentalEnrolledWalletSession {
   final void Function()? _onLocked;
   void Function()? _child;
   ExperimentalArchiveExport? _archive;
+  final _recoveryCandidates = <ExperimentalRecoveryKitCandidate>{};
   final _views = <ExperimentalDocumentViewLease>{};
   bool _closed = false, _busy = false;
   Future<void>? _closing;
@@ -63,6 +65,14 @@ final class ExperimentalEnrolledWalletSession {
     _closed = true;
     for (final view in _views.toList()) {
       view.revoke();
+    }
+    for (final candidate in _recoveryCandidates.toList()) {
+      try {
+        candidate.dispose();
+      } catch (error, trace) {
+        _revocationError ??= error;
+        _revocationTrace ??= trace;
+      }
     }
     try {
       _child?.call();
@@ -99,6 +109,11 @@ final class ExperimentalEnrolledWalletSession {
     var succeeded = false;
     try {
       if (mutating) {
+        // Recovery drafts are bound to the reviewed revision being replaced.
+        for (final candidate in _recoveryCandidates.toList()) {
+          candidate.dispose();
+          _recoveryCandidates.remove(candidate);
+        }
         for (final view in _views.toList()) {
           await view.close();
         }
@@ -335,6 +350,36 @@ final class ExperimentalEnrolledWalletSession {
     );
   }
 
+  /// Create an ephemeral kit/envelope without a root getter. This does not save
+  /// or durably register it. Replacement never revokes older kits/backups.
+  Future<ExperimentalRecoveryKitCandidate> createRecoveryKitCandidate({
+    required Uint8List reviewedHead,
+  }) {
+    if (reviewedHead.length != ExperimentalWalletCatalogSession.headBytes) {
+      throw ArgumentError('Recovery review bounds');
+    }
+    final head = Uint8List.fromList(reviewedHead);
+    return _run(() async {
+      final current = await _store.readHead();
+      _check();
+      if (current == null || !_sodium.memcmp(current, head)) {
+        throw StateError('Wallet changed before recovery setup');
+      }
+      _recoveryCandidates.removeWhere((candidate) => candidate.isDisposed);
+      if (_recoveryCandidates.length >= 2) {
+        throw StateError('Close a previous recovery setup');
+      }
+      final candidate = ExperimentalRecoveryKitCandidate.create(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+        reviewedHead: head,
+      );
+      _recoveryCandidates.add(candidate);
+      return candidate;
+    });
+  }
+
   /// Borrow a kit secret only long enough to take an owned secure copy. The
   /// root never leaves this session. Trusted native creation must reserve its
   /// owner before IO; the finalizer owns creation, exact readback and cleanup.
@@ -567,6 +612,15 @@ final class ExperimentalEnrolledWalletSession {
       StackTrace? trace = _revocationTrace;
       _revocationError = null;
       _revocationTrace = null;
+      for (final candidate in _recoveryCandidates.toList()) {
+        try {
+          candidate.dispose();
+          _recoveryCandidates.remove(candidate);
+        } catch (error, stack) {
+          failure ??= error;
+          trace ??= stack;
+        }
+      }
       for (final view in _views.toList()) {
         try {
           await view.close();
