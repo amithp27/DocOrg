@@ -45,6 +45,7 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 - [ ] Run the synthetic private-storage probe on Pixel 6a and test interrupted writes, recovery, free-space handling and device lifecycle. The basic S24 I/O probe does not test these.
 - [ ] Add encrypted local save/retrieve with atomic publication, interrupted-write recovery and lifecycle locking; test on Android including process death and device/storage failure.
 - [ ] Review and implement the candidate [private staging and recovery design](private-staging-design.md), including a bounded operation journal and coordinated writers/cleanup.
+- [x] Test a portable in-memory synthetic import state model for transition order, lock and abandonment on Dart and Chrome; this is not a durable journal or transaction.
 - [x] Exercise a single-document synthetic recovery chain after disposing original in-process keys: recovery secret, authenticated inventory completeness and same-stream payload verification on Dart and Chrome; reject substituted catalog and incomplete payload.
 - [x] Exercise experimental authenticated multi-object inventory checks, including same-stream payload digest and AEAD verification, missing/duplicate/corrupt data and lock/reopen on Dart and Chrome.
 - [x] Exercise a narrow authenticated synthetic catalog-reference closure against the inventory, including missing/extra references and session invalidation on Dart and Chrome.

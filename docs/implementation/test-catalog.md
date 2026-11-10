@@ -56,6 +56,9 @@ Names and intent for the current automated test cases and completed manual/probe
 | late decrypt result cannot publish after lock, even after reopening | Prevent stale or foreign operations from publishing after lock. |
 | another workflow cannot borrow a valid ticket | Prevent stale or foreign operations from publishing after lock. |
 | invalidation revokes all concurrent operations, not just the last | Prevent stale or foreign operations from publishing after lock. |
+| only verified and published imports can commit | Reject out-of-order synthetic import transitions. |
+| lock at each precommit stage rejects stale operations after reopening | Ensure an old synthetic import session cannot advance after lock. |
+| abandoned imports cannot be revived | Ensure an abandoned synthetic import cannot become committed. |
 | sample wallet opens details and add flow | Check preview navigation, custom naming or accessibility-sized layout. |
 | wallet reflows on a small phone at 200% text | Check preview navigation, custom naming or accessibility-sized layout. |
 | custom document accepts a name without selecting a template | Check preview navigation, custom naming or accessibility-sized layout. |
