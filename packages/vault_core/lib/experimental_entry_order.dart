@@ -20,6 +20,10 @@ List<ExperimentalTimedEntry> experimentalSortEntries(
   ExperimentalEntryOrder order,
 ) {
   final sorted = entries.toList();
+  final ids = <String>{};
+  for (final entry in sorted) {
+    if (!ids.add(entry.id)) throw ArgumentError('Duplicate entry ID');
+  }
   sorted.sort((a, b) {
     final chronological = a.createdAtUtc.compareTo(b.createdAtUtc);
     if (chronological == 0) return a.id.compareTo(b.id);

@@ -97,6 +97,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | wallet and trip preview sort sample entries oldest or newest | Check sample wallet and trip order can be reversed using sort controls. |
 | entry sorting supports both orders with deterministic ties | Check the portable timestamp-ordering rule without changing its input. |
 | entry sorting rejects invalid identity and non-UTC timestamps | Reject invalid synthetic sort keys and non-UTC timestamp values. |
+| entry sorting rejects duplicate IDs instead of producing ambiguous results | Reject inconsistent entry identifiers before sorting. |
 | trip links multiple wallet items without copying or deleting them | Check a sample item can be linked to multiple trips and unlinked without deleting the wallet item. |
 | trip rejects invalid input and enforces a bounded membership count | Check invalid trip data and oversized sample memberships are rejected. |
 | wallet rejects missing references and preserves items when a trip is deleted | Check trip links reference known wallet items and deleting a trip preserves them. |

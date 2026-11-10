@@ -42,4 +42,16 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('entry sorting rejects duplicate IDs instead of producing ambiguous results', () {
+    final entries = [
+      ExperimentalTimedEntry(id: 'same', createdAtUtc: DateTime.utc(2026)),
+      ExperimentalTimedEntry(id: 'same', createdAtUtc: DateTime.utc(2027)),
+    ];
+    expect(
+      () =>
+          experimentalSortEntries(entries, ExperimentalEntryOrder.newestFirst),
+      throwsArgumentError,
+    );
+  });
 }
