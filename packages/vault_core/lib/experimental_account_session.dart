@@ -42,7 +42,14 @@ final class ExperimentalAccountSession {
     _pending = true;
     final ticket = _epoch.capture();
     try {
-      final identity = await adapter.signIn();
+      ExperimentalAccountIdentity? identity;
+      try {
+        identity = await adapter.signIn();
+      } catch (error, trace) {
+        if (!_epoch.accepts(ticket))
+          return ExperimentalSignInOutcome.superseded;
+        Error.throwWithStackTrace(error, trace);
+      }
       if (!_epoch.accepts(ticket)) return ExperimentalSignInOutcome.superseded;
       if (identity == null) return ExperimentalSignInOutcome.cancelled;
       if (identity.provider != adapter.provider)

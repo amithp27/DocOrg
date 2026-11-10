@@ -61,6 +61,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | abandoned imports cannot be revived | Ensure an abandoned synthetic import cannot become committed. |
 | profile access requires a successful matching provider result | Check a fictional account session gates profile access on a matching provider response. |
 | late provider result cannot restore profile access after session clear | Reject a stale fictional sign-in completion after logout. |
+| late provider errors after session clear are superseded | Prevent an obsolete fictional provider error from affecting the current session. |
 | provider errors and invalid subjects do not grant profile access | Keep fictional profile access closed on failure and invalid identities. |
 | synthetic operation record has a bounded fixed-width roundtrip | Check deterministic bounded encoding and isolation from mutable input. |
 | synthetic operation record rejects malformed headers and lengths | Reject truncated, invalid or out-of-bounds synthetic records. |

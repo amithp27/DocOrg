@@ -13,6 +13,18 @@ final class _FakeAdapter implements ExperimentalAccountAdapter {
 }
 
 void main() {
+  test('late provider errors after session clear are superseded', () async {
+    final session = ExperimentalAccountSession();
+    final pending = Completer<ExperimentalAccountIdentity?>();
+    final signingIn = session.signIn(
+      _FakeAdapter(ExperimentalAccountProvider.apple, pending.future),
+    );
+    session.clearLocalSession();
+    pending.completeError(StateError('stale provider failure'));
+    expect(await signingIn, ExperimentalSignInOutcome.superseded);
+    expect(session.canAccessProfile, isFalse);
+    expect(session.isPending, isFalse);
+  });
   ExperimentalAccountIdentity identity(ExperimentalAccountProvider provider) =>
       ExperimentalAccountIdentity(
         provider: provider,
