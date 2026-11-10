@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:vault_core/experimental_document_draft.dart';
 
 void main() => runApp(const DocSafeApp());
 
@@ -36,17 +37,17 @@ class SampleDocument {
     this.icon,
     this.color, {
     this.isTrip = false,
-    this.comingLater = false,
     this.sampleOwnerId = 'self',
-    this.singlePerson = false,
+    this.kind,
   });
   final String title, subtitle;
   final IconData icon;
   final Color color;
   final bool isTrip;
-  final bool comingLater;
   final String sampleOwnerId;
-  final bool singlePerson;
+  final ExperimentalDocumentKind? kind;
+  bool get singlePerson => kind?.isPersonalIdentity ?? false;
+  bool get comingLater => kind?.isDeferredPaymentCard ?? false;
 }
 
 const samples = [
@@ -55,7 +56,7 @@ const samples = [
     'Identity · Sample document',
     Icons.public_rounded,
     Color(0xFFBDA1FF),
-    singlePerson: true,
+    kind: ExperimentalDocumentKind.passport,
   ),
   SampleDocument(
     'Driving licence',
@@ -63,7 +64,7 @@ const samples = [
     Icons.badge_outlined,
     Color(0xFFFFC5AC),
     sampleOwnerId: 'family',
-    singlePerson: true,
+    kind: ExperimentalDocumentKind.drivingLicence,
   ),
   SampleDocument(
     'Travel itinerary',
@@ -79,6 +80,7 @@ const customDocument = SampleDocument(
   '',
   Icons.note_add_outlined,
   violet,
+  kind: ExperimentalDocumentKind.custom,
 );
 
 const additionalDocumentTemplates = [
@@ -87,51 +89,99 @@ const additionalDocumentTemplates = [
     '',
     Icons.badge_outlined,
     violet,
-    singlePerson: true,
+    kind: ExperimentalDocumentKind.taxPan,
   ),
   SampleDocument(
     'Aadhaar card',
     '',
     Icons.badge_outlined,
     violet,
-    singlePerson: true,
+    kind: ExperimentalDocumentKind.aadhaar,
   ),
   SampleDocument(
     'Voter ID',
     '',
     Icons.how_to_vote_outlined,
     violet,
-    singlePerson: true,
+    kind: ExperimentalDocumentKind.voterId,
   ),
   SampleDocument(
     'Credit card',
     '',
     Icons.credit_card_rounded,
     violet,
-    comingLater: true,
+    kind: ExperimentalDocumentKind.creditCardPlaceholder,
   ),
   SampleDocument(
     'Debit card',
     '',
     Icons.credit_card_rounded,
     violet,
-    comingLater: true,
+    kind: ExperimentalDocumentKind.debitCardPlaceholder,
   ),
   SampleDocument(
     'Work or education ID',
     '',
     Icons.school_outlined,
     violet,
-    singlePerson: true,
+    kind: ExperimentalDocumentKind.workOrEducationId,
   ),
-  SampleDocument('Insurance', '', Icons.health_and_safety_outlined, violet),
-  SampleDocument('Property document', '', Icons.home_outlined, violet),
-  SampleDocument('Vehicle RC', '', Icons.directions_car_outlined, violet),
-  SampleDocument('Visa', '', Icons.public_rounded, violet, singlePerson: true),
-  SampleDocument('Travel ticket', '', Icons.flight_takeoff_rounded, violet),
-  SampleDocument('Stay booking', '', Icons.hotel_outlined, violet),
-  SampleDocument('Cab booking', '', Icons.directions_car_outlined, violet),
-  SampleDocument('Coupon', '', Icons.confirmation_num_outlined, violet),
+  SampleDocument(
+    'Insurance',
+    '',
+    Icons.health_and_safety_outlined,
+    violet,
+    kind: ExperimentalDocumentKind.insurance,
+  ),
+  SampleDocument(
+    'Property document',
+    '',
+    Icons.home_outlined,
+    violet,
+    kind: ExperimentalDocumentKind.property,
+  ),
+  SampleDocument(
+    'Vehicle RC',
+    '',
+    Icons.directions_car_outlined,
+    violet,
+    kind: ExperimentalDocumentKind.vehicleRegistration,
+  ),
+  SampleDocument(
+    'Visa',
+    '',
+    Icons.public_rounded,
+    violet,
+    kind: ExperimentalDocumentKind.visa,
+  ),
+  SampleDocument(
+    'Travel ticket',
+    '',
+    Icons.flight_takeoff_rounded,
+    violet,
+    kind: ExperimentalDocumentKind.travelDocument,
+  ),
+  SampleDocument(
+    'Stay booking',
+    '',
+    Icons.hotel_outlined,
+    violet,
+    kind: ExperimentalDocumentKind.travelDocument,
+  ),
+  SampleDocument(
+    'Cab booking',
+    '',
+    Icons.directions_car_outlined,
+    violet,
+    kind: ExperimentalDocumentKind.travelDocument,
+  ),
+  SampleDocument(
+    'Coupon',
+    '',
+    Icons.confirmation_num_outlined,
+    violet,
+    kind: ExperimentalDocumentKind.travelDocument,
+  ),
 ];
 
 class WalletPage extends StatefulWidget {

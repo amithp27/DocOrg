@@ -87,6 +87,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | trip rejects invalid input and enforces a bounded membership count | Check invalid trip data and oversized sample memberships are rejected. |
 | wallet rejects missing references and preserves items when a trip is deleted | Check trip links reference known wallet items and deleting a trip preserves them. |
 | deleting a wallet item removes its links from all trips | Check deliberate item deletion clears all sample trip memberships. |
+| shared trip document remains discoverable for each linked person | Check a shared sample booking appears for both people and is retained when a trip is removed. |
 | user opens disabled provider sign-in without exposing profile fields | Verify User goes to sign-in and profile fields are inaccessible without authentication. |
 | profile design uses requested fields and keeps cloud disabled | Verify the prepared profile design has the requested fields and disabled cloud action. |
 | intake choices reflow at 200% text on a small phone | Check preview navigation, custom naming or accessibility-sized layout. |
