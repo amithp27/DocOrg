@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
+import 'package:vault_core/experimental_isolate_admission.dart';
 import 'package:vault_crypto/experimental_context.dart';
 import 'package:vault_crypto/experimental_stream_decryption.dart';
 import 'package:vault_crypto/experimental_stream_pipeline.dart';
@@ -175,6 +176,41 @@ void main() {
       expect(await root.list().toList(), isEmpty);
     },
   );
+
+  test('cancelled spool holds same-isolate admission until cleanup', () async {
+    final manager = ExperimentalIsolateAdmission();
+    final lease = manager.acquire();
+    final paused = Completer<void>(), release = Completer<void>();
+    Stream<Uint8List> source() async* {
+      yield Uint8List.fromList([1, 2, 3]);
+      paused.complete();
+      await release.future;
+      yield Uint8List.fromList([4, 5, 6]);
+    }
+
+    try {
+      final writing = ExperimentalCiphertextSpool.write(
+        parent: root,
+        ciphertext: source(),
+        checkActive: () {
+          if (!lease.isActive) throw StateError('Cancelled');
+        },
+      );
+      final failed = expectLater(writing, throwsStateError);
+      await paused.future;
+      lease.cancel();
+      expect(manager.acquire, throwsStateError);
+      release.complete();
+      await failed;
+      expect(await root.list().toList(), isEmpty);
+    } finally {
+      if (!release.isCompleted) release.complete();
+      await lease.releaseAfterCleanup(() async {});
+    }
+    final next = manager.acquire();
+    expect(next.isActive, isTrue);
+    await next.releaseAfterCleanup(() async {});
+  });
 
   test('disposing during a read prevents subsequent chunks', () async {
     final spool = await ExperimentalCiphertextSpool.write(

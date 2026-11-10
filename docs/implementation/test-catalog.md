@@ -129,6 +129,9 @@ Names and intent for the current automated test cases and completed manual/probe
 | Host active-writer recovery lock probe | Check a cooperating writer prevents cleanup until it exits, then remove an orphan while preserving referenced data. |
 | native advisory lock is process-scoped and another close releases it | Verify host Dart lock semantics and avoid treating a file lock as an in-process mutex. |
 | cancellation keeps shared admission held until cleanup completes | Check synthetic same-isolate admission cannot be reused during cancellation cleanup. |
+| concurrent release calls share cleanup while admission stays closed | Check only one cleanup runs and admission remains closed until it finishes. |
+| failed cleanup keeps admission held until a successful retry | Check a reported cleanup failure cannot silently release the synthetic admission slot. |
+| cancelled spool holds same-isolate admission until cleanup | Check synthetic spool cancellation and same-isolate admission work together. |
 | replacing a lock-file path allows another process to lock a different file | Demonstrate why a lock-file path alone cannot establish exclusive ownership. |
 | Host synthetic import-journal crash probe | Exercise eight process-exit points, repeated recovery, missing/corrupt evidence preservation and live-writer exclusion. |
 | Native C recovery and passphrase vectors | Independently reproduce and decrypt synthetic envelope vectors. |

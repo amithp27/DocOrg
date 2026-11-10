@@ -20,6 +20,7 @@ final class ExperimentalAdmissionLease {
   final Object _token;
   bool _cancelled = false;
   bool _released = false;
+  Future<void>? _pendingCleanup;
 
   bool get isActive =>
       !_cancelled &&
@@ -32,13 +33,27 @@ final class ExperimentalAdmissionLease {
     _cancelled = true;
   }
 
-  /// The caller must only release after its I/O and cleanup have finished.
-  void releaseAfterCleanup() {
-    if (_released) return;
-    if (!identical(ExperimentalIsolateAdmission._holder, _token)) {
-      throw StateError('Foreign admission lease');
+  /// Runs caller-supplied cleanup before release. Failure keeps admission held
+  /// and can be retried. This cannot prove the cleanup callback is honest.
+  Future<void> releaseAfterCleanup(Future<void> Function() cleanup) {
+    if (_released) return Future.value();
+    _cancelled = true;
+    return _pendingCleanup ??= _finish(cleanup);
+  }
+
+  Future<void> _finish(Future<void> Function() cleanup) async {
+    try {
+      if (!identical(ExperimentalIsolateAdmission._holder, _token)) {
+        throw StateError('Foreign admission lease');
+      }
+      await cleanup();
+      if (!identical(ExperimentalIsolateAdmission._holder, _token)) {
+        throw StateError('Foreign admission lease');
+      }
+      ExperimentalIsolateAdmission._holder = null;
+      _released = true;
+    } finally {
+      _pendingCleanup = null;
     }
-    ExperimentalIsolateAdmission._holder = null;
-    _released = true;
   }
 }
