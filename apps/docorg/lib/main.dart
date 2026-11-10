@@ -7,10 +7,10 @@ import 'package:vault_core/experimental_trip_travelers.dart';
 
 void main() => runApp(const DocSafeApp());
 
-const ink = Color(0xFF0E0D1B);
-const panel = Color(0xFF1B192C);
-const muted = Color(0xFFB7B3CA);
-const violet = Color(0xFFA77AFF);
+const ink = Color(0xFF151820);
+const panel = Color(0xFF252A37);
+const muted = Color(0xFFBDB9B1);
+const accent = Color(0xFFD4B48B);
 
 class DocSafeApp extends StatelessWidget {
   const DocSafeApp({super.key});
@@ -21,10 +21,32 @@ class DocSafeApp extends StatelessWidget {
     theme: ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: ink,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: violet,
-        brightness: Brightness.dark,
+      colorScheme: const ColorScheme.dark(
+        primary: accent,
+        onPrimary: ink,
+        primaryContainer: Color(0xFF51412F),
+        onPrimaryContainer: Color(0xFFF4DFC3),
+        secondary: Color(0xFFC9BBA5),
+        onSecondary: ink,
+        secondaryContainer: Color(0xFF403A31),
+        onSecondaryContainer: Color(0xFFF0E4D2),
+        tertiary: Color(0xFFB3BDCC),
         surface: panel,
+        onSurface: Color(0xFFF3F0EA),
+        onSurfaceVariant: muted,
+        surfaceContainerLowest: ink,
+        surfaceContainerLow: Color(0xFF1D212C),
+        surfaceContainer: panel,
+        surfaceContainerHigh: Color(0xFF2D3341),
+        surfaceContainerHighest: Color(0xFF353B49),
+        outline: Color(0xFF626570),
+        outlineVariant: Color(0xFF414653),
+      ),
+      iconTheme: const IconThemeData(color: accent),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: ink,
+        foregroundColor: Color(0xFFF3F0EA),
+        iconTheme: IconThemeData(color: accent),
       ),
       useMaterial3: true,
       fontFamily: 'sans-serif',
@@ -62,14 +84,14 @@ const samples = [
     'Passport',
     'Identity · Sample document',
     Icons.public_rounded,
-    Color(0xFFBDA1FF),
+    Color(0xFFD4B48B),
     kind: ExperimentalDocumentKind.passport,
   ),
   SampleDocument(
     'Driving licence',
     'Identity · Sample document',
     Icons.badge_outlined,
-    Color(0xFFFFC5AC),
+    Color(0xFFC9BBA5),
     sampleOwnerId: 'family',
     kind: ExperimentalDocumentKind.drivingLicence,
   ),
@@ -77,7 +99,7 @@ const samples = [
     'Travel itinerary',
     'Trip · 5 sample documents',
     Icons.folder_outlined,
-    Color(0xFFA7D8E3),
+    Color(0xFFB3BDCC),
     isTrip: true,
   ),
 ];
@@ -86,7 +108,7 @@ const customDocument = SampleDocument(
   'Custom document',
   '',
   Icons.note_add_outlined,
-  violet,
+  accent,
   kind: ExperimentalDocumentKind.custom,
 );
 
@@ -95,91 +117,91 @@ const additionalDocumentTemplates = [
     'PAN',
     '',
     Icons.badge_outlined,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.taxPan,
   ),
   SampleDocument(
     'Aadhar',
     '',
     Icons.badge_outlined,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.aadhaar,
   ),
   SampleDocument(
     'Voter ID',
     '',
     Icons.how_to_vote_outlined,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.voterId,
   ),
   SampleDocument(
     'Credit card',
     '',
     Icons.credit_card_rounded,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.creditCardPlaceholder,
   ),
   SampleDocument(
     'Debit card',
     '',
     Icons.credit_card_rounded,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.debitCardPlaceholder,
   ),
   SampleDocument(
     'Work or education ID',
     '',
     Icons.school_outlined,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.workOrEducationId,
   ),
   SampleDocument(
     'Insurance',
     '',
     Icons.health_and_safety_outlined,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.insurance,
   ),
   SampleDocument(
     'Property',
     '',
     Icons.home_outlined,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.property,
   ),
   SampleDocument(
     'Vehicle RC',
     '',
     Icons.directions_car_outlined,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.vehicleRegistration,
   ),
   SampleDocument(
     'Visa',
     '',
     Icons.public_rounded,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.visa,
   ),
   SampleDocument(
     'Travel tickets',
     '',
     Icons.flight_takeoff_rounded,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.travelDocument,
   ),
   SampleDocument(
     'Stays',
     '',
     Icons.hotel_outlined,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.travelDocument,
   ),
   SampleDocument(
     'Cabs/Rentals',
     '',
     Icons.directions_car_outlined,
-    violet,
+    accent,
     kind: ExperimentalDocumentKind.travelDocument,
   ),
 ];
@@ -213,7 +235,7 @@ class _WalletPageState extends State<WalletPage> {
           name,
           'Trip · Preview only',
           Icons.folder_outlined,
-          violet,
+          accent,
           isTrip: true,
           emptyTrip: true,
           previewCreatedAtUtc: DateTime.now().toUtc(),
@@ -255,7 +277,7 @@ class _WalletPageState extends State<WalletPage> {
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: violet,
+                        color: accent,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Stack(
@@ -342,7 +364,7 @@ class _WalletPageState extends State<WalletPage> {
                           tooltip: 'Filter by person',
                           icon: Icon(
                             Icons.people_outline_rounded,
-                            color: ownerFilter == 'all' ? muted : violet,
+                            color: ownerFilter == 'all' ? muted : accent,
                           ),
                           initialValue: ownerFilter,
                           onSelected: (value) =>
@@ -541,7 +563,7 @@ class DetailPage extends StatelessWidget {
                 height: 210,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF743CBD), Color(0xFF353078)],
+                    colors: [Color(0xFF4A4036), Color(0xFF252A37)],
                   ),
                   borderRadius: BorderRadius.circular(24),
                 ),
@@ -622,7 +644,7 @@ class DetailPage extends StatelessWidget {
                 const Text(
                   'DETAILS',
                   style: TextStyle(
-                    color: violet,
+                    color: accent,
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
                     letterSpacing: 1.5,
@@ -787,27 +809,27 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
       'VISA',
       'Sample document',
       Icons.public_rounded,
-      violet,
+      accent,
       kind: ExperimentalDocumentKind.visa,
     ),
     SampleDocument(
       'Flights',
       'Sample document',
       Icons.flight_takeoff_rounded,
-      violet,
+      accent,
     ),
-    SampleDocument('Stays', 'Sample document', Icons.hotel_outlined, violet),
+    SampleDocument('Stays', 'Sample document', Icons.hotel_outlined, accent),
     SampleDocument(
       'Cabs/Rentals',
       'Sample document',
       Icons.directions_car_outlined,
-      violet,
+      accent,
     ),
     SampleDocument(
       'Passport',
       'Sample document',
       Icons.badge_outlined,
-      violet,
+      accent,
       kind: ExperimentalDocumentKind.passport,
     ),
   ];
@@ -896,7 +918,7 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
                                 document.name,
                                 'Sample document',
                                 Icons.badge_outlined,
-                                violet,
+                                accent,
                                 kind: document.kind,
                               ),
                             ),
@@ -1030,7 +1052,7 @@ class ProfilePreviewPage extends StatelessWidget {
               const Icon(
                 Icons.account_circle_outlined,
                 size: 60,
-                color: violet,
+                color: accent,
               ),
               const SizedBox(height: 20),
               const Text(
@@ -1117,7 +1139,7 @@ class LanguagePreviewPage extends StatelessWidget {
             title: Text(language.nativeName),
             enabled: language.availableInPreview,
             trailing: language.availableInPreview
-                ? const Icon(Icons.check_rounded, color: violet)
+                ? const Icon(Icons.check_rounded, color: accent)
                 : const Text('Later'),
           ),
       ],
@@ -1312,14 +1334,14 @@ class _DocumentTypePickerState extends State<DocumentTypePicker> {
             ),
           if (canAdd)
             ListTile(
-              leading: const Icon(Icons.note_add_outlined, color: violet),
+              leading: const Icon(Icons.note_add_outlined, color: accent),
               title: Text('Add “${query.trim()}”'),
               onTap: () => select(
                 SampleDocument(
                   query.trim(),
                   '',
                   Icons.note_add_outlined,
-                  violet,
+                  accent,
                   kind: ExperimentalDocumentKind.custom,
                 ),
               ),

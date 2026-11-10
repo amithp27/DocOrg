@@ -6,14 +6,14 @@ A personal document wallet for keeping identity and travel documents close at ha
 
 **This is an early development project. The app cannot save or retrieve documents yet. Do not use real documents.**
 
-- Built: a dark/purple fictional-data clickable wallet preview, portable Dart core, and experimental crypto adapter.
+- Built: a fictional-data clickable wallet preview (currently trying charcoal/champagne gold), portable Dart core, and experimental crypto adapter.
 - Verified: Android debug compilation; core VM/browser tests; native macOS and Chrome crypto vectors; widget accessibility checks; and S24 Ultra synthetic authentication, 100 MiB crypto and encrypted temporary-file tests.
 - Pending: hardware-backed keys, authentication, canonical encrypted format, import/storage, recovery, physical-phone tests and independent security review. iOS has not been built or run.
 - Test phones available: Samsung S24 Ultra and Pixel 6a; S24 Ultra preview installed on Android 16 and visually confirmed by the user. Pixel 6a OS/version checks remain open. Supporting older phones depends on their updated OS and tested plugin support, not release year alone.
 
 Latest update: the storage candidate now coordinates cooperating Android processes and separates immutable ciphertext installation from an atomic catalog-head switch. A bounded portable archive and separate synthetic recovery kit recover a document's name and bytes in a fresh host process; 100 MiB transport streaming also passes on native Dart and Chrome. These are experimental foundations, with production catalog/key integration and review still open. See the [storage checkpoint](docs/implementation/storage-foundation-checkpoint.md) and [project log](docs/project-log.md).
 
-The fictional-data preview includes searchable document types, temporary named trips, traveler/ID samples and family filtering. Credit/debit cards and Google/Apple sign-in remain disabled; files cannot yet be selected or saved.
+The fictional-data preview currently tries the supplied black/gold reference: charcoal surfaces, champagne-gold actions and a white lock. It includes searchable document types, temporary named trips, traveler/ID samples and family filtering. Credit/debit cards and Google/Apple sign-in remain disabled; files cannot yet be selected or saved.
 
 ## View the current app
 
@@ -26,7 +26,7 @@ cd /Users/amith/Desktop/Projects/private/project_docwallet/DocOrg
 
 Wait for the build and server message, then open **http://127.0.0.1:8765** in Chrome. Keep the terminal running; press Ctrl+C to stop. This shows the fictional-data clickable wallet preview. The server is accessible only on this Mac. Use `DOCORG_PREVIEW_PORT=8766 ./tools/preview` if the port is occupied.
 
-The older [eight-screen design study](docs/design/samples/index.html) can be opened directly in a browser from VS Code's file explorer. It uses fictional data and an earlier paper/teal design; all actions are simulated. It is separate from the Flutter app and the requested dark/purple direction.
+The older [eight-screen design study](docs/design/samples/index.html) can be opened directly in a browser from VS Code's file explorer. It uses fictional data and an earlier paper/teal design; all actions are simulated. It is separate from the current Flutter preview.
 
 For Android, enable USB debugging, connect a test phone and run from `apps/docorg`:
 

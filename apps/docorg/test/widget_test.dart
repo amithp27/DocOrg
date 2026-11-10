@@ -11,7 +11,7 @@ void main() {
       'Stays',
       'Sample',
       Icons.hotel_outlined,
-      violet,
+      accent,
       kind: ExperimentalDocumentKind.travelDocument,
     );
     await tester.pumpWidget(const MaterialApp(home: DetailPage(doc: document)));
