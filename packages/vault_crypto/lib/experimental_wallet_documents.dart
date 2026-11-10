@@ -377,6 +377,7 @@ Future<void> _rewriteExperimentalWallet({
     );
     final catalogId = fresh();
     final sealed = session.candidate!.seal(
+      previousHead: current,
       household: replacement.household,
       trips: replacement.trips,
       snapshotId: fresh(),

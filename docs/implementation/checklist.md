@@ -190,7 +190,9 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Persist encrypted trip names, UTC creation/modification timestamps, traveler IDs and canonical document links in catalog V3; preserve V1/V2 data and old payloads during migration.
 - [x] Check trip links on family changes, atomically unlink logically deleted documents from trips and keep documents when a trip is deleted; reject stale/cancelled/uncertain publication.
 - [x] Connect Trip home action, create/edit/delete, traveler-linked IDs, document search/type filter/newest-oldest sorting and square document cards. Clear drafts on lock and confirm unsaved Back; large-text tests pass.
-- [ ] Preserve complete authenticated retained history and expose only a verified recovery/archive workflow; active-snapshot restore alone is insufficient.
+- [x] Add V4 authenticated predecessor links/empty genesis, retained-chain transport and exact-history isolated restore for the implemented linear schema; verify current/deleted documents and profile/family/trip data plus native publication-exit cases.
+- [x] Orchestrate fresh device-port root wrapping/enrollment only after verified restore; reject wrong kits/cancelled transfers and retain uncertain publication. Test ports only.
+- [ ] Admit durable export destination/readback, kit/recovery UI, native enrollment repair and legacy-history reconciliation before enabling user backup. Active-snapshot or partial archives must never be labelled complete.
 - [ ] Finish typed/owned real-file/photo intake UI and source/security admission without enabling unverified runtime paths.
 - [ ] Complete configured real-provider adapters and session restoration; owned public configuration requested, secrets must not enter this repo.
 - [ ] Deliver scalable encrypted persistent/paged indexing, migration matrix and remaining preservation cases.

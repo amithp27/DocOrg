@@ -189,6 +189,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     // Fixed-size placeholder fields preflight exact metadata serialization before
     // reading a large source. This ciphertext is never published or persisted.
     candidateKeys.seal(
+      previousHead: previous,
       household: household,
       trips: trips,
       snapshotId: snapshotId,
@@ -255,6 +256,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     }
     final created = (now ?? DateTime.now)().toUtc();
     final sealed = candidateKeys.seal(
+      previousHead: previous,
       household: household,
       trips: trips,
       snapshotId: snapshotId,

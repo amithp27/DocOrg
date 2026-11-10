@@ -384,3 +384,16 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Trip catalog migration and publication | Read V1/V2, write encrypted V3 without replacing original objects, preserve profile/payloads, reject missing/stale/revoked data and retain ambiguous results. |
 | Trip reference lifecycle | Preserve links on import/profile changes, prevent orphaned travelers, atomically unlink deleted docs and retain docs when deleting a trip. |
 | Encrypted trip UI | Create/reopen after lock, reveal canonical traveler IDs without copies, conceal drafts, confirm Back and fit large text/narrow screens. |
+
+## Retained recovery
+
+| Test name | Intent |
+| --- | --- |
+| Retained-chain kit recovery | Restore current/deleted originals and all implemented profile/family/trip history after removing source state. |
+| Fresh recovery enrollment and publication faults | Wrap a recovered root into a new test device port, reopen exact data and preserve incomplete/ambiguous ownership without resetting the source. |
+| Recovery lifecycle and pending transfer | Block publication after cancellation and clear owned root transfers without reading freed native keys. |
+| Historical closure and transport limits | Refuse missing/corrupt/legacy/reordered/extra/oversized history, wrong kits, truncated EOF and stale heads. |
+| Browser queued cancellation | Recheck the public output boundary so queued inner events cannot escape after revocation. |
+| Native retained-publication restart | Reopen actual fsync/CAS-restored histories across selected process exits; keep a separate original sentinel intact. |
+
+[Detailed protocol, results and remaining admission](evidence/2026-11-10-retained-history.md).

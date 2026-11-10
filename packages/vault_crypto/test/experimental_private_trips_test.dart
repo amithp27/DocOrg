@@ -102,12 +102,47 @@ void main() {
         trip: value,
         registerKeyRevocation: (_) {},
       );
-  for (final withFamily in [false, true]) {
+  for (final legacyVersion in [1, 2, 3]) {
+    final withFamily = legacyVersion >= 2;
     test(
-      'V${withFamily ? 2 : 1} migrates to encrypted trip V3 preserving payload/profile and original objects',
+      'V$legacyVersion migrates to encrypted trips/history preserving payload/profile and original objects',
       () async {
         if (withFamily) await household();
         await add();
+        // Manufacture an actual nonempty legacy catalog, not an already
+        // upgraded result of the current importer, for this migration check.
+        final legacyKeys = ExperimentalWalletCatalogSession.open(
+          sodium: sodium,
+          rootKey: root,
+          vaultId: id(1),
+        );
+        try {
+          final active = legacyKeys.openHead(store.head!);
+          final opened = legacyKeys.openCatalog(
+            active,
+            store.files[hex(active.catalogId)]!,
+          );
+          final legacy = legacyKeys.seal(
+            snapshotId: id(12),
+            catalogId: id(13),
+            documents: legacyKeys.documents(opened),
+            household: withFamily ? legacyKeys.household(opened) : null,
+            trips: legacyVersion == 3
+                ? ExperimentalPrivateTrips([
+                    trip(
+                      docs: {
+                        hex(legacyKeys.documents(opened).single.documentId),
+                      },
+                    ),
+                  ])
+                : null,
+          );
+          expect(legacy.catalog[4], legacyVersion);
+          store.files[hex(id(13))] = legacy.catalog;
+          store.head = legacy.head;
+        } finally {
+          legacyKeys.close();
+        }
         final before = await list();
         final oldHead = Uint8List.fromList(store.head!);
         final oldFiles = Map<String, Uint8List>.from(store.files);
@@ -140,7 +175,7 @@ void main() {
           vaultId: id(1),
         );
         try {
-          expect(store.files[hex(keys.openHead(store.head!).catalogId)]![4], 3);
+          expect(store.files[hex(keys.openHead(store.head!).catalogId)]![4], 4);
         } finally {
           keys.close();
         }

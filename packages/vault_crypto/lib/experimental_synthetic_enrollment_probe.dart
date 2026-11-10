@@ -130,6 +130,7 @@ Future<String> prepareSyntheticDeviceEnrollment({
       vaultId: _vault(),
     );
     final sealed = keys.seal(
+      historyGenesis: true,
       snapshotId: sodium.randombytes.buf(16),
       catalogId: sodium.randombytes.buf(16),
       documents: [],

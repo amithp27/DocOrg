@@ -119,11 +119,14 @@ final class ExperimentalBackupArchive {
     final bootstrapInventory = Uint8List.fromList(inventory);
     final snapshot = Uint8List.fromList(snapshotId);
     yield header;
+    checkActive();
     yield bootstrapEnvelope;
+    checkActive();
     yield bootstrapInventory;
     for (final object in selected) {
       checkActive();
       yield _encodeEntry(object.entry);
+      checkActive();
       final hasher = sodium.crypto.genericHash.createConsumer(outLen: 32);
       var closed = false, size = 0;
       try {
@@ -152,6 +155,7 @@ final class ExperimentalBackupArchive {
     }
     checkActive();
     yield Uint8List.fromList([..._end, ...snapshot]);
+    checkActive();
   }
 
   /// Sequential callback must fully consume each bounded object stream. A

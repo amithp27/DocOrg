@@ -12,6 +12,7 @@ import 'experimental_recovery_envelope.dart';
 import 'experimental_stream_decryption.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_catalog.dart';
+import 'experimental_retained_history.dart';
 
 /// Publication or release may have succeeded. Retain destination and reconcile
 /// its authenticated head; never automatically erase or blindly retry it.
@@ -46,6 +47,91 @@ final class ExperimentalRestoreCatalogBundle {
       ExperimentalWalletCatalogSession.headBytes +
       ExperimentalWalletCatalogSession.maxPlaintextBytes +
       93;
+  static const maxRetainedBytes =
+      7 +
+      ExperimentalRetainedCut.maxSnapshots *
+          (ExperimentalWalletCatalogSession.headBytes +
+              4 +
+              ExperimentalWalletCatalogSession.maxPlaintextBytes +
+              93);
+
+  /// Version2 carries an exact ordered chain; version1 readers must refuse it.
+  static Uint8List encodeRetained(
+    List<ExperimentalRetainedSnapshot> snapshots,
+  ) {
+    if (snapshots.isEmpty ||
+        snapshots.length > ExperimentalRetainedCut.maxSnapshots)
+      throw const FormatException('Retained bundle count');
+    final output = BytesBuilder();
+    final prefix = Uint8List.fromList([0x44, 0x53, 0x43, 0x42, 2, 0, 0]);
+    ByteData.sublistView(prefix).setUint16(5, snapshots.length, Endian.big);
+    output.add(prefix);
+    for (final snapshot in snapshots) {
+      final catalog = snapshot.catalog;
+      final length = Uint8List(4);
+      ByteData.sublistView(length).setUint32(0, catalog.length, Endian.big);
+      output.add(snapshot.head);
+      output.add(length);
+      output.add(catalog);
+    }
+    return output.takeBytes();
+  }
+
+  static List<ExperimentalRetainedSnapshot> decodeSnapshots(Uint8List bytes) {
+    if (bytes.length < 5 || bytes.length > maxRetainedBytes)
+      throw const FormatException('Retained bundle bounds');
+    if (bytes[4] == 1) {
+      final legacy = decode(bytes);
+      return [
+        ExperimentalRetainedSnapshot(
+          head: legacy.head,
+          catalog: legacy.catalog,
+        ),
+      ];
+    }
+    if (bytes.length < 7 || bytes[4] != 2)
+      throw const FormatException('Retained bundle version');
+    for (var i = 0; i < 4; i++) {
+      if (bytes[i] != _magic[i])
+        throw const FormatException('Retained bundle magic');
+    }
+    final view = ByteData.sublistView(bytes),
+        count = view.getUint16(5, Endian.big);
+    if (count < 1 || count > ExperimentalRetainedCut.maxSnapshots)
+      throw const FormatException('Retained bundle count');
+    var offset = 7;
+    final records = <ExperimentalRetainedSnapshot>[];
+    for (var i = 0; i < count; i++) {
+      const prefix = ExperimentalWalletCatalogSession.headBytes + 4;
+      if (bytes.length - offset < prefix)
+        throw const FormatException('Truncated retained record');
+      final head = Uint8List.sublistView(
+        bytes,
+        offset,
+        offset + ExperimentalWalletCatalogSession.headBytes,
+      );
+      final length = view.getUint32(
+        offset + ExperimentalWalletCatalogSession.headBytes,
+        Endian.big,
+      );
+      offset += prefix;
+      if (length < 95 ||
+          length > ExperimentalWalletCatalogSession.maxPlaintextBytes + 93 ||
+          length > bytes.length - offset)
+        throw const FormatException('Retained record length');
+      records.add(
+        ExperimentalRetainedSnapshot(
+          head: head,
+          catalog: Uint8List.sublistView(bytes, offset, offset + length),
+        ),
+      );
+      offset += length;
+    }
+    if (offset != bytes.length)
+      throw const FormatException('Trailing retained records');
+    return List.unmodifiable(records);
+  }
+
   static Uint8List encode(Uint8List head, Uint8List catalog) {
     if (head.length != ExperimentalWalletCatalogSession.headBytes ||
         catalog.isEmpty ||
@@ -88,11 +174,20 @@ Future<String> restoreExperimentalCatalogArchive({
   required Uint8List expectedSnapshotId,
   required Uint8List expectedEnvelopeId,
   required Stream<Uint8List> archive,
-  required Future<ExperimentalSyntheticCiphertextStore> Function()
-  createIsolated,
+  Future<ExperimentalSyntheticCiphertextStore> Function()? createIsolated,
+  Future<ExperimentalSyntheticCiphertextStore> Function(
+    SecureKey root,
+    Uint8List vault,
+  )?
+  createFromRecoveredRoot,
+  Future<void> Function()? publishRestoredEnrollment,
+  void Function(void Function()? revoke)? registerKeyRevocation,
+  bool requireRetainedHistory = false,
   required Future<void> Function(String fixture) cleanupIncomplete,
   required void Function() checkActive,
 }) async {
+  if ((createIsolated == null) == (createFromRecoveredRoot == null))
+    throw ArgumentError('Exactly one isolated destination factory is required');
   // Snapshot caller-owned identities before asynchronous parsing.
   Uint8List identity(Uint8List bytes) {
     if (bytes.length != 16 || bytes.every((b) => b == 0))
@@ -110,9 +205,12 @@ Future<String> restoreExperimentalCatalogArchive({
   ExperimentalSyntheticCiphertextStore? store;
   final inventorySession = ExperimentalInventorySession();
   Uint8List? encodedHead, catalogId;
+  List<ExperimentalRetainedSnapshot>? retainedSnapshots;
+  void Function()? revokeHistory;
   var active = true, publicationAttempted = false, eligibleForCleanup = false;
   void revoke() {
     active = false;
+    revokeHistory?.call();
     keys?.close();
     inventorySession.invalidate();
     root?.dispose();
@@ -141,6 +239,7 @@ Future<String> restoreExperimentalCatalogArchive({
   }
 
   try {
+    registerKeyRevocation?.call(revoke);
     check();
     await ExperimentalBackupArchive.read(
       archive: archive,
@@ -182,12 +281,12 @@ Future<String> restoreExperimentalCatalogArchive({
           rootKey: root!,
           vaultId: vault,
         );
-        root!.dispose();
-        root = null;
         inventoryKey!.dispose();
         inventoryKey = null;
         check();
-        store = await createIsolated();
+        store = createFromRecoveredRoot == null
+            ? await createIsolated!()
+            : await createFromRecoveredRoot(root!, Uint8List.fromList(vault));
         store!.onRevoked = revoke;
         check();
         if (await store!.readHead() != null)
@@ -202,7 +301,7 @@ Future<String> restoreExperimentalCatalogArchive({
               throw const FormatException('Multiple catalog bundles');
             final bytes = await bounded(
               stream,
-              ExperimentalRestoreCatalogBundle.maxBytes,
+              ExperimentalRestoreCatalogBundle.maxRetainedBytes,
             );
             // Inventory verifies exact transported container bytes.
             Stream<Uint8List> parts() async* {
@@ -214,7 +313,15 @@ Future<String> restoreExperimentalCatalogArchive({
             }
 
             await inventory!.verifyObject(id: entry.id, ciphertext: parts());
-            final bundle = ExperimentalRestoreCatalogBundle.decode(bytes);
+            final snapshots = ExperimentalRestoreCatalogBundle.decodeSnapshots(
+              bytes,
+            );
+            if (requireRetainedHistory && bytes[4] != 2)
+              throw const FormatException(
+                'Complete retained history is required',
+              );
+            final bundle = snapshots.first;
+            if (bytes[4] == 2) retainedSnapshots = snapshots;
             final head = keys!.openHead(bundle.head);
             if (!sodium.memcmp(head.snapshotId, snapshot) ||
                 !sodium.memcmp(head.catalogId, entry.id)) {
@@ -226,10 +333,20 @@ Future<String> restoreExperimentalCatalogArchive({
             ); // Authenticate before installation.
             encodedHead = bundle.head;
             catalogId = head.catalogId;
-            await store!.installObject(
-              catalogId!,
-              Stream.value(bundle.catalog),
-            );
+            final seen = <String>{};
+            for (final snapshot in snapshots) {
+              check();
+              final selected = keys!.openHead(snapshot.head);
+              final id = selected.catalogId
+                  .map((b) => b.toRadixString(16).padLeft(2, '0'))
+                  .join();
+              if (!seen.add(id))
+                throw const FormatException('Duplicate retained catalog');
+              await store!.installObject(
+                selected.catalogId,
+                Stream.value(snapshot.catalog),
+              );
+            }
           } else {
             // Transport authenticates the inventory entry. Installed bytes are
             // subsequently hashed and AEAD-verified from the immutable store.
@@ -256,16 +373,36 @@ Future<String> restoreExperimentalCatalogArchive({
       keys!.openHead(encodedHead!),
       installedCatalog,
     );
-    inventory!.requireExactPayloadEntries([
-      for (final doc in keys!.documents(opened))
-        for (final asset in doc.assets)
-          ExperimentalBackupEntry(
-            id: asset.payloadId,
-            kind: 3,
-            length: asset.ciphertextBytes,
-            digest: asset.digest,
-          ),
-    ]);
+    final retained = retainedSnapshots;
+    if (retained != null) {
+      final cut = await verifyExperimentalRetainedHistory(
+        sodium: sodium,
+        rootKey: root!,
+        vaultId: vault,
+        head: encodedHead!,
+        readObject: store!.readObject,
+        checkActive: check,
+        registerKeyRevocation: (callback) => revokeHistory = callback,
+      );
+      check();
+      if (cut.snapshots.length != retained.length)
+        throw const FormatException('Retained history closure');
+      for (var i = 0; i < retained.length; i++) {
+        if (!sodium.memcmp(cut.snapshots[i].head, retained[i].head))
+          throw const FormatException('Retained history order');
+      }
+      inventory!.requireExactPayloadEntries(cut.payloads);
+    } else
+      inventory!.requireExactPayloadEntries([
+        for (final doc in keys!.documents(opened))
+          for (final asset in doc.assets)
+            ExperimentalBackupEntry(
+              id: asset.payloadId,
+              kind: 3,
+              length: asset.ciphertextBytes,
+              digest: asset.digest,
+            ),
+      ]);
     final verified = await keys!.verifyAll(
       opened,
       readCiphertext: store!.readObject,
@@ -277,6 +414,9 @@ Future<String> restoreExperimentalCatalogArchive({
     await store!.commitHead(null, head);
     check();
     await store!.close();
+    check();
+    await publishRestoredEnrollment?.call();
+    check();
     return store!.fixtureId;
   } catch (error) {
     final destination = store;
@@ -317,6 +457,10 @@ Future<String> restoreExperimentalCatalogArchive({
     }
     rethrow;
   } finally {
-    revoke();
+    try {
+      registerKeyRevocation?.call(null);
+    } finally {
+      revoke();
+    }
   }
 }

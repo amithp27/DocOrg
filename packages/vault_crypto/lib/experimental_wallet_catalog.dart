@@ -128,12 +128,16 @@ final class ExperimentalOpenedCatalog {
     List<ExperimentalCatalogDocument> documents,
     this._household,
     this._trips,
+    this._historyTracked,
+    this._parentHead,
   ) : _documents = List.unmodifiable(documents);
   final Object _owner;
   final ExperimentalCatalogHead _head;
   final List<ExperimentalCatalogDocument> _documents;
   final ExperimentalPrivateHousehold? _household;
   final ExperimentalPrivateTrips? _trips;
+  final bool _historyTracked;
+  final Uint8List? _parentHead;
 }
 
 /// Scoped to one authenticated catalog and live key session. A native adapter
@@ -251,18 +255,38 @@ final class ExperimentalWalletCatalogSession {
     required List<ExperimentalCatalogDocument> documents,
     ExperimentalPrivateHousehold? household,
     ExperimentalPrivateTrips? trips,
+    Uint8List? previousHead,
+    bool historyGenesis = false,
   }) {
     checkActive();
     final snapshot = _copyCatalogId(snapshotId),
         objectId = _copyCatalogId(catalogId);
+    if (historyGenesis &&
+        (previousHead != null ||
+            documents.isNotEmpty ||
+            household != null ||
+            (trips?.trips.isNotEmpty ?? false))) {
+      throw ArgumentError('History genesis must be a new empty wallet');
+    }
+    final tracked = historyGenesis || previousHead != null;
+    final parent = previousHead == null
+        ? null
+        : Uint8List.fromList(previousHead);
+    if (parent != null) {
+      final opened = openHead(parent);
+      if (_sodium.memcmp(opened.catalogId, objectId) ||
+          _sodium.memcmp(opened.snapshotId, snapshot))
+        throw ArgumentError('History parent must be a different revision');
+    }
     final tripMetadata =
         trips ??
-        (documents.any(
-              (doc) =>
-                  doc.kind == ExperimentalDocumentKind.flights ||
-                  doc.kind == ExperimentalDocumentKind.stays ||
-                  doc.kind == ExperimentalDocumentKind.cabsRentals,
-            )
+        (tracked ||
+                documents.any(
+                  (doc) =>
+                      doc.kind == ExperimentalDocumentKind.flights ||
+                      doc.kind == ExperimentalDocumentKind.stays ||
+                      doc.kind == ExperimentalDocumentKind.cabsRentals,
+                )
             ? ExperimentalPrivateTrips([])
             : null);
     _unique(documents, objectId);
@@ -291,6 +315,10 @@ final class ExperimentalWalletCatalogSession {
           metadata.fillRange(0, metadata.length, 0);
         }
       }
+      if (tracked) {
+        output.u8(parent == null ? 0 : 1);
+        if (parent != null) output.bytes(parent);
+      }
       output.u16(documents.length);
       for (final doc in documents) {
         output.bytes(doc._id);
@@ -318,7 +346,9 @@ final class ExperimentalWalletCatalogSession {
           0x53,
           0x57,
           0x43,
-          tripMetadata != null
+          tracked
+              ? 4
+              : tripMetadata != null
               ? 3
               : household == null
               ? 1
@@ -422,7 +452,7 @@ final class ExperimentalWalletCatalogSession {
       throw const FormatException('Catalog differs from head');
     }
     final version = encoded[4];
-    if (version != 1 && version != 2 && version != 3)
+    if (version < 1 || version > 4)
       throw const FormatException(
         'Unsupported catalog version; preserve wallet',
       );
@@ -466,7 +496,7 @@ final class ExperimentalWalletCatalogSession {
           }
         }
       }
-      if (version == 3) {
+      if (version >= 3) {
         final length = reader.u32();
         if (length < 1 || length > ExperimentalPrivateTrips.maxEncodedBytes)
           throw const FormatException('Private trip bounds');
@@ -477,6 +507,19 @@ final class ExperimentalWalletCatalogSession {
           metadata.fillRange(0, metadata.length, 0);
         }
       }
+      Uint8List? parent;
+      if (version == 4) {
+        final marker = reader.u8();
+        if (marker != 0 && marker != 1)
+          throw const FormatException('History marker');
+        if (marker == 1) {
+          parent = reader.bytes(headBytes);
+          final previous = openHead(parent);
+          if (_sodium.memcmp(previous.catalogId, head.catalogId) ||
+              _sodium.memcmp(previous.snapshotId, head.snapshotId))
+            throw const FormatException('Self-referencing history');
+        }
+      }
       final count = reader.u16();
       if (count > maxDocuments)
         throw const FormatException('Catalog document limit');
@@ -485,6 +528,8 @@ final class ExperimentalWalletCatalogSession {
         final docId = reader.bytes(16), time = reader.u64(), kind = reader.u8();
         if (kind < 1 || kind > _kinds.length)
           throw const FormatException('Unknown document kind');
+        if (version < 3 && kind > 12)
+          throw const FormatException('Travel type requires new schema');
         final name = reader.text(480), peopleCount = reader.u8();
         if (peopleCount < 1 || peopleCount > 32)
           throw const FormatException('Person limit');
@@ -537,6 +582,12 @@ final class ExperimentalWalletCatalogSession {
         );
       }
       if (!reader.done) throw const FormatException('Trailing catalog fields');
+      if (version == 4 &&
+          parent == null &&
+          (documents.isNotEmpty ||
+              household != null ||
+              trips!.trips.isNotEmpty))
+        throw const FormatException('History genesis is not empty');
       _unique(documents, head._catalogId);
       try {
         household?.requireReferences(documents.map((doc) => doc.personIds));
@@ -556,6 +607,8 @@ final class ExperimentalWalletCatalogSession {
         documents,
         household,
         trips,
+        version == 4,
+        parent,
       );
     } on ArgumentError {
       throw const FormatException('Invalid catalog fields');
@@ -582,6 +635,17 @@ final class ExperimentalWalletCatalogSession {
   ExperimentalPrivateTrips? trips(ExperimentalOpenedCatalog catalog) {
     _own(catalog._owner);
     return catalog._trips;
+  }
+
+  bool tracksHistory(ExperimentalOpenedCatalog catalog) {
+    _own(catalog._owner);
+    return catalog._historyTracked;
+  }
+
+  Uint8List? parentHead(ExperimentalOpenedCatalog catalog) {
+    _own(catalog._owner);
+    final parent = catalog._parentHead;
+    return parent == null ? null : Uint8List.fromList(parent);
   }
 
   Future<void> _verifyAssetBytes(
