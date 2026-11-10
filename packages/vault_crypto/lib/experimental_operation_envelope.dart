@@ -7,6 +7,30 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_operation_record.dart';
 
+/// Created only after envelope authentication and current-digest comparison.
+/// The supplied session callback and expected digest must themselves be trusted.
+final class ExperimentalCurrentOperationProof {
+  ExperimentalCurrentOperationProof._(
+    this._record,
+    Uint8List vaultId,
+    this._checkActive,
+  ) : _vaultId = Uint8List.fromList(vaultId);
+  final ExperimentalOperationRecord _record;
+  final Uint8List _vaultId;
+  final void Function() _checkActive;
+
+  void checkActive() => _checkActive();
+  ExperimentalOperationRecord readRecord() {
+    checkActive();
+    return _record;
+  }
+
+  Uint8List get vaultId {
+    checkActive();
+    return Uint8List.fromList(_vaultId);
+  }
+}
+
 final class ExperimentalOperationEnvelope {
   ExperimentalOperationEnvelope._();
   static const _headerBytes = 5 + 16 + 16 + 24;
@@ -179,5 +203,31 @@ final class ExperimentalOperationEnvelope {
       encoded: snapshot,
       checkActive: checkActive,
     );
+  }
+
+  /// This proof cannot protect against rollback of the trusted digest itself.
+  static ExperimentalCurrentOperationProof openCurrent({
+    required SodiumSumo sodium,
+    required SecureKey journalKey,
+    required Uint8List expectedVaultId,
+    required Uint8List expectedOperationId,
+    required Uint8List expectedPayloadId,
+    required Uint8List expectedCurrentDigest,
+    required Uint8List encoded,
+    required void Function() checkActive,
+  }) {
+    final vault = Uint8List.fromList(expectedVaultId);
+    final record = openIfDigestMatches(
+      sodium: sodium,
+      journalKey: journalKey,
+      expectedVaultId: vault,
+      expectedOperationId: expectedOperationId,
+      expectedPayloadId: expectedPayloadId,
+      expectedCurrentDigest: expectedCurrentDigest,
+      encoded: encoded,
+      checkActive: checkActive,
+    );
+    checkActive();
+    return ExperimentalCurrentOperationProof._(record, vault, checkActive);
   }
 }

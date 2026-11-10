@@ -143,7 +143,16 @@ void main() {
       await ExperimentalOperationPayload.verifyToQuarantine(
         sodium: sodium,
         contentKey: contentKey,
-        authenticatedRecord: open(reread),
+        operation: ExperimentalOperationEnvelope.openCurrent(
+          sodium: sodium,
+          journalKey: journalKey,
+          expectedVaultId: _id(1),
+          expectedOperationId: _id(4),
+          expectedPayloadId: _id(3),
+          expectedCurrentDigest: trustedDigest,
+          encoded: reread,
+          checkActive: freshCheck,
+        ),
         context: context,
         ciphertext: spool.read(),
         quarantine: restored,

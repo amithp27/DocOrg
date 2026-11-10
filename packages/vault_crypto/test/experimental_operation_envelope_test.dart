@@ -66,11 +66,34 @@ void main() {
       ),
       ciphertextDigest: digest,
     );
+    final sealed = ExperimentalOperationEnvelope.seal(
+      sodium: sodium,
+      journalKey: key,
+      vaultId: id(1),
+      record: record,
+      checkActive: () {},
+    );
+    var proofActive = true;
+    final proof = ExperimentalOperationEnvelope.openCurrent(
+      sodium: sodium,
+      journalKey: key,
+      expectedVaultId: id(1),
+      expectedOperationId: id(4),
+      expectedPayloadId: id(3),
+      expectedCurrentDigest: ExperimentalOperationEnvelope.digest(
+        sodium,
+        sealed,
+      ),
+      encoded: sealed,
+      checkActive: () {
+        if (!proofActive) throw StateError('Locked');
+      },
+    );
     Future<void> verify(List<Uint8List> wire, _Sink sink) =>
         ExperimentalOperationPayload.verifyToQuarantine(
           sodium: sodium,
           contentKey: key,
-          authenticatedRecord: record,
+          operation: proof,
           context: context,
           ciphertext: Stream.fromIterable(wire),
           quarantine: sink,
@@ -89,7 +112,7 @@ void main() {
       ExperimentalOperationPayload.verifyToQuarantine(
         sodium: sodium,
         contentKey: key,
-        authenticatedRecord: record,
+        operation: proof,
         context: ExperimentalPayloadContext(
           vaultId: id(1),
           documentId: id(2),
@@ -103,6 +126,25 @@ void main() {
     );
     expect(wrongContext.discarded, isTrue);
 
+    final wrongVault = _Sink();
+    await expectLater(
+      ExperimentalOperationPayload.verifyToQuarantine(
+        sodium: sodium,
+        contentKey: key,
+        operation: proof,
+        context: ExperimentalPayloadContext(
+          vaultId: id(9),
+          documentId: id(2),
+          payloadId: id(3),
+        ),
+        ciphertext: Stream.fromIterable(expected),
+        quarantine: wrongVault,
+        checkActive: () {},
+      ),
+      throwsFormatException,
+    );
+    expect(wrongVault.discarded, isTrue);
+
     var active = true;
     Stream<Uint8List> interrupted() async* {
       yield expected.first;
@@ -115,7 +157,7 @@ void main() {
       ExperimentalOperationPayload.verifyToQuarantine(
         sodium: sodium,
         contentKey: key,
-        authenticatedRecord: record,
+        operation: proof,
         context: context,
         ciphertext: interrupted(),
         quarantine: locked,
@@ -126,6 +168,10 @@ void main() {
       throwsStateError,
     );
     expect(locked.discarded, isTrue);
+    proofActive = false;
+    final staleProof = _Sink();
+    await expectLater(verify(expected, staleProof), throwsStateError);
+    expect(staleProof.discarded, isTrue);
   });
 
   test(

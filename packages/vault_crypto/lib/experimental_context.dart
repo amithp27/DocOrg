@@ -20,6 +20,7 @@ final class ExperimentalPayloadContext {
   final Uint8List _documentId;
   final Uint8List _payloadId;
 
+  Uint8List get vaultId => Uint8List.fromList(_vaultId);
   Uint8List get payloadId => Uint8List.fromList(_payloadId);
 
   static Uint8List _copyId(Uint8List value) {

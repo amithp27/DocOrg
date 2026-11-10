@@ -92,7 +92,7 @@ void main() {
         expect(result.exitCode, 73);
         final stagedEnvelope = await File('${root.path}/staged-envelope')
             .readAsBytes();
-        final authenticated = ExperimentalOperationEnvelope.openIfDigestMatches(
+        final authenticated = ExperimentalOperationEnvelope.openCurrent(
           sodium: sodium,
           journalKey: journalKey,
           expectedVaultId: _id(1),
@@ -106,7 +106,7 @@ void main() {
         final verification = ExperimentalOperationPayload.verifyToQuarantine(
           sodium: sodium,
           contentKey: contentKey,
-          authenticatedRecord: authenticated,
+          operation: authenticated,
           context: context,
           ciphertext: File('${root.path}/staged-payload')
               .openRead()

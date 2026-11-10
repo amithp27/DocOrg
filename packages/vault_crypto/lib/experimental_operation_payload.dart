@@ -7,9 +7,9 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_import_operation.dart';
-import 'package:vault_core/experimental_operation_record.dart';
 
 import 'experimental_context.dart';
+import 'experimental_operation_envelope.dart';
 import 'experimental_stream_decryption.dart';
 import 'experimental_stream_framing.dart';
 import 'experimental_stream_pipeline.dart';
@@ -32,36 +32,45 @@ final class ExperimentalOperationPayload {
   static Future<void> verifyToQuarantine({
     required SodiumSumo sodium,
     required SecureKey contentKey,
-    required ExperimentalOperationRecord authenticatedRecord,
+    required ExperimentalCurrentOperationProof operation,
     required ExperimentalPayloadContext context,
     required Stream<Uint8List> ciphertext,
     required ExperimentalPlaintextQuarantine quarantine,
     required void Function() checkActive,
   }) async {
     final staged = _TrackedQuarantine(quarantine);
+    void check() {
+      operation.checkActive();
+      checkActive();
+    }
+
     var accepted = false;
     final hasher = sodium.crypto.genericHash.createConsumer(outLen: 32);
     var hashClosed = false;
     var size = 0;
     Stream<Uint8List> checked() async* {
       await for (final chunk in ciphertext) {
-        checkActive();
+        check();
         if (chunk.isEmpty ||
             chunk.length > ExperimentalStreamFraming.maxInputChunkBytes) {
           throw const FormatException('Invalid ciphertext chunk');
         }
         size += chunk.length;
-        if (size > authenticatedRecord.ciphertextBytes)
+        if (size > operation.readRecord().ciphertextBytes)
           throw const FormatException('Ciphertext too large');
         final snapshot = Uint8List.fromList(chunk);
         hasher.add(snapshot);
         yield snapshot;
       }
-      checkActive();
+      check();
     }
 
     try {
-      checkActive();
+      check();
+      final authenticatedRecord = operation.readRecord();
+      if (!sodium.memcmp(operation.vaultId, context.vaultId)) {
+        throw const FormatException('Vault identity mismatch');
+      }
       if (authenticatedRecord.state != ExperimentalImportState.verified &&
           authenticatedRecord.state != ExperimentalImportState.published &&
           authenticatedRecord.state != ExperimentalImportState.committed) {
@@ -76,11 +85,11 @@ final class ExperimentalOperationPayload {
         context: context,
         ciphertext: checked(),
         quarantine: staged,
-        checkActive: checkActive,
+        checkActive: check,
       );
       final digest = await hasher.close();
       hashClosed = true;
-      checkActive();
+      check();
       if (size != authenticatedRecord.ciphertextBytes ||
           !sodium.memcmp(digest, authenticatedRecord.ciphertextDigest)) {
         throw const FormatException('Ciphertext does not match operation');

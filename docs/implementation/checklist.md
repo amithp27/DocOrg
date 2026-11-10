@@ -57,6 +57,7 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 - [x] Test a synthetic authenticated operation envelope with expected vault/operation/payload identities, byte tampering and lock checks on Dart and Chrome; no freshness or durability guarantee.
 - [x] Exercise a synthetic host integration of encrypted spool, authenticated operation record and stale/new sessions; no real restart or crash-safe publication.
 - [x] Bind a synthetic operation record to a ciphertext digest and verify the same stream during decryption; reject valid-ciphertext substitution and discard failed quarantine on Dart and Chrome.
+- [x] Require an authenticated current-operation proof for synthetic payload verification, including vault and session checks; trusted state and production lifecycle remain open.
 - [x] Exercise a host-only process exit with an authenticated synthetic operation record and partial/complete staged ciphertext; no atomic publication or mobile recovery is implemented.
 - [x] Exercise a single-document synthetic recovery chain after disposing original in-process keys: recovery secret, authenticated inventory completeness and same-stream payload verification on Dart and Chrome; reject substituted catalog and incomplete payload.
 - [x] Exercise experimental authenticated multi-object inventory checks, including same-stream payload digest and AEAD verification, missing/duplicate/corrupt data and lock/reopen on Dart and Chrome.
