@@ -106,6 +106,9 @@ public final class ExperimentalStorageCoordinator {
                 throw new IOException("Storage lease invalid");
         }
 
+        /** Validate descriptor/path identity for a sibling owner under this lease. */
+        public synchronized void checkOwnership() throws IOException { check(); }
+
         /** Requests interruption at the next I/O boundary; does not stop a stalled source. */
         public void requestCancellation() { cancelled.set(true); }
 

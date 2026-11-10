@@ -1,6 +1,6 @@
 # DocSafe implementation checklist
 
-Last updated: 10 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
+Last updated: 11 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
 
 User-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Covers adversarial access, corruption/recovery, family/trip scale, multi-year history and user messages; per-case executed, partial, unsupported and pending outcomes are recorded in the [execution ledger](evidence/2026-11-10-amith-tests.md).
 
@@ -193,6 +193,8 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Add V4 authenticated predecessor links/empty genesis, retained-chain transport and exact-history isolated restore for the implemented linear schema; verify current/deleted documents and profile/family/trip data plus native publication-exit cases.
 - [x] Orchestrate fresh device-port root wrapping/enrollment only after verified restore; reject wrong kits/cancelled transfers and retain uncertain publication. Test ports only.
 - [x] Implement portable archive seal/independent readback/digest/publication state machine, joined cancellation and exact-owner cleanup retry; host fsync/no-overwrite/four process-exit proofs pass. Native destination/UI admission remains separate.
+- [x] Implement the reusable Android debug owned-archive file owner: process lease, private stage, sealed independent readback, no-overwrite link publication and joined/retryable cleanup. Same-helper host boundary/nine exit proofs pass; this is an intermediate local destination, not user backup admission.
+- [ ] Connect an opaque lifecycle/store-bound native archive channel and kit/recovery UI; verify external export/restore semantics and device durability before enabling user backup.
 - [ ] Admit durable export destination/readback, kit/recovery UI, native enrollment repair and legacy-history reconciliation before enabling user backup. Active-snapshot or partial archives must never be labelled complete.
 - [x] Connect typed intake metadata, searchable supported types, optional name and owner rules to encrypted generated imports; refuse stale reviewed heads before reading input.
 - [x] Implement/test owned Select/Capture coordination, fresh unlock on return, delayed source ownership and joined/retryable cleanup; connect the Android candidate behind both UI/native admission gates.

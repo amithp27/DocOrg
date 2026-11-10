@@ -434,3 +434,14 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Logout data preservation | Reopen encrypted profile/family/documents unchanged after SDK failure and retry. |
 
 [Actual SDK scope, results and open gates](evidence/2026-11-10-provider-session.md).
+
+## Native owned archive
+
+| Test name | Intent |
+| --- | --- |
+| Actual archive owner boundaries | Require private bounded stage/seal/full readback before publication; preserve foreign/existing names. |
+| Native archive identity and truncation | Refuse changed lock/stage identities, symlinks and same-inode truncation without deleting replacements. |
+| Archive interruption and flush retry | Join pending write ownership and retain lease until abort-directory flush succeeds. |
+| Owned archive publication exits | Verify prior-good and exact partial/full stage/output bytes at nine forced process exits. |
+
+[Actual-helper evidence and remaining integration](evidence/2026-11-11-native-owned-archive.md).
