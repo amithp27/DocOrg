@@ -6,27 +6,35 @@ A personal document wallet for keeping identity and travel documents close at ha
 
 **This is an early development project. The app cannot save or retrieve documents yet. Do not use real documents.**
 
-- Built: a fictional-data clickable wallet preview (currently trying charcoal/champagne gold), portable Dart core, and experimental crypto adapter.
-- Verified: Android debug compilation; core VM/browser tests; native macOS and Chrome crypto vectors; widget accessibility checks; and S24 Ultra synthetic authentication, 100 MiB crypto and encrypted temporary-file tests.
-- Pending: hardware-backed keys, authentication, canonical encrypted format, import/storage, recovery, physical-phone tests and independent security review. iOS has not been built or run.
-- Test phones available: Samsung S24 Ultra and Pixel 6a; S24 Ultra preview installed on Android 16 and visually confirmed by the user. Pixel 6a OS/version checks remain open. Supporting older phones depends on their updated OS and tested plugin support, not release year alone.
+| Milestone | Current state |
+| --- | --- |
+| Clickable UI | Working fictional-data preview: wallet/search, document details, custom types, family filters, named trips, traveler-linked sample IDs and sorting. Data is temporary. |
+| Portable encryption | Tested primitives, authenticated streaming, key envelopes and synthetic 100 MiB processing. Production format/key custody remain open. |
+| Android storage foundation | Synthetic process coordination and eight publication restart boundaries pass on S24 Ultra and Pixel 6a. Production wallet integration is in progress. |
+| Encrypted catalog | Candidate names, owner references, UTC creation dates, content keys and multiple file references authenticate and verify on native Dart/Chrome. Host integration with native publication passes; final Android bridge/session binding remains. |
+| Backup/recovery | Bounded archive prototype and fresh-process recovery of one synthetic document pass. Complete retained-vault backup and clean-device restore are pending. |
+| Real document wallet | File/camera intake, durable document/family/trip/profile data, production unlock and document actions are not yet enabled. |
+| Later platforms/services | iOS adapters, full browser vault, login, translations and OCR remain. Cloud and government integrations are future work; full payment-card images are deferred. |
 
-Latest update: the storage candidate now coordinates cooperating Android processes and separates immutable ciphertext installation from an atomic catalog-head switch. A bounded portable archive and separate synthetic recovery kit recover a document's name and bytes in a fresh host process; 100 MiB transport streaming also passes on native Dart and Chrome. These are experimental foundations, with production catalog/key integration and review still open. See the [storage checkpoint](docs/implementation/storage-foundation-checkpoint.md) and [project log](docs/project-log.md).
+Latest update: slightly brighter champagne gold is live in the preview. Pixel 6a passed the same process-coordination/eight restart checks as S24 Ultra. The new encrypted catalog also rejects altered data, wrong identities, missing/substituted files, stale sessions and malformed fields. See the [active checklist](docs/implementation/checklist.md), [storage checkpoint](docs/implementation/storage-foundation-checkpoint.md) and [project log](docs/project-log.md) for exact test scope.
 
-The fictional-data preview currently tries the supplied black/gold reference: charcoal surfaces, champagne-gold actions and a white lock. It includes searchable document types, temporary named trips, traveler/ID samples and family filtering. Credit/debit cards and Google/Apple sign-in remain disabled; files cannot yet be selected or saved.
+| Test device | Observed OS | Completed evidence |
+| --- | --- | --- |
+| Samsung S24 Ultra | Android 16 | Preview reviewed by user; synthetic Keystore authentication/cancellation, 100 MiB crypto/private storage, process coordination and eight publication restarts. |
+| Pixel 6a | Android 17 | Brighter-gold preview installed; synthetic process coordination and eight publication restarts. Hardware-key/authentication and large-file checks remain. |
+
+Supporting older phones depends on their updated OS and the tested dependency intersection, not release year alone. The current coordination prototype requires Android API 26+; the shell's API 24 minimum is not a completed security support promise. iOS has not been built or run.
 
 ## View the current app
 
-On this Mac, open the VS Code terminal and run:
+If the local preview is already running, refresh **http://127.0.0.1:8765**. Otherwise, open the VS Code terminal on this Mac and run:
 
 ```sh
 cd /Users/amith/Desktop/Projects/private/project_docwallet/DocOrg
 ./tools/preview
 ```
 
-Wait for the build and server message, then open **http://127.0.0.1:8765** in Chrome. Keep the terminal running; press Ctrl+C to stop. This shows the fictional-data clickable wallet preview. The server is accessible only on this Mac. Use `DOCORG_PREVIEW_PORT=8766 ./tools/preview` if the port is occupied.
-
-The older [eight-screen design study](docs/design/samples/index.html) can be opened directly in a browser from VS Code's file explorer. It uses fictional data and an earlier paper/teal design; all actions are simulated. It is separate from the current Flutter preview.
+Wait for the build and server message, then open the URL in Chrome. Keep the terminal running; press Ctrl+C to stop. The server is accessible only on this Mac. Current styling uses charcoal surfaces, brighter champagne-gold actions and a white lock; icon actions retain small labels. Login, file selection/camera, saving and document actions remain disabled placeholders.
 
 For Android, enable USB debugging, connect a test phone and run from `apps/docorg`:
 
@@ -56,12 +64,12 @@ These choices are the implementation direction, **not a claim that the current a
 
 | Algorithm/control | Intended use and reason | Current evidence |
 | --- | --- | --- |
-| XChaCha20-Poly1305 secretstream | Authenticated document contents, including final-frame verification and ordering. | Bounded 25 MiB in-memory proof plus synthetic 100 MiB streaming round trip tested on macOS/Chrome; no durable storage integration. |
-| XChaCha20-Poly1305 AEAD | Authenticate/encrypt metadata and portable key envelopes, binding purpose/object/version context. | Primitive vectors pass; final context codec/envelope format pending. |
+| XChaCha20-Poly1305 secretstream | Authenticated document contents, including final-frame verification and ordering. | Synthetic 100 MiB streaming tested on macOS/Chrome/S24 Ultra; encrypted temporary-file evidence on S24. Production storage integration pending. |
+| XChaCha20-Poly1305 AEAD | Authenticate/encrypt metadata and portable key envelopes, binding purpose/object/version context. | Vectors, candidate catalog/head, recovery and identity/tamper checks pass; final format admission pending. |
 | Argon2id13 | Memory-hard passphrase-derived wrapping keys. | Upstream vector and host isolate probe pass; phone calibration and final parameter policy pending. |
 | Libsodium BLAKE2b-based KDF | Separate keys for distinct purposes. | Native/browser vectors, including 64-bit key IDs, pass; final domain constants pending. |
 | Random 256-bit keys | Root/content/recovery secrets without predictable generation. | Experimental in-process opaque key handles; OS-backed custody and recovery pending. |
-| Android Keystore / iOS Keychain adapters | Platform-protected local key access and user-presence controls. | Not implemented or device-verified. |
+| Android Keystore / iOS Keychain adapters | Platform-protected local key access and user-presence controls. | Isolated S24 debug wrap/unwrap and authentication-cancellation checks pass. Production Android adapter, Pixel authentication and iOS adapter remain pending. |
 
 We will not routinely stack AES and XChaCha over every document. Extra cipher layers add key/nonce/format complexity and do not fix exposed keys, weak recovery or a compromised unlocked device. Purpose-separated keys, authenticated context, complete-file checks, hardware-backed access where available and a reviewed recovery design matter more. Platform-local key wrapping may use platform-supported primitives while keeping the portable document format consistent.
 
@@ -72,6 +80,39 @@ The proposed local vault uses random document keys protected by a vault root key
 An optional, separate recovery secret and an encrypted vault backup are intended to permit offline transfer to a new device. Anyone with both a usable recovery secret and the corresponding backup can potentially recover the documents, so protect the secret separately. Losing the phone without a working backup and recovery route can mean permanent data loss. No certificate authority or DocSafe server is required for the local vault. The production key store, recovery process and backup do not exist yet; these are design goals, not current guarantees. See [Android Keystore](https://developer.android.com/privacy-and-security/keystore) and [Apple Keychain protection](https://support.apple.com/guide/security/keychain-data-protection-secb0694df1a/web).
 
 See [security authority](docs/design/security.md), [crypto adapter](docs/implementation/crypto-adapter.md) and [actual proof evidence](docs/implementation/evidence/2026-11-09-crypto.md). Source signatures, an independent browser artifact rebuild, production worker boundaries and independent security assessment remain open.
+
+## Storage and compute costs
+
+Encryption preserves the original file size approximately; it does not compress it. With the current experimental framing and normalized 64 KiB blocks, a `P`-byte file occupies `P + 37 + 21 × max(1, ceil(P / 65536))` bytes. Actual generated-file output lengths are checked by the [cost probe](packages/vault_crypto/tool/measure_storage_crypto.dart).
+
+| Original file | Added payload bytes | Payload growth |
+| --- | ---: | ---: |
+| 10 KiB | 58 | 0.566% |
+| 1 MiB | 373 | 0.0356% |
+| 10 MiB | 3,397 | 0.0324% |
+| 100 MiB | 33,637 (about 32.85 KiB) | 0.0321% |
+
+These are logical payload bytes, **not total disk usage or a frozen production format**. Encrypted metadata, content-key envelopes, indexes, file-allocation rounding, thumbnails, retained versions and backups add their own storage. Re-uploading can temporarily retain both old and new payloads; a full backup or isolated restore may require another vault-sized destination. Trip/family links should reuse existing originals rather than duplicate them. Source-provider/gallery copies are outside DocSafe's storage accounting.
+
+Compared with a buffered normal-file copy, encrypted import adds cryptographic work and framing. The security verification/publication path can add another complete ciphertext read, authentication/decryption and digest pass. Opening a large file can require full-file verification before display. Argon2id deliberately consumes time and memory during passphrase operations; it should not run for every search or ordinary file access. Image decoding, PDF rendering and OCR have separate resource costs.
+
+Initial **Mac-only** measurements, median of three warm streamed I/O rounds including flush:
+
+| File | Normal buffered copy | Encrypt + write | Decrypt + write |
+| --- | ---: | ---: | ---: |
+| 1 MiB | 1.47 ms | 8.99 ms | 6.96 ms |
+| 10 MiB | 8.25 ms | 70.09 ms | 51.29 ms |
+| 100 MiB | 74.22 ms | 616.80 ms | 491.31 ms |
+
+These are combined pipeline/I/O elapsed times, not cipher-only CPU costs or phone promises. They exclude unlock/KDF, metadata, the extra verification/publication pass, OCR and backups; small samples/cache/OS scheduling affect them. [Probe evidence and limitations](docs/implementation/evidence/2026-11-10-crypto-costs.md) preserve the exact run.
+
+The pipeline streams bounded chunks; it does not intentionally load an entire 100 MB file. This is not a total process-RAM guarantee. Phone elapsed time, peak incremental memory, CPU use, thermal behavior and battery cost still require measurement. Encryption/decryption runs locally without a per-file cryptographic API/service fee.
+
+## Performance over months and years
+
+DocSafe must stay responsive as its collection grows. The design separates encrypted originals from protected metadata/indexes, uses paged/incremental loading and virtualized lists, and organizes results by document/type, family member, trip and time. Searching must not decrypt or parse original files. Changing a trip/person link should update metadata without re-encrypting the original document.
+
+Planned scale checks cover 1,000, 10,000 and 50,000 synthetic metadata records with five-plus-year timelines; these are test workloads, not promised capacity. The current small catalog prototype has 128-record/64 KiB bounds for security experiments; **that is not the intended wallet limit or final whole-wallet index design**. Protected persistent indexing, cache budgets, old-version migrations and full recovery must pass before that format is admitted. See the [performance and longevity plan](docs/implementation/performance-and-longevity.md).
 
 ## Security guidelines
 
@@ -89,22 +130,27 @@ The [complete test catalog](docs/implementation/test-catalog.md) lists individua
 | --- | --- |
 | Encryption, framing and vectors | Check interoperability, bounded streaming, authentication and rejection of altered or incomplete data. |
 | Recovery and inventory | Check synthetic key envelopes, backup object integrity, reference completeness and restore cleanup. |
+| Encrypted catalog and native publication | Bind encrypted metadata/content keys to exact file bytes; reject mismatched identities, malformed fields and incomplete/stale publication. |
+| Fresh-process archive recovery | Recover one synthetic name and byte digest using only archive + separate kit; reject a wrong secret or incomplete archive. |
 | Sessions and cancellation | Reject stale results after lock, and exercise cleanup on failures. |
 | Private storage and process restart | Check synthetic file I/O, selected interrupted-write scenarios and host writer conflicts. |
 | S24 Ultra security and 100 MiB | Exercise synthetic authenticated Keystore operations, large-file crypto and encrypted temporary storage on a phone. |
+| S24 Ultra and Pixel 6a coordination/restarts | Check separate-process exclusion and complete old/new states across eight controlled publication force-stops. |
 | Preview and accessibility | Check navigation, custom document naming and large-text layouts using fictional data. |
 | Build, provenance and planning | Check debug/release boundaries, pinned crypto sources, compilation and documentation consistency. |
+| Fragmented-source intake | Normalize small provider chunks; preserve bytes, enforce bounds/backpressure and verify a 100 MiB stream without excessive framing. |
+| Synthetic copy/encryption/decryption cost probe | Compare output sizes and host elapsed time against buffered plain-file copying; separate these results from phone/battery/product performance. |
 
 ## Development sequence and documentation
 
-1. Continue UI iteration now using fictional data, including custom documents and clear empty/error states.
-2. Finish Android vault unlock using device biometric or screen-lock credentials, secure key custody, private storage and crash recovery. Account login is not required for a local vault.
-3. Connect select/camera, custom names, encrypted save/retrieve and document actions after the storage and key gates; start with synthetic files. Add parsing with user review and manual correction.
-4. Complete encrypted backup/recovery, Google/Apple sign-in and the gated private encrypted user profile. Keep account sign-in separate from vault unlock and cloud save disabled for now. Do not trust irreplaceable real documents until recovery, device tests and independent review are complete.
-5. Add iOS adapters and device evidence; full browser wallet and optional user-selected cloud sync come later while preserving core compatibility now.
+1. Finish authenticated catalog/dependency verification through the Android storage bridge and bind commits to the active key/session lifecycle. Extend device tests to backgrounding, authentication transitions and coordinated 100 MB memory/performance.
+2. Complete encrypted restore into an isolated destination, then full retained-vault backup/clean-device recovery and the reviewed format/key-custody gates.
+3. Enable select/camera and encrypted save/retrieve, then persistent family/trip workflows, actual timestamps and controlled document actions. Continue UI refinement alongside each slice.
+4. Implement Google/Apple login and gated encrypted profiles separately from local vault unlock. Add local OCR with explicit review/manual fallback and reviewed translations, including Urdu RTL. Cloud save stays disabled.
+5. Add iOS adapters and device evidence; full browser wallet, optional cloud and deferred integrations follow while preserving portable core compatibility.
 
 These are ordered milestones, not calendar promises. The remaining security review, device behavior and iOS tooling must be assessed before reliable dates can be given.
 
 Track the current work in the [implementation checklist](docs/implementation/checklist.md). Read [documentation map](docs/README.md), [resume guide](docs/RESUME.md), [decisions](docs/decisions/decision-log.md) and [project log](docs/project-log.md). Historical research and inventories keep their original dates/paths; [migration inventory](docs/reviews/2026-11-09-documentation-move.json) maps old locations to the new layout. Root `AGENTS.md` remains for agent discovery; third-party and platform asset documentation remains beside its source.
 
-Personal Codex usage checks and checkpoint thresholds are documented in [development continuity](docs/operations/codex-continuity.md). They are workstation preferences, not an application dependency or account-wide ChatGPT configuration.
+Local development continuity and checkpoint rules are documented in [development continuity](docs/operations/codex-continuity.md); usage tracking remains disabled at the user's request. Historical UI studies/research remain under `docs/`, rather than appearing as current product status here.

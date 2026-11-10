@@ -4,6 +4,17 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| encrypted catalog reopens names owners UTC dates and multiple assets with session-owned keys | Recover encrypted metadata/key references and bind verified output to its exact live-session catalog. |
+| head and catalog reject every changed byte wrong vault key and foreign session | Reject altered encrypted bytes and identities or proof reuse across sessions. |
+| missing corrupt and valid substituted payloads cannot authorize publication | Require the exact authenticated file set before catalog publication. |
+| lock and failed cleanup reject verification without reviving old catalog tokens | Fail closed on session invalidation or cleanup failure. |
+| document policy and duplicate source references are enforced before catalog sealing | Preserve single-person ID/shared-document rules and keep payment cards deferred. |
+| authenticated malformed catalog fields reject bounds duplicates UTF8 and trailing data | Reject structurally invalid metadata even when its AEAD is valid. |
+| oversized serialization fails and borrowed source key remains usable | Enforce metadata bounds without taking ownership of caller keys. |
+| authenticated catalogs join native publication and preserve old or new state across process exits | Join real candidate crypto to the owned host native coordinator across commit, interruption and cancellation. |
+| provider fragments preserve bytes and normalize boundaries with bounded lookahead | Coalesce intake fragments without eager whole-file reads or lost bytes. |
+| normalization rejects malformed sources and stops after lock or cancellation | Preserve resource and lifecycle checks before encryption. |
+| 100 MiB from small provider fragments has fixed framing and authenticated recovery | Support large fragmented streams without premature frame-count rejection or whole-file buffering. |
 | Host JVM coordinator/publication scenarios | Check process/thread exclusion, eight process-exit boundaries, stale writers, snapshot pins, cancellation, sync failures, multi-object commit and metadata-only edits. |
 | S24 Ultra separate-process coordinator probe | Check a second Android process is denied during ownership and admitted after release; verify synthetic publication and interrupted-state recovery. |
 | S24 Ultra controlled publication process-stop probe | Stop/restart the debug app at eight boundaries and verify the complete old/new state, repeated recovery and preservation of the original synthetic object. |

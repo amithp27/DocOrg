@@ -52,11 +52,11 @@ class _TestQuarantine implements ExperimentalPlaintextQuarantine {
 }
 
 class _SlowQuarantine implements ExperimentalPlaintextQuarantine {
-  int consumed = 0;
+  int consumedBytes = 0;
   @override
   Future<void> append(Uint8List chunk) async {
-    consumed++;
     await Future<void>.delayed(const Duration(milliseconds: 1));
+    consumedBytes += chunk.length;
   }
 
   @override
@@ -588,14 +588,15 @@ void main() {
       payloadId: Uint8List(16),
     );
     final quarantine = _SlowQuarantine();
-    var produced = 0;
+    const fragmentBytes = 4096, fragmentCount = 2000;
+    var producedBytes = 0;
     var maxAhead = 0;
     Stream<Uint8List> input() async* {
-      for (var i = 0; i < 200; i++) {
-        produced++;
-        final ahead = produced - quarantine.consumed;
+      for (var i = 0; i < fragmentCount; i++) {
+        producedBytes += fragmentBytes;
+        final ahead = producedBytes - quarantine.consumedBytes;
         if (ahead > maxAhead) maxAhead = ahead;
-        yield Uint8List(4096);
+        yield Uint8List(fragmentBytes);
       }
     }
 
@@ -614,10 +615,10 @@ void main() {
       quarantine: quarantine,
       checkActive: () {},
     );
-    expect(quarantine.consumed, 200);
+    expect(quarantine.consumedBytes, fragmentCount * fragmentBytes);
     expect(
       maxAhead,
-      lessThanOrEqualTo(8),
+      lessThanOrEqualTo(4 * 65536),
       reason: 'producer must not buffer the entire file when the destination is slow',
     );
   });

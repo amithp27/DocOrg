@@ -1,0 +1,638 @@
+/// Synthetic document-catalog candidate. Not a frozen wallet/backup schema.
+/// Does not yet represent trips, profiles, history, extracted fields or trusted
+/// rollback state. Real document intake remains disabled pending admission.
+library;
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:sodium/sodium_sumo.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+
+import 'experimental_backup_inventory.dart';
+import 'experimental_context.dart';
+import 'experimental_stream_decryption.dart';
+import 'experimental_stream_pipeline.dart';
+
+String _hex(Uint8List value) =>
+    value.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+bool _validText(String value, int maximum) {
+  final bytes = utf8.encode(value);
+  return value.trim().isNotEmpty &&
+      bytes.length <= maximum &&
+      utf8.decode(bytes, allowMalformed: false) == value;
+}
+
+Uint8List _copyCatalogId(Uint8List value) {
+  if (value.length != 16 || value.every((x) => x == 0))
+    throw ArgumentError('Invalid catalog identity');
+  return Uint8List.fromList(value);
+}
+
+const _kinds = <ExperimentalDocumentKind>[
+  ExperimentalDocumentKind.passport,
+  ExperimentalDocumentKind.drivingLicence,
+  ExperimentalDocumentKind.taxPan,
+  ExperimentalDocumentKind.aadhaar,
+  ExperimentalDocumentKind.voterId,
+  ExperimentalDocumentKind.workOrEducationId,
+  ExperimentalDocumentKind.insurance,
+  ExperimentalDocumentKind.property,
+  ExperimentalDocumentKind.vehicleRegistration,
+  ExperimentalDocumentKind.visa,
+  ExperimentalDocumentKind.travelDocument,
+  ExperimentalDocumentKind.custom,
+]; // Candidate explicit wire order, never enum.index.
+
+final class ExperimentalCatalogAsset {
+  ExperimentalCatalogAsset({
+    required Uint8List payloadId,
+    required this.ciphertextBytes,
+    required Uint8List digest,
+    required SecureKey contentKey,
+  }) : _id = _copyCatalogId(payloadId),
+       _digest = Uint8List.fromList(digest),
+       _key = contentKey {
+    if (digest.length != 32 ||
+        contentKey.length != 32 ||
+        ciphertextBytes < 1 ||
+        ciphertextBytes > ExperimentalBackupInventory.maxObjectBytes)
+      throw ArgumentError('Invalid catalog asset');
+  }
+  final Uint8List _id, _digest;
+  final SecureKey _key;
+  final int ciphertextBytes;
+  Uint8List get payloadId => Uint8List.fromList(_id);
+  Uint8List get digest => Uint8List.fromList(_digest);
+}
+
+final class ExperimentalCatalogDocument {
+  ExperimentalCatalogDocument({
+    required Uint8List documentId,
+    required this.name,
+    required this.kind,
+    required this.createdAtUtc,
+    required Set<String> personIds,
+    required List<ExperimentalCatalogAsset> assets,
+  }) : _id = _copyCatalogId(documentId),
+       personIds = Set.unmodifiable(personIds),
+       assets = List.unmodifiable(assets) {
+    if (!_kinds.contains(kind) ||
+        name.runes.length > 120 ||
+        !_validText(name, 480) ||
+        !createdAtUtc.isUtc ||
+        createdAtUtc.millisecondsSinceEpoch < 0 ||
+        createdAtUtc.millisecondsSinceEpoch > 253402300799999 ||
+        personIds.isEmpty ||
+        personIds.length > 32 ||
+        (kind.isPersonalIdentity && personIds.length != 1) ||
+        personIds.any((id) => !_validText(id, 128)) ||
+        assets.isEmpty ||
+        assets.length > 8)
+      throw ArgumentError('Invalid catalog document');
+  }
+  final Uint8List _id;
+  final String name;
+  final ExperimentalDocumentKind kind;
+  final DateTime createdAtUtc;
+  final Set<String> personIds;
+  final List<ExperimentalCatalogAsset> assets;
+  Uint8List get documentId => Uint8List.fromList(_id);
+}
+
+final class ExperimentalCatalogHead {
+  ExperimentalCatalogHead._(
+    this._owner,
+    this._snapshot,
+    this._catalogId,
+    this._length,
+    this._digest,
+  );
+  final Object _owner;
+  final Uint8List _snapshot, _catalogId, _digest;
+  final int _length;
+  Uint8List get catalogId => Uint8List.fromList(_catalogId);
+}
+
+final class ExperimentalOpenedCatalog {
+  ExperimentalOpenedCatalog._(
+    this._owner,
+    this._head,
+    List<ExperimentalCatalogDocument> documents,
+  ) : _documents = List.unmodifiable(documents);
+  final Object _owner;
+  final ExperimentalCatalogHead _head;
+  final List<ExperimentalCatalogDocument> _documents;
+}
+
+/// Scoped to one authenticated catalog and live key session. A native adapter
+/// must bind this verification to immutable installed bytes and a commit lease.
+final class ExperimentalVerifiedCatalog {
+  ExperimentalVerifiedCatalog._(this._owner, this._catalog);
+  final Object _owner;
+  final ExperimentalOpenedCatalog _catalog;
+}
+
+final class ExperimentalWalletCatalogSession {
+  ExperimentalWalletCatalogSession._(
+    this._sodium,
+    this._vault,
+    this._catalogKey,
+    this._headKey,
+  );
+  static const maxPlaintextBytes = 65536, maxDocuments = 128, maxAssets = 512;
+  static const headBytes = 129;
+  final SodiumSumo _sodium;
+  final Uint8List _vault;
+  final SecureKey _catalogKey, _headKey;
+  final Object _owner = Object();
+  final List<SecureKey> _openedKeys = [];
+  bool _closed = false;
+
+  /// Borrows root only during derivation. Hardware custody/unlock is external.
+  static ExperimentalWalletCatalogSession open({
+    required SodiumSumo sodium,
+    required SecureKey rootKey,
+    required Uint8List vaultId,
+  }) {
+    final vault = _copyCatalogId(vaultId);
+    if (rootKey.length != 32) throw ArgumentError('Invalid root key');
+    final catalog = sodium.crypto.kdf.deriveFromKey(
+      masterKey: rootKey,
+      context: 'DSCATA01',
+      subkeyId: BigInt.zero,
+      subkeyLen: 32,
+    );
+    try {
+      final head = sodium.crypto.kdf.deriveFromKey(
+        masterKey: rootKey,
+        context: 'DSHEAD01',
+        subkeyId: BigInt.zero,
+        subkeyLen: 32,
+      );
+      return ExperimentalWalletCatalogSession._(sodium, vault, catalog, head);
+    } catch (_) {
+      catalog.dispose();
+      rethrow;
+    }
+  }
+
+  void checkActive() {
+    if (_closed) throw StateError('Catalog key session closed');
+  }
+
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    for (final key in _openedKeys) {
+      key.dispose();
+    }
+    _openedKeys.clear();
+    _catalogKey.dispose();
+    _headKey.dispose();
+  }
+
+  void _own(Object owner) {
+    checkActive();
+    if (!identical(owner, _owner)) throw StateError('Foreign catalog proof');
+  }
+
+  static void _unique(
+    List<ExperimentalCatalogDocument> documents,
+    Uint8List catalogId,
+  ) {
+    if (documents.length > maxDocuments)
+      throw const FormatException('Catalog document limit');
+    final docIds = <String>{}, assetIds = <String>{};
+    for (final doc in documents) {
+      if (!docIds.add(_hex(doc._id)))
+        throw const FormatException('Duplicate document');
+      for (final asset in doc.assets) {
+        if (_hex(asset._id) == _hex(catalogId) ||
+            !assetIds.add(_hex(asset._id)) ||
+            assetIds.length > maxAssets) {
+          throw const FormatException('Duplicate or excessive asset');
+        }
+      }
+    }
+  }
+
+  /// Inputs contain borrowed content keys; caller retains ownership of those.
+  ({Uint8List catalog, Uint8List head}) seal({
+    required Uint8List snapshotId,
+    required Uint8List catalogId,
+    required List<ExperimentalCatalogDocument> documents,
+  }) {
+    checkActive();
+    final snapshot = _copyCatalogId(snapshotId),
+        objectId = _copyCatalogId(catalogId);
+    _unique(documents, objectId);
+    final output = _Writer();
+    try {
+      output.u16(documents.length);
+      for (final doc in documents) {
+        output.bytes(doc._id);
+        output.u64(doc.createdAtUtc.millisecondsSinceEpoch);
+        output.u8(_kinds.indexOf(doc.kind) + 1);
+        output.text(doc.name);
+        final people = doc.personIds.toList()..sort();
+        output.u8(people.length);
+        for (final person in people) {
+          output.text(person);
+        }
+        output.u8(doc.assets.length);
+        for (final asset in doc.assets) {
+          output.bytes(asset._id);
+          output.u32(asset.ciphertextBytes);
+          output.bytes(asset._digest);
+          asset._key.runUnlockedSync(output.bytes);
+        }
+      }
+      final plain = output.take();
+      try {
+        final nonce = _sodium.randombytes.buf(24);
+        final header = Uint8List.fromList([
+          0x44,
+          0x53,
+          0x57,
+          0x43,
+          1,
+          ..._vault,
+          ...snapshot,
+          ...objectId,
+          ...nonce,
+        ]);
+        final cipher = _sodium.crypto.aeadXChaCha20Poly1305IETF.encrypt(
+          message: plain,
+          nonce: nonce,
+          key: _catalogKey,
+          additionalData: header,
+        );
+        final catalog = Uint8List.fromList([...header, ...cipher]);
+        final digest = _sodium.crypto.genericHash.call(
+          message: catalog,
+          outLen: 32,
+        );
+        final headPlain = Uint8List(68)
+          ..setRange(0, 16, snapshot)
+          ..setRange(16, 32, objectId)
+          ..setRange(36, 68, digest);
+        ByteData.sublistView(headPlain)
+            .setUint32(32, catalog.length, Endian.big);
+        try {
+          final headNonce = _sodium.randombytes.buf(24);
+          final headHeader = Uint8List.fromList([
+            0x44,
+            0x53,
+            0x57,
+            0x48,
+            1,
+            ..._vault,
+            ...headNonce,
+          ]);
+          final head = _sodium.crypto.aeadXChaCha20Poly1305IETF.encrypt(
+            message: headPlain,
+            nonce: headNonce,
+            key: _headKey,
+            additionalData: headHeader,
+          );
+          return (
+            catalog: catalog,
+            head: Uint8List.fromList([...headHeader, ...head]),
+          );
+        } finally {
+          headPlain.fillRange(0, headPlain.length, 0);
+        }
+      } finally {
+        plain.fillRange(0, plain.length, 0);
+      }
+    } finally {
+      output.clear();
+    }
+  }
+
+  ExperimentalCatalogHead openHead(Uint8List encoded) {
+    checkActive();
+    if (encoded.length != headBytes) throw const FormatException('Head bounds');
+    final expected = [0x44, 0x53, 0x57, 0x48, 1, ..._vault];
+    for (var i = 0; i < expected.length; i++) {
+      if (encoded[i] != expected[i])
+        throw const FormatException('Head context');
+    }
+    final header = Uint8List.sublistView(encoded, 0, 45);
+    final plain = _sodium.crypto.aeadXChaCha20Poly1305IETF.decrypt(
+      cipherText: Uint8List.sublistView(encoded, 45),
+      nonce: Uint8List.sublistView(header, 21),
+      key: _headKey,
+      additionalData: header,
+    );
+    try {
+      if (plain.length != 68) throw const FormatException('Head body');
+      final size = ByteData.sublistView(plain).getUint32(32, Endian.big);
+      if (size < 95 || size > maxPlaintextBytes + 93)
+        throw const FormatException('Catalog bounds');
+      return ExperimentalCatalogHead._(
+        _owner,
+        _copyCatalogId(Uint8List.sublistView(plain, 0, 16)),
+        _copyCatalogId(Uint8List.sublistView(plain, 16, 32)),
+        size,
+        Uint8List.fromList(plain.sublist(36)),
+      );
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+  }
+
+  ExperimentalOpenedCatalog openCatalog(
+    ExperimentalCatalogHead head,
+    Uint8List encoded,
+  ) {
+    _own(head._owner);
+    if (encoded.length != head._length ||
+        !_sodium.memcmp(
+          _sodium.crypto.genericHash.call(message: encoded, outLen: 32),
+          head._digest,
+        )) {
+      throw const FormatException('Catalog differs from head');
+    }
+    final expected = [
+      0x44,
+      0x53,
+      0x57,
+      0x43,
+      1,
+      ..._vault,
+      ...head._snapshot,
+      ...head._catalogId,
+    ];
+    for (var i = 0; i < expected.length; i++) {
+      if (encoded[i] != expected[i])
+        throw const FormatException('Catalog context');
+    }
+    final header = Uint8List.sublistView(encoded, 0, 77);
+    final plain = _sodium.crypto.aeadXChaCha20Poly1305IETF.decrypt(
+      cipherText: Uint8List.sublistView(encoded, 77),
+      nonce: Uint8List.sublistView(header, 53),
+      key: _catalogKey,
+      additionalData: header,
+    );
+    final keys = <SecureKey>[];
+    try {
+      final reader = _Reader(plain);
+      final count = reader.u16();
+      if (count > maxDocuments)
+        throw const FormatException('Catalog document limit');
+      final documents = <ExperimentalCatalogDocument>[];
+      for (var i = 0; i < count; i++) {
+        final docId = reader.bytes(16), time = reader.u64(), kind = reader.u8();
+        if (kind < 1 || kind > _kinds.length)
+          throw const FormatException('Unknown document kind');
+        final name = reader.text(480), peopleCount = reader.u8();
+        if (peopleCount < 1 || peopleCount > 32)
+          throw const FormatException('Person limit');
+        final people = <String>{};
+        for (var p = 0; p < peopleCount; p++) {
+          if (!people.add(reader.text(128)))
+            throw const FormatException('Duplicate person');
+        }
+        final assetCount = reader.u8();
+        if (assetCount < 1 || assetCount > 8)
+          throw const FormatException('Asset limit');
+        final assets = <ExperimentalCatalogAsset>[];
+        for (var a = 0; a < assetCount; a++) {
+          if (keys.length >= maxAssets ||
+              _openedKeys.length + keys.length >= maxAssets * 2) {
+            throw const FormatException('Catalog key-handle limit');
+          }
+          final id = reader.bytes(16),
+              size = reader.u32(),
+              digest = reader.bytes(32),
+              secret = reader.bytes(32);
+          late SecureKey key;
+          try {
+            key = _sodium.secureCopy(secret);
+            keys.add(key);
+          } finally {
+            secret.fillRange(0, secret.length, 0);
+          }
+          assets.add(
+            ExperimentalCatalogAsset(
+              payloadId: id,
+              ciphertextBytes: size,
+              digest: digest,
+              contentKey: key,
+            ),
+          );
+        }
+        documents.add(
+          ExperimentalCatalogDocument(
+            documentId: docId,
+            name: name,
+            kind: _kinds[kind - 1],
+            createdAtUtc: DateTime.fromMillisecondsSinceEpoch(
+              time,
+              isUtc: true,
+            ),
+            personIds: people,
+            assets: assets,
+          ),
+        );
+      }
+      if (!reader.done) throw const FormatException('Trailing catalog fields');
+      _unique(documents, head._catalogId);
+      checkActive();
+      _openedKeys.addAll(keys);
+      keys.clear();
+      return ExperimentalOpenedCatalog._(_owner, head, documents);
+    } on ArgumentError {
+      throw const FormatException('Invalid catalog fields');
+    } finally {
+      for (final key in keys) {
+        key.dispose();
+      }
+      plain.fillRange(0, plain.length, 0);
+    }
+  }
+
+  List<ExperimentalCatalogDocument> documents(
+    ExperimentalOpenedCatalog catalog,
+  ) {
+    _own(catalog._owner);
+    return catalog._documents;
+  }
+
+  /// Verification never persists plaintext. It owns/discards each supplied sink
+  /// even on success; all underlying ciphertext must remain immutable/pinned
+  /// until native commit. This proof alone cannot enforce that storage rule.
+  Future<ExperimentalVerifiedCatalog> verifyAll(
+    ExperimentalOpenedCatalog catalog, {
+    required Stream<Uint8List> Function(Uint8List id) readCiphertext,
+    required ExperimentalPlaintextQuarantine Function() createQuarantine,
+  }) async {
+    _own(catalog._owner);
+    for (final doc in catalog._documents) {
+      for (final asset in doc.assets) {
+        _own(catalog._owner);
+        final quarantine = _VerificationSink(createQuarantine());
+        final hasher = _sodium.crypto.genericHash.createConsumer(outLen: 32);
+        var size = 0, closed = false;
+        Stream<Uint8List> checked() async* {
+          await for (final chunk in readCiphertext(asset.payloadId)) {
+            checkActive();
+            if (chunk.isEmpty ||
+                chunk.length > ExperimentalBackupInventory.maxChunkBytes)
+              throw const FormatException('Payload chunk bounds');
+            size += chunk.length;
+            if (size > asset.ciphertextBytes)
+              throw const FormatException('Payload too long');
+            final copy = Uint8List.fromList(chunk);
+            hasher.add(copy);
+            yield copy;
+          }
+          checkActive();
+        }
+
+        try {
+          await ExperimentalStreamPipeline.decryptToQuarantine(
+            sodium: _sodium,
+            key: asset._key,
+            context: ExperimentalPayloadContext(
+              vaultId: _vault,
+              documentId: doc._id,
+              payloadId: asset._id,
+            ),
+            ciphertext: checked(),
+            quarantine: quarantine,
+            checkActive: checkActive,
+          );
+          final digest = await hasher.close();
+          closed = true;
+          checkActive();
+          if (size != asset.ciphertextBytes ||
+              !_sodium.memcmp(digest, asset._digest))
+            throw const FormatException('Payload differs from catalog');
+        } finally {
+          try {
+            if (!closed) await hasher.close();
+          } finally {
+            await quarantine.discard();
+          }
+        }
+      }
+    }
+    checkActive();
+    return ExperimentalVerifiedCatalog._(_owner, catalog);
+  }
+
+  /// Rechecks proof/session before handing an encrypted head to an adapter.
+  /// Native commit must additionally enforce its own lease/session barrier.
+  void requireVerified(
+    ExperimentalVerifiedCatalog proof,
+    ExperimentalOpenedCatalog catalog,
+  ) {
+    _own(proof._owner);
+    _own(catalog._owner);
+    if (!identical(proof._catalog, catalog))
+      throw StateError('Foreign verified catalog');
+  }
+
+  Uint8List headForCommit(
+    ExperimentalVerifiedCatalog proof,
+    Uint8List encodedHead,
+  ) {
+    requireVerified(proof, proof._catalog);
+    final copy = Uint8List.fromList(encodedHead),
+        expected = proof._catalog._head;
+    final candidate = openHead(copy);
+    if (candidate._length != expected._length ||
+        !_sodium.memcmp(candidate._snapshot, expected._snapshot) ||
+        !_sodium.memcmp(candidate._catalogId, expected._catalogId) ||
+        !_sodium.memcmp(candidate._digest, expected._digest)) {
+      throw const FormatException('Head does not describe verified catalog');
+    }
+    return copy;
+  }
+}
+
+final class _VerificationSink implements ExperimentalPlaintextQuarantine {
+  _VerificationSink(this.inner);
+  final ExperimentalPlaintextQuarantine inner;
+  Future<void>? _discard;
+  @override
+  Future<void> append(Uint8List chunk) => inner.append(chunk);
+  @override
+  Future<void> discard() => _discard ??= Future.sync(inner.discard);
+}
+
+final class _Writer {
+  final _bytes = Uint8List(ExperimentalWalletCatalogSession.maxPlaintextBytes);
+  int _length = 0;
+  void bytes(List<int> value) {
+    if (_length + value.length >
+        ExperimentalWalletCatalogSession.maxPlaintextBytes)
+      throw const FormatException('Catalog byte limit');
+    _bytes.setRange(_length, _length + value.length, value);
+    _length += value.length;
+  }
+
+  void u8(int value) => bytes([value]);
+  void u16(int value) {
+    final v = ByteData(2)..setUint16(0, value, Endian.big);
+    bytes(v.buffer.asUint8List());
+  }
+
+  void u32(int value) {
+    final v = ByteData(4)..setUint32(0, value, Endian.big);
+    bytes(v.buffer.asUint8List());
+  }
+
+  void u64(int value) {
+    u32(value ~/ 4294967296);
+    u32(value % 4294967296);
+  }
+
+  void text(String value) {
+    final data = utf8.encode(value);
+    u16(data.length);
+    bytes(data);
+  }
+
+  Uint8List take() => Uint8List.fromList(_bytes.sublist(0, _length));
+  void clear() {
+    _bytes.fillRange(0, _bytes.length, 0);
+    _length = 0;
+  }
+}
+
+final class _Reader {
+  _Reader(this.data);
+  final Uint8List data;
+  int offset = 0;
+  bool get done => offset == data.length;
+  Uint8List bytes(int size) {
+    if (size < 0 || size > data.length - offset)
+      throw const FormatException('Truncated catalog');
+    final value = Uint8List.fromList(data.sublist(offset, offset + size));
+    offset += size;
+    return value;
+  }
+
+  int u8() => bytes(1)[0];
+  int u16() => ByteData.sublistView(bytes(2)).getUint16(0, Endian.big);
+  int u32() => ByteData.sublistView(bytes(4)).getUint32(0, Endian.big);
+  int u64() {
+    final high = u32(), low = u32();
+    if (high > 253402300799999 ~/ 4294967296)
+      throw const FormatException('Timestamp bounds');
+    final value = high * 4294967296 + low;
+    if (value > 253402300799999)
+      throw const FormatException('Timestamp bounds');
+    return value;
+  }
+
+  String text(int maximum) {
+    final size = u16();
+    if (size < 1 || size > maximum) throw const FormatException('Text bounds');
+    return utf8.decode(bytes(size), allowMalformed: false);
+  }
+}

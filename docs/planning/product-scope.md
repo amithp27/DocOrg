@@ -2,7 +2,7 @@
 
 **9 November 2026 sequencing/compatibility update:** first milestone is local-only; accounts/Drive/commercial requirements remain in the longer-term roadmap. No macOS upgrade is allowed. Support intent is 2015-era phones on updated OS versions, subject to measured framework/plugin/device floors. Code must be as platform agnostic as possible across Android/iOS/web, with shared domain/format/workflows and narrow adapters; early browser compatibility is mandatory. See [readiness review](../implementation/readiness-2026-11-09.md). Original full-roadmap acceptance/estimates below do not define the smaller local milestone schedule.
 
-Revised 16 October 2026 following the user's clarification. This is the authority for product intent and feature boundary; [requirements](requirements.md) owns IDs/acceptance, [platform scope](platform-scope.md) owns sequencing. Prior general-file concepts/reports remain historical where incompatible. No application has been built.
+Revised 16 October 2026 with subsequent user clarifications below. This is the authority for product intent and feature boundary; [requirements](requirements.md) owns IDs/acceptance, [platform scope](platform-scope.md) owns sequencing. Prior general-file concepts/reports remain historical where incompatible. A fictional preview and experimental security components now exist; real document intake is not enabled.
 
 ## Confirmed direction
 
@@ -11,6 +11,8 @@ The principal job is **keep identity documents close, copy the right detail, and
 On 10 November the user requested full credit/debit card images as a later backlog item, superseding the earlier reference-only direction. For now both card types are disabled placeholders. Actual image and full-number handling requires a separate security, privacy and applicable payment-data review before implementation; handling of card security codes and other sensitive surfaces is not decided. This is distinct from the Indian tax PAN identifier. No PIN, OTP or payment-authentication-secret feature is planned. See [privacy actions](../design/privacy-actions.md); do not assume the app is outside PCI scope.
 
 ## Proposed first release
+
+10 November longevity requirement: remain light, fast and well organized as many documents accumulate over months/years. Protect search/index metadata at rest, use paged/incremental indexing and clear person/type/trip segregation, avoid duplicate originals for links, and test migrations/backup over long-lived collections. Document encryption's measured and unmeasured storage/compute costs relative to normal files. Small prototype limits are not final wallet capacity. See [performance and longevity plan](../implementation/performance-and-longevity.md).
 
 - A Wallet tab for IDs and document items; Trips for named one-level trip folders; Settings for account/storage/recovery. Favorites are a Wallet filter/short shelf, not another equal navigation destination.
 - The User icon opens Google/Apple sign-in; only after successful sign-in can the user set preferred name, official name, birth date and address in a private encrypted profile, separate from the minimal provider account record. Profile edits never silently overwrite document fields. Cloud save is shown disabled for now; the local wallet remains available without an account.
@@ -26,7 +28,7 @@ On 10 November the user requested full credit/debit card images as a later backl
 - Share all ID documents selects canonical identity items once,previews the chosen originals/redacted copies and uses the user's native mail composer/share target. No server email/SMTP or automatic Send;recipient review happens in the selected mail app. Profile,recovery kit and card references are not silently included.
 - Current whole-vault encrypted backup/recovery and existing-file access after plan lapse remain mandatory. A backup deliberately chosen by the user can contain device-only items; automatic replication cannot.
 
-Account-free local creation is confirmed. Google/Apple sign-in enables optional account/cloud features;existing local documents remain usable offline after local unlock. Reference-only payment cards are confirmed for launch;full payment PAN/images need a future explicit scope decision and separate admission.
+Account-free local creation is confirmed. Google/Apple sign-in enables optional account/cloud features;existing local documents remain usable offline after local unlock. Credit/debit choices are currently disabled placeholders; the user's requested full images are deferred until the later separate review, superseding the earlier reference-only launch proposal. Payment-authentication secrets remain outside scope.
 
 ## Scope boundaries
 

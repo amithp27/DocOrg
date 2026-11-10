@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 
 import 'experimental_context.dart';
+import 'experimental_plaintext_chunking.dart';
 import 'experimental_stream_decryption.dart';
 import 'experimental_stream_encryption.dart';
 import 'experimental_stream_framing.dart';
@@ -41,7 +42,10 @@ final class ExperimentalStreamPipeline {
       sodium: sodium,
       key: key,
       context: aad,
-      plaintext: guardedInput(),
+      plaintext: ExperimentalPlaintextChunking.normalize(
+        guardedInput(),
+        checkActive,
+      ),
     );
     await for (final chunk in ExperimentalStreamFraming.encode(frames)) {
       checkActive();

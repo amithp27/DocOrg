@@ -10,7 +10,7 @@ void main() => runApp(const DocSafeApp());
 const ink = Color(0xFF151820);
 const panel = Color(0xFF252A37);
 const muted = Color(0xFFBDB9B1);
-const accent = Color(0xFFD4B48B);
+const accent = Color(0xFFE3C18D);
 
 class DocSafeApp extends StatelessWidget {
   const DocSafeApp({super.key});
@@ -84,7 +84,7 @@ const samples = [
     'Passport',
     'Identity · Sample document',
     Icons.public_rounded,
-    Color(0xFFD4B48B),
+    Color(0xFFE3C18D),
     kind: ExperimentalDocumentKind.passport,
   ),
   SampleDocument(

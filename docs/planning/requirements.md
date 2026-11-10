@@ -12,7 +12,7 @@ Revised 16 October 2026. C=confirmed user direction;P=provisional design decisio
 | R04 | Local storage and optional user-selected cloud | Explicit Drive destination/grant and private policy;no backend document access;T03/T05/T06 |
 | R05 | Find,view,download/share original or appropriate image/PDF | Verified preview,deliberate original/redacted export and real native targets;T07 |
 | R06 | Attractive,intuitive,fluid UI is a selling point | Fictional concepts+critical-state click-through,novice/large-text/screen-reader/motion evidence;T01/T08 |
-| R07 | Lightweight and fast | Complete cold journey,memory/assets/input/frame distributions on reference devices;T00/T08 |
+| R07 | Lightweight, fast and usable with long-lived document collections | Complete cold journey,memory/assets/input/frame distributions, protected paged/incremental indexing and multi-year growth/migration evidence on reference devices;T00/T03/T08 |
 | R08 | Account lifecycle and offline continuity | Google/Apple identity,link/logout/delete,existing local/recovery access during outage/lapse;T05/T09 |
 | R09 | Sale-ready store product | Actual purchase/deletion/restore/privacy/support/release outcomes,independent assessment;T09–T12 |
 | R10 | Existing Mac is the only personal development workstation | Staged exact tools/SDK builds,software guide,no extra personal computer assumed;T00 |
@@ -25,7 +25,7 @@ Revised 16 October 2026. C=confirmed user direction;P=provisional design decisio
 | R17 | Concealed sensitive image/details with deliberate access/share | Safe derivative or whole-page concealment,source-bound masks including QR/MRZ,local presence,background relock,redacted export separate from original;T02/T07/T10 |
 | R18 | Small per-document local/cloud indicators with clear meaning | Known-device/pending/Drive-observed/remote/uncertain states,labels/a11y+details and aggregate trip counts;T06/T08 |
 | R19 | Only Google or Apple account sign-in for now | Fixed provider allowlist,reject unsupported starts/callbacks;no app email/password login;local vault passphrase/recovery is separate;T05 |
-| R20 | Payment-card references obey confirmed launch scope | Confirmed reference-only(last4/bank/nickname/expiry);full payment PAN/images excluded from launch;no CVV/PIN/OTP/track feature;T03/T10,optional T15 |
+| R20 | Payment-card placeholders with full-image handling deferred | Current credit/debit choices disabled;later requested full images require separate review;no CVV/PIN/OTP/track feature;T03/T10,optional T15 |
 | R21 | Encrypted private user profile | Optional name/contact/address/date fields separate from account metadata;no auto-overwrite of ID facts;T16 |
 | R22 | Bulk ID sharing with email as a destination | Explicit selection/format/source review,bounded attachments,native composer capability/recipient review,truthful handoff and cleanup;no server email;T16/T07/T10 |
 
@@ -43,13 +43,15 @@ Sharing offers only formats actually supported by verified source/plan. Redacted
 
 ## Input/output and resource bounds (P)
 
-<=25 MiB/source,<=100 PDF pages,<=25MP/image,<=8 assets/<=100 MiB per item,10 selected files per batch(serial);structured metadata/field bounds in data model. Export<=10 selected pages,<=12MP/page and<=25 MiB total encoded output;larger jobs offer smaller selection/original PDF. Safe redaction must never silently omit unreviewed pages. Rendering/OCR input limits do not imply bounded decompression/engine memory;runtime admission owns actual budgets.
+Current user target is up to 100 MB per source file, superseding the older 25 MiB source proposal; experimental streaming tests use a 100 MiB boundary. Rendering/OCR limits remain separate: provisional <=100 PDF pages,<=25MP/image,<=8 assets and 10 selected files per serial batch, subject to measured admission. Aggregate item/job byte limits require review alongside the new per-file target; historical 25 MiB/100 MiB aggregate assumptions must not silently reject admitted files. Structured metadata/field bounds remain in the data model. Export<=10 selected pages,<=12MP/page and<=25 MiB total encoded output;larger jobs offer smaller selection/original PDF. Safe redaction must never silently omit unreviewed pages. Rendering/OCR input limits do not imply bounded decompression/engine memory;runtime admission owns actual budgets.
 
-Crypto extra-memory target<=100MiB at25MiB input;preview/export aggregate target<=200MiB extra on reference devices;OCR has a separate measured cap and cannot overlap expensive crypto/render work. Optional language models/assets are lazy and counted separately,not hidden from installed/cold totals. No framework or OCR latency winner is assumed.
+Provisional crypto extra-memory target<=100MiB requires revalidation at the current 100 MB per-file target;the earlier 25 MiB input fixture is historical. Preview/export aggregate target<=200MiB extra on reference devices;OCR has a separate measured cap and cannot overlap expensive crypto/render work. Optional language models/assets are lazy and counted separately,not hidden from installed/cold totals. No framework or OCR latency winner is assumed.
 
 ## Performance targets,unmeasured
 
 T00 freezes native reference devices and browser-core fixture target;T08 obtains physical Android/iPhone data. Current host: M1 Pro/16 GB/arm64/macOS 14.5 (9 November 2026); this is not phone-performance proof. Fixture:1,000 fictional items,20 trips,mixed long/duplicate/non-Latin names,25MiB boundary source,front/back identity and10-page5MiB PDF.
+
+10 November extension: retain the 1,000-item baseline and add 10,000/50,000-record metadata workloads with five-plus-year timelines, long/duplicate/non-Latin names, people/types/trips and incremental edits. These are benchmark workloads, not promised capacities. Replace old large-file assumptions with the 100 MB per-file target/100 MiB synthetic boundary and report encrypted-versus-plain-copy costs; phone memory, latency and battery remain unmeasured. See [performance and longevity](../implementation/performance-and-longevity.md).
 
 | Metric | Provisional target |
 | --- | --- |
