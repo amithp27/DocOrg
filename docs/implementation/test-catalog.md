@@ -97,6 +97,8 @@ Names and intent for the current automated test cases and completed manual/probe
 | passport MRZ rejects damaged checksums, formats and unsupported numbers | Reject malformed, tampered or unsupported synthetic passport MRZ text. |
 | PAN text candidates retain review offsets without guessing identity | Return distinct format-shaped candidates with offsets for explicit review. |
 | PAN text candidate extraction rejects excessive input without OCR correction | Reject oversized input and avoid guessing characters altered by OCR. |
+| Aadhaar-shaped candidates mask the first eight digits and retain review offsets | Check masked presentation and source offsets for fictional number-shaped text. |
+| Aadhaar-shaped extraction avoids longer numbers and never repairs OCR text | Avoid guessing OCR substitutions or extracting from longer numbers. |
 | tagged travelers expose only their existing requested IDs | Check synthetic traveler IDs are selected by stable person reference, not names. |
 | wallet and trip preview sort sample entries oldest or newest | Check sample wallet and trip order can be reversed using sort controls. |
 | entry sorting supports both orders with deterministic ties | Check the portable timestamp-ordering rule without changing its input. |

@@ -76,6 +76,7 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 - [x] Research initial Indian-ID formats and candidate extraction approaches using primary sources; representative sample coverage and on-device OCR validation remain open. See [research](india-id-extraction-research.md).
 - [x] Test a narrow synthetic TD3 passport MRZ text parser and checksum validation on Dart and Chrome; it is not OCR, authenticity verification or real document intake.
 - [x] Test bounded synthetic PAN-shaped text candidates and review offsets on Dart and Chrome; this does not verify a number or identity.
+- [x] Test bounded synthetic Aadhaar-shaped candidates, review offsets and masked display on Dart and Chrome; this does not validate or authenticate Aadhaar.
 - [ ] Implement encrypted trip/family data, traveler-linked IDs, dynamic filtering and real document uploads. Never silently promote local records to cloud.
 - [ ] Deliver English by default and reviewed Hindi, Malayalam, Tamil, Kannada, Assamese, Bengali, Gujarati and Urdu UI localization, including RTL, accessibility and device tests.
 - [x] List the requested languages as unavailable in a fictional preference preview and document the [localization plan](localization-plan.md); no language switching is implemented.
