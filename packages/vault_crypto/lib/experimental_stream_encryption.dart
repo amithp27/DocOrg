@@ -12,12 +12,12 @@ import 'package:sodium/sodium_sumo.dart';
 final class ExperimentalStreamEncryption {
   ExperimentalStreamEncryption._();
 
-  static const int maxFileBytes = 100 * 1024 * 1024;
+  static const int maxFileBytes = 250 * 1024 * 1024;
   static const int maxChunkBytes = 64 * 1024;
   static const int maxContextBytes = 4096;
   static const int maxDataFrames = maxFileBytes ~/ maxChunkBytes + 1;
 
-  /// Input must be nonempty chunks of at most 64 KiB, up to 100 MiB total.
+  /// Input must be nonempty chunks of at most 64 KiB, up to 250 MiB total.
   /// Empty files are represented by an empty input stream. The producer must not
   /// mutate a chunk until the consumer has advanced to its next event.
   /// The caller owns and must keep [key] valid until the stream finishes.
@@ -48,7 +48,7 @@ final class ExperimentalStreamEncryption {
             throw ArgumentError('Too many input chunks');
           }
           total += chunk.length;
-          if (total > maxFileBytes) throw ArgumentError('File exceeds 100 MiB');
+          if (total > maxFileBytes) throw ArgumentError('File exceeds 250 MiB');
           final previous = pending;
           pending = Uint8List.fromList(chunk);
           if (previous != null) {

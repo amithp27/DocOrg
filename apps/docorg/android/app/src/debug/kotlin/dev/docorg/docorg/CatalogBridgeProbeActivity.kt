@@ -1,6 +1,7 @@
 package dev.docorg.docorg
 
 import android.os.Build
+import android.content.Intent
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -38,6 +39,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var thread: HandlerThread
     private lateinit var io: Handler
     private lateinit var rootBridge: ExperimentalRootKeyBridge
+    private lateinit var documentSources: ExperimentalDocumentSourceBridge
     private lateinit var channel: MethodChannel
     // Confined to io; these paths were created by this exact probe instance.
     private val fixtures = linkedMapOf<String, Path>()
@@ -47,6 +49,8 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage)
+        documentSources = ExperimentalDocumentSourceBridge(this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)
         thread = HandlerThread("DocSafe ciphertext storage").apply { start() }
         io = Handler(thread.looper)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.catalog_store")
@@ -99,6 +103,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     }
 
     private fun invalidateEnrolledStorage(complete: (Exception?) -> Unit) {
+        if(::documentSources.isInitialized)documentSources.revokeReaders()
         val session=current.get()
         if(session?.enrollment==null) { complete(null);return }
         session.cancelled.set(true);session.lease.requestCancellation()
@@ -188,7 +193,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             check(stage.length <= 96 && stage.matches(Regex("[A-Za-z0-9_]+")))
             val elapsed = call.argument<Number>("elapsed_ms")?.toLong() ?: 0L
             val plainBytes = call.argument<Number>("plain_bytes")?.toLong() ?: 0L
-            check(elapsed in 0..3600000 && plainBytes in 0..104857600)
+            check(elapsed in 0..3600000 && plainBytes in 0..262144000)
             android.util.Log.i("DocSafeCatalogBridge", "$stage elapsed_ms=$elapsed plain_bytes=$plainBytes")
             return null
         }
@@ -254,7 +259,12 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         return null
     }
     override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume() }
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if(::documentSources.isInitialized && documentSources.activityResult(requestCode,resultCode,data))return
+        super.onActivityResult(requestCode,resultCode,data)
+    }
     override fun onPause() {
+        if(::documentSources.isInitialized)documentSources.pause()
         if (::rootBridge.isInitialized) rootBridge.pause()
         foreground.set(false)
         foregroundEpoch.incrementAndGet()
@@ -266,6 +276,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        if(::documentSources.isInitialized)documentSources.destroy()
         if (::rootBridge.isInitialized) rootBridge.destroy()
         if (::channel.isInitialized) channel.setMethodCallHandler(null)
         if (::io.isInitialized) io.post {

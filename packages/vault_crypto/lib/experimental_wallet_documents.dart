@@ -20,14 +20,18 @@ final class ExperimentalStoredDocument {
       kind = doc.kind,
       createdAtUtc = doc.createdAtUtc,
       personIds = Set.unmodifiable(doc.personIds),
-      fileCount = doc.assets.length;
+      fileCount = doc.assets.length,
+      _payloads = [for (final asset in doc.assets) asset.payloadId];
   final Uint8List _id;
+  final List<Uint8List> _payloads;
   final String name;
   final ExperimentalDocumentKind kind;
   final DateTime createdAtUtc;
   final Set<String> personIds;
   final int fileCount;
   Uint8List get documentId => Uint8List.fromList(_id);
+  List<Uint8List> get payloadIds =>
+      List.unmodifiable([for (final id in _payloads) Uint8List.fromList(id)]);
 }
 
 final class ExperimentalDocumentList {

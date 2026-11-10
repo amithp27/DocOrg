@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:vault_crypto/experimental_backup_inventory.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 
 final class ExperimentalAndroidCiphertextStore
@@ -166,7 +167,7 @@ final class ExperimentalAndroidCiphertextStore
         throw const FormatException('Ciphertext source chunk bounds');
       }
       total += incoming.length;
-      if (total > 102 * 1024 * 1024) {
+      if (total > ExperimentalBackupInventory.maxObjectBytes) {
         throw const FormatException('Ciphertext object bounds');
       }
       final snapshot = Uint8List.fromList(incoming);

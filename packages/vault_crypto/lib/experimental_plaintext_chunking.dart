@@ -26,7 +26,7 @@ final class ExperimentalPlaintextChunking {
           throw ArgumentError('Source chunk bounds');
         total += sourceChunk.length;
         if (total > ExperimentalStreamEncryption.maxFileBytes)
-          throw ArgumentError('File exceeds 100 MiB');
+          throw ArgumentError('File exceeds configured size limit');
         // Snapshot source bytes across downstream async yields.
         final chunk = Uint8List.fromList(sourceChunk);
         try {

@@ -19,8 +19,8 @@ Stream<Uint8List> fragments(Uint8List bytes, int size) async* {
 void main() {
   late SodiumSumo sodium;
   setUpAll(() async => sodium = await SodiumSumoInit.init());
-  test('100 MiB synthetic archive transport streams without collecting the archive', () async {
-    const size = 100 * 1024 * 1024;
+  test('250 MiB synthetic archive transport streams without collecting the archive', () async {
+    const size = 250 * 1024 * 1024;
     final block = Uint8List(65536);
     Stream<Uint8List> generated() async* {
       for (var i = 0; i < size ~/ block.length; i++) {

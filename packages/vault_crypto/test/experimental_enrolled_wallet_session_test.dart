@@ -4,9 +4,50 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_crypto/experimental_enrolled_wallet_session.dart';
+import 'package:vault_crypto/experimental_document_view.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 
 import 'experimental_synthetic_enrollment_probe_test.dart' show MemoryPort;
+
+final class PrivateSink implements ExperimentalPrivateDocumentQuarantine {
+  final pending = BytesBuilder();
+  Uint8List? bytes;
+  bool sealed = false, revoked = false;
+  int discards = 0;
+  Completer<void>? sealStarted, allowSeal;
+  @override
+  Future<void> append(Uint8List chunk) async {
+    if (revoked || sealed) throw StateError('Private staging closed');
+    pending.add(chunk);
+  }
+
+  @override
+  Future<void> seal() async {
+    sealStarted?.complete();
+    if (allowSeal != null) await allowSeal!.future;
+    if (revoked) throw StateError('Private staging revoked');
+    bytes = pending.takeBytes();
+    sealed = true;
+  }
+
+  Uint8List read() {
+    if (!sealed || revoked) throw StateError('Private bytes unavailable');
+    return Uint8List.fromList(bytes!);
+  }
+
+  @override
+  void revoke() {
+    revoked = true;
+  }
+
+  @override
+  Future<void> discard() async {
+    discards++;
+    bytes?.fillRange(0, bytes!.length, 0);
+    pending.clear();
+    revoked = true;
+  }
+}
 
 void main() {
   late MemoryPort port;
@@ -26,6 +67,84 @@ void main() {
         registerKeyRevocation: (callback) => revoke = callback,
         onLocked: locked,
       );
+  test('verified private view is revoked and discarded on lock', () async {
+    final session = await open();
+    await session.importDocument(
+      plaintext: Stream.value(Uint8List.fromList([7, 8, 9])),
+      sourceDisplayName: 'generated.pdf',
+      kind: ExperimentalDocumentKind.custom,
+      personIds: {'self'},
+      knownPeople: {'self'},
+    );
+    final doc = (await session.documents()).documents.single;
+    final sink = PrivateSink();
+    expect(() => sink.read(), throwsStateError);
+    final lease = await session.stageDocument(
+      documentId: doc.documentId,
+      payloadId: doc.payloadIds.single,
+      createQuarantine: () => sink,
+    );
+    lease.checkActive();
+    expect(sink.read(), [7, 8, 9]);
+    await session.close();
+    expect(lease.isActive, isFalse);
+    expect(() => sink.read(), throwsStateError);
+    expect(sink.discards, 1);
+  });
+  test(
+    'logical mutation revokes existing view before changing a document',
+    () async {
+      final session = await open();
+      await session.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([7])),
+        sourceDisplayName: 'generated.pdf',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      final snapshot = await session.documents(), sink = PrivateSink();
+      final doc = snapshot.documents.single;
+      final lease = await session.stageDocument(
+        documentId: doc.documentId,
+        payloadId: doc.payloadIds.single,
+        createQuarantine: () => sink,
+      );
+      await session.deleteDocument(
+        documentId: doc.documentId,
+        reviewedHead: snapshot.head,
+      );
+      expect(lease.isActive, isFalse);
+      expect(() => sink.read(), throwsStateError);
+      expect((await session.documents()).documents, isEmpty);
+      await session.close();
+    },
+  );
+  test('late sealing after lock cannot activate a viewer lease', () async {
+    final session = await open();
+    await session.importDocument(
+      plaintext: Stream.value(Uint8List.fromList([7])),
+      sourceDisplayName: 'generated.pdf',
+      kind: ExperimentalDocumentKind.custom,
+      personIds: {'self'},
+      knownPeople: {'self'},
+    );
+    final doc = (await session.documents()).documents.single;
+    final sink = PrivateSink()
+      ..sealStarted = Completer<void>()
+      ..allowSeal = Completer<void>();
+    final pending = session.stageDocument(
+      documentId: doc.documentId,
+      payloadId: doc.payloadIds.single,
+      createQuarantine: () => sink,
+    );
+    final rejected = expectLater(pending, throwsStateError);
+    await sink.sealStarted!.future;
+    await session.close();
+    sink.allowSeal!.complete();
+    await rejected;
+    expect(() => sink.read(), throwsStateError);
+    expect(sink.discards, greaterThanOrEqualTo(1));
+  });
   test(
     'session owns keys through list/import/delete and closes all native owners',
     () async {

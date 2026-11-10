@@ -30,7 +30,7 @@ final class Sink implements ExperimentalPlaintextQuarantine {
 }
 
 void main() {
-  test('100 MiB import streams into native storage and reopens without plaintext files', () async {
+  test('250 MiB import streams into native storage and reopens without plaintext files', () async {
     final repo = Directory.current.parent.parent;
     final java = '${repo.path}/.toolchains/jdk-21.0.13+9/Contents/Home/bin';
     final temporary = await Directory.systemTemp.createTemp(
@@ -85,7 +85,7 @@ void main() {
       keys.close();
       keys = null;
       Stream<Uint8List> source() async* {
-        for (var i = 0; i < 12800; i++)
+        for (var i = 0; i < 32000; i++)
           yield Uint8List(8192)..fillRange(0, 8192, 7);
       }
 
@@ -96,13 +96,13 @@ void main() {
         store: store,
         plaintext: source(),
         sourceDisplayName: 'generated.bin',
-        friendlyName: 'Generated 100 MiB',
+        friendlyName: 'Generated 250 MiB',
         kind: ExperimentalDocumentKind.insurance,
         personIds: {'self', 'family'},
         knownPeople: {'self', 'family'},
         registerKeyRevocation: (_) {},
       );
-      expect(result.plaintextBytes, 100 * 1024 * 1024);
+      expect(result.plaintextBytes, 250 * 1024 * 1024);
       await store.close();
       store = await open();
       keys = ExperimentalWalletCatalogSession.open(
@@ -116,9 +116,9 @@ void main() {
           .readAsBytes();
       final opened = keys.openCatalog(head, catalog),
           doc = keys.documents(opened).single;
-      expect(doc.name, 'Generated 100 MiB');
+      expect(doc.name, 'Generated 250 MiB');
       expect(doc.personIds, {'self', 'family'});
-      expect(doc.assets.single.ciphertextBytes, 100 * 1024 * 1024 + 33637);
+      expect(doc.assets.single.ciphertextBytes, 250 * 1024 * 1024 + 84037);
       final sink = Sink();
       final proof = await keys.verifyAll(
         opened,
@@ -126,7 +126,7 @@ void main() {
         createQuarantine: () => sink,
       );
       expect(keys.headForCommit(proof, current), current);
-      expect(sink.seen, 100 * 1024 * 1024);
+      expect(sink.seen, 250 * 1024 * 1024);
       expect(
         await File('${directory.path}/${hex(id(3))}.enc').readAsBytes(),
         empty.catalog,

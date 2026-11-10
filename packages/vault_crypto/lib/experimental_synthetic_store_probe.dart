@@ -9,6 +9,7 @@ import 'package:vault_core/experimental_document_draft.dart';
 import 'experimental_context.dart';
 import 'experimental_stream_decryption.dart';
 import 'experimental_stream_pipeline.dart';
+import 'experimental_stream_encryption.dart';
 import 'experimental_wallet_catalog.dart';
 
 abstract interface class ExperimentalSyntheticCiphertextStore {
@@ -73,7 +74,8 @@ Future<void> runSyntheticCatalogStoreProbe({
   )?
   nativeRejectsStaleCommit,
 }) async {
-  if (plaintextBytes < 1 || plaintextBytes > 100 * 1024 * 1024)
+  if (plaintextBytes < 1 ||
+      plaintextBytes > ExperimentalStreamEncryption.maxFileBytes)
     throw ArgumentError('Synthetic size bounds');
   final sodium = await SodiumSumoInit.init();
   SecureKey? root = sodium.secureRandom(32);

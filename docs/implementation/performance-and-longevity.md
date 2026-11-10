@@ -28,7 +28,7 @@ Before production format admission:
 2. Freeze pagination/cursor, mutation and stable-sort rules. Define created-versus-updated/re-upload timestamps separately; never silently reset original creation dates during migration.
 3. Benchmark metadata collections of 1,000, 10,000 and 50,000 synthetic records spanning at least five years. Include long/duplicate/non-Latin names, multiple owners, custom types, trips and missing references. These are test workloads, not promised capacity. Index fixtures need not materialize that many large payload files.
 4. Measure unlock/index loading, first visible list, search p50/p95, scrolling frames, resident/peak memory, incremental edits and index rebuild/recovery. Retain existing 1,000-item targets; derive larger-device envelopes from evidence rather than claim them now.
-5. Test 100 MB intake with bounded source reads, device lifecycle and low space on both reference phones. Current successful 100 MiB synthetic streaming is not a device-memory/latency measurement.
+5. Test 250 MiB intake with bounded source reads, device lifecycle and low space on both reference phones. Current successful 100 MiB synthetic streaming is not a device-memory/latency measurement.
 6. Exercise accumulated changes, interrupted migrations, complete backup/restore and explicit integrity checking across versions. Keep verification resumable and bounded; OS background execution is not guaranteed.
 
 ## Cost accounting

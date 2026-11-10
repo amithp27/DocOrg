@@ -19,7 +19,7 @@ final class ExperimentalCiphertextSpool {
   bool _disposed = false;
   Future<void>? _disposal;
 
-  // Conservative candidate max for 100 MiB plus all allowed frame overhead.
+  // Conservative candidate max for configured plaintext limit plus all allowed frame overhead.
   static const int maxBytes =
       ExperimentalStreamEncryption.maxFileBytes +
       (ExperimentalStreamEncryption.maxDataFrames + 1) * (17 + 4) +

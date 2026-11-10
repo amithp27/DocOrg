@@ -9,18 +9,18 @@ A personal document wallet for keeping identity and travel documents close at ha
 | Milestone | Current state |
 | --- | --- |
 | Clickable UI | Working fictional-data preview: wallet/search, document details, custom types, family filters, named trips, traveler-linked sample IDs and sorting. Data is temporary. |
-| Portable encryption | Tested primitives, authenticated streaming, key envelopes and synthetic 100 MiB processing. Production format/key custody remain open. |
+| Portable encryption | Tested primitives, authenticated streaming, key envelopes and synthetic 250 MiB processing. Production format/key custody remain open. |
 | Android storage foundation | Synthetic process coordination and eight publication restart boundaries pass on S24 Ultra and Pixel 6a. Production wallet integration is in progress. |
-| Encrypted catalog/storage bridge | Candidate metadata/file verification and host publication integration pass. S24 generated save/reopen, background rejection, 100 MiB bridge and authenticated root reopen pass; durable enrollment and further device coverage remain. |
+| Encrypted catalog/storage bridge | Candidate metadata/file verification and host publication integration pass. S24 generated save/reopen, background rejection, 250 MiB bridge and retained authenticated enrollment/document restart pass; broader device coverage remains. |
 | Backup/recovery | Bounded archive prototype and fresh-process recovery of one synthetic document pass. A new isolated restore candidate verifies installed multi-document ciphertext before publication; portable failure-path tests pass. Complete retained-vault backup and clean-device restore remain pending. |
-| Local document application services | Generated streamed import, authenticated list/search/sort and revision-bound logical delete pass native/browser checks; 100 MiB native-host import/reopen passes. File/camera UI, real-data admission and persistent family/profile/trip models remain open. |
+| Local document application services | Generated streamed import, authenticated list/search/sort and revision-bound logical delete pass native/browser checks; 250 MiB native-host import/reopen passes. File/camera UI, real-data admission and persistent family/profile/trip models remain open. |
 | Later platforms/services | iOS adapters, full browser vault, login, translations and OCR remain. Cloud and government integrations are future work; full payment-card images are deferred. |
 
-Latest update: durable enrollment/store binding and shared import/list/search/logical-delete services are implemented as experimental candidates. A 100 MiB generated import passes native-host close/reopen verification; the combined crypto suite passes 117 VM/102 Chrome cases. The new retained Android enrollment/restart flow compiles but needs physical authentication evidence. The normal app remains a fictional preview with real intake disabled. See [enrollment](docs/implementation/device-enrollment.md), [local document slice](docs/implementation/local-document-slice.md) and the [checklist](docs/implementation/checklist.md).
+Latest update: S24 retained enrollment and generated-document save → process restart → authenticated verification → logical deletion pass. The experimental per-file limit is now **250 MiB** with 64 KiB source reads: VM/Chrome streaming, native-host import/reopen, archive transport and S24 large-file store/reopen pass. Full crypto regression: 127 VM/112 Chrome; app/channel/preview: 43. File-source/lifecycle adapters and private view leases are candidates; normal UI real intake remains disabled. See [enrollment](docs/implementation/device-enrollment.md), [local document slice](docs/implementation/local-document-slice.md) and [checklist](docs/implementation/checklist.md).
 
 | Test device | Observed OS | Completed evidence |
 | --- | --- | --- |
-| Samsung S24 Ultra | Android 16 | Preview reviewed; synthetic authenticated root/catalog reopen and Home cancellation, 100 MiB crypto/private storage/bridge, coordination and eight publication restarts. |
+| Samsung S24 Ultra | Android 16 | Preview reviewed; retained root/catalog and generated-document restart, Home cancellation, 250 MiB encrypted bridge/reopen, earlier 100 MiB crypto/private storage, coordination and eight publication restarts. |
 | Pixel 6a | Android 17 | Brighter-gold preview installed; synthetic process coordination and eight publication restarts. Hardware-key/authentication and large-file checks remain. |
 
 Supporting older phones depends on their updated OS and the tested dependency intersection, not release year alone. The current coordination prototype requires Android API 26+; the shell's API 24 minimum is not a completed security support promise. iOS has not been built or run.
@@ -69,7 +69,7 @@ These choices are the implementation direction, **not a claim that the current a
 | Argon2id13 | Memory-hard passphrase-derived wrapping keys. | Upstream vector and host isolate probe pass; phone calibration and final parameter policy pending. |
 | Libsodium BLAKE2b-based KDF | Separate keys for distinct purposes. | Native/browser vectors, including 64-bit key IDs, pass; final domain constants pending. |
 | Random 256-bit keys | Root/content/recovery secrets without predictable generation. | Opaque in-process key handles and S24 debug OS-wrapped root reopen pass; durable custody remains open. |
-| Android Keystore / iOS Keychain adapters | Platform-protected local key access and user-presence controls. | Isolated S24 debug wrap/unwrap and authentication-cancellation checks pass. Joined S24 debug root/catalog authentication, reopen and cancellation pass; durable enrollment, Pixel authentication and iOS adapter remain pending. |
+| Android Keystore / iOS Keychain adapters | Platform-protected local key access and user-presence controls. | Isolated S24 debug wrap/unwrap and authentication-cancellation checks pass. Joined S24 debug root/catalog authentication, reopen and cancellation pass; retained enrollment/document restart pass on S24; Pixel authentication and production/iOS custody remain pending. |
 
 We will not routinely stack AES and XChaCha over every document. Extra cipher layers add key/nonce/format complexity and do not fix exposed keys, weak recovery or a compromised unlocked device. Purpose-separated keys, authenticated context, complete-file checks, hardware-backed access where available and a reviewed recovery design matter more. Platform-local key wrapping may use platform-supported primitives while keeping the portable document format consistent.
 
@@ -91,8 +91,11 @@ Encryption preserves the original file size approximately; it does not compress 
 | 1 MiB | 373 | 0.0356% |
 | 10 MiB | 3,397 | 0.0324% |
 | 100 MiB | 33,637 (about 32.85 KiB) | 0.0321% |
+| 250 MiB | 84,037 (about 82.07 KiB) | 0.0321% |
 
 These are logical payload bytes, **not total disk usage or a frozen production format**. Encrypted metadata, content-key envelopes, indexes, file-allocation rounding, thumbnails, retained versions and backups add their own storage. Re-uploading can temporarily retain both old and new payloads; a full backup or isolated restore may require another vault-sized destination. Trip/family links should reuse existing originals rather than duplicate them. Source-provider/gallery copies are outside DocSafe's storage accounting.
+
+The current experimental intake limit is 250 MiB (262,144,000 bytes), a bounded resource policy rather than a cryptographic limit. 250 MiB payload overhead is about 82 KiB. The S24 generated encrypted save/reopen/verification test took 20.929 seconds in a debug build, including repeated verification; this is not an encryption-only or release latency benchmark. Image/PDF decoding needs separate page/pixel/memory limits. Archive aggregate size remains bounded separately at 8 GiB; complete retained-wallet recovery is still an open gate.
 
 Compared with a buffered normal-file copy, encrypted import adds cryptographic work and framing. The security verification/publication path can add another complete ciphertext read, authentication/decryption and digest pass. Opening a large file can require full-file verification before display. Argon2id deliberately consumes time and memory during passphrase operations; it should not run for every search or ordinary file access. Image decoding, PDF rendering and OCR have separate resource costs.
 
@@ -152,16 +155,18 @@ The [complete test catalog](docs/implementation/test-catalog.md) lists individua
 | S24 Ultra and Pixel 6a coordination/restarts | Check separate-process exclusion and complete old/new states across eight controlled publication force-stops. |
 | Preview and accessibility | Check navigation, custom document naming and large-text layouts using fictional data. |
 | Build, provenance and planning | Check debug/release boundaries, pinned crypto sources, compilation and documentation consistency. |
-| Fragmented-source intake | Normalize small provider chunks; preserve bytes, enforce bounds/backpressure and verify a 100 MiB stream without excessive framing. |
-| Bounded Android channel and generated save/reopen | Check serialized ciphertext messages, key/session invalidation, safe cleanup/retry and unknown commit outcomes; S24 normal/background/100 MiB tests pass; S24 joined root-custody and cancellation now pass; durable enrollment remains open. |
+| Fragmented-source intake | Normalize small provider chunks; preserve bytes, enforce bounds/backpressure and verify a 250 MiB stream without excessive framing. |
+| Bounded Android channel and generated save/reopen | Check serialized ciphertext messages, key/session invalidation, safe cleanup/retry and unknown commit outcomes; S24 normal/background/100 MiB tests pass; S24 joined root-custody and cancellation now pass; retained enrollment/document restart also passes on S24; production admission remains open. |
+| Retained enrollment and local document services | Check one-use key enrollment, exact store binding, selected-file view leases, list/search/delete, process restart and no recreation of missing state. |
+| Selected-file adapter and 250 MiB | Check native admission rejection, bounded reads, exact root/store context, cancellation, size boundary and retryable cleanup. |
 | Synthetic copy/encryption/decryption cost probe | Compare output sizes and host elapsed time against buffered plain-file copying; separate these results from phone/battery/product performance. |
 
 ## Development sequence and documentation
 
-1. Finish authenticated catalog/dependency verification through the Android storage bridge and bind commits to the active key/session lifecycle. Extend device tests to backgrounding, authentication transitions and coordinated 100 MB memory/performance.
-2. Complete encrypted restore into an isolated destination, then full retained-vault backup/clean-device recovery and the reviewed format/key-custody gates.
-3. Enable select/camera and encrypted save/retrieve, then persistent family/trip workflows, actual timestamps and controlled document actions. Continue UI refinement alongside each slice.
-4. Implement Google/Apple login and gated encrypted profiles separately from local vault unlock. Add local OCR with explicit review/manual fallback and reviewed translations, including Urdu RTL. Cloud save stays disabled.
+1. Connect the key-owning session to wallet UI: explicit unlock/lock, persisted list/search, select → encrypted import and revision-bound delete. Keep existing accepted styling and real-data admission gate; camera and a private renderer require their own adapters.
+2. Finish full retained-vault backup/clean-device recovery, version-preserving migration/downgrade checks and reviewed format/key custody. Profile exposes recovery locally without account login.
+3. Add encrypted family/profile/trip persistence and real Google/Apple login, keeping provider identity separate from vault unlock. Continue controlled view/share/download and camera integration.
+4. Add optional local OCR with explicit review/manual fallback and reviewed translations, including Urdu RTL. Cloud save stays disabled.
 5. Add iOS adapters and device evidence; full browser wallet, optional cloud and deferred integrations follow while preserving portable core compatibility.
 
 These are ordered milestones, not calendar promises. The remaining security review, device behavior and iOS tooling must be assessed before reliable dates can be given.

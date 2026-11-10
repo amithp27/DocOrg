@@ -16,7 +16,7 @@ Future user-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Co
 - [x] Normalize small provider fragments into bounded 64 KiB plaintext blocks; verify 100 MiB fragmented input and byte-based backpressure on native Dart/Chrome.
 - [x] Exercise synthetic 100 MiB ciphertext-only temporary-file write/read and cleanup on host; test source failure and session interruption.
 - [x] Force a host subprocess exit during an actual synthetic spool write and verify that a partial orphan remains for explicit test cleanup.
-- [ ] Admit a reviewed durable streaming format and private crash-safe staging for at least the user-requested 100 MB per file; measure memory and lifecycle on both phones. The host spool and experimental framing are not production designs.
+- [ ] Admit a reviewed durable streaming format and private crash-safe staging for the user-requested 250 MiB per file; measure memory and lifecycle on both phones. The host spool and experimental framing are not production designs.
 - [x] Exercise synthetic recovery-key and fixed-profile Argon2id passphrase envelopes with tamper/identity/wrong-secret tests and native-C fixtures on Dart and Chrome.
 - [ ] Define authenticated metadata/envelopes, key purpose registry, exact KDF profile and recovery semantics; obtain independent review before admitting a format.
 - [x] Prove synthetic native-isolate KDF scheduling, single-flight shared across worker instances on one Dart isolate and stale-result rejection; browser worker is explicitly fail-closed.
@@ -30,7 +30,7 @@ Future user-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Co
 - [x] Run an initial synthetic per-operation authentication and wrap/unwrap on S24 Ultra (Android 16); Android reports trusted execution environment key backing.
 - [x] Verify cancellation of the first synthetic S24 Ultra authentication prompt, and user-reported cancellation of the second prompt after completing the first.
 - [ ] Test backgrounding, device-credential/pattern fallback, lock/enrollment changes, recovery, tampering and crash cleanup on S24 Ultra and Pixel 6a. Support/API policy for Android 7–10 remains open.
-- [x] Build a debug hardware-gated, per-operation authenticated root-envelope/catalog integration; pass host envelope and portable/mocked stale-root checks. S24 joined wrap/reopen, pending-auth Home cancellation and explicit synthetic orphan repair pass; durable enrollment remains open.
+- [x] Build a debug hardware-gated, per-operation authenticated root-envelope/catalog integration; pass host envelope and portable/mocked stale-root checks. S24 joined wrap/reopen, pending-auth Home cancellation and explicit synthetic orphan repair pass; retained enrollment/document restart now passes on S24; production custody remains open.
 - [ ] Build and review the production Android Keystore adapter and recovery behavior; the debug test is not connected to the wallet.
 - [x] Install and visually review the fictional-data debug preview on the S24 Ultra (Android 16); user confirmed it looks good.
 - [ ] Complete Android accessibility, performance, lifecycle and security checks on S24 Ultra and Pixel 6a; run and review the preview on Pixel 6a.
@@ -126,7 +126,7 @@ Future user-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Co
 - [ ] Evaluate full browser vault and worker boundaries; retain portable tests in the meantime.
 - [ ] Design optional Google/Apple sign-in and user-selected cloud sync separately from local vault unlock/recovery.
 
-Current next action: design durable authenticated key enrollment and process-death root reopening, review managed secret transfer, then extend isolated restore to phones/full retained dependency schema. The joined S24 root/storage probe and portable/native-host isolated document-catalog restore now pass. S24 bridge normal/background/100 MiB tests pass; Pixel bridge, release memory, KDF/lifecycle and independent review remain open. Session metadata pagination passes native/browser tests and host scale workloads; protected persistent indexing is not admitted. Do not connect experimental code to real files. Keep concise progress updates and usage tracking off.
+Current next action: connect the tested session/document services to UI with exclusive lifecycle/close ownership; finish controlled source/private-renderer integration before admitting real files. S24 retained enrollment and generated document process-restart verification/delete pass. The experimental file target is now 250 MiB; VM/Chrome, native-host import/reopen and S24 large bridge checks pass. Complete retained-vault recovery/migrations, production custody, Pixel/lifecycle/memory and independent review remain open. Keep concise progress updates and usage tracking off.
 
 ## Account continuity and private family data — latest requirements
 
@@ -146,11 +146,18 @@ Current next action: design durable authenticated key enrollment and process-dea
 
 ## Active delivery lane — day-one functionality after enrollment
 
-- [x] Test a durable enrollment reservation/one-use generation marker and authenticated root-to-store record on host/VM/Chrome; compile retained Android enrollment prepare/load/publish/reopen. Device process-death authentication remains open. See [enrollment](device-enrollment.md).
-- [ ] Bind verified enrollment to a stable app-private document store across restarts without auto-reset on missing/corrupt/unsupported state.
+- [x] Test a durable enrollment reservation/one-use generation marker and authenticated root-to-store record on host/VM/Chrome; compile retained Android enrollment prepare/load/publish/reopen. S24 process-death authentication passes; broader device/key-change evidence remains open. See [enrollment](device-enrollment.md).
+- [x] Bind experimental verified enrollment to a stable app-private document store; S24 forced restart reopens existing state and portable tests reject missing/corrupt/unsupported state without recreation. Production admission remains open.
 - [ ] Deliver unlock → select/capture → encrypted save, then persisted list/search/view/delete as the first functional slice, subject to real-intake security gates.
 - [ ] Add private family/profile persistence and real Google/Apple authentication separately from vault unlock; identify necessary provider configuration when concrete.
 
-- [x] Bind retained enrollment to generation-authorized stable-store access; verify an empty catalog before enrollment publication and refuse missing-store recreation. Compiles; physical restart evidence pending.
-- [x] Implement/test shared generated document import with friendly name, owners, UTC dates and atomic publication; 100 MiB native-host import/reopen passes.
+- [x] Bind retained enrollment to generation-authorized stable-store access; verify an empty catalog before enrollment publication and refuse missing-store recreation. S24 physical restart and generated document save/reopen/verify/delete pass.
+- [x] Implement/test shared generated document import with friendly name, owners, UTC dates and atomic publication; 250 MiB native-host import/reopen passes.
 - [x] Implement/test authenticated metadata-only list/search/sort and exact-revision logical delete retaining old bytes; normal app/source UI not connected yet.
+
+- [x] Bind selected-asset verification to exact catalog/document/payload/private sink and own view leases through lock/mutation/late-seal rejection (VM/Chrome).
+- [x] Raise the experimental per-file policy to 250 MiB across encryption/import/verification/backup inventory/native store/source adapters; reject one extra byte with fixed 64 KiB reads. VM/Chrome and S24 generated large-file checks pass.
+- [x] Build the disabled native selected-file adapter and pass seven mocked channel cases for admission, cancellation, metadata, bounds and cleanup retry. Actual provider/picker/capture admission remains open.
+- [x] Run S24 generated retained enrollment plus document save → forced process restart → authentication/list/verify/logical delete. No normal UI real-file behavior is implied.
+- [ ] Admit actual file-picker/provider cancellation and private renderer behavior; keep real intake disabled until required custody/source/security gates pass.
+- [ ] Add the UI session controller: own one enrollment lifecycle, clear document metadata on lock, join failed/complete close before replacement unlock, reject stale async results and map preservation/recovery errors without reset.

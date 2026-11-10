@@ -11,6 +11,7 @@ import 'package:vault_core/experimental_document_draft.dart';
 import 'experimental_context.dart';
 import 'experimental_stream_decryption.dart';
 import 'experimental_stream_pipeline.dart';
+import 'experimental_stream_encryption.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_catalog.dart';
 
@@ -208,8 +209,8 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
         if (part.isEmpty || part.length > 65536)
           throw ArgumentError('Source chunk bounds');
         size += part.length;
-        if (size > 100 * 1024 * 1024)
-          throw ArgumentError('Document exceeds 100 MiB');
+        if (size > ExperimentalStreamEncryption.maxFileBytes)
+          throw ArgumentError('Document exceeds configured size limit');
         yield part;
       }
       check();

@@ -193,7 +193,7 @@ void main() {
       expect(fixture.commits, 1);
       expect(fixture.removed, isTrue);
       var opened = false;
-      for (final size in [0, 100 * 1024 * 1024 + 1]) {
+      for (final size in [0, 250 * 1024 * 1024 + 1]) {
         await expectLater(
           runSyntheticCatalogStoreProbe(
             plaintextBytes: size,

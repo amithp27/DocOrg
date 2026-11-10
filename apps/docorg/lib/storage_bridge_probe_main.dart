@@ -5,9 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
+import 'package:vault_crypto/experimental_enrolled_wallet_session.dart';
+import 'package:vault_crypto/experimental_document_view.dart';
+import 'package:vault_core/experimental_document_draft.dart';
 
 import 'dev/experimental_android_ciphertext_store.dart';
 import 'dev/experimental_android_root_custody.dart';
+import 'dev/experimental_android_document_source.dart';
 
 void main() => runApp(const MaterialApp(home: _Probe()));
 
@@ -49,6 +53,28 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
       if (mounted && options?['automatic'] == true) {
         try {
           await _initialResumed.future.timeout(const Duration(seconds: 15));
+          if (options?['mode'] == 'source_gate') {
+            var rejected = false;
+            try {
+              final source = await ExperimentalAndroidDocumentSource.select();
+              await source?.close();
+            } on PlatformException catch (error) {
+              rejected = error.code == 'not_admitted';
+            }
+            await ExperimentalAndroidCiphertextStore.report(
+              rejected
+                  ? 'PASS_SOURCE_ADMISSION_GATE'
+                  : 'FAIL_SOURCE_ADMISSION_GATE',
+            );
+            if (mounted) {
+              setState(
+                () => status = rejected
+                    ? 'PASS: real file intake remains disabled; no picker opened.'
+                    : 'FAIL: source admission gate did not reject.',
+              );
+            }
+            return;
+          }
           if (options?['mode'] == 'repair') {
             final count =
                 await ExperimentalAndroidRootCustody.repairSyntheticOrphans();
@@ -63,6 +89,14 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
             }
             return;
           }
+          if (options?['mode'] == 'enroll_save' ||
+              options?['mode'] == 'enroll_check') {
+            await runEnrolledDocument(
+              save: options?['mode'] == 'enroll_save',
+              locator: options?['enrollment'] as String?,
+            );
+            return;
+          }
           if (options?['mode'] == 'enroll_prepare' ||
               options?['mode'] == 'enroll_reopen') {
             await runEnrollment(
@@ -73,7 +107,9 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
           }
           await run(
             background: options?['mode'] == 'background',
-            large: options?['mode'] == 'large',
+            large:
+                options?['mode'] == 'large' || options?['mode'] == 'large250',
+            largeMiB: options?['mode'] == 'large250' ? 250 : 100,
             protectedRoot: options?['mode'] == 'protected',
           );
         } on TimeoutException {
@@ -134,6 +170,7 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
   Future<void> run({
     bool background = false,
     bool large = false,
+    int largeMiB = 100,
     bool protectedRoot = false,
   }) async {
     final custody = protectedRoot
@@ -141,7 +178,7 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
         : null;
     _rootCustody = custody;
     final watch = Stopwatch()..start();
-    final bytes = large ? 100 * 1024 * 1024 : 24 * 8192;
+    final bytes = large ? largeMiB * 1024 * 1024 : 24 * 8192;
     setState(() {
       busy = true;
       status =
@@ -201,7 +238,7 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
         setState(
           () => status = background
               ? 'PASS: background revoked keys; native stale commit rejected; original encrypted state preserved.'
-              : 'PASS: ${custody == null ? "" : "${custody.backing} protected root; "}encrypted save/reopen ${large ? "100 MiB" : "192 KiB"} in ${watch.elapsedMilliseconds} ms, including verification and cancellation. Synthetic data only.',
+              : 'PASS: ${custody == null ? "" : "${custody.backing} protected root; "}encrypted save/reopen ${large ? "$largeMiB MiB" : "192 KiB"} in ${watch.elapsedMilliseconds} ms, including verification and cancellation. Synthetic data only.',
         );
       }
     } catch (error, trace) {
@@ -235,6 +272,110 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
       }
       if (identical(_rootCustody, custody)) _rootCustody = null;
       if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> runEnrolledDocument({
+    required bool save,
+    required String? locator,
+  }) async {
+    final custody = ExperimentalAndroidRootCustody(
+      waitForForeground: _waitForForeground,
+    );
+    ExperimentalEnrolledWalletSession? session;
+    _rootCustody = custody;
+    setState(() {
+      busy = true;
+      status = 'Generated document flow. Authenticate once.';
+    });
+    void register(void Function()? revoke) {
+      _revokeKeys = revoke;
+      if (revoke != null &&
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        revoke();
+      }
+    }
+
+    try {
+      if (locator == null) throw StateError('Exact test enrollment required');
+      session = await ExperimentalEnrolledWalletSession.unlock(
+        port: custody,
+        locator: locator,
+        registerKeyRevocation: register,
+      );
+      var listing = await session.documents();
+      if (save) {
+        if (listing.documents.isNotEmpty) {
+          throw StateError('Refuse to alter a nonempty test wallet');
+        }
+        await session.importDocument(
+          plaintext: _GeneratedDocumentCheck.source(),
+          sourceDisplayName: 'synthetic.bin',
+          friendlyName: 'Synthetic local document',
+          kind: ExperimentalDocumentKind.custom,
+          personIds: {'self'},
+          knownPeople: {'self'},
+        );
+        listing = await session.documents();
+      }
+      final document = listing.documents.single;
+      if (document.name != 'Synthetic local document' ||
+          document.payloadIds.length != 1) {
+        throw StateError('Unexpected generated document');
+      }
+      final sink = _GeneratedDocumentCheck();
+      final view = await session.stageDocument(
+        documentId: document.documentId,
+        payloadId: document.payloadIds.single,
+        createQuarantine: () => sink,
+      );
+      view.checkActive();
+      if (!sink.sealed || sink.seen != _GeneratedDocumentCheck.length) {
+        throw StateError('Generated source mismatch');
+      }
+      await view.close();
+      if (!save) {
+        await session.deleteDocument(
+          documentId: document.documentId,
+          reviewedHead: listing.head,
+        );
+        if ((await session.documents()).documents.isNotEmpty) {
+          throw StateError('Logical deletion failed');
+        }
+      }
+      await session.close();
+      await ExperimentalAndroidCiphertextStore.report(
+        save
+            ? 'READY_ENROLLED_DOCUMENT'
+            : 'PASS_ENROLLED_DOCUMENT_REOPEN_DELETE',
+        plainBytes: _GeneratedDocumentCheck.length,
+      );
+      if (mounted) {
+        setState(
+          () => status = save
+              ? 'READY: encrypted generated document saved; restart to verify.'
+              : 'PASS: reopened, verified and logically deleted generated document.',
+        );
+      }
+    } catch (error) {
+      await ExperimentalAndroidCiphertextStore.report('FAIL_ENROLLED_DOCUMENT');
+      if (mounted) {
+        setState(
+          () => status =
+              'INCONCLUSIVE: ${error is PlatformException ? error.code : error.runtimeType}. Retained data preserved.',
+        );
+      }
+    } finally {
+      try {
+        if (session != null) {
+          await session.close();
+        } else {
+          await custody.close();
+        }
+      } finally {
+        if (identical(_rootCustody, custody)) _rootCustody = null;
+        if (mounted) setState(() => busy = false);
+      }
     }
   }
 
@@ -372,4 +513,47 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
       ),
     ),
   );
+}
+
+// Generated-pattern verification sink; no renderer or plaintext file/grant.
+final class _GeneratedDocumentCheck
+    implements ExperimentalPrivateDocumentQuarantine {
+  static const length = 196625;
+  static Stream<Uint8List> source() async* {
+    for (var offset = 0; offset < length; offset += 65536) {
+      final count = length - offset < 65536 ? length - offset : 65536;
+      yield Uint8List.fromList(List.generate(count, (i) => (offset + i) % 251));
+    }
+  }
+
+  int seen = 0;
+  bool sealed = false, revoked = false;
+  @override
+  Future<void> append(Uint8List chunk) async {
+    if (revoked || sealed) throw StateError('Synthetic sink closed');
+    for (final byte in chunk) {
+      if (seen >= length || byte != seen % 251) {
+        throw StateError('Synthetic bytes changed');
+      }
+      seen++;
+    }
+  }
+
+  @override
+  Future<void> seal() async {
+    if (revoked || seen != length) {
+      throw StateError('Synthetic sink incomplete');
+    }
+    sealed = true;
+  }
+
+  @override
+  void revoke() {
+    revoked = true;
+  }
+
+  @override
+  Future<void> discard() async {
+    revoke();
+  }
 }

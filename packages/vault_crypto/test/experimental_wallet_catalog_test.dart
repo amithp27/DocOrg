@@ -167,6 +167,113 @@ void main() {
     }
   }
 
+  test(
+    'selected asset proof binds exact catalog, source and private quarantine',
+    () async {
+      final catalog = open(), sink = Sink();
+      final reads = <String>[];
+      final proof = await session.verifyAsset(
+        catalog,
+        documentId: id(1),
+        payloadId: id(3),
+        readCiphertext: (key) {
+          reads.add(hex(key));
+          return read(key);
+        },
+        createQuarantine: () => sink,
+      );
+      expect(reads, [hex(id(3))]);
+      expect(sink.seen, 103);
+      expect(sink.discards, 0);
+      session.requireVerifiedAsset(
+        proof,
+        catalog,
+        documentId: id(1),
+        payloadId: id(3),
+        quarantine: sink,
+      );
+      expect(
+        () => session.requireVerifiedAsset(
+          proof,
+          catalog,
+          documentId: id(1),
+          payloadId: id(4),
+          quarantine: sink,
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => session.requireVerifiedAsset(
+          proof,
+          catalog,
+          documentId: id(1),
+          payloadId: id(3),
+          quarantine: Sink(),
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => session.requireVerifiedAsset(
+          proof,
+          open(),
+          documentId: id(1),
+          payloadId: id(3),
+          quarantine: sink,
+        ),
+        throwsStateError,
+      );
+      session.close();
+      expect(
+        () => session.requireVerifiedAsset(
+          proof,
+          catalog,
+          documentId: id(1),
+          payloadId: id(3),
+          quarantine: sink,
+        ),
+        throwsStateError,
+      );
+      await sink.discard();
+    },
+  );
+  test(
+    'selected asset corruption and lock discard quarantine exactly once',
+    () async {
+      final catalog = open();
+      final corrupt = Sink();
+      Stream<Uint8List> changed(Uint8List key) async* {
+        final bytes = Uint8List.fromList(
+          objects[hex(key)]!.expand((b) => b).toList(),
+        );
+        bytes[bytes.length - 1] ^= 1;
+        yield bytes;
+      }
+
+      await expectLater(
+        session.verifyAsset(
+          catalog,
+          documentId: id(1),
+          payloadId: id(3),
+          readCiphertext: changed,
+          createQuarantine: () => corrupt,
+        ),
+        throwsA(anything),
+      );
+      expect(corrupt.discards, 1);
+      final locked = Sink(onAppend: () => session.close());
+      await expectLater(
+        session.verifyAsset(
+          catalog,
+          documentId: id(1),
+          payloadId: id(3),
+          readCiphertext: read,
+          createQuarantine: () => locked,
+        ),
+        throwsA(anything),
+      );
+      expect(locked.discards, 1);
+    },
+  );
   test('authenticated malformed catalog fields reject bounds duplicates UTF8 and trailing data', () {
     for (final mutate in <Uint8List Function(Uint8List)>[
       (p) => Uint8List.fromList(p)

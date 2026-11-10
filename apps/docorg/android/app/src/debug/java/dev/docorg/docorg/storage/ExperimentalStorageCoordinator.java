@@ -26,7 +26,7 @@ import java.util.UUID;
 public final class ExperimentalStorageCoordinator {
     private static final Map<Path, Boolean> BUSY = new HashMap<>();
     public static final int MAX_HEAD_BYTES = 65536;
-    public static final long MAX_OBJECT_BYTES = 102L * 1024 * 1024;
+    public static final long MAX_OBJECT_BYTES = 252L * 1024 * 1024;
 
     public interface DirectorySync { void sync(Path directory) throws IOException; }
     public interface Checkpoint { void reach(String step) throws IOException; }

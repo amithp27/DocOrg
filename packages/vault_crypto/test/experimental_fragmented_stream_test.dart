@@ -22,9 +22,9 @@ final class _Counter implements ExperimentalPlaintextQuarantine {
 }
 
 void main() {
-  test('100 MiB from small provider fragments has fixed framing and authenticated recovery', () async {
+  test('250 MiB from small provider fragments has fixed framing and authenticated recovery', () async {
     final sodium = await SodiumSumoInit.init(), key = sodium.secureRandom(32);
-    const size = 100 * 1024 * 1024;
+    const size = 250 * 1024 * 1024;
     final context = ExperimentalPayloadContext(
       vaultId: Uint8List(16)..[15] = 1,
       documentId: Uint8List(16)..[15] = 2,

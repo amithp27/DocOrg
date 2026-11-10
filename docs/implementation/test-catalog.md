@@ -24,11 +24,11 @@ Names and intent for the current automated test cases and completed manual/probe
 | authenticated catalogs join native publication and preserve old or new state across process exits | Join real candidate crypto to the owned host native coordinator across commit, interruption and cancellation. |
 | provider fragments preserve bytes and normalize boundaries with bounded lookahead | Coalesce intake fragments without eager whole-file reads or lost bytes. |
 | normalization rejects malformed sources and stops after lock or cancellation | Preserve resource and lifecycle checks before encryption. |
-| 100 MiB from small provider fragments has fixed framing and authenticated recovery | Support large fragmented streams without premature frame-count rejection or whole-file buffering. |
+| 250 MiB from small provider fragments has fixed framing and authenticated recovery | Support large fragmented streams without premature frame-count rejection or whole-file buffering. |
 | Host JVM coordinator/publication scenarios | Check process/thread exclusion, eight process-exit boundaries, stale writers, snapshot pins, cancellation, sync failures, multi-object commit and metadata-only edits. |
 | S24 Ultra separate-process coordinator probe | Check a second Android process is denied during ownership and admitted after release; verify synthetic publication and interrupted-state recovery. |
 | S24 Ultra controlled publication process-stop probe | Stop/restart the debug app at eight boundaries and verify the complete old/new state, repeated recovery and preservation of the original synthetic object. |
-| 100 MiB synthetic archive transport streams without collecting the archive | Check bounded transport streaming without whole-archive accumulation; this fixture does not authenticate a full backup. |
+| 250 MiB synthetic archive transport streams without collecting the archive | Check bounded transport streaming without whole-archive accumulation; this fixture does not authenticate a full backup. |
 | archive and separate synthetic kit recover names and bytes with fragmented input | Recover one synthetic document using an independently held recovery secret and authenticated inventory/catalog/payload. |
 | wrong secret, changed identities, metadata, payload and completion discard restore | Reject tampering and incomplete/trailing archives without accepting staged output. |
 | transport rejects huge fields, duplicate IDs and unconsumed streams | Bound parsing and prevent invalid record framing or silently skipped objects. |
@@ -39,7 +39,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | payload context rejects vault, document and payload substitution | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
 | framed ciphertext requires complete authentication before release | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
 | synthetic streaming encryption interoperates with complete decryption | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
-| synthetic streaming encryption enforces chunk and 100 MiB bounds | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| synthetic streaming encryption enforces chunk and 250 MiB bounds | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
 | stream decryption quarantines until final authentication and rejects failure cases | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
 | synthetic streaming roundtrip reaches 100 MiB without collecting ciphertext | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
 | stream failures and excess frame counts abort synthetic output | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
@@ -204,3 +204,51 @@ The table groups intent where tests share a suite. For exact executable cases, s
 | S24 pending root Home cancellation | Cancel a pending authentication request without publishing a successful unlock. |
 | Synthetic orphan-key repair/idempotence | Delete only bounded exact developer aliases; verify no leftovers after cancellation. |
 | Read-only platform root reply | Copy into owned mutable memory so wiping does not interrupt native key cleanup. |
+
+
+## Retained enrollment, day-one services and 250 MiB — 10 November 2026
+
+| Test name | Intent |
+| --- | --- |
+| authenticated enrollment binds root wrapper and exact local store | Authenticate the enrollment root wrapper, identities, store and version bounds; preserve rejected bytes. |
+| every changed byte rejects; wrong root and all swapped contexts reject | Authenticate the enrollment root wrapper, identities, store and version bounds; preserve rejected bytes. |
+| length and future header versions reject without changing source bytes | Authenticate the enrollment root wrapper, identities, store and version bounds; preserve rejected bytes. |
+| even authenticated future schema, invalid reader and store mismatch reject | Authenticate the enrollment root wrapper, identities, store and version bounds; preserve rejected bytes. |
+| missing committed store fails without recreating it or changing enrollment | Preserve retained enrollment/state on failed reopen, publication or revocation; never regenerate a missing key/store. |
+| prepare releases transfers and independent reopen authenticates the persisted record | Preserve retained enrollment/state on failed reopen, publication or revocation; never regenerate a missing key/store. |
+| missing/corrupt enrollment and wrong root never regenerate a key | Preserve retained enrollment/state on failed reopen, publication or revocation; never regenerate a missing key/store. |
+| late root after background is discarded and cannot revive enrollment | Preserve retained enrollment/state on failed reopen, publication or revocation; never regenerate a missing key/store. |
+| failed publication does not retry, delete retained evidence or report success | Preserve retained enrollment/state on failed reopen, publication or revocation; never regenerate a missing key/store. |
+| imports streamed bytes with friendly name, UTC time and authenticated owners | Require validated metadata and complete installed-byte authentication before publishing an imported document. |
+| invalid owner/type and missing wallet reject before source consumption | Require validated metadata and complete installed-byte authentication before publishing an imported document. |
+| source failure/empty/oversized chunks retain old committed state | Require validated metadata and complete installed-byte authentication before publishing an imported document. |
+| corrupt installed ciphertext never publishes | Require validated metadata and complete installed-byte authentication before publishing an imported document. |
+| native revocation disposes operation and preserves the prior listener | Require validated metadata and complete installed-byte authentication before publishing an imported document. |
+| ambiguous publication retains a recoverable new document without retry | Require validated metadata and complete installed-byte authentication before publishing an imported document. |
+| list/search/sort authenticate metadata without reading original files | Authenticate metadata and exact reviewed revision for listing/search/deletion while retaining prior bytes. |
+| logical deletion updates only the catalog and retains all previous bytes | Authenticate metadata and exact reviewed revision for listing/search/deletion while retaining prior bytes. |
+| stale delete confirmation refuses all writes | Authenticate metadata and exact reviewed revision for listing/search/deletion while retaining prior bytes. |
+| ambiguous delete is retained and can be reconciled from the new head | Authenticate metadata and exact reviewed revision for listing/search/deletion while retaining prior bytes. |
+| missing or unsupported catalog never becomes an empty wallet | Authenticate metadata and exact reviewed revision for listing/search/deletion while retaining prior bytes. |
+| verified private view is revoked and discarded on lock | Keep keys/private views scoped to a live session, reject late results and release owned native handles. |
+| logical mutation revokes existing view before changing a document | Keep keys/private views scoped to a live session, reject late results and release owned native handles. |
+| late sealing after lock cannot activate a viewer lease | Keep keys/private views scoped to a live session, reject late results and release owned native handles. |
+| session owns keys through list/import/delete and closes all native owners | Keep keys/private views scoped to a live session, reject late results and release owned native handles. |
+| lock revokes in-flight source and never revives session after late completion | Keep keys/private views scoped to a live session, reject late results and release owned native handles. |
+| external revocation clears ownership immediately | Keep keys/private views scoped to a live session, reject late results and release owned native handles. |
+| observer failure cannot prevent native release | Keep keys/private views scoped to a live session, reject late results and release owned native handles. |
+| selected asset proof binds exact catalog, source and private quarantine | Bind selected-byte verification to exact catalog, payload, private sink and live session; discard failures. |
+| selected asset corruption and lock discard quarantine exactly once | Bind selected-byte verification to exact catalog, payload, private sink and live session; discard failures. |
+| native admission rejection propagates without a fallback | Enforce source admission, exact handle/store binding, bounded reads and cancellation/cleanup ownership. |
+| selection cancellation produces no reader or fallback | Enforce source admission, exact handle/store binding, bounded reads and cancellation/cleanup ownership. |
+| malformed metadata releases exact native source handle | Enforce source admission, exact handle/store binding, bounded reads and cancellation/cleanup ownership. |
+| single-use stream freezes store binding and closes at EOF | Enforce source admission, exact handle/store binding, bounded reads and cancellation/cleanup ownership. |
+| closing pending read suppresses late plaintext without waiting for read | Enforce source admission, exact handle/store binding, bounded reads and cancellation/cleanup ownership. |
+| empty oversized and aggregate-over-limit chunks reject before delivery | Enforce source admission, exact handle/store binding, bounded reads and cancellation/cleanup ownership. |
+| consumer cancellation closes source and failed cleanup is retryable | Enforce source admission, exact handle/store binding, bounded reads and cancellation/cleanup ownership. |
+| configured 250 MiB ceiling accepts the boundary and rejects one extra byte | Accept the exact configured byte boundary and reject additional bytes before delivery. |
+| 250 MiB import streams into native storage and reopens without plaintext files | Stream into the actual host native publisher, reopen/authenticate content and check no plaintext store files. |
+| S24 retained enrollment after forced process restart | Recover the existing device-wrapped root and authenticate the exact retained catalog/store without generating a replacement. |
+| S24 retained document save/restart/verify/logical delete | Exercise the key-owning application session and exact-revision deletion with generated pattern bytes across process death. |
+| S24 250 MiB encrypted catalog bridge | Stream generated bytes through encryption/native publication/reopen/authentication with bounded chunks. |
+| S24 real source admission rejection | Ensure the disabled source adapter rejects selection before opening a picker. |

@@ -200,7 +200,7 @@ void main() {
   );
 
   test(
-    'synthetic streaming encryption enforces chunk and 100 MiB bounds',
+    'synthetic streaming encryption enforces chunk and 250 MiB bounds',
     () async {
       final key = sodium.secureRandom(32);
       addTearDown(key.dispose);
@@ -217,17 +217,17 @@ void main() {
         sodium: sodium,
         key: key,
         context: aad,
-        plaintext: chunks(1600),
+        plaintext: chunks(4000),
       )) {
         frameCount++;
       }
-      expect(frameCount, 1601);
+      expect(frameCount, 4001);
       await expectLater(
         ExperimentalStreamEncryption.encrypt(
           sodium: sodium,
           key: key,
           context: aad,
-          plaintext: chunks(1601),
+          plaintext: chunks(4001),
         ).drain<void>(),
         throwsArgumentError,
       );

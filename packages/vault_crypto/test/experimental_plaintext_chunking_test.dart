@@ -4,6 +4,33 @@ import 'package:test/test.dart';
 import 'package:vault_crypto/experimental_plaintext_chunking.dart';
 
 void main() {
+  test('configured 250 MiB ceiling accepts the boundary and rejects one extra byte', () async {
+    Stream<Uint8List> source({required bool extra}) async* {
+      final block = Uint8List(65536);
+      for (var i = 0; i < 4000; i++) {
+        yield block;
+      }
+      if (extra) {
+        yield Uint8List(1);
+      }
+    }
+
+    var accepted = 0;
+    await ExperimentalPlaintextChunking.normalize(
+      source(extra: false),
+      () {},
+    ).forEach((part) => accepted += part.length);
+    expect(accepted, 250 * 1024 * 1024);
+    accepted = 0;
+    await expectLater(
+      ExperimentalPlaintextChunking.normalize(
+        source(extra: true),
+        () {},
+      ).forEach((part) => accepted += part.length),
+      throwsArgumentError,
+    );
+    expect(accepted, 250 * 1024 * 1024);
+  });
   test('provider fragments preserve bytes and normalize boundaries with bounded lookahead', () async {
     var emitted = 0;
     Stream<Uint8List> source() async* {

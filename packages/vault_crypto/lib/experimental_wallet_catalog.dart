@@ -134,6 +134,22 @@ final class ExperimentalVerifiedCatalog {
   final ExperimentalOpenedCatalog _catalog;
 }
 
+/// A single authenticated asset staged into one exact quarantine. Not a native
+/// export grant or a verified full snapshot; the owning session must stay live.
+final class ExperimentalVerifiedAsset {
+  ExperimentalVerifiedAsset._(
+    this._owner,
+    this._catalog,
+    this._document,
+    this._payload,
+    this._quarantine,
+  );
+  final Object _owner;
+  final ExperimentalOpenedCatalog _catalog;
+  final Uint8List _document, _payload;
+  final ExperimentalPlaintextQuarantine _quarantine;
+}
+
 final class ExperimentalWalletCatalogSession {
   ExperimentalWalletCatalogSession._(
     this._sodium,
@@ -462,9 +478,62 @@ final class ExperimentalWalletCatalogSession {
     return catalog._documents;
   }
 
-  /// Verification never persists plaintext. It owns/discards each supplied sink
-  /// even on success; all underlying ciphertext must remain immutable/pinned
-  /// until native commit. This proof alone cannot enforce that storage rule.
+  Future<void> _verifyAssetBytes(
+    ExperimentalCatalogDocument doc,
+    ExperimentalCatalogAsset asset,
+    Stream<Uint8List> Function(Uint8List) readCiphertext,
+    _VerificationSink quarantine, {
+    required bool keepOnSuccess,
+  }) async {
+    final hasher = _sodium.crypto.genericHash.createConsumer(outLen: 32);
+    var size = 0, closed = false, verified = false;
+    Stream<Uint8List> checked() async* {
+      await for (final chunk in readCiphertext(asset.payloadId)) {
+        checkActive();
+        if (chunk.isEmpty ||
+            chunk.length > ExperimentalBackupInventory.maxChunkBytes)
+          throw const FormatException('Payload chunk bounds');
+        size += chunk.length;
+        if (size > asset.ciphertextBytes)
+          throw const FormatException('Payload too long');
+        final copy = Uint8List.fromList(chunk);
+        hasher.add(copy);
+        yield copy;
+      }
+      checkActive();
+    }
+
+    try {
+      await ExperimentalStreamPipeline.decryptToQuarantine(
+        sodium: _sodium,
+        key: asset._key,
+        context: ExperimentalPayloadContext(
+          vaultId: _vault,
+          documentId: doc._id,
+          payloadId: asset._id,
+        ),
+        ciphertext: checked(),
+        quarantine: quarantine,
+        checkActive: checkActive,
+      );
+      final digest = await hasher.close();
+      closed = true;
+      checkActive();
+      if (size != asset.ciphertextBytes ||
+          !_sodium.memcmp(digest, asset._digest))
+        throw const FormatException('Payload differs from catalog');
+      verified = true;
+    } finally {
+      try {
+        if (!closed) await hasher.close();
+      } finally {
+        if (!verified || !keepOnSuccess) await quarantine.discard();
+      }
+    }
+  }
+
+  /// Verification owns/discards each sink even on success. Native immutable
+  /// bytes/pins must remain stable until publication; this API cannot enforce it.
   Future<ExperimentalVerifiedCatalog> verifyAll(
     ExperimentalOpenedCatalog catalog, {
     required Stream<Uint8List> Function(Uint8List id) readCiphertext,
@@ -474,55 +543,82 @@ final class ExperimentalWalletCatalogSession {
     for (final doc in catalog._documents) {
       for (final asset in doc.assets) {
         _own(catalog._owner);
-        final quarantine = _VerificationSink(createQuarantine());
-        final hasher = _sodium.crypto.genericHash.createConsumer(outLen: 32);
-        var size = 0, closed = false;
-        Stream<Uint8List> checked() async* {
-          await for (final chunk in readCiphertext(asset.payloadId)) {
-            checkActive();
-            if (chunk.isEmpty ||
-                chunk.length > ExperimentalBackupInventory.maxChunkBytes)
-              throw const FormatException('Payload chunk bounds');
-            size += chunk.length;
-            if (size > asset.ciphertextBytes)
-              throw const FormatException('Payload too long');
-            final copy = Uint8List.fromList(chunk);
-            hasher.add(copy);
-            yield copy;
-          }
-          checkActive();
-        }
-
-        try {
-          await ExperimentalStreamPipeline.decryptToQuarantine(
-            sodium: _sodium,
-            key: asset._key,
-            context: ExperimentalPayloadContext(
-              vaultId: _vault,
-              documentId: doc._id,
-              payloadId: asset._id,
-            ),
-            ciphertext: checked(),
-            quarantine: quarantine,
-            checkActive: checkActive,
-          );
-          final digest = await hasher.close();
-          closed = true;
-          checkActive();
-          if (size != asset.ciphertextBytes ||
-              !_sodium.memcmp(digest, asset._digest))
-            throw const FormatException('Payload differs from catalog');
-        } finally {
-          try {
-            if (!closed) await hasher.close();
-          } finally {
-            await quarantine.discard();
-          }
-        }
+        await _verifyAssetBytes(
+          doc,
+          asset,
+          readCiphertext,
+          _VerificationSink(createQuarantine()),
+          keepOnSuccess: false,
+        );
       }
     }
     checkActive();
     return ExperimentalVerifiedCatalog._(_owner, catalog);
+  }
+
+  /// Stages only the exact selected source. Success retains that private sink;
+  /// caller owns lifecycle-safe sealing/revocation/discard. It is never a grant
+  /// to expose plaintext without checking the proof and current UI/session.
+  Future<ExperimentalVerifiedAsset> verifyAsset(
+    ExperimentalOpenedCatalog catalog, {
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Stream<Uint8List> Function(Uint8List id) readCiphertext,
+    required ExperimentalPlaintextQuarantine Function() createQuarantine,
+  }) async {
+    _own(catalog._owner);
+    final document = _copyCatalogId(documentId),
+        payload = _copyCatalogId(payloadId);
+    final selected = catalog._documents.where(
+      (doc) => _sodium.memcmp(doc._id, document),
+    );
+    if (selected.isEmpty)
+      throw const FormatException('Unknown document source');
+    final doc = selected.single,
+        assets = selected.single.assets.where(
+          (asset) => _sodium.memcmp(asset._id, payload),
+        );
+    if (assets.isEmpty) throw const FormatException('Unknown document asset');
+    final quarantine = _VerificationSink(createQuarantine());
+    try {
+      await _verifyAssetBytes(
+        doc,
+        assets.single,
+        readCiphertext,
+        quarantine,
+        keepOnSuccess: true,
+      );
+      _own(catalog._owner);
+      return ExperimentalVerifiedAsset._(
+        _owner,
+        catalog,
+        document,
+        payload,
+        quarantine.inner,
+      );
+    } catch (_) {
+      await quarantine.discard();
+      rethrow;
+    }
+  }
+
+  void requireVerifiedAsset(
+    ExperimentalVerifiedAsset proof,
+    ExperimentalOpenedCatalog catalog, {
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required ExperimentalPlaintextQuarantine quarantine,
+  }) {
+    _own(proof._owner);
+    _own(catalog._owner);
+    if (!identical(proof._catalog, catalog) ||
+        !identical(proof._quarantine, quarantine) ||
+        documentId.length != 16 ||
+        payloadId.length != 16 ||
+        !_sodium.memcmp(proof._document, documentId) ||
+        !_sodium.memcmp(proof._payload, payloadId)) {
+      throw StateError('Foreign or stale verified asset');
+    }
   }
 
   /// Rechecks proof/session before handing an encrypted head to an adapter.

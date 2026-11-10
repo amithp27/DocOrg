@@ -12,6 +12,8 @@ import 'experimental_document_import.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_documents.dart';
+import 'experimental_document_view.dart';
+import 'experimental_wallet_catalog.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -38,6 +40,7 @@ final class ExperimentalEnrolledWalletSession {
   final void Function(void Function()? revoke) _register;
   final void Function()? _onLocked;
   void Function()? _child;
+  final _views = <ExperimentalDocumentViewLease>{};
   bool _closed = false, _busy = false;
   Future<void>? _closing;
   Object? _revocationError;
@@ -51,6 +54,9 @@ final class ExperimentalEnrolledWalletSession {
   void _revoke() {
     if (_closed) return;
     _closed = true;
+    for (final view in _views.toList()) {
+      view.revoke();
+    }
     try {
       _child?.call();
     } catch (error, trace) {
@@ -85,6 +91,12 @@ final class ExperimentalEnrolledWalletSession {
     _busy = true;
     var succeeded = false;
     try {
+      if (mutating) {
+        for (final view in _views.toList()) {
+          await view.close();
+        }
+        _check();
+      }
       final value = await action();
       succeeded = true;
       _check();
@@ -254,6 +266,80 @@ final class ExperimentalEnrolledWalletSession {
     mutating: true,
   );
 
+  Future<ExperimentalDocumentViewLease> stageDocument({
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required ExperimentalPrivateDocumentQuarantine Function() createQuarantine,
+  }) => _run(() async {
+    if (_views.length >= 2) throw StateError('Close an existing document view');
+    ExperimentalWalletCatalogSession? keys;
+    ExperimentalDocumentViewLease? view;
+    void revoke() {
+      keys?.close();
+      view?.revoke();
+    }
+
+    _childRegistration(revoke);
+    try {
+      final head = await _store.readHead();
+      _check();
+      if (head == null)
+        throw StateError('Missing committed wallet; recovery required');
+      keys = ExperimentalWalletCatalogSession.open(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+      );
+      final openedHead = keys.openHead(head), builder = BytesBuilder();
+      await for (final part in _store.readObject(openedHead.catalogId)) {
+        _check();
+        if (part.isEmpty ||
+            part.length > 65536 ||
+            builder.length + part.length >
+                ExperimentalWalletCatalogSession.maxPlaintextBytes + 93)
+          throw const FormatException('Catalog bounds');
+        builder.add(part);
+      }
+      final catalog = keys.openCatalog(openedHead, builder.takeBytes());
+      final proof = await keys.verifyAsset(
+        catalog,
+        documentId: documentId,
+        payloadId: payloadId,
+        readCiphertext: _store.readObject,
+        createQuarantine: () {
+          final sink = createQuarantine();
+          late final ExperimentalDocumentViewLease lease;
+          lease = ExperimentalDocumentViewLease._(
+            sink,
+            onClosed: () => _views.remove(lease),
+          );
+          view = lease;
+          _views.add(lease);
+          return sink;
+        },
+      );
+      _check();
+      keys.requireVerifiedAsset(
+        proof,
+        catalog,
+        documentId: documentId,
+        payloadId: payloadId,
+        quarantine: view!._quarantine,
+      );
+      await view!._quarantine.seal();
+      _check();
+      keys.checkActive();
+      view!._activate();
+      return view!;
+    } catch (_) {
+      await view?.close();
+      rethrow;
+    } finally {
+      keys?.close();
+      _childRegistration(null);
+    }
+  });
+
   /// Revokes keys synchronously; future completes after native cancellation and
   /// owned-handle release. Failed cleanup can be explicitly retried; never erase.
   Future<void> close() {
@@ -265,6 +351,16 @@ final class ExperimentalEnrolledWalletSession {
     () async {
       Object? failure = _revocationError;
       StackTrace? trace = _revocationTrace;
+      _revocationError = null;
+      _revocationTrace = null;
+      for (final view in _views.toList()) {
+        try {
+          await view.close();
+        } catch (error, stack) {
+          failure ??= error;
+          trace ??= stack;
+        }
+      }
       try {
         await _store.cancel();
       } catch (error, stack) {
@@ -297,5 +393,66 @@ final class ExperimentalEnrolledWalletSession {
       }
     }();
     return completed.future;
+  }
+}
+
+/// The UI must check this lease before rendering and close it on navigation.
+/// The supplied private adapter must enforce revoke even for late callbacks.
+final class ExperimentalDocumentViewLease {
+  ExperimentalDocumentViewLease._(
+    this._quarantine, {
+    required void Function() onClosed,
+  }) : _onClosed = onClosed;
+  final ExperimentalPrivateDocumentQuarantine _quarantine;
+  final void Function() _onClosed;
+  bool _ready = false, _revoked = false, _finished = false;
+  Object? _revokeError;
+  StackTrace? _revokeTrace;
+  Future<void>? _closing;
+  bool get isActive => _ready && !_revoked && !_finished;
+  void checkActive() {
+    if (!isActive) throw StateError('Document view unavailable');
+  }
+
+  // Activation is a UI-level capability only; it is not a cryptographic proof.
+  void _activate() {
+    if (_revoked || _finished) throw StateError('Document view revoked');
+    _ready = true;
+  }
+
+  void revoke() {
+    if (_revoked) return;
+    _revoked = true;
+    try {
+      _quarantine.revoke();
+    } catch (error, trace) {
+      _revokeError = error;
+      _revokeTrace = trace;
+    }
+  }
+
+  Future<void> close() {
+    final pending = _closing;
+    if (pending != null) return pending;
+    final complete = Completer<void>();
+    _closing = complete.future;
+    revoke();
+    () async {
+      try {
+        await _quarantine.discard();
+        _finished = true;
+        _onClosed();
+        final error = _revokeError;
+        _revokeError = null;
+        if (error != null)
+          complete.completeError(error, _revokeTrace);
+        else
+          complete.complete();
+      } catch (error, trace) {
+        _closing = null;
+        complete.completeError(error, trace);
+      }
+    }();
+    return complete.future;
   }
 }
