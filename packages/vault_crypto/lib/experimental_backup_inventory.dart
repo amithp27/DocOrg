@@ -525,3 +525,107 @@ final class ExperimentalBackupInventory {
     _session._checkActive();
   }
 }
+
+/// Synthetic restore staging only. It does not publish or protect files and
+/// cannot guarantee cleanup after a crash. Callers must abort on lifecycle
+/// changes and provide private, disposable quarantine implementations.
+final class ExperimentalRestoreBatch {
+  ExperimentalRestoreBatch(this._inventory, this._catalog);
+  final ExperimentalBackupInventory _inventory;
+  final ExperimentalCatalogProof _catalog;
+  final _stages = <_TrackedQuarantine>[];
+  final _payloads = <ExperimentalVerifiedObject>[];
+  bool _busy = false, _closed = false, _verified = false;
+  Object? _cleanupError;
+  StackTrace? _cleanupTrace;
+
+  bool get verified => _verified && !_closed && _inventory._session._active;
+
+  void _enter() {
+    if (_busy || _closed || _verified)
+      throw StateError('Restore batch unavailable');
+    _busy = true;
+  }
+
+  /// Verifies and stages one payload. Any failure aborts the entire batch.
+  Future<void> stagePayload({
+    required Uint8List id,
+    required SecureKey contentKey,
+    required ExperimentalPayloadContext context,
+    required Stream<Uint8List> ciphertext,
+    required ExperimentalPlaintextQuarantine quarantine,
+  }) async {
+    _enter();
+    final stage = _TrackedQuarantine(quarantine);
+    _stages.add(stage);
+    try {
+      _payloads.add(
+        await _inventory.verifyAndDecryptPayload(
+          id: id,
+          contentKey: contentKey,
+          context: context,
+          ciphertext: ciphertext,
+          quarantine: stage,
+        ),
+      );
+    } catch (_) {
+      await _discardAll();
+      rethrow;
+    } finally {
+      _busy = false;
+    }
+  }
+
+  /// Checks inventory and catalog closure; success is not publication.
+  Future<void> finish(Iterable<ExperimentalVerifiedObject> otherObjects) async {
+    _enter();
+    try {
+      _inventory.requireInventoryAndCatalog([
+        ...otherObjects,
+        ..._payloads,
+      ], _catalog);
+      _verified = true;
+    } catch (_) {
+      await _discardAll();
+      rethrow;
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> abort() async {
+    if (_busy) throw StateError('Restore operation in progress');
+    if (_closed) {
+      if (_cleanupError != null) {
+        Error.throwWithStackTrace(_cleanupError!, _cleanupTrace!);
+      }
+      return;
+    }
+    _busy = true;
+    try {
+      await _discardAll();
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _discardAll() async {
+    _closed = true;
+    _verified = false;
+    Object? firstError;
+    StackTrace? firstTrace;
+    for (final stage in _stages) {
+      try {
+        await stage.discard();
+      } catch (error, trace) {
+        firstError ??= error;
+        firstTrace ??= trace;
+      }
+    }
+    if (firstError != null) {
+      _cleanupError = firstError;
+      _cleanupTrace = firstTrace;
+      Error.throwWithStackTrace(firstError, firstTrace!);
+    }
+  }
+}

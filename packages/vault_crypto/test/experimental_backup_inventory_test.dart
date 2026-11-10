@@ -8,8 +8,9 @@ import 'package:vault_crypto/experimental_stream_decryption.dart';
 import 'package:vault_crypto/experimental_stream_pipeline.dart';
 
 class _Quarantine implements ExperimentalPlaintextQuarantine {
-  _Quarantine({this.onAppend});
+  _Quarantine({this.onAppend, this.failDiscard = false});
   final void Function()? onAppend;
+  final bool failDiscard;
   final bytes = <int>[];
   bool discarded = false;
   @override
@@ -21,6 +22,7 @@ class _Quarantine implements ExperimentalPlaintextQuarantine {
   @override
   Future<void> discard() async {
     discarded = true;
+    if (failDiscard) throw StateError('Synthetic discard failure');
     bytes.clear();
   }
 }
@@ -365,6 +367,53 @@ void main() {
       quarantine: dest,
     );
     inventory.requireInventoryAndCatalog([a, b, c], catalogProof);
+    Future<void> stage(
+      ExperimentalRestoreBatch batch,
+      _Quarantine target, {
+      List<Uint8List>? input,
+    }) => batch.stagePayload(
+      id: payloadId,
+      contentKey: contentKey,
+      context: context,
+      ciphertext: Stream.fromIterable(input ?? wire),
+      quarantine: target,
+    );
+
+    final successful = ExperimentalRestoreBatch(inventory, catalogProof);
+    final successfulStage = _Quarantine();
+    await stage(successful, successfulStage);
+    await successful.finish([a, b]);
+    expect(successful.verified, isTrue);
+    await successful.abort();
+    expect(successfulStage.discarded, isTrue);
+    expect(successful.verified, isFalse);
+
+    final incomplete = ExperimentalRestoreBatch(inventory, catalogProof);
+    final incompleteStage = _Quarantine();
+    await stage(incomplete, incompleteStage);
+    await expectLater(incomplete.finish([a]), throwsFormatException);
+    expect(incompleteStage.bytes, isEmpty);
+    expect(incompleteStage.discarded, isTrue);
+
+    final interrupted = ExperimentalRestoreBatch(inventory, catalogProof);
+    final firstStage = _Quarantine(), failedStage = _Quarantine();
+    await stage(interrupted, firstStage);
+    await expectLater(
+      stage(interrupted, failedStage, input: wire.take(1).toList()),
+      throwsA(anything),
+    );
+    expect(firstStage.discarded, isTrue);
+    expect(failedStage.discarded, isTrue);
+
+    final cleanupFailure = ExperimentalRestoreBatch(inventory, catalogProof);
+    final faultyStage = _Quarantine(failDiscard: true);
+    final remainingStage = _Quarantine();
+    await stage(cleanupFailure, faultyStage);
+    await stage(cleanupFailure, remainingStage);
+    await expectLater(cleanupFailure.abort(), throwsStateError);
+    expect(faultyStage.discarded, isTrue);
+    expect(remainingStage.discarded, isTrue);
+    await expectLater(cleanupFailure.abort(), throwsStateError);
     expect(
       () => inventory.requireInventoryAndCatalog([a, b], catalogProof),
       throwsFormatException,
@@ -407,7 +456,12 @@ void main() {
       );
     }
     expect(() => catalog([payloadId, payloadId]), throwsFormatException);
+    final locked = ExperimentalRestoreBatch(inventory, catalogProof);
+    final lockedStage = _Quarantine();
+    await stage(locked, lockedStage);
     session.invalidate();
+    await expectLater(locked.finish([a, b]), throwsStateError);
+    expect(lockedStage.discarded, isTrue);
     session = ExperimentalInventorySession();
     expect(
       () => inventory.requireInventoryAndCatalog([a, b, c], catalogProof),
