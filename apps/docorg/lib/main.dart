@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_family_documents.dart';
+import 'package:vault_core/experimental_language_options.dart';
+import 'package:vault_core/experimental_trip_travelers.dart';
 
 void main() => runApp(const DocSafeApp());
 
@@ -39,6 +42,7 @@ class SampleDocument {
     this.isTrip = false,
     this.sampleOwnerId = 'self',
     this.kind,
+    this.emptyTrip = false,
   });
   final String title, subtitle;
   final IconData icon;
@@ -46,6 +50,7 @@ class SampleDocument {
   final bool isTrip;
   final String sampleOwnerId;
   final ExperimentalDocumentKind? kind;
+  final bool emptyTrip;
   bool get singlePerson => kind?.isPersonalIdentity ?? false;
   bool get comingLater => kind?.isDeferredPaymentCard ?? false;
 }
@@ -68,7 +73,7 @@ const samples = [
   ),
   SampleDocument(
     'Travel itinerary',
-    'Trip · 6 sample documents',
+    'Trip · 5 sample documents',
     Icons.folder_outlined,
     Color(0xFFA7D8E3),
     isTrip: true,
@@ -85,14 +90,14 @@ const customDocument = SampleDocument(
 
 const additionalDocumentTemplates = [
   SampleDocument(
-    'PAN card',
+    'PAN',
     '',
     Icons.badge_outlined,
     violet,
     kind: ExperimentalDocumentKind.taxPan,
   ),
   SampleDocument(
-    'Aadhaar card',
+    'Aadhar',
     '',
     Icons.badge_outlined,
     violet,
@@ -134,7 +139,7 @@ const additionalDocumentTemplates = [
     kind: ExperimentalDocumentKind.insurance,
   ),
   SampleDocument(
-    'Property document',
+    'Property',
     '',
     Icons.home_outlined,
     violet,
@@ -155,30 +160,23 @@ const additionalDocumentTemplates = [
     kind: ExperimentalDocumentKind.visa,
   ),
   SampleDocument(
-    'Travel ticket',
+    'Travel tickets',
     '',
     Icons.flight_takeoff_rounded,
     violet,
     kind: ExperimentalDocumentKind.travelDocument,
   ),
   SampleDocument(
-    'Stay booking',
+    'Stays',
     '',
     Icons.hotel_outlined,
     violet,
     kind: ExperimentalDocumentKind.travelDocument,
   ),
   SampleDocument(
-    'Cab booking',
+    'Cabs/Rentals',
     '',
     Icons.directions_car_outlined,
-    violet,
-    kind: ExperimentalDocumentKind.travelDocument,
-  ),
-  SampleDocument(
-    'Coupon',
-    '',
-    Icons.confirmation_num_outlined,
     violet,
     kind: ExperimentalDocumentKind.travelDocument,
   ),
@@ -192,12 +190,45 @@ class WalletPage extends StatefulWidget {
 
 class _WalletPageState extends State<WalletPage> {
   String search = '';
+  final searchController = TextEditingController();
   String ownerFilter = 'all';
   bool oldestFirst = false;
+  final List<SampleDocument> previewTrips = [];
+
+  Future<void> createTrip() async {
+    final name = await Navigator.push<String>(
+      context,
+      MaterialPageRoute<String>(builder: (_) => const NewTripPage()),
+    );
+    if (!mounted || name == null) return;
+    searchController.clear();
+    setState(() {
+      search = '';
+      ownerFilter = 'all';
+      previewTrips.insert(
+        0,
+        SampleDocument(
+          name,
+          'Trip · Preview only',
+          Icons.folder_outlined,
+          violet,
+          isTrip: true,
+          emptyTrip: true,
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final normalizedSearch = search.trim().toLowerCase();
-    final matching = samples.where((d) {
+    final matching = [...previewTrips, ...samples].where((d) {
       final person = d.sampleOwnerId == 'family' ? 'jordan' : 'myself';
       final matches =
           d.title.toLowerCase().contains(normalizedSearch) ||
@@ -276,6 +307,12 @@ class _WalletPageState extends State<WalletPage> {
                       icon: Icons.add_rounded,
                     ),
                     _IconAction(
+                      label: 'Trip',
+                      tooltip: 'Create trip',
+                      onPressed: createTrip,
+                      icon: Icons.luggage_rounded,
+                    ),
+                    _IconAction(
                       label: 'User',
                       tooltip: 'Account',
                       onPressed: () => Navigator.push(
@@ -290,6 +327,7 @@ class _WalletPageState extends State<WalletPage> {
                 ),
                 const SizedBox(height: 28),
                 TextField(
+                  controller: searchController,
                   onChanged: (value) => setState(() => search = value),
                   decoration: InputDecoration(
                     hintText: 'Search documents or people',
@@ -711,29 +749,45 @@ class TripPreviewPage extends StatefulWidget {
 
 class _TripPreviewPageState extends State<TripPreviewPage> {
   bool oldestFirst = false;
+  late final ExperimentalTripTravelers travelers;
+  String? selectedType;
+
+  @override
+  void initState() {
+    super.initState();
+    final family = ExperimentalFamilyDocuments(selfId: 'self');
+    family.addFamilyMember(id: 'family', name: 'Jordan (sample)');
+    for (final personId in ['self', 'family']) {
+      for (final item in [
+        (ExperimentalDocumentKind.aadhaar, 'Aadhar'),
+        (ExperimentalDocumentKind.taxPan, 'PAN'),
+        (ExperimentalDocumentKind.passport, 'Passport'),
+      ]) {
+        family.addDocument(
+          ExperimentalDocumentDraft(
+            id: '$personId-${item.$1.name}',
+            kind: item.$1,
+            name: item.$2,
+            personIds: {personId},
+          ),
+        );
+      }
+    }
+    travelers = ExperimentalTripTravelers(family);
+    if (!widget.trip.emptyTrip) travelers.tag('self');
+  }
 
   static const documents = [
-    SampleDocument('Visa', 'Sample document', Icons.public_rounded, violet),
+    SampleDocument('VISA', 'Sample document', Icons.public_rounded, violet),
     SampleDocument(
-      'Flight tickets',
+      'Flights',
       'Sample document',
       Icons.flight_takeoff_rounded,
       violet,
     ),
+    SampleDocument('Stays', 'Sample document', Icons.hotel_outlined, violet),
     SampleDocument(
-      'Coupons',
-      'Sample document',
-      Icons.confirmation_num_outlined,
-      violet,
-    ),
-    SampleDocument(
-      'Stay details',
-      'Sample document',
-      Icons.hotel_outlined,
-      violet,
-    ),
-    SampleDocument(
-      'Cab details',
+      'Cabs/Rentals',
       'Sample document',
       Icons.directions_car_outlined,
       violet,
@@ -776,28 +830,121 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
                 ],
               ),
               const SizedBox(height: 20),
-              for (final document
-                  in (oldestFirst ? documents.reversed : documents)) ...[
-                Material(
-                  color: panel,
-                  borderRadius: BorderRadius.circular(18),
-                  child: ListTile(
-                    leading: Icon(document.icon, color: document.color),
-                    title: Text(document.title),
-                    trailing: const Icon(
-                      Icons.chevron_right_rounded,
-                      color: muted,
+              const Text(
+                'Travelers',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final person in [
+                    ('self', 'Myself'),
+                    ('family', 'Jordan (sample)'),
+                  ])
+                    FilterChip(
+                      label: Text(person.$2),
+                      selected: travelers.tagged.contains(person.$1),
+                      onSelected: (selected) => setState(() {
+                        if (selected) {
+                          travelers.tag(person.$1);
+                        } else {
+                          travelers.untag(person.$1);
+                        }
+                      }),
                     ),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => DetailPage(doc: document),
+                ],
+              ),
+              for (final person in travelers.identityDocuments().entries)
+                ExpansionTile(
+                  title: Text(
+                    '${person.key == 'self' ? 'Myself' : 'Jordan (sample)'} · IDs',
+                  ),
+                  children: [
+                    for (final document in person.value)
+                      ListTile(
+                        title: Text(document.name),
+                        subtitle: const Text('Sample document'),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => DetailPage(
+                              doc: SampleDocument(
+                                document.name,
+                                'Sample document',
+                                Icons.badge_outlined,
+                                violet,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                  ],
+                ),
+              const SizedBox(height: 16),
+              DocumentTypePicker(
+                types: documents,
+                allowCustom: false,
+                onSelected: (doc) => setState(() => selectedType = doc.title),
+              ),
+              if (selectedType != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: InputChip(
+                    label: Text(selectedType!),
+                    onDeleted: () => setState(() => selectedType = null),
+                    deleteButtonTooltipMessage: 'Clear trip type filter',
                   ),
                 ),
-                const SizedBox(height: 10),
-              ],
+              const SizedBox(height: 16),
+              if (widget.trip.emptyTrip)
+                const Text('No documents yet', style: TextStyle(color: muted)),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                children: [
+                  for (final document
+                      in (widget.trip.emptyTrip
+                          ? <SampleDocument>[]
+                          : (oldestFirst ? documents.reversed : documents)))
+                    if (selectedType == null || selectedType == document.title)
+                      Material(
+                        color: panel,
+                        borderRadius: BorderRadius.circular(18),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => DetailPage(doc: document),
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                document.icon,
+                                color: document.color,
+                                size: 30,
+                              ),
+                              const SizedBox(height: 8),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: Text(
+                                  document.title,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                ],
+              ),
             ],
           ),
         ),
@@ -898,15 +1045,104 @@ class ProfilePreviewPage extends StatelessWidget {
                 tooltip: 'Add family member coming later',
               ),
               const SizedBox(height: 20),
-              const Wrap(
+              Wrap(
                 spacing: 16,
                 children: [
-                  _IconAction(
+                  const _IconAction(
                     icon: Icons.cloud_upload_outlined,
                     label: 'Cloud',
                     tooltip: 'Cloud save coming later',
                   ),
+                  _IconAction(
+                    icon: Icons.language_rounded,
+                    label: 'Language',
+                    tooltip: 'Language preferences',
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LanguagePreviewPage(),
+                      ),
+                    ),
+                  ),
                 ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class LanguagePreviewPage extends StatelessWidget {
+  const LanguagePreviewPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Language'), centerTitle: true),
+    body: ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        const Text(
+          'English is available. More languages are coming later.',
+          style: TextStyle(color: muted),
+        ),
+        const SizedBox(height: 16),
+        for (final language in ExperimentalLanguage.values)
+          ListTile(
+            title: Text(language.nativeName),
+            enabled: language.availableInPreview,
+            trailing: language.availableInPreview
+                ? const Icon(Icons.check_rounded, color: violet)
+                : const Text('Later'),
+          ),
+      ],
+    ),
+  );
+}
+
+class NewTripPage extends StatefulWidget {
+  const NewTripPage({super.key});
+  @override
+  State<NewTripPage> createState() => _NewTripPageState();
+}
+
+class _NewTripPageState extends State<NewTripPage> {
+  String name = '';
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('New trip'), centerTitle: true),
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              TextField(
+                onChanged: (value) => setState(() => name = value),
+                maxLength: 256,
+                decoration: const InputDecoration(
+                  labelText: 'Trip name',
+                  hintText: 'e.g. Family holiday',
+                  filled: true,
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'Preview only · Nothing is saved',
+                style: TextStyle(color: muted),
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: name.trim().isEmpty
+                    ? null
+                    : () => Navigator.pop(context, name.trim()),
+                child: const Text('Create trip'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Back to wallet'),
               ),
             ],
           ),
@@ -920,86 +1156,30 @@ class AddPage extends StatelessWidget {
   const AddPage({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      backgroundColor: ink,
-      title: const Text('Add document'),
-      centerTitle: true,
-    ),
+    appBar: AppBar(title: const Text('Add document'), centerTitle: true),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            padding: const EdgeInsets.all(24),
             children: [
-              const Text(
-                'Make space for\nwhat matters.',
-                style: TextStyle(
-                  fontSize: 32,
-                  height: 1.16,
-                  letterSpacing: -1,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Choose a category to see how adding a document will feel.',
-                style: TextStyle(color: muted, height: 1.5),
-              ),
-              const SizedBox(height: 28),
-              for (final doc in [
-                customDocument,
-                ...samples.where((doc) => !doc.isTrip),
-                ...additionalDocumentTemplates,
-              ]) ...[
-                Material(
-                  color: panel,
-                  borderRadius: BorderRadius.circular(18),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: doc.comingLater
-                        ? null
-                        : () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => AddDraftPage(
-                                doc: doc,
-                                isCustom: identical(doc, customDocument),
-                              ),
-                            ),
-                          ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Row(
-                        children: [
-                          Icon(doc.icon, color: doc.color),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Text(
-                              doc.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                          if (doc.comingLater)
-                            const Text(
-                              'Later',
-                              style: TextStyle(color: muted, fontSize: 11),
-                            )
-                          else
-                            const Icon(
-                              Icons.arrow_forward_rounded,
-                              color: muted,
-                            ),
-                        ],
-                      ),
+              DocumentTypePicker(
+                types: [
+                  ...samples.where((doc) => !doc.isTrip),
+                  ...additionalDocumentTemplates,
+                  customDocument,
+                ],
+                onSelected: (doc) => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => AddDraftPage(
+                      doc: doc,
+                      isCustom: doc.kind == ExperimentalDocumentKind.custom,
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-              ],
+              ),
               const SizedBox(height: 24),
               const Text(
                 'Preview only. File selection and saving are not available yet. Please use fictional information.',
@@ -1011,6 +1191,118 @@ class AddPage extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Preview-only searchable type chooser; custom types are not persisted.
+class DocumentTypePicker extends StatefulWidget {
+  const DocumentTypePicker({
+    super.key,
+    required this.types,
+    required this.onSelected,
+    this.allowCustom = true,
+  });
+  final List<SampleDocument> types;
+  final ValueChanged<SampleDocument> onSelected;
+  final bool allowCustom;
+  @override
+  State<DocumentTypePicker> createState() => _DocumentTypePickerState();
+}
+
+class _DocumentTypePickerState extends State<DocumentTypePicker> {
+  String query = '';
+  bool expanded = false;
+  final controller = TextEditingController();
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  void select(SampleDocument doc) {
+    controller.clear();
+    setState(() {
+      query = '';
+      expanded = false;
+    });
+    widget.onSelected(doc);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = widget.types
+        .where(
+          (doc) => doc.title.toLowerCase().contains(query.trim().toLowerCase()),
+        )
+        .toList();
+    final canAdd =
+        widget.allowCustom &&
+        query.trim().isNotEmpty &&
+        !widget.types.any(
+          (doc) => doc.title.toLowerCase() == query.trim().toLowerCase(),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: controller,
+          onTap: () => setState(() => expanded = true),
+          onChanged: (value) => setState(() {
+            query = value;
+            expanded = true;
+          }),
+          decoration: InputDecoration(
+            labelText: 'Document type',
+            hintText: 'Search or select a type',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: IconButton(
+              tooltip: expanded
+                  ? 'Close document types'
+                  : 'Show document types',
+              onPressed: () => setState(() => expanded = !expanded),
+              icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+            ),
+            filled: true,
+            fillColor: panel,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        if (expanded) ...[
+          const SizedBox(height: 8),
+          for (final doc in filtered)
+            ListTile(
+              leading: Icon(doc.icon, color: doc.color),
+              title: Text(doc.title),
+              trailing: doc.comingLater
+                  ? const Text(
+                      'Later',
+                      style: TextStyle(color: muted, fontSize: 11),
+                    )
+                  : null,
+              enabled: !doc.comingLater,
+              onTap: doc.comingLater ? null : () => select(doc),
+            ),
+          if (canAdd)
+            ListTile(
+              leading: const Icon(Icons.note_add_outlined, color: violet),
+              title: Text('Add “${query.trim()}”'),
+              onTap: () => select(
+                SampleDocument(
+                  query.trim(),
+                  '',
+                  Icons.note_add_outlined,
+                  violet,
+                  kind: ExperimentalDocumentKind.custom,
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
 }
 
 class AddDraftPage extends StatefulWidget {
@@ -1058,7 +1350,10 @@ class _AddDraftPageState extends State<AddDraftPage> {
                 style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 28),
-              TextField(
+              TextFormField(
+                initialValue: isCustom && doc.title != customDocument.title
+                    ? doc.title
+                    : null,
                 decoration: InputDecoration(
                   labelText: isCustom
                       ? 'Document name'

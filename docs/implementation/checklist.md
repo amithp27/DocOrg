@@ -67,11 +67,17 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 
 ## 4. Document workflows and product polish
 
-- [ ] Apply the detailed deferred document-type, itinerary, Indian-ID research and language requirements recorded in the latest project-log entry. Do not start until the user resumes work after the quota reset.
+- [x] Add a fictional searchable document-type picker with the requested names and a custom-type path; real type persistence and intake remain open.
+- [x] Add a fictional named-trip flow, traveler selection, expandable sample IDs, type search and square document cards; no data is persisted.
+- [x] Research initial Indian-ID formats and candidate extraction approaches using primary sources; representative sample coverage and on-device OCR validation remain open. See [research](india-id-extraction-research.md).
+- [ ] Implement encrypted trip/family data, traveler-linked IDs, dynamic filtering and real document uploads. Never silently promote local records to cloud.
+- [ ] Deliver English by default and reviewed Hindi, Malayalam, Tamil, Kannada, Assamese, Bengali, Gujarati and Urdu UI localization, including RTL, accessibility and device tests.
+- [x] List the requested languages as unavailable in a fictional preference preview and document the [localization plan](localization-plan.md); no language switching is implemented.
 - [ ] Keep voice assistance, Aadhaar government OTP authentication, DigiLocker/DigiYatra integration and a clear local-versus-online switch as future research/design items only.
 - [x] Show a fictional travel itinerary as a folder containing multiple sample documents; adding files is disabled.
 - [x] Offer newest/oldest sorting in fictional wallet/search and trip-folder previews using sample order; no actual upload timestamps exist yet.
-- [ ] Add an intuitive home action distinct from the document plus to create a named trip; capture and display trip creation timestamps once durable storage exists.
+- [x] Add an intuitive home action distinct from the document plus to create a temporary named trip in the fictional preview.
+- [ ] Capture and display real trip creation timestamps once durable storage exists.
 - [ ] Capture UTC document creation timestamps on successful durable save and use them for newest/oldest sorting across wallet/search and every multi-file folder; define edit/re-upload semantics and test ties.
 - [x] Test a portable in-memory trip-membership model, including shared items, unlink and bounds, on Dart and Chrome; it is not connected to storage.
 - [x] Test a synthetic wallet/trip reference model that rejects missing items and distinguishes deleting a trip from deleting an item; no durable transaction is implemented.

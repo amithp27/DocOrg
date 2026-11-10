@@ -1,0 +1,22 @@
+# Indian document extraction — initial research
+
+Status: research and candidate design only. No OCR, document verification or automatic extraction is implemented. The sample wallet contains fictional data. Do not submit real identity documents to an AI, OCR service, telemetry or a backend.
+
+## What the evidence supports
+
+| Document | Candidate fields and approach | Evidence and limits |
+| --- | --- | --- |
+| Aadhaar | Candidate name, birth date/year and number from locally recognized text; address where present. Evaluate its secure QR separately, with explicit consent and strict data minimization. | UIDAI publishes a [masked sample Aadhaar letter](https://uidai.gov.in/images/tenders/RFP5AadhaarDocument.pdf) and describes a [digitally signed secure QR](https://uidai.gov.in/images/Circular_regarding_dos_and_donts_of_the__tamper_proof_QR_code_scanning_by_residents__dated_22032023.pdf). The QR can reveal sensitive demographics and photo. Do not claim signature verification unless actually implemented and reviewed. |
+| PAN | Candidate name, PAN and date of birth where present, from reviewed local OCR/text. | The Income Tax Department's [PAN verification guidance](https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/verify-your-pan) illustrates relevant attributes; its online verification service is not part of the local wallet. No representative PAN images were evaluated in this pass. |
+| Driving licence | Candidate licence number, name, issue/expiry dates and vehicle class; distinguish transport and non-transport validity. | [Parivahan Form 7](https://parivahan.gov.in/parivahan/sites/default/files/DownloadForm/form7.pdf) describes visual and machine-readable fields and state-provided security elements. Actual layouts and older cards need a representative sample study. |
+| Voter ID | Candidate EPIC number, name and optionally constituency/state; support local scripts. | [ECI training material](https://www.eci.gov.in/eci-backend/public/api/download?url=LMAhAK6sOPBp%2FNFF0iRfXbEB1EVSLT41NNLRjYNJJP1KivrUxbfqkDatmHy12e%2FzVx8fLfn2ReU7TfrqYobgIvkt%2F4cwcIR1cIt8JVa3E8pV%2BmDCxcFKLzmGHz154Ntca6LxngxT72Tosws0bsKtkZ0CHdDuRQ%2BYlG%2BZVrkBig2BKLe003C) describes older and newer EPIC sizes; [ECI Form 6 guidance](https://voters.eci.gov.in/guidelines/Form-6_en.pdf) includes state-language and English name entry. Do not assume a single state layout or infer voter eligibility. |
+| Vehicle RC | Candidate registration number, owner, vehicle class and optionally dates; treat chassis/engine numbers as sensitive. | [Parivahan Form 23A](https://parivahan.gov.in/parivahan/sites/default/files/DownloadForm/form23a.pdf) lists smart-card visual-zone fields. Verify actual historical/state variants before making layout assumptions. |
+| Passport | Candidate name, document number, birth and expiry dates; evaluate machine-readable-zone extraction and checksums. | [ICAO Doc 9303 Part 4](https://www.icao.int/publications/Documents/9303_p4_cons_en.pdf) specifies passport MRZ conventions; [Part 3](https://www.icao.int/publications/documents/9303_p3_cons_en.pdf) describes check digits. A valid checksum is not proof that a passport is genuine. |
+
+## Proposed workflow and open gates
+
+1. Always permit manual fields or no fields. Only offer type-relevant optional fields; a custom, insurance or property document need not have an ID-number field.
+2. Treat local OCR/PDF text, MRZ and any QR results as untrusted candidates. Show the source and let the user review, edit or discard every candidate before saving. Never assert issuer authenticity or silently overwrite family/profile data.
+3. Evaluate a maintained open-source on-device OCR engine, such as [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation), and language models separately for mobile/browser compatibility, licenses, footprint, memory and accuracy. No package has been admitted; recognize that multilingual layouts, blur, glare, skew, cropping, image quality and older formats can cause errors.
+4. Build a consented, synthetic/public, varied sample corpus and measure false positives and omissions per field, document generation, state, language and device. Research more representative public samples for PAN, voter cards, RC, licences and passports. No actual user identifiers should enter fixtures or logs.
+5. Parsing requires a secure intake, lifecycle-safe transient handling, encrypted metadata, privacy review and device testing first. Aadhaar OTP, government authentication and external service lookups remain separate future features.

@@ -3,6 +3,115 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('language preview marks untranslated choices unavailable', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: LanguagePreviewPage()));
+    final hindi = find
+        .ancestor(of: find.text('हिन्दी'), matching: find.byType(ListTile))
+        .first;
+    expect(tester.widget<ListTile>(hindi).enabled, isFalse);
+    final english = find
+        .ancestor(of: find.text('English'), matching: find.byType(ListTile))
+        .first;
+    expect(tester.widget<ListTile>(english).enabled, isTrue);
+  });
+  testWidgets('picker and trip preview reflow at large text sizes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(const MaterialApp(home: AddPage()));
+    await tester.tap(find.byTooltip('Show document types'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(
+      MaterialApp(home: TripPreviewPage(trip: samples.last)),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('searchable document type supports a new custom type', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: AddPage()));
+    await tester.enterText(find.byType(TextField), 'Warranty');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add “Warranty”'));
+    await tester.pumpAndSettle();
+    expect(find.text('Warranty'), findsOneWidget);
+    expect(
+      find.text('This is a preview. Nothing you enter will be saved.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('home opens named trip preview', (tester) async {
+    await tester.pumpWidget(const DocSafeApp());
+    await tester.tap(find.byTooltip('Filter by person'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jordan (sample)'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'licence');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Create trip'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Family holiday');
+    await tester.pump();
+    expect(find.text('Family holiday'), findsOneWidget);
+    expect(find.text('Preview only · Nothing is saved'), findsOneWidget);
+    await tester.tap(find.text('Create trip'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NewTripPage), findsNothing);
+    expect(find.byTooltip('Clear person filter'), findsNothing);
+    await tester.tap(find.text('Family holiday'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TripPreviewPage), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('No documents yet'),
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(TripPreviewPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('No documents yet'), findsOneWidget);
+  });
+
+  testWidgets('trip supports sample travelers and filters cards by type', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(home: TripPreviewPage(trip: samples.last)),
+    );
+    await tester.tap(find.widgetWithText(FilterChip, 'Jordan (sample)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jordan (sample) · IDs'), findsOneWidget);
+    await tester.tap(find.text('Jordan (sample) · IDs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aadhar'), findsOneWidget);
+    await tester.tap(find.text('Jordan (sample) · IDs'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Flights');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Flights'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Clear trip type filter'), findsOneWidget);
+    expect(find.text('Stays'), findsNothing);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+    await tester.tap(find.byTooltip('Clear trip type filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stays'), findsOneWidget);
+  });
   testWidgets('sample wallet opens details and add flow', (tester) async {
     await tester.pumpWidget(const DocSafeApp());
     expect(find.text('DocSafe'), findsOneWidget);
@@ -20,6 +129,8 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add document'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show document types'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Passport'));
     await tester.pumpAndSettle();
@@ -62,6 +173,10 @@ void main() {
     await tester.pumpWidget(const DocSafeApp());
     await tester.tap(find.byTooltip('Add document'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show document types'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Custom');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Custom document'));
     await tester.pumpAndSettle();
     expect(find.text('Document name'), findsOneWidget);
@@ -98,10 +213,10 @@ void main() {
     await tester.tap(find.text('Travel itinerary'));
     await tester.pumpAndSettle();
     expect(find.text('Sample trip · Nothing is saved'), findsOneWidget);
-    expect(find.text('Visa'), findsOneWidget);
-    expect(find.text('Flight tickets'), findsOneWidget);
+    expect(find.text('VISA'), findsOneWidget);
+    expect(find.text('Flights'), findsOneWidget);
     expect(find.byTooltip('Add to trip coming later'), findsOneWidget);
-    await tester.tap(find.text('Visa'));
+    await tester.tap(find.text('VISA'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Share available after upload'), findsOneWidget);
   });
@@ -127,7 +242,7 @@ void main() {
       isFalse,
     );
     final ticket = additionalDocumentTemplates.firstWhere(
-      (doc) => doc.title == 'Travel ticket',
+      (doc) => doc.title == 'Travel tickets',
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -158,8 +273,8 @@ void main() {
     const identityTitles = {
       'Passport',
       'Driving licence',
-      'PAN card',
-      'Aadhaar card',
+      'PAN',
+      'Aadhar',
       'Voter ID',
       'Work or education ID',
       'Visa',
@@ -248,7 +363,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text('Passport')).dy,
-      lessThan(tester.getTopLeft(find.text('Visa')).dy),
+      lessThan(tester.getTopLeft(find.text('VISA')).dy),
     );
   });
 
@@ -256,15 +371,17 @@ void main() {
     'document choices include requested types and defer card uploads',
     (tester) async {
       await tester.pumpWidget(const MaterialApp(home: AddPage()));
+      await tester.tap(find.byTooltip('Show document types'));
+      await tester.pumpAndSettle();
       for (final title in [
-        'PAN card',
-        'Aadhaar card',
+        'PAN',
+        'Aadhar',
         'Voter ID',
         'Credit card',
         'Debit card',
         'Work or education ID',
         'Insurance',
-        'Property document',
+        'Property',
         'Vehicle RC',
       ]) {
         await tester.scrollUntilVisible(
@@ -274,19 +391,10 @@ void main() {
         );
         expect(find.text(title), findsOneWidget);
         if (title == 'Credit card' || title == 'Debit card') {
-          expect(
-            tester
-                .widget<InkWell>(
-                  find
-                      .ancestor(
-                        of: find.text(title),
-                        matching: find.byType(InkWell),
-                      )
-                      .first,
-                )
-                .onTap,
-            isNull,
-          );
+          final tile = find
+              .ancestor(of: find.text(title), matching: find.byType(ListTile))
+              .first;
+          expect(tester.widget<ListTile>(tile).enabled, isFalse);
         }
       }
     },

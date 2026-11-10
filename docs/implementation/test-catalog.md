@@ -84,6 +84,13 @@ Names and intent for the current automated test cases and completed manual/probe
 | identity selects one person while travel can select several | Check the preview offers a single choice for IDs and multiple choices for shared documents. |
 | each document template uses the intended person selection | Check all sample templates follow the expected personal-ID or shared-document policy. |
 | travel itinerary opens a folder of sample documents | Check a fictional itinerary opens a collection and its sample document detail. |
+| searchable document type supports a new custom type | Check the sample picker filters types and accepts an unsaved custom type. |
+| home opens named trip preview | Check temporary trip creation, navigation and an empty folder. |
+| trip supports sample travelers and filters cards by type | Check sample traveler/ID expansion and itinerary type filtering. |
+| picker and trip preview reflow at large text sizes | Check the new preview layouts at 200% text size. |
+| language preview marks untranslated choices unavailable | Ensure untranslated languages cannot appear as working choices. |
+| planned language choices are unique and only English is enabled | Verify the requested locale list and Urdu direction metadata. |
+| tagged travelers expose only their existing requested IDs | Check synthetic traveler IDs are selected by stable person reference, not names. |
 | wallet and trip preview sort sample entries oldest or newest | Check sample wallet and trip order can be reversed using sort controls. |
 | trip links multiple wallet items without copying or deleting them | Check a sample item can be linked to multiple trips and unlinked without deleting the wallet item. |
 | trip rejects invalid input and enforces a bounded membership count | Check invalid trip data and oversized sample memberships are rejected. |
