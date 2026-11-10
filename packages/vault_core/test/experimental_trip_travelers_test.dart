@@ -4,6 +4,16 @@ import 'package:vault_core/experimental_family_documents.dart';
 import 'package:vault_core/experimental_trip_travelers.dart';
 
 void main() {
+  test('removed traveler does not silently relink to a same-name person', () {
+    final family = ExperimentalFamilyDocuments(selfId: 'self');
+    family.addFamilyMember(id: 'old', name: 'Jordan');
+    final trip = ExperimentalTripTravelers(family)..tag('old');
+    family.removeFamilyMember('old');
+    family.addFamilyMember(id: 'new', name: 'Jordan');
+    expect(() => trip.identityDocuments(), throwsStateError);
+    expect(trip.tagged, contains('old'));
+    expect(trip.tagged, isNot(contains('new')));
+  });
   test('tagged travelers expose only their existing requested IDs', () {
     final family = ExperimentalFamilyDocuments(selfId: 'self');
     family.addFamilyMember(id: 'a', name: 'Jordan');

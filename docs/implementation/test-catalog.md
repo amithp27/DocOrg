@@ -105,6 +105,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | Aadhaar-shaped candidates mask the first eight digits and retain review offsets | Check masked presentation and source offsets for fictional number-shaped text. |
 | Aadhaar-shaped extraction avoids longer numbers and never repairs OCR text | Avoid guessing OCR substitutions or extracting from longer numbers. |
 | tagged travelers expose only their existing requested IDs | Check synthetic traveler IDs are selected by stable person reference, not names. |
+| removed traveler does not silently relink to a same-name person | Check a stale traveler reference cannot silently select a different person. |
 | wallet and trip preview sort sample entries oldest or newest | Check sample wallet and trip order can be reversed using sort controls. |
 | entry sorting supports both orders with deterministic ties | Check the portable timestamp-ordering rule without changing its input. |
 | entry sorting rejects invalid identity and non-UTC timestamps | Reject invalid synthetic sort keys and non-UTC timestamp values. |
