@@ -193,10 +193,11 @@ class WalletPage extends StatefulWidget {
 class _WalletPageState extends State<WalletPage> {
   String search = '';
   String ownerFilter = 'all';
+  bool oldestFirst = false;
   @override
   Widget build(BuildContext context) {
     final normalizedSearch = search.trim().toLowerCase();
-    final shown = samples.where((d) {
+    final matching = samples.where((d) {
       final person = d.sampleOwnerId == 'family' ? 'jordan' : 'myself';
       final matches =
           d.title.toLowerCase().contains(normalizedSearch) ||
@@ -205,6 +206,7 @@ class _WalletPageState extends State<WalletPage> {
           (ownerFilter == 'all' ||
               (!d.isTrip && d.sampleOwnerId == ownerFilter));
     }).toList();
+    final shown = oldestFirst ? matching.reversed.toList() : matching;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -292,21 +294,34 @@ class _WalletPageState extends State<WalletPage> {
                   decoration: InputDecoration(
                     hintText: 'Search documents or people',
                     prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: PopupMenuButton<String>(
-                      tooltip: 'Filter by person',
-                      icon: Icon(
-                        Icons.people_outline_rounded,
-                        color: ownerFilter == 'all' ? muted : violet,
-                      ),
-                      initialValue: ownerFilter,
-                      onSelected: (value) =>
-                          setState(() => ownerFilter = value),
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'all', child: Text('Everyone')),
-                        PopupMenuItem(value: 'self', child: Text('Myself')),
-                        PopupMenuItem(
-                          value: 'family',
-                          child: Text('Jordan (sample)'),
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PopupMenuButton<String>(
+                          tooltip: 'Filter by person',
+                          icon: Icon(
+                            Icons.people_outline_rounded,
+                            color: ownerFilter == 'all' ? muted : violet,
+                          ),
+                          initialValue: ownerFilter,
+                          onSelected: (value) =>
+                              setState(() => ownerFilter = value),
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'all',
+                              child: Text('Everyone'),
+                            ),
+                            PopupMenuItem(value: 'self', child: Text('Myself')),
+                            PopupMenuItem(
+                              value: 'family',
+                              child: Text('Jordan (sample)'),
+                            ),
+                          ],
+                        ),
+                        _SortMenu(
+                          oldestFirst: oldestFirst,
+                          onSelected: (value) =>
+                              setState(() => oldestFirst = value),
                         ),
                       ],
                     ),
@@ -655,9 +670,47 @@ class _DetailRow extends StatelessWidget {
   );
 }
 
-class TripPreviewPage extends StatelessWidget {
+class _SortMenu extends StatelessWidget {
+  const _SortMenu({required this.oldestFirst, required this.onSelected});
+  final bool oldestFirst;
+  final ValueChanged<bool> onSelected;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<bool>(
+    tooltip: 'Sort documents',
+    initialValue: oldestFirst,
+    onSelected: onSelected,
+    itemBuilder: (_) => const [
+      PopupMenuItem(value: false, child: Text('Newest first')),
+      PopupMenuItem(value: true, child: Text('Oldest first')),
+    ],
+    child: const SizedBox(
+      width: 48,
+      height: 48,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.sort_rounded, size: 20),
+            Text('Sort', style: TextStyle(fontSize: 9)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class TripPreviewPage extends StatefulWidget {
   const TripPreviewPage({super.key, required this.trip});
   final SampleDocument trip;
+
+  @override
+  State<TripPreviewPage> createState() => _TripPreviewPageState();
+}
+
+class _TripPreviewPageState extends State<TripPreviewPage> {
+  bool oldestFirst = false;
 
   static const documents = [
     SampleDocument('Visa', 'Sample document', Icons.public_rounded, violet),
@@ -690,7 +743,16 @@ class TripPreviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(trip.title), centerTitle: true),
+    appBar: AppBar(
+      title: Text(widget.trip.title),
+      centerTitle: true,
+      actions: [
+        _SortMenu(
+          oldestFirst: oldestFirst,
+          onSelected: (value) => setState(() => oldestFirst = value),
+        ),
+      ],
+    ),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -714,7 +776,8 @@ class TripPreviewPage extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 20),
-              for (final document in documents) ...[
+              for (final document
+                  in (oldestFirst ? documents.reversed : documents)) ...[
                 Material(
                   color: panel,
                   borderRadius: BorderRadius.circular(18),

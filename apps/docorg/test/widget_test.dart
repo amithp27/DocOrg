@@ -220,6 +220,38 @@ void main() {
     expect(find.text('Driving licence'), findsNothing);
   });
 
+  testWidgets('wallet and trip preview sort sample entries oldest or newest', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const DocSafeApp());
+    expect(
+      tester.getTopLeft(find.text('Passport')).dy,
+      lessThan(tester.getTopLeft(find.text('Driving licence')).dy),
+    );
+    await tester.tap(find.byTooltip('Sort documents'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Oldest first'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Driving licence')).dy,
+      lessThan(tester.getTopLeft(find.text('Passport')).dy),
+    );
+    await tester.tap(find.text('Travel itinerary'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Sort documents'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Oldest first'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Passport')).dy,
+      lessThan(tester.getTopLeft(find.text('Visa')).dy),
+    );
+  });
+
   testWidgets(
     'document choices include requested types and defer card uploads',
     (tester) async {

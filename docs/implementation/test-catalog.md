@@ -84,6 +84,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | identity selects one person while travel can select several | Check the preview offers a single choice for IDs and multiple choices for shared documents. |
 | each document template uses the intended person selection | Check all sample templates follow the expected personal-ID or shared-document policy. |
 | travel itinerary opens a folder of sample documents | Check a fictional itinerary opens a collection and its sample document detail. |
+| wallet and trip preview sort sample entries oldest or newest | Check sample wallet and trip order can be reversed using sort controls. |
 | trip links multiple wallet items without copying or deleting them | Check a sample item can be linked to multiple trips and unlinked without deleting the wallet item. |
 | trip rejects invalid input and enforces a bounded membership count | Check invalid trip data and oversized sample memberships are rejected. |
 | wallet rejects missing references and preserves items when a trip is deleted | Check trip links reference known wallet items and deleting a trip preserves them. |

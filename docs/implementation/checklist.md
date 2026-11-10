@@ -68,6 +68,9 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 ## 4. Document workflows and product polish
 
 - [x] Show a fictional travel itinerary as a folder containing multiple sample documents; adding files is disabled.
+- [x] Offer newest/oldest sorting in fictional wallet/search and trip-folder previews using sample order; no actual upload timestamps exist yet.
+- [ ] Add an intuitive home action distinct from the document plus to create a named trip; capture and display trip creation timestamps once durable storage exists.
+- [ ] Capture UTC document creation timestamps on successful durable save and use them for newest/oldest sorting across wallet/search and every multi-file folder; define edit/re-upload semantics and test ties.
 - [x] Test a portable in-memory trip-membership model, including shared items, unlink and bounds, on Dart and Chrome; it is not connected to storage.
 - [x] Test a synthetic wallet/trip reference model that rejects missing items and distinguishes deleting a trip from deleting an item; no durable transaction is implemented.
 - [ ] Implement named trip folders with multiple uploaded files or linked wallet documents, including visa, tickets, coupons, stay/cab details and IDs; unlink must not delete the underlying item.
