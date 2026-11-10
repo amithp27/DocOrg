@@ -44,3 +44,6 @@ This does not test encryption, real documents, application storage adapters, And
 
 
 10 November follow-up: the host probe additionally simulates two writers starting from the same index value. Each stages a different synthetic object; a conditional SQLite update accepts the first and rejects the stale second without overwriting the prior object. PASS. The interleaving is deterministic and sequential; it is not a concurrent multi-process stress test or production concurrency proof.
+
+
+10 November second follow-up: the host probe now launches two independent processes that stage separate synthetic objects against the same old index value, releases them to race conditional SQLite updates, and verifies one winner, one conflict, complete winner bytes and intact prior bytes. Five bounded races PASS. This is real two-process host contention but does not establish arbitrary concurrency, production cleanup, power-loss durability or Android behavior.

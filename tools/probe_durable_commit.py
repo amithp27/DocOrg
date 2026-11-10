@@ -7,6 +7,7 @@ security, multiwriter locking or a secure atomic file-plus-database transaction.
 """
 import argparse
 import os
+import multiprocessing as mp
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -92,6 +93,89 @@ def inspect(root):
         db.close()
 
 
+def competing_writer(root, label, channel):
+    """Stage a unique synthetic object, then race a conditional index update."""
+    db = None
+    try:
+        db = connect(root)
+        base = db.execute('SELECT name FROM objects WHERE id=1').fetchone()[0]
+        name = 'concurrent-' + label + '.enc'
+        payload = ('synthetic-' + label).encode()
+        with open(root / name, 'xb') as f:
+            f.write(payload)
+            f.flush()
+            os.fsync(f.fileno())
+        sync_dir(root)
+        channel.send(('staged', base))
+        if channel.recv() != 'go':
+            raise RuntimeError('invalid barrier')
+        db.execute('BEGIN IMMEDIATE')
+        updated = db.execute('UPDATE objects SET name=? WHERE id=1 AND name=?', (name, base)).rowcount
+        if updated == 1:
+            db.commit()
+        else:
+            db.rollback()
+        channel.send(('result', updated))
+    except BaseException as exc:
+        channel.send(('error', type(exc).__name__))
+    finally:
+        if db is not None:
+            db.close()
+        channel.close()
+
+
+def concurrent_writer_probe():
+    context = mp.get_context('spawn')
+    for _ in range(5):
+        with tempfile.TemporaryDirectory(prefix='docsafe-concurrency-proof-') as temp:
+            root = Path(temp)
+            initialize(root)
+            parents, processes = [], []
+            try:
+                for label in ('a', 'b'):
+                    parent, child = context.Pipe()
+                    process = context.Process(target=competing_writer, args=(root, label, child))
+                    process.start()
+                    child.close()
+                    parents.append(parent)
+                    processes.append(process)
+                staged = []
+                for channel in parents:
+                    if not channel.poll(10): raise RuntimeError('writer staging timed out')
+                    staged.append(channel.recv())
+                if staged != [('staged', 'old.enc'), ('staged', 'old.enc')]:
+                    raise RuntimeError('writers did not capture same base')
+                for channel in parents: channel.send('go')
+                results = []
+                for channel in parents:
+                    if not channel.poll(10): raise RuntimeError('writer update timed out')
+                    results.append(channel.recv())
+                if sorted(results) != [('result', 0), ('result', 1)]:
+                    raise RuntimeError('expected one winner and one conflict')
+                db = connect(root)
+                try:
+                    name = db.execute('SELECT name FROM objects WHERE id=1').fetchone()[0]
+                    if name not in ('concurrent-a.enc', 'concurrent-b.enc'):
+                        raise RuntimeError('unexpected winning object')
+                    expected = ('synthetic-' + name[len('concurrent-')]).encode()
+                    if (root / name).read_bytes() != expected:
+                        raise RuntimeError('winning object is incomplete')
+                    if (root / 'old.enc').read_bytes() != OLD:
+                        raise RuntimeError('prior object changed')
+                finally:
+                    db.close()
+            finally:
+                for channel in parents: channel.close()
+                for process in processes:
+                    process.join(5)
+                    if process.is_alive():
+                        process.terminate()
+                        process.join(5)
+                        raise RuntimeError('writer did not exit')
+                    if process.exitcode != 0:
+                        raise RuntimeError('writer failed')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--worker', type=Path)
@@ -160,8 +244,9 @@ def main():
         finally:
             first.close()
             second.close()
-    print('PASS: 8 synthetic process-exit points, reopen/cleanup, missing-object detection and stale-writer conflict')
-    print('Limits: host process exit only; no power loss, production filesystem/database adapter, encryption, concurrent writers or phone proof')
+    concurrent_writer_probe()
+    print('PASS: 8 process-exit points, missing-object detection, stale-writer check and 5 two-process races')
+    print('Limits: synthetic host process exits and bounded two-writer races only; no power loss, production adapter, encryption, arbitrary concurrency or phone proof')
 
 
 if __name__ == '__main__':
