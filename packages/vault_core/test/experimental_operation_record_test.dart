@@ -12,18 +12,22 @@ void main() {
         payloadId: id(2),
         state: ExperimentalImportState.verified,
         ciphertextBytes: bytes,
+        ciphertextDigest: Uint8List(32),
       );
 
   test('synthetic operation record has a bounded fixed-width roundtrip', () {
     final encoded = record().encode();
     expect(encoded.length, ExperimentalOperationRecord.encodedBytes);
-    expect(encoded.sublist(0, 6), [0x44, 0x53, 0x4a, 0x52, 1, 1]);
-    expect(encoded.sublist(38), [0, 1, 0, 0]);
+    expect(encoded.sublist(0, 6), [0x44, 0x53, 0x4a, 0x52, 2, 1]);
+    expect(encoded.sublist(38, 42), [0, 1, 0, 0]);
     final decoded = ExperimentalOperationRecord.decode(encoded);
     encoded.fillRange(6, 38, 0);
     expect(decoded.operationId, id(1));
     expect(decoded.payloadId, id(2));
     expect(decoded.ciphertextBytes, 65536);
+    expect(decoded.ciphertextDigest, Uint8List(32));
+    decoded.ciphertextDigest[0] = 9;
+    expect(decoded.ciphertextDigest[0], 0);
     final copy = decoded.operationId..fillRange(0, 16, 0);
     expect(copy, isNot(decoded.operationId));
   });
@@ -60,6 +64,17 @@ void main() {
         payloadId: id(2),
         state: ExperimentalImportState.staging,
         ciphertextBytes: 0,
+        ciphertextDigest: Uint8List(32),
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => ExperimentalOperationRecord(
+        operationId: id(1),
+        payloadId: id(2),
+        state: ExperimentalImportState.verified,
+        ciphertextBytes: 1,
+        ciphertextDigest: Uint8List(31),
       ),
       throwsFormatException,
     );

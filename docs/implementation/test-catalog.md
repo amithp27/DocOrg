@@ -68,6 +68,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | synthetic operation envelope authenticates all bytes and trusted identities | Reject altered encrypted records, incorrect keys and mismatched expected identities. |
 | synthetic operation envelope rejects lock before or after crypto | Reject operation records if the session closes around encryption or decryption. |
 | synthetic staged payload requires current authenticated operation and session | Check an encrypted synthetic spool, authenticated operation record and stale-session rejection together. |
+| operation payload rejects a different valid ciphertext and discards plaintext | Check same-stream ciphertext digest and authenticated decryption reject substitution, wrong payload identity and session interruption. |
 | synthetic journal key is purpose separated and rejects a stale derivation | Check candidate key separation and discard a result when the session closes during derivation. |
 | trusted current digest rejects an older valid synthetic record | Reject an old record when a separately trusted current digest is available, while documenting whole-state rollback limits. |
 | sample wallet opens details and add flow | Check preview navigation, custom naming or accessibility-sized layout. |

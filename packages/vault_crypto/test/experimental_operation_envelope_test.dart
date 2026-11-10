@@ -5,6 +5,22 @@ import 'package:test/test.dart';
 import 'package:vault_core/experimental_import_operation.dart';
 import 'package:vault_core/experimental_operation_record.dart';
 import 'package:vault_crypto/experimental_operation_envelope.dart';
+import 'package:vault_crypto/experimental_operation_payload.dart';
+import 'package:vault_crypto/experimental_context.dart';
+import 'package:vault_crypto/experimental_stream_decryption.dart';
+import 'package:vault_crypto/experimental_stream_pipeline.dart';
+
+final class _Sink implements ExperimentalPlaintextQuarantine {
+  final bytes = <int>[];
+  bool discarded = false;
+  @override
+  Future<void> append(Uint8List chunk) async => bytes.addAll(chunk);
+  @override
+  Future<void> discard() async {
+    discarded = true;
+    bytes.clear();
+  }
+}
 
 Uint8List id(int value) => Uint8List(16)..[15] = value;
 
@@ -19,6 +35,97 @@ void main() {
   tearDown(() {
     key.dispose();
     wrongKey.dispose();
+  });
+
+  test('operation payload rejects a different valid ciphertext and discards plaintext', () async {
+    final context = ExperimentalPayloadContext(
+      vaultId: id(1),
+      documentId: id(2),
+      payloadId: id(3),
+    );
+    Future<List<Uint8List>> encrypt(int value) =>
+        ExperimentalStreamPipeline.encrypt(
+          sodium: sodium,
+          key: key,
+          context: context,
+          plaintext: Stream.value(Uint8List.fromList([value, 2, 3])),
+          checkActive: () {},
+        ).toList();
+    final expected = await encrypt(1), substitute = await encrypt(9);
+    final digest = await sodium.crypto.genericHash.stream(
+      messages: Stream.fromIterable(expected),
+      outLen: 32,
+    );
+    final record = ExperimentalOperationRecord(
+      operationId: id(4),
+      payloadId: id(3),
+      state: ExperimentalImportState.verified,
+      ciphertextBytes: expected.fold<int>(
+        0,
+        (sum, chunk) => sum + chunk.length,
+      ),
+      ciphertextDigest: digest,
+    );
+    Future<void> verify(List<Uint8List> wire, _Sink sink) =>
+        ExperimentalOperationPayload.verifyToQuarantine(
+          sodium: sodium,
+          contentKey: key,
+          authenticatedRecord: record,
+          context: context,
+          ciphertext: Stream.fromIterable(wire),
+          quarantine: sink,
+          checkActive: () {},
+        );
+    final valid = _Sink();
+    await verify(expected, valid);
+    expect(valid.bytes, [1, 2, 3]);
+    final rejected = _Sink();
+    await expectLater(verify(substitute, rejected), throwsFormatException);
+    expect(rejected.discarded, isTrue);
+    expect(rejected.bytes, isEmpty);
+
+    final wrongContext = _Sink();
+    await expectLater(
+      ExperimentalOperationPayload.verifyToQuarantine(
+        sodium: sodium,
+        contentKey: key,
+        authenticatedRecord: record,
+        context: ExperimentalPayloadContext(
+          vaultId: id(1),
+          documentId: id(2),
+          payloadId: id(8),
+        ),
+        ciphertext: Stream.fromIterable(expected),
+        quarantine: wrongContext,
+        checkActive: () {},
+      ),
+      throwsFormatException,
+    );
+    expect(wrongContext.discarded, isTrue);
+
+    var active = true;
+    Stream<Uint8List> interrupted() async* {
+      yield expected.first;
+      active = false;
+      yield* Stream.fromIterable(expected.skip(1));
+    }
+
+    final locked = _Sink();
+    await expectLater(
+      ExperimentalOperationPayload.verifyToQuarantine(
+        sodium: sodium,
+        contentKey: key,
+        authenticatedRecord: record,
+        context: context,
+        ciphertext: interrupted(),
+        quarantine: locked,
+        checkActive: () {
+          if (!active) throw StateError('Locked');
+        },
+      ),
+      throwsStateError,
+    );
+    expect(locked.discarded, isTrue);
   });
 
   test(
@@ -78,6 +185,7 @@ void main() {
       payloadId: id(3),
       state: ExperimentalImportState.verified,
       ciphertextBytes: 123,
+      ciphertextDigest: Uint8List(32),
     );
     final encoded = ExperimentalOperationEnvelope.seal(
       sodium: sodium,
@@ -122,6 +230,7 @@ void main() {
       payloadId: id(3),
       state: ExperimentalImportState.verified,
       ciphertextBytes: 123,
+      ciphertextDigest: Uint8List(32),
     );
     final encoded = ExperimentalOperationEnvelope.seal(
       sodium: sodium,
@@ -173,6 +282,7 @@ void main() {
             payloadId: id(3),
             state: state,
             ciphertextBytes: 123,
+            ciphertextDigest: Uint8List(32),
           ),
           checkActive: () {},
         );

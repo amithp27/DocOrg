@@ -20,6 +20,8 @@ final class ExperimentalPayloadContext {
   final Uint8List _documentId;
   final Uint8List _payloadId;
 
+  Uint8List get payloadId => Uint8List.fromList(_payloadId);
+
   static Uint8List _copyId(Uint8List value) {
     if (value.length != 16) {
       throw ArgumentError('Identifiers must be exactly 16 bytes');

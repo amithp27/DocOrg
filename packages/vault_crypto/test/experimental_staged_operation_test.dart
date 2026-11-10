@@ -11,6 +11,7 @@ import 'package:vault_core/experimental_operation_record.dart';
 import 'package:vault_core/vault_core.dart';
 import 'package:vault_crypto/experimental_context.dart';
 import 'package:vault_crypto/experimental_operation_envelope.dart';
+import 'package:vault_crypto/experimental_operation_payload.dart';
 import 'package:vault_crypto/experimental_stream_decryption.dart';
 import 'package:vault_crypto/experimental_stream_pipeline.dart';
 import 'package:vault_crypto/src/native/experimental_ciphertext_spool.dart';
@@ -87,6 +88,10 @@ void main() {
         payloadId: _id(3),
         state: ExperimentalImportState.verified,
         ciphertextBytes: await spool.length(),
+        ciphertextDigest: await sodium.crypto.genericHash.stream(
+          messages: spool.read(),
+          outLen: 32,
+        ),
       );
       final sealed = ExperimentalOperationEnvelope.seal(
         sodium: sodium,
@@ -135,9 +140,10 @@ void main() {
           );
       expect(open(reread).ciphertextBytes, await spool.length());
       final restored = _SyntheticSink();
-      await ExperimentalStreamPipeline.decryptToQuarantine(
+      await ExperimentalOperationPayload.verifyToQuarantine(
         sodium: sodium,
-        key: contentKey,
+        contentKey: contentKey,
+        authenticatedRecord: open(reread),
         context: context,
         ciphertext: spool.read(),
         quarantine: restored,
