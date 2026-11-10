@@ -17,6 +17,9 @@ enum ExperimentalDocumentKind {
   custom,
   creditCardPlaceholder,
   debitCardPlaceholder,
+  flights,
+  stays,
+  cabsRentals,
 }
 
 extension ExperimentalDocumentKindPolicy on ExperimentalDocumentKind {

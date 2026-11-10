@@ -182,5 +182,16 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [ ] Validate live camera/picker permissions, background/cancel/cache behavior and broader fresh-auth cancellation/credential-fallback/device coverage before admitting real intake.
 - [x] Implement encrypted profile/family candidate, stable link invariants, revision-bound updates, registry-backed family search and account-gated UI; V1/V2 candidate compatibility and cancellation/failure tests pass.
 - [ ] Configure trusted Google/Apple adapters and provider-supported session restoration; real login remains disabled. See provider-login.md. Keep cloud disabled.
-- [ ] Bring the complete approved home UI, including Trip, into the encrypted wallet. The normal preview retains Trip; the separate generated-storage test screen currently omits it. Persist real trip/member/document links before presenting trip creation as a working encrypted feature.
+- [ ] Bring the complete approved home UI, including Trip, into the encrypted wallet. Encrypted Trip creation/editing, travelers, document links, linked IDs/search/sort are now connected; complete document-intake/profile UI unification remains. Persist real trip/member/document links before presenting trip creation as a working encrypted feature.
 - [x] Run combined review, final regressions and available Amith security/backend/history/message/recovery checks; record every S01–S10/P01–P25 disposition in [scenario ledger](evidence/2026-11-10-amith-tests.md). Real-device/full-app/unimplemented/capacity-limited cases explicitly remain open.
+
+## Active continuation — phone validation last
+
+- [x] Persist encrypted trip names, UTC creation/modification timestamps, traveler IDs and canonical document links in catalog V3; preserve V1/V2 data and old payloads during migration.
+- [x] Check trip links on family changes, atomically unlink logically deleted documents from trips and keep documents when a trip is deleted; reject stale/cancelled/uncertain publication.
+- [x] Connect Trip home action, create/edit/delete, traveler-linked IDs, document search/type filter/newest-oldest sorting and square document cards. Clear drafts on lock and confirm unsaved Back; large-text tests pass.
+- [ ] Preserve complete authenticated retained history and expose only a verified recovery/archive workflow; active-snapshot restore alone is insufficient.
+- [ ] Finish typed/owned real-file/photo intake UI and source/security admission without enabling unverified runtime paths.
+- [ ] Complete configured real-provider adapters and session restoration; owned public configuration requested, secrets must not enter this repo.
+- [ ] Deliver scalable encrypted persistent/paged indexing, migration matrix and remaining preservation cases.
+- [ ] Run physical-device validation only after the offline implementation/checks, as requested. No phone calls or setting changes during this continuation.

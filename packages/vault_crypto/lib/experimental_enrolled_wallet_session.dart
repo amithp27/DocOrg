@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_core/experimental_private_trips.dart';
 
 import 'experimental_device_enrollment.dart';
 import 'experimental_document_import.dart';
@@ -280,6 +281,44 @@ final class ExperimentalEnrolledWalletSession {
         store: _store,
         expectedHead: head,
         household: household,
+        registerKeyRevocation: _childRegistration,
+      ),
+      mutating: true,
+    );
+  }
+
+  Future<void> putTrip({
+    required ExperimentalPrivateTrip trip,
+    required Uint8List reviewedHead,
+  }) {
+    final head = Uint8List.fromList(reviewedHead);
+    return _run(
+      () => putExperimentalPrivateTrip(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+        store: _store,
+        expectedHead: head,
+        trip: trip,
+        registerKeyRevocation: _childRegistration,
+      ),
+      mutating: true,
+    );
+  }
+
+  Future<void> deleteTrip({
+    required String tripId,
+    required Uint8List reviewedHead,
+  }) {
+    final head = Uint8List.fromList(reviewedHead);
+    return _run(
+      () => deleteExperimentalPrivateTrip(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+        store: _store,
+        expectedHead: head,
+        tripId: tripId,
         registerKeyRevocation: _childRegistration,
       ),
       mutating: true,

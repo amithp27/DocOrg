@@ -242,9 +242,13 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     final action = scope!,
         before = household!,
         documents = widget.wallet.reviewedListing!.documents;
-    if (documents.any((doc) => doc.personIds.contains(person.id))) {
+    if (documents.any((doc) => doc.personIds.contains(person.id)) ||
+        (widget.wallet.reviewedListing?.trips?.trips.any(
+              (trip) => trip.travelerIds.contains(person.id),
+            ) ??
+            false)) {
       setState(
-        () => error = 'This member has linked documents. Reassign those documents before removing the member.',
+        () => error = 'This member has linked documents or trips. Reassign them before removing the member.',
       );
       return;
     }

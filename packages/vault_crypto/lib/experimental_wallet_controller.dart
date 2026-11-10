@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_core/experimental_private_trips.dart';
 
 import 'experimental_enrolled_wallet_session.dart';
 import 'experimental_document_view.dart';
@@ -318,6 +319,30 @@ final class ExperimentalWalletController {
     return _operation(
       (session) =>
           session.updateHousehold(household: household, reviewedHead: head),
+    );
+  }
+
+  Future<void> putTrip({
+    required ExperimentalPrivateTrip trip,
+    required Uint8List reviewedHead,
+    required ExperimentalWalletAction action,
+  }) {
+    requireAction(action);
+    final head = Uint8List.fromList(reviewedHead);
+    return _operation(
+      (session) => session.putTrip(trip: trip, reviewedHead: head),
+    );
+  }
+
+  Future<void> deleteTrip({
+    required String tripId,
+    required Uint8List reviewedHead,
+    required ExperimentalWalletAction action,
+  }) {
+    requireAction(action);
+    final head = Uint8List.fromList(reviewedHead);
+    return _operation(
+      (session) => session.deleteTrip(tripId: tripId, reviewedHead: head),
     );
   }
 

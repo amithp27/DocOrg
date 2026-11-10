@@ -172,7 +172,7 @@ void main() {
 
   test('authenticated unknown catalog version is refused without rewriting legacy bytes', () {
     final original = Uint8List.fromList(sealed.catalog);
-    final future = authenticatedMutation(Uint8List.fromList, catalogVersion: 3);
+    final future = authenticatedMutation(Uint8List.fromList, catalogVersion: 4);
     expect(
       () => session.openCatalog(session.openHead(future.head), future.catalog),
       throwsFormatException,

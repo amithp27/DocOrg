@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_core/experimental_private_trips.dart';
 
 import 'experimental_stream_decryption.dart';
 import 'experimental_synthetic_store_probe.dart';
@@ -40,11 +41,13 @@ final class ExperimentalDocumentList {
     Uint8List head,
     List<ExperimentalStoredDocument> docs,
     this.household,
+    this.trips,
   ) : _head = Uint8List.fromList(head),
       documents = List.unmodifiable(docs);
   final Uint8List _head;
   final List<ExperimentalStoredDocument> documents;
   final ExperimentalPrivateHousehold? household;
+  final ExperimentalPrivateTrips? trips;
 
   /// Bind a destructive action to the exact encrypted revision the UI reviewed.
   Uint8List get head => Uint8List.fromList(_head);
@@ -182,7 +185,12 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
       return newestFirst ? -order : order;
     });
     session.check();
-    return ExperimentalDocumentList._(head, selected, household);
+    return ExperimentalDocumentList._(
+      head,
+      selected,
+      household,
+      session.keys!.trips(opened),
+    );
   } finally {
     session.close();
   }
@@ -211,13 +219,20 @@ Future<void> deleteExperimentalDocument({
     store: store,
     expectedHead: expectedHead,
     registerKeyRevocation: registerKeyRevocation,
-    rewrite: (documents, household) {
+    rewrite: (documents, household, trips) {
       final remaining = documents
           .where((doc) => !sodium.memcmp(doc.documentId, selected))
           .toList();
       if (remaining.length != documents.length - 1)
         throw StateError('Document missing; refresh before delete');
-      return (documents: remaining, household: household);
+      return (
+        documents: remaining,
+        household: household,
+        trips: trips?.withoutDocument(
+          _hex(selected),
+          changedAtUtc: DateTime.now().toUtc(),
+        ),
+      );
     },
   );
 }
@@ -239,20 +254,68 @@ Future<void> updateExperimentalPrivateHousehold({
   store: store,
   expectedHead: expectedHead,
   registerKeyRevocation: registerKeyRevocation,
-  rewrite: (documents, previous) {
+  rewrite: (documents, previous, trips) {
     household.requireReferences(documents.map((doc) => doc.personIds));
-    return (documents: documents, household: household);
+    return (documents: documents, household: household, trips: trips);
   },
+);
+
+/// Trip metadata and links share the catalog's exact-head publication boundary.
+Future<void> putExperimentalPrivateTrip({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Uint8List expectedHead,
+  required ExperimentalPrivateTrip trip,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+}) => _rewriteExperimentalWallet(
+  sodium: sodium,
+  rootKey: rootKey,
+  vaultId: vaultId,
+  store: store,
+  expectedHead: expectedHead,
+  registerKeyRevocation: registerKeyRevocation,
+  rewrite: (documents, household, trips) => (
+    documents: documents,
+    household: household,
+    trips: (trips ?? ExperimentalPrivateTrips([])).put(trip),
+  ),
+);
+
+/// Unlink a trip only; its documents and all retained bytes remain untouched.
+Future<void> deleteExperimentalPrivateTrip({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Uint8List expectedHead,
+  required String tripId,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+}) => _rewriteExperimentalWallet(
+  sodium: sodium,
+  rootKey: rootKey,
+  vaultId: vaultId,
+  store: store,
+  expectedHead: expectedHead,
+  registerKeyRevocation: registerKeyRevocation,
+  rewrite: (documents, household, trips) => (
+    documents: documents,
+    household: household,
+    trips: (trips ?? ExperimentalPrivateTrips([])).remove(tripId),
+  ),
 );
 
 typedef _CatalogRewrite =
     ({
       List<ExperimentalCatalogDocument> documents,
       ExperimentalPrivateHousehold? household,
+      ExperimentalPrivateTrips? trips,
     })
     Function(
       List<ExperimentalCatalogDocument> documents,
       ExperimentalPrivateHousehold? previous,
+      ExperimentalPrivateTrips? trips,
     );
 
 Future<void> _rewriteExperimentalWallet({
@@ -286,7 +349,11 @@ Future<void> _rewriteExperimentalWallet({
       await session.catalog(head.catalogId),
     );
     final original = session.keys!.documents(opened);
-    final replacement = rewrite(original, session.keys!.household(opened));
+    final replacement = rewrite(
+      original,
+      session.keys!.household(opened),
+      session.keys!.trips(opened),
+    );
     final occupied = <String>{
       _hex(head.catalogId),
       _hex(head.snapshotId),
@@ -311,6 +378,7 @@ Future<void> _rewriteExperimentalWallet({
     final catalogId = fresh();
     final sealed = session.candidate!.seal(
       household: replacement.household,
+      trips: replacement.trips,
       snapshotId: fresh(),
       catalogId: catalogId,
       documents: replacement.documents,

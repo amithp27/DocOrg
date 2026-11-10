@@ -12,6 +12,10 @@ import 'package:vault_crypto/experimental_wallet_documents.dart';
 import 'enrolled_account_page.dart';
 import 'experimental_android_private_view.dart';
 import 'private_document_page.dart';
+import 'enrolled_trip_page.dart';
+
+import 'package:vault_core/experimental_private_trips.dart';
+
 import '../main.dart' show accent, muted, panel, DocSafeMark, DocSafeIconAction;
 
 String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
@@ -29,6 +33,9 @@ String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
   ExperimentalDocumentKind.custom => 'Custom document',
   ExperimentalDocumentKind.creditCardPlaceholder => 'Credit card',
   ExperimentalDocumentKind.debitCardPlaceholder => 'Debit card',
+  ExperimentalDocumentKind.flights => 'Flights',
+  ExperimentalDocumentKind.stays => 'Stays',
+  ExperimentalDocumentKind.cabsRentals => 'Cabs/Rentals',
 };
 
 /// Owns this exact controller until route disposal; use a distinct key for a
@@ -160,11 +167,42 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     );
   }
 
+  Future<void> _trip([ExperimentalPrivateTrip? trip]) async {
+    if (wallet.phase != ExperimentalWalletPhase.ready) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExperimentalEnrolledTripPage(
+          wallet: wallet,
+          revision: _revision,
+          trip: trip,
+          openDocument: _open,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: _revision,
     builder: (context, _, child) {
       final ready = wallet.phase == ExperimentalWalletPhase.ready;
+      final trips =
+          [...?wallet.reviewedListing?.trips?.trips].where((trip) {
+            final query = wallet.query.trim().toLowerCase();
+            return trip.name.toLowerCase().contains(query) ||
+                trip.travelerIds.any(
+                  (id) =>
+                      (wallet.reviewedListing?.household?.people[id] ??
+                              (id == 'self' ? 'Myself' : ''))
+                          .toLowerCase()
+                          .contains(query),
+                );
+          }).toList()..sort((a, b) {
+            final time = a.createdAtUtc.compareTo(b.createdAtUtc);
+            final order = time != 0 ? time : a.id.compareTo(b.id);
+            return wallet.newestFirst ? -order : order;
+          });
       return Scaffold(
         body: SafeArea(
           child: Center(
@@ -187,6 +225,12 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                             fontWeight: FontWeight.w800,
                           ),
                         ),
+                      ),
+                      DocSafeIconAction(
+                        icon: Icons.flight_takeoff_rounded,
+                        label: 'Trip',
+                        tooltip: 'Create trip',
+                        onPressed: ready ? () => _trip() : null,
                       ),
                       DocSafeIconAction(
                         icon: Icons.add_rounded,
@@ -272,7 +316,30 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                     const SizedBox(height: 20),
                     if (wallet.phase == ExperimentalWalletPhase.working)
                       const LinearProgressIndicator(),
-                    if (wallet.documents.isEmpty)
+                    for (final trip in trips)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Card(
+                          color: panel,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 12,
+                            ),
+                            leading: const Icon(
+                              Icons.flight_takeoff_rounded,
+                              color: accent,
+                            ),
+                            title: Text(trip.name),
+                            subtitle: Text(
+                              '${trip.documentIds.length} documents · ${trip.travelerIds.length} travelers',
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: ready ? () => _trip(trip) : null,
+                          ),
+                        ),
+                      ),
+                    if (wallet.documents.isEmpty && trips.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 44),
                         child: Text(

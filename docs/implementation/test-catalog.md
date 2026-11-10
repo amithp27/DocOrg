@@ -375,3 +375,12 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | S24 generated image View/expiry/background | Save/reopen fictional JPEG, require separate View authentication, conceal after30 seconds and relock on Home/reopen. |
 | S24 native source and isolated renderer | Verify generated source bytes/truncation/cleanup plus17 anonymous-buffer, EXIF/PDF and joined-decoder cases on Android16/API36. |
 | Focused owned test-driver preflight | Refuse hierarchy/action requests unless the generated DocSafe activity is resumed with window focus; never automate Android authentication. |
+
+## Encrypted trips
+
+| Test name | Intent |
+| --- | --- |
+| Canonical private trip registry | Bound names/UTC dates/people/document references; reject malformed, duplicate and noncanonical metadata; own caller collections. |
+| Trip catalog migration and publication | Read V1/V2, write encrypted V3 without replacing original objects, preserve profile/payloads, reject missing/stale/revoked data and retain ambiguous results. |
+| Trip reference lifecycle | Preserve links on import/profile changes, prevent orphaned travelers, atomically unlink deleted docs and retain docs when deleting a trip. |
+| Encrypted trip UI | Create/reopen after lock, reveal canonical traveler IDs without copies, conceal drafts, confirm Back and fit large text/narrow screens. |
