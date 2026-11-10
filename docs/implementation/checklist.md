@@ -1,6 +1,6 @@
 # DocSafe implementation checklist
 
-Last updated: 9 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
+Last updated: 10 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
 
 ## 1. Portable security foundation — in progress
 
@@ -34,7 +34,7 @@ Last updated: 9 November 2026. This is the active local-first delivery checklist
 - [ ] For camera captures, test orientation, focus/glare, image size, metadata and source/temporary copies; never silently save plaintext to a public gallery. Images use a shared image-processing path; PDFs may require separate extraction.
 - [x] Probe a synthetic host file/index update across eight forced process-exit points and detect a missing committed file.
 - [ ] Add encrypted local save/retrieve with atomic publication, interrupted-write recovery and lifecycle locking; test on Android including process death and device/storage failure.
-- [x] Exercise a single-document synthetic recovery chain after disposing original in-process keys: independent recovery secret, authenticated inventory and full payload on Dart and Chrome.
+- [x] Exercise a single-document synthetic recovery chain after disposing original in-process keys: recovery secret, authenticated inventory completeness and same-stream payload verification on Dart and Chrome; reject substituted catalog and incomplete payload.
 - [x] Exercise experimental authenticated multi-object inventory checks, including same-stream payload digest and AEAD verification, missing/duplicate/corrupt data and lock/reopen on Dart and Chrome.
 - [ ] Verify recovery envelope/catalog authentication and full catalog dependency closure, immutable staged plaintext/ciphertext and atomic publication across cancellation/crash before treating an archive as complete.
 - [ ] Implement complete portable encrypted backup plus a separate recovery secret and clean-device restore to a newly installed app, including same-platform and cross-platform formats. Explicitly verify restoration on the new phone before old data is erased.

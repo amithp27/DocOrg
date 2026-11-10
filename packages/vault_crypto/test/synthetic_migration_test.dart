@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_crypto/experimental_context.dart';
+import 'package:vault_crypto/experimental_backup_inventory.dart';
 import 'package:vault_crypto/experimental_recovery_envelope.dart';
 import 'package:vault_crypto/experimental_stream_decryption.dart';
 import 'package:vault_crypto/experimental_stream_pipeline.dart';
@@ -29,6 +30,7 @@ void main() {
     addTearDown(recovery.dispose);
     final vaultId = Uint8List.fromList(List.generate(16, (i) => i));
     final envelopeId = Uint8List.fromList(List.generate(16, (i) => i + 16));
+    final catalogId = Uint8List.fromList(List.generate(16, (i) => i + 80));
     final documentId = Uint8List.fromList(List.generate(16, (i) => i + 32));
     final payloadId = Uint8List.fromList(List.generate(16, (i) => i + 48));
     final archiveId = Uint8List.fromList(List.generate(16, (i) => i + 64));
@@ -93,6 +95,52 @@ void main() {
       additionalData: aad,
     );
     manifest.fillRange(0, manifest.length, 0);
+    final inventoryKey = sodium.crypto.kdf.deriveFromKey(
+      masterKey: root,
+      context: 'DSINV001',
+      subkeyId: BigInt.one,
+      subkeyLen: 32,
+    );
+    final envelopeDigest = sodium.crypto.genericHash.call(
+      message: envelope,
+      outLen: 32,
+    );
+    final catalogDigest = sodium.crypto.genericHash.call(
+      message: protectedManifest,
+      outLen: 32,
+    );
+    final ciphertextLength = ciphertext.fold<int>(
+      0,
+      (total, chunk) => total + chunk.length,
+    );
+    final inventory = ExperimentalBackupInventory.seal(
+      sodium: sodium,
+      inventoryKey: inventoryKey,
+      vaultId: vaultId,
+      snapshotId: archiveId,
+      envelopeId: envelopeId,
+      entries: [
+        ExperimentalBackupEntry(
+          id: envelopeId,
+          kind: 1,
+          length: envelope.length,
+          digest: envelopeDigest,
+        ),
+        ExperimentalBackupEntry(
+          id: catalogId,
+          kind: 2,
+          length: protectedManifest.length,
+          digest: catalogDigest,
+        ),
+        ExperimentalBackupEntry(
+          id: payloadId,
+          kind: 3,
+          length: ciphertextLength,
+          digest: digest,
+        ),
+      ],
+    );
+    inventoryKey.dispose();
     manifestKey.dispose();
     contentKey.dispose();
     root.dispose(); // No surviving original-device vault or content keys.
@@ -117,6 +165,55 @@ void main() {
       encoded: envelope,
     );
     addTearDown(restoredRoot.dispose);
+    final restoredInventoryKey = sodium.crypto.kdf.deriveFromKey(
+      masterKey: restoredRoot,
+      context: 'DSINV001',
+      subkeyId: BigInt.one,
+      subkeyLen: 32,
+    );
+    addTearDown(restoredInventoryKey.dispose);
+    final session = ExperimentalInventorySession();
+    final openedInventory = ExperimentalBackupInventory.open(
+      sodium: sodium,
+      inventoryKey: restoredInventoryKey,
+      expectedVaultId: vaultId,
+      expectedSnapshotId: archiveId,
+      expectedEnvelopeId: envelopeId,
+      encoded: inventory,
+      session: session,
+    );
+    expect(
+      () => ExperimentalBackupInventory.open(
+        sodium: sodium,
+        inventoryKey: restoredInventoryKey,
+        expectedVaultId: vaultId,
+        expectedSnapshotId: Uint8List(16),
+        expectedEnvelopeId: envelopeId,
+        encoded: inventory,
+        session: session,
+      ),
+      throwsFormatException,
+    );
+    final alteredCatalog = Uint8List.fromList(protectedManifest)..[0] ^= 1;
+    await expectLater(
+      openedInventory.verifyObject(
+        id: catalogId,
+        ciphertext: Stream.value(alteredCatalog),
+      ),
+      throwsFormatException,
+    );
+    final envelopeToken = await openedInventory.verifyObject(
+      id: envelopeId,
+      ciphertext: Stream.value(envelope),
+    );
+    final catalogToken = await openedInventory.verifyObject(
+      id: catalogId,
+      ciphertext: Stream.value(protectedManifest),
+    );
+    expect(
+      () => openedInventory.requireComplete([envelopeToken, catalogToken]),
+      throwsFormatException,
+    );
     final restoredManifestKey = sodium.crypto.kdf.deriveFromKey(
       masterKey: restoredRoot,
       context: 'DSINDEX1',
@@ -183,13 +280,39 @@ void main() {
       payloadId: restoredPayloadId,
     );
     final quarantine = _SyntheticQuarantine();
-    await ExperimentalStreamPipeline.decryptToQuarantine(
-      sodium: sodium,
-      key: restoredContentKey,
+    final incompleteStage = _SyntheticQuarantine();
+    await expectLater(
+      openedInventory.verifyAndDecryptPayload(
+        id: restoredPayloadId,
+        contentKey: restoredContentKey,
+        context: restoredContext,
+        ciphertext: Stream.fromIterable(ciphertext.take(ciphertext.length - 1)),
+        quarantine: incompleteStage,
+      ),
+      throwsA(anything),
+    );
+    expect(incompleteStage.discarded, isTrue);
+    expect(incompleteStage._bytes, isEmpty);
+    final payloadToken = await openedInventory.verifyAndDecryptPayload(
+      id: restoredPayloadId,
+      contentKey: restoredContentKey,
       context: restoredContext,
       ciphertext: Stream.fromIterable(ciphertext),
       quarantine: quarantine,
-      checkActive: () {},
+    );
+    openedInventory.requireComplete([
+      envelopeToken,
+      catalogToken,
+      payloadToken,
+    ]);
+    session.invalidate();
+    expect(
+      () => openedInventory.requireComplete([
+        envelopeToken,
+        catalogToken,
+        payloadToken,
+      ]),
+      throwsStateError,
     );
     expect(quarantine._bytes, original);
     expect(quarantine.discarded, isFalse);
