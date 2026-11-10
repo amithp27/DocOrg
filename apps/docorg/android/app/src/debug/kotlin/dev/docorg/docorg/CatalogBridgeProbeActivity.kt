@@ -41,6 +41,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var io: Handler
     private lateinit var rootBridge: ExperimentalRootKeyBridge
     private lateinit var documentSources: ExperimentalDocumentSourceBridge
+    private lateinit var privateViews: ExperimentalPrivateViewBridge
     private lateinit var channel: MethodChannel
     // Confined to io; these paths were created by this exact probe instance.
     private val fixtures = linkedMapOf<String, Path>()
@@ -53,6 +54,8 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage)
         documentSources = ExperimentalDocumentSourceBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)
+        privateViews = ExperimentalPrivateViewBridge(this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.private_view"),rootBridge)
         thread = HandlerThread("DocSafe ciphertext storage").apply { start() }
         io = Handler(thread.looper)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.catalog_store")
@@ -105,6 +108,13 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     }
 
     private fun invalidateEnrolledStorage(complete: (Exception?) -> Unit) {
+        if(::privateViews.isInitialized) {
+            privateViews.revokeAll { error ->
+                if(error!=null)complete(error)else invalidateStorageAfterViews(complete)
+            }
+        } else invalidateStorageAfterViews(complete)
+    }
+    private fun invalidateStorageAfterViews(complete: (Exception?) -> Unit) {
         if(::documentSources.isInitialized)documentSources.revokeReaders()
         val session=current.get()
         if(session?.enrollment==null) { complete(null);return }
@@ -266,6 +276,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onActivityResult(requestCode,resultCode,data)
     }
     override fun onPause() {
+        if(::privateViews.isInitialized)privateViews.revokeAll{}
         if(::documentSources.isInitialized)documentSources.pause()
         if (::rootBridge.isInitialized) rootBridge.pause()
         foreground.set(false)
@@ -278,6 +289,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        if(::privateViews.isInitialized)privateViews.destroy()
         if(::documentSources.isInitialized)documentSources.destroy()
         if (::rootBridge.isInitialized) rootBridge.destroy()
         if (::channel.isInitialized) channel.setMethodCallHandler(null)

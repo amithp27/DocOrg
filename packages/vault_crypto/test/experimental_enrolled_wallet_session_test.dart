@@ -82,6 +82,7 @@ void main() {
     final lease = await session.stageDocument(
       documentId: doc.documentId,
       payloadId: doc.payloadIds.single,
+      reviewedHead: (await session.documents()).head,
       createQuarantine: () => sink,
     );
     lease.checkActive();
@@ -107,6 +108,7 @@ void main() {
       final lease = await session.stageDocument(
         documentId: doc.documentId,
         payloadId: doc.payloadIds.single,
+        reviewedHead: (await session.documents()).head,
         createQuarantine: () => sink,
       );
       await session.deleteDocument(
@@ -135,6 +137,7 @@ void main() {
     final pending = session.stageDocument(
       documentId: doc.documentId,
       payloadId: doc.payloadIds.single,
+      reviewedHead: (await session.documents()).head,
       createQuarantine: () => sink,
     );
     final rejected = expectLater(pending, throwsStateError);
@@ -145,6 +148,69 @@ void main() {
     expect(() => sink.read(), throwsStateError);
     expect(sink.discards, greaterThanOrEqualTo(1));
   });
+  test(
+    'stale reviewed head rejects view before creating plaintext staging',
+    () async {
+      final session = await open();
+      final old = (await session.documents()).head;
+      await session.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([7])),
+        sourceDisplayName: 'generated.pdf',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      final current = await session.documents(), doc = current.documents.single;
+      var created = false;
+      await expectLater(
+        session.stageDocument(
+          documentId: doc.documentId,
+          payloadId: doc.payloadIds.single,
+          reviewedHead: old,
+          createQuarantine: () {
+            created = true;
+            return PrivateSink();
+          },
+        ),
+        throwsStateError,
+      );
+      expect(created, isFalse);
+      expect(port.data!.head, current.head);
+      await session.close();
+    },
+  );
+  test(
+    'head changed during seal discards staging instead of activating view',
+    () async {
+      final session = await open();
+      await session.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([7])),
+        sourceDisplayName: 'generated.pdf',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      final current = await session.documents(), doc = current.documents.single;
+      final sink = PrivateSink()
+        ..sealStarted = Completer<void>()
+        ..allowSeal = Completer<void>();
+      final pending = session.stageDocument(
+        documentId: doc.documentId,
+        payloadId: doc.payloadIds.single,
+        reviewedHead: current.head,
+        createQuarantine: () => sink,
+      );
+      final rejected = expectLater(pending, throwsStateError);
+      await sink.sealStarted!.future;
+      port.data!.head![0] ^= 1;
+      sink.allowSeal!.complete();
+      await rejected;
+      expect(sink.revoked, isTrue);
+      expect(sink.discards, 1);
+      port.data!.head = current.head;
+      await session.close();
+    },
+  );
   test(
     'session owns keys through list/import/delete and closes all native owners',
     () async {

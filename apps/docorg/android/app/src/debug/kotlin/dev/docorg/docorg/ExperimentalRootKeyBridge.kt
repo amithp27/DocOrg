@@ -36,7 +36,8 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     private data class Owned(val vault: ByteArray, val keyId: ByteArray, val alias: String, val backing: String,
         val enrollment: String? = null, val registry: ExperimentalEnrollmentRegistry? = null,
         val reservation: ExperimentalEnrollmentRegistry.Reservation? = null,
-        val authenticatedGeneration: Long? = null, val published: Boolean = false)
+        val authenticatedGeneration: Long? = null, val published: Boolean = false,
+        val authenticatedAt: Long? = null)
     private class Pending(val result: MethodChannel.Result, val generation: Long, val input: ByteArray) {
         var signal: CancellationSignal? = null
         var owned: Owned? = null
@@ -91,6 +92,14 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         val item=owned.values.singleOrNull { it.enrollment==enrollment } ?: return false
         return item.authenticatedGeneration==expectedGeneration && item.reservation!=null &&
             java.security.MessageDigest.isEqual(item.reservation.storeId(),storeId)
+    }
+    fun freshPresenceMillis(enrollment:String,storeId:ByteArray,expectedGeneration:Long):Long {
+        check(acceptsStore(enrollment,storeId,expectedGeneration))
+        val item=owned.values.single { it.enrollment==enrollment }
+        val at=item.authenticatedAt ?: error("Fresh presence required")
+        val age=android.os.SystemClock.elapsedRealtime()-at
+        check(age in 0 until 30000) { "Fresh presence expired" }
+        return 30000-age
     }
     private fun uuidBytes() = UUID.randomUUID().let {
         java.nio.ByteBuffer.allocate(16).putLong(it.mostSignificantBits).putLong(it.leastSignificantBits).array()
@@ -360,7 +369,7 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
                             p.owned = secured; owned[id(keyId)] = secured
                             try { authenticate(p, cipher) { authorized ->
                                 val envelope = ExperimentalLocalRootEnvelope.finishEncryption(authorized, p.input, vault, keyId)
-                                if(secured.enrollment!=null) owned[id(keyId)]=secured.copy(authenticatedGeneration=generation)
+                                if(secured.enrollment!=null) owned[id(keyId)]=secured.copy(authenticatedGeneration=generation,authenticatedAt=android.os.SystemClock.elapsedRealtime())
                                 finish(p, null, mapOf("envelope" to envelope, "backing" to secured.backing,
                                     "enrollment" to fixture, "store" to storeId))
                             } } catch (_: Exception) { fail(p, "authentication_failed") }
@@ -383,7 +392,7 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
                             try { authenticate(p, cipher) { authorized ->
                                 val root = ExperimentalLocalRootEnvelope.finishDecryption(authorized, p.input, vault, item.keyId)
                                 try {
-                                    if(item.enrollment!=null) owned[id(item.keyId)]=item.copy(authenticatedGeneration=generation)
+                                    if(item.enrollment!=null) owned[id(item.keyId)]=item.copy(authenticatedGeneration=generation,authenticatedAt=android.os.SystemClock.elapsedRealtime())
                                     finish(p, null, root)
                                 } finally { root.fill(0) }
                             } } catch (_: Exception) { fail(p, "authentication_failed") }

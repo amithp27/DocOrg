@@ -269,76 +269,94 @@ final class ExperimentalEnrolledWalletSession {
   Future<ExperimentalDocumentViewLease> stageDocument({
     required Uint8List documentId,
     required Uint8List payloadId,
+    required Uint8List reviewedHead,
     required ExperimentalPrivateDocumentQuarantine Function() createQuarantine,
-  }) => _run(() async {
-    if (_views.length >= 2) throw StateError('Close an existing document view');
-    ExperimentalWalletCatalogSession? keys;
-    ExperimentalDocumentViewLease? view;
-    void revoke() {
-      keys?.close();
-      view?.revoke();
+  }) {
+    if (documentId.length != 16 ||
+        payloadId.length != 16 ||
+        reviewedHead.length != ExperimentalWalletCatalogSession.headBytes) {
+      throw ArgumentError('Private view context bounds');
     }
-
-    _childRegistration(revoke);
-    try {
-      final head = await _store.readHead();
-      _check();
-      if (head == null)
-        throw StateError('Missing committed wallet; recovery required');
-      keys = ExperimentalWalletCatalogSession.open(
-        sodium: _sodium,
-        rootKey: _root,
-        vaultId: _vault,
-      );
-      final openedHead = keys.openHead(head), builder = BytesBuilder();
-      await for (final part in _store.readObject(openedHead.catalogId)) {
-        _check();
-        if (part.isEmpty ||
-            part.length > 65536 ||
-            builder.length + part.length >
-                ExperimentalWalletCatalogSession.maxPlaintextBytes + 93)
-          throw const FormatException('Catalog bounds');
-        builder.add(part);
+    final selectedDocument = Uint8List.fromList(documentId);
+    final selectedPayload = Uint8List.fromList(payloadId);
+    final expected = Uint8List.fromList(reviewedHead);
+    return _run(() async {
+      if (_views.length >= 2)
+        throw StateError('Close an existing document view');
+      ExperimentalWalletCatalogSession? keys;
+      ExperimentalDocumentViewLease? view;
+      void revoke() {
+        keys?.close();
+        view?.revoke();
       }
-      final catalog = keys.openCatalog(openedHead, builder.takeBytes());
-      final proof = await keys.verifyAsset(
-        catalog,
-        documentId: documentId,
-        payloadId: payloadId,
-        readCiphertext: _store.readObject,
-        createQuarantine: () {
-          final sink = createQuarantine();
-          late final ExperimentalDocumentViewLease lease;
-          lease = ExperimentalDocumentViewLease._(
-            sink,
-            onClosed: () => _views.remove(lease),
-          );
-          view = lease;
-          _views.add(lease);
-          return sink;
-        },
-      );
-      _check();
-      keys.requireVerifiedAsset(
-        proof,
-        catalog,
-        documentId: documentId,
-        payloadId: payloadId,
-        quarantine: view!._quarantine,
-      );
-      await view!._quarantine.seal();
-      _check();
-      keys.checkActive();
-      view!._activate();
-      return view!;
-    } catch (_) {
-      await view?.close();
-      rethrow;
-    } finally {
-      keys?.close();
-      _childRegistration(null);
-    }
-  });
+
+      _childRegistration(revoke);
+      try {
+        final head = await _store.readHead();
+        _check();
+        if (head == null)
+          throw StateError('Missing committed wallet; recovery required');
+        if (!_sodium.memcmp(head, expected))
+          throw StateError('Wallet changed; reopen this document');
+        keys = ExperimentalWalletCatalogSession.open(
+          sodium: _sodium,
+          rootKey: _root,
+          vaultId: _vault,
+        );
+        final openedHead = keys.openHead(head), builder = BytesBuilder();
+        await for (final part in _store.readObject(openedHead.catalogId)) {
+          _check();
+          if (part.isEmpty ||
+              part.length > 65536 ||
+              builder.length + part.length >
+                  ExperimentalWalletCatalogSession.maxPlaintextBytes + 93)
+            throw const FormatException('Catalog bounds');
+          builder.add(part);
+        }
+        final catalog = keys.openCatalog(openedHead, builder.takeBytes());
+        final proof = await keys.verifyAsset(
+          catalog,
+          documentId: selectedDocument,
+          payloadId: selectedPayload,
+          readCiphertext: _store.readObject,
+          createQuarantine: () {
+            final sink = createQuarantine();
+            late final ExperimentalDocumentViewLease lease;
+            lease = ExperimentalDocumentViewLease._(
+              sink,
+              onClosed: () => _views.remove(lease),
+            );
+            view = lease;
+            _views.add(lease);
+            return sink;
+          },
+        );
+        _check();
+        keys.requireVerifiedAsset(
+          proof,
+          catalog,
+          documentId: selectedDocument,
+          payloadId: selectedPayload,
+          quarantine: view!._quarantine,
+        );
+        await view!._quarantine.seal();
+        _check();
+        keys.checkActive();
+        final latest = await _store.readHead();
+        _check();
+        if (latest == null || !_sodium.memcmp(latest, expected))
+          throw StateError('Wallet changed during private staging');
+        view!._activate();
+        return view!;
+      } catch (_) {
+        await view?.close();
+        rethrow;
+      } finally {
+        keys?.close();
+        _childRegistration(null);
+      }
+    });
+  }
 
   /// Revokes keys synchronously; future completes after native cancellation and
   /// owned-handle release. Failed cleanup can be explicitly retried; never erase.

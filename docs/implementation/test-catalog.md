@@ -320,3 +320,17 @@ The table groups intent where tests share a suite. For exact executable cases, s
 | Host source input owner | Check late input closure, close failure ownership/retry and100 controlled delayed-open cancellations. |
 | Host source length accounting | Check250MiB boundary/one-extra-byte, known/unknown EOF, actual truncation and invalid chunks. |
 | Android API35 generated ContentResolver probe | Verify real platform descriptor bytes/closure, late input closure, actual truncated file rejection and exact fixture cleanup; no wallet keys or user files. |
+
+
+## Private-view foundation
+
+| Test name | Intent |
+| --- | --- |
+| Native anonymous stage boundaries | Check incomplete seal, exact16MiB/overflow, immutable write/truncate refusal, revocation and bounded FD ownership. |
+| Native isolated PNG/JPEG/PDF probe | Decode generated media under a different UID with no INTERNET/CAMERA permission; reject invalid bytes/page and join decoder death on cancellation. |
+| Reviewed-head view binding | Refuse stale heads before creating a quarantine and discard when head changes during sealing. |
+| Late private-view stage/frame | Close late native creation and reject frame replies after revocation. |
+| Private staging single flight | Reject concurrent append/seal, preserve exact bytes and prevent failed observers from blocking cleanup. |
+| Private frame limits and cleanup retry | Reject excessive dimensions/truncated pixels, dispose owned frame bytes and retain failed native cleanup for retry. |
+
+Device-native renderer proof is API35 emulator/generated-only. Hardware auth channel/complete wallet viewer and real external sources are unverified. No screenshots, exports or real media were committed.

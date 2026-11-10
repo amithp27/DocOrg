@@ -16,7 +16,7 @@ A personal document wallet for keeping identity and travel documents close at ha
 | Local document application services | Generated streamed import, authenticated list/search/sort and revision-bound logical delete pass native/browser checks; 250 MiB native-host import/reopen passes. A separate generated-data wallet UI connects unlock/import/list/search/delete and relocking. Actual file/camera/viewer admission and persistent family/profile/trip models remain open. |
 | Later platforms/services | iOS adapters, full browser vault, login, translations and OCR remain. Cloud and government integrations are future work; full payment-card images are deferred. |
 
-Latest update: S24 generated-wallet UI checks pass for manual unlock, named saves, search/sort, details, delete cancellation/confirmation, background detail/draft concealment, process restart and Back during unlock. Richer gold colors and matching document/shield/white-lock launcher/Recents icons are generated for Android/iOS/web. The new branded APK is rebuilt offline; its device visual review remains pending. Debug launcher routing now matches the selected Dart target; release excludes debug aliases/probes. Existing crypto137 VM/122 Chrome and app55 regressions pass; source/view/camera and private profile/provider-account work continues. See [checklist](docs/implementation/checklist.md).
+Latest update: S24 generated-wallet UI checks pass for manual unlock, named saves, search/sort, details, delete cancellation/confirmation, background detail/draft concealment, process restart and Back during unlock. Richer gold colors and matching document/shield/white-lock launcher/Recents icons are generated for Android/iOS/web. The new branded APK is rebuilt offline; its device visual review remains pending. Debug launcher routing now matches the selected Dart target; release excludes debug aliases/probes. Crypto141 VM/126 Chrome pass. Controlled native-source and private-view components are implemented; camera, private profile/provider accounts and full viewer integration remain in progress. See [checklist](docs/implementation/checklist.md).
 
 | Test device | Observed OS | Completed evidence |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Preventing data loss is a highest-priority acceptance gate. Supported upgrades m
 
 The [complete test catalog](docs/implementation/test-catalog.md) lists individual automated and completed device/probe test names and their intent. Results and limitations are recorded in the project log; listing a test does not mean it has passed on every platform.
 
-Controlled-source follow-up now checks generated private files through Android’s bounded reader, delayed-open cancellation, changed file lengths and stale UI actions. Host proofs, app59 tests, controller12 on VM/Chrome and an API35 native source probe passed. External file selection stays disabled pending full integration and provider/device checks; private viewing, camera and encrypted profile/login work are next.
+Controlled-source follow-up now checks generated private files through Android’s bounded reader, delayed-open cancellation, changed file lengths and stale UI actions. Host proofs, app59 tests, controller12 on VM/Chrome and an API35 native source probe passed. External file selection stays disabled pending full integration and provider/device checks; private-view buffer/isolated decoding are now implemented, with camera and encrypted profile/login work next.
 
 
 | Test area | Intent |
@@ -173,6 +173,8 @@ Controlled-source follow-up now checks generated private files through Android�
 | Isolated encrypted restore | Verify the complete archive and installed multi-document ciphertext before publication; preserve existing/uncertain destinations. |
 | Device-local root envelope | Reject modified, swapped and malformed wraps; discard stale recovered roots. |
 | Fresh-process archive recovery | Recover one synthetic name and byte digest using only archive + separate kit; reject a wrong secret or incomplete archive. |
+| Private view buffers and isolated decoder | Check a 16 MiB anonymous sealed buffer, exact RGBA bounds, PNG/JPEG/PDF rejection paths, cancellation and joined decoder death; no plaintext disk fallback. |
+| Reviewed document view revision | Reject stale or changed wallet heads before plaintext activation and discard output after lock. |
 | Sessions and cancellation | Reject stale results after lock, join closing owners before replacement, retain failed reader cleanup for retry and reconcile uncertain publication. |
 | Private storage and process restart | Check synthetic file I/O, selected interrupted-write scenarios and host writer conflicts. |
 | S24 Ultra security and 100 MiB | Exercise synthetic authenticated Keystore operations, large-file crypto and encrypted temporary storage on a phone. |

@@ -327,6 +327,7 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
       final view = await session.stageDocument(
         documentId: document.documentId,
         payloadId: document.payloadIds.single,
+        reviewedHead: listing.head,
         createQuarantine: () => sink,
       );
       view.checkActive();
