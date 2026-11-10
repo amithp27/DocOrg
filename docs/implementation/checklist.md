@@ -55,6 +55,7 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 - [x] Test a portable in-memory synthetic import state model for transition order, lock and abandonment on Dart and Chrome; this is not a durable journal or transaction.
 - [x] Test a bounded synthetic operation-record parser on Dart and Chrome; it is unauthenticated and cannot authorize publication or cleanup.
 - [x] Test a synthetic authenticated operation envelope with expected vault/operation/payload identities, byte tampering and lock checks on Dart and Chrome; no freshness or durability guarantee.
+- [x] Exercise a synthetic host integration of encrypted spool, authenticated operation record and stale/new sessions; no real restart or crash-safe publication.
 - [x] Exercise a single-document synthetic recovery chain after disposing original in-process keys: recovery secret, authenticated inventory completeness and same-stream payload verification on Dart and Chrome; reject substituted catalog and incomplete payload.
 - [x] Exercise experimental authenticated multi-object inventory checks, including same-stream payload digest and AEAD verification, missing/duplicate/corrupt data and lock/reopen on Dart and Chrome.
 - [x] Exercise a narrow authenticated synthetic catalog-reference closure against the inventory, including missing/extra references and session invalidation on Dart and Chrome.
