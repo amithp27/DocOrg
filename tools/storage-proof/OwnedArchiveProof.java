@@ -68,6 +68,9 @@ public final class OwnedArchiveProof {
         require(owner.published());require(!Files.exists(stage(normal)));require(Files.size(output(normal))==LENGTH);
         rejected(()->normalOwner.publish(()->{}));rejected(owner::abort);owner.close();
         require(Arrays.equals(Files.readAllBytes(sentinel),new byte[]{1,2,3}));
+        Path retained=directory(root,"retained");owner=open(retained);owner.begin();write(owner);owner.seal();readback(owner);
+        owner.interrupt();owner.close();require(!Files.exists(output(retained)));require(Files.size(stage(retained))==LENGTH);
+        owner=open(retained);rejected(owner::begin);owner.abort();owner.close();require(Files.size(stage(retained))==LENGTH);
 
         // Existing final file and foreign pending name never become our stage.
         Path existing=directory(root,"existing");Files.write(output(existing),new byte[]{9});
@@ -121,7 +124,7 @@ public final class OwnedArchiveProof {
             allow.countDown();writing.get(5,TimeUnit.SECONDS);cancelling.get(5,TimeUnit.SECONDS);
             rejected(()->cancelOwner.append(new byte[]{2}));owner.abort();owner.close();require(!Files.exists(stage(cancel)));
         }finally{allow.countDown();pool.shutdownNow();}
-        System.out.println("PASS_NATIVE_OWNED_ARCHIVE cases=8");
+        System.out.println("PASS_NATIVE_OWNED_ARCHIVE cases=9");
     }
 
     public static void main(String[] args)throws Exception{

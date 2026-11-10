@@ -38,7 +38,7 @@ void main() {
     expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
     expect(
       result.stdout.toString().trim(),
-      'PASS_NATIVE_OWNED_ARCHIVE cases=8',
+      'PASS_NATIVE_OWNED_ARCHIVE cases=9',
     );
   });
   test('owned archive process exits retain exact old candidate and published bytes', () async {

@@ -445,3 +445,13 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Owned archive publication exits | Verify prior-good and exact partial/full stage/output bytes at nine forced process exits. |
 
 [Actual-helper evidence and remaining integration](evidence/2026-11-11-native-owned-archive.md).
+
+| Test name | Intent |
+| --- | --- |
+| Archive channel reservation/late creation | Register ownership before native allocation; join cancelled/malformed late replies and retain failed cleanup for retry. |
+| Native archive unavailable | Fail without a file fallback or invented native allocation when no handler exists. |
+| Archive readback/native revocation | Bound/own bytes, join failed reader close and reject revoked/invalid events. |
+| Queued archive state boundaries | Block append after seal and retain a verified candidate when queued publication is revoked. |
+| Archive publication acknowledgement | Never abort or auto-retry uncertain publication; release exact owner only. |
+
+[Candidate port/ABI checks and remaining native implementation](archive-destination-channel.md).

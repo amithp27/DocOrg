@@ -221,7 +221,12 @@ public final class ExperimentalOwnedArchive implements AutoCloseable {
     @Override public synchronized void close() throws IOException {
         if (closed) return;
         owned();
-        if (created && !publicationAttempted && !aborted)
+        // A queued call can be revoked after the caller crossed publication.
+        // Retain a sealed/read-back candidate without claiming publication.
+        // Failed abort/unlink flush still must finish before lease release.
+        boolean retainVerifiedCandidate = sealed && readbackComplete && !stageRemoved &&
+                writer == null && reader == null;
+        if (created && !publicationAttempted && !aborted && !retainVerifiedCandidate)
             throw new IOException("Abort incomplete archive before release");
         closeReadback();
         if (writer != null) { writer.close(); writer = null; }
