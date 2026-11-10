@@ -152,6 +152,39 @@ void main() {
     );
   });
 
+  testWidgets('each document template uses the intended person selection', (
+    tester,
+  ) async {
+    const identityTitles = {
+      'Passport',
+      'Driving licence',
+      'PAN card',
+      'Aadhaar card',
+      'Voter ID',
+      'Work or education ID',
+      'Visa',
+    };
+    final templates = [
+      customDocument,
+      ...samples.where((doc) => !doc.isTrip),
+      ...additionalDocumentTemplates.where((doc) => !doc.comingLater),
+    ];
+    for (final doc in templates) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AddDraftPage(key: ValueKey(doc.title), doc: doc),
+        ),
+      );
+      if (identityTitles.contains(doc.title)) {
+        expect(find.byType(ChoiceChip), findsNWidgets(2), reason: doc.title);
+        expect(find.byType(FilterChip), findsNothing, reason: doc.title);
+      } else {
+        expect(find.byType(FilterChip), findsNWidgets(2), reason: doc.title);
+        expect(find.byType(ChoiceChip), findsNothing, reason: doc.title);
+      }
+    }
+  });
+
   testWidgets('person filter restricts fictional wallet search results', (
     tester,
   ) async {

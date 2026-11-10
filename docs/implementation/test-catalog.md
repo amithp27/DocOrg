@@ -82,6 +82,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | shared document appears for each linked person without duplicate results | Verify a shared synthetic document appears for each linked person and only once overall. |
 | personal IDs allow one person while travel and property can be shared | Enforce single-person personal IDs and permit shared travel, insurance and property records. |
 | identity selects one person while travel can select several | Check the preview offers a single choice for IDs and multiple choices for shared documents. |
+| each document template uses the intended person selection | Check all sample templates follow the expected personal-ID or shared-document policy. |
 | travel itinerary opens a folder of sample documents | Check a fictional itinerary opens a collection and its sample document detail. |
 | trip links multiple wallet items without copying or deleting them | Check a sample item can be linked to multiple trips and unlinked without deleting the wallet item. |
 | trip rejects invalid input and enforces a bounded membership count | Check invalid trip data and oversized sample memberships are rejected. |
