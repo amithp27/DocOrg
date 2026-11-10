@@ -4,10 +4,19 @@ import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 
 final class ExperimentalAndroidRootCustody
     implements ExperimentalSyntheticRootCustody {
-  ExperimentalAndroidRootCustody({MethodChannel? channel})
-    : _channel = channel ?? const MethodChannel(channelName);
+  ExperimentalAndroidRootCustody({
+    MethodChannel? channel,
+    Future<void> Function()? waitForForeground,
+  }) : _channel = channel ?? const MethodChannel(channelName),
+       _waitForForeground = waitForForeground ?? (() async {});
   static const channelName = 'docsafe.synthetic.root_custody';
+  static Future<int?> repairSyntheticOrphans() =>
+      const MethodChannel(channelName)
+          .invokeMethod<int>('repairSyntheticOrphans');
   final MethodChannel _channel;
+  final Future<void> Function()? _waitForForeground;
+  Uint8List? _pendingPlaintext;
+  bool get awaitingAuthentication => _busy && !_closed;
   int _generation = 0;
   bool _busy = false, _closed = false;
   String? backing;
@@ -42,6 +51,7 @@ final class ExperimentalAndroidRootCustody
     Uint8List? bytes;
     try {
       bytes = Uint8List.fromList(root);
+      _pendingPlaintext = bytes;
       final reply = await _channel.invokeMapMethod<String, dynamic>('wrap', {
         'root': bytes,
         'vault': vault,
@@ -53,10 +63,13 @@ final class ExperimentalAndroidRootCustody
           !const ['TEE', 'StrongBox', 'hardware'].contains(security)) {
         throw const FormatException('Invalid protected root response');
       }
+      await _waitForForeground?.call();
+      _fresh(generation);
       backing = security as String;
       return Uint8List.fromList(envelope);
     } finally {
       bytes?.fillRange(0, bytes.length, 0);
+      if (identical(_pendingPlaintext, bytes)) _pendingPlaintext = null;
       _busy = false;
     }
   }
@@ -69,23 +82,31 @@ final class ExperimentalAndroidRootCustody
     final generation = _generation;
     Uint8List? bytes;
     try {
-      bytes = await _channel.invokeMethod<Uint8List>('unwrap', {
+      final received = await _channel.invokeMethod<Uint8List>('unwrap', {
         'envelope': Uint8List.fromList(envelope),
         'vault': vault,
       });
-      _fresh(generation);
-      if (bytes == null || bytes.length != 32) {
+      // Engine/codec replies can be read-only views. Own a bounded mutable
+      // copy; never claim to erase the framework-owned IPC buffer.
+      if (received == null || received.length != 32) {
         throw const FormatException('Invalid recovered root');
       }
+      bytes = Uint8List.fromList(received);
+      _pendingPlaintext = bytes;
+      _fresh(generation);
+      await _waitForForeground?.call();
+      _fresh(generation);
       return Uint8List.fromList(bytes);
     } finally {
       bytes?.fillRange(0, bytes.length, 0);
+      if (identical(_pendingPlaintext, bytes)) _pendingPlaintext = null;
       _busy = false;
     }
   }
 
   Future<void> cancel() {
     _generation++;
+    _pendingPlaintext?.fillRange(0, _pendingPlaintext!.length, 0);
     return _channel.invokeMethod<void>('cancel');
   }
 

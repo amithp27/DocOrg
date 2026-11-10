@@ -4,6 +4,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:docorg/dev/experimental_android_root_custody.dart';
 
+final class _ReadOnlyReplyChannel extends MethodChannel {
+  _ReadOnlyReplyChannel() : super('docsafe.test.read_only');
+  final calls = <String>[];
+  final reply = (Uint8List(32)..[0] = 7).asUnmodifiableView();
+  @override
+  Future<T?> invokeMethod<T>(String method, [dynamic arguments]) async {
+    calls.add(method);
+    return method == 'unwrap' ? reply as T : null;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel(ExperimentalAndroidRootCustody.channelName);
@@ -11,6 +22,54 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   Uint8List vault() => Uint8List(16)..[0] = 1;
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  test(
+    'read-only platform reply is copied; owned bytes and cleanup remain usable',
+    () async {
+      final native = _ReadOnlyReplyChannel();
+      final adapter = ExperimentalAndroidRootCustody(channel: native);
+      final recovered = await adapter.unwrap(Uint8List(100), vault());
+      expect(recovered.first, 7);
+      recovered.fillRange(0, recovered.length, 0);
+      await adapter.close();
+      expect(native.calls, ['unwrap', 'cancel', 'cleanup']);
+      expect(
+        native.reply.first,
+        7,
+      ); // Framework-owned buffer cannot be erased here.
+    },
+  );
+  test('authenticated root is withheld until foreground and cancellation still revokes it', () async {
+    for (final cancel in [false, true]) {
+      final foreground = Completer<void>(), waiting = Completer<void>();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'unwrap') return Uint8List(32)..[0] = 7;
+        return null;
+      });
+      final adapter = ExperimentalAndroidRootCustody(
+        waitForForeground: () {
+          waiting.complete();
+          return foreground.future;
+        },
+      );
+      var completed = false;
+      final pending = adapter.unwrap(Uint8List(100), vault());
+      final checked = cancel
+          ? expectLater(pending, throwsStateError)
+          : pending.then((bytes) {
+              expect(bytes.first, 7);
+              completed = true;
+            });
+      await waiting.future;
+      expect(completed, isFalse);
+      expect(adapter.awaitingAuthentication, isTrue);
+      if (cancel) await adapter.cancel();
+      foreground.complete();
+      await checked;
+      expect(completed, !cancel);
+      expect(adapter.awaitingAuthentication, isFalse);
+      await adapter.close();
+    }
+  });
   test('bounded wrapping and recovery transfer only expected bytes', () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
       final args = call.arguments as Map;

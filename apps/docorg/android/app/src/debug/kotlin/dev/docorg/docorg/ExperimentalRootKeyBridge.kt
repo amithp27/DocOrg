@@ -25,6 +25,7 @@ import javax.crypto.SecretKeyFactory
  * Keys survive a session, but this instance's registry does not survive process death.
  */
 class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private val channel: MethodChannel) {
+    companion object { private val instances = java.util.concurrent.atomic.AtomicInteger(0) }
     private data class Owned(val vault: ByteArray, val keyId: ByteArray, val alias: String, val backing: String)
     private class Pending(val result: MethodChannel.Result, val generation: Long, val input: ByteArray) {
         var signal: CancellationSignal? = null
@@ -38,7 +39,7 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     private var destroyed = false
     private var resumed = false
     private val allowed: Int get() = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
-    init { channel.setMethodCallHandler(::handle) }
+    init { instances.incrementAndGet(); channel.setMethodCallHandler(::handle) }
 
     private fun id(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
     private fun bytes(call: MethodCall, field: String, length: Int): ByteArray {
@@ -119,6 +120,8 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         p.result.error("cancelled", "Synthetic root session revoked", null)
     }
     fun destroy() {
+        if (destroyed) return
+        instances.decrementAndGet()
         cancel(); destroyed = true; channel.setMethodCallHandler(null)
         val items = owned.values.toList()
         worker.execute { for (item in items) delete(item) }
@@ -147,6 +150,34 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         if (call.method == "cancel") { cancel(); result.success(null); return }
         if (Build.VERSION.SDK_INT < 30) { result.error("unsupported", "This probe requires Android 11+", null); return }
         if (destroyed || pending != null) { result.error("busy", "Root operation unavailable", null); return }
+        if (call.method == "repairSyntheticOrphans") {
+            // Explicit debug repair after a force-stop, never automatic vault GC.
+            if (instances.get() != 1 || owned.isNotEmpty()) { result.error("busy", "Synthetic ownership is not exclusive", null); return }
+            val p = Pending(result, generation, ByteArray(0)); pending = p
+            worker.execute {
+                var removed = 0
+                var failure = false
+                try {
+                    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                    val aliases = store.aliases()
+                    val selected = mutableListOf<String>()
+                    var scanned = 0
+                    while (aliases.hasMoreElements()) {
+                        check(++scanned <= 512)
+                        val alias = aliases.nextElement()
+                        if (ExperimentalLocalRootPolicy.isSyntheticRootAlias(alias)) selected.add(alias)
+                        check(selected.size <= 32)
+                    }
+                    // Complete bounded scan before deleting any selected test key.
+                    for (alias in selected) { store.deleteEntry(alias); removed++ }
+                } catch (_: Exception) { failure = true }
+                activity.runOnUiThread {
+                    android.util.Log.i("DocSafeRootProbe", "SYNTHETIC_REPAIR removed=$removed failed=$failure")
+                    finish(p, if (failure) "cleanup_failed" else null, removed)
+                }
+            }
+            return
+        }
         if (call.method == "cleanup") {
             if (owned.isEmpty()) { result.success(null); return }
             val p = Pending(result, generation, ByteArray(0)); pending = p

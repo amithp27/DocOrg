@@ -7,6 +7,10 @@ import java.security.GeneralSecurityException;
  */
 public final class ExperimentalLocalRootPolicy {
     private ExperimentalLocalRootPolicy() {}
+    /** Debug aliases only: never select production/unknown Keystore entries. */
+    public static boolean isSyntheticRootAlias(String alias) {
+        return alias != null && alias.matches("docsafe\\.synthetic\\.root\\.[0-9a-f]{32}");
+    }
     public static void requirePerOperation(boolean required, int seconds,
             boolean hardwareEnforced, int types) throws GeneralSecurityException {
         // Legacy KeyInfo documentation describes -1; keys created through the

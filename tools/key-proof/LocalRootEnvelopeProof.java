@@ -12,6 +12,11 @@ public final class LocalRootEnvelopeProof {
         throw new AssertionError("Accepted invalid envelope");
     }
     public static void main(String[] args) throws Exception {
+        if (!ExperimentalLocalRootPolicy.isSyntheticRootAlias("docsafe.synthetic.root." + "a".repeat(32))) throw new AssertionError("Alias allowlist");
+        for (String alias : new String[]{"docsafe.production.root." + "a".repeat(32), "docsafe.synthetic.root.short",
+            "docsafe.synthetic.probe." + "a".repeat(32), "docsafe.synthetic.root." + "A".repeat(32), "other"}) {
+            if (ExperimentalLocalRootPolicy.isSyntheticRootAlias(alias)) throw new AssertionError("Broad alias cleanup");
+        }
         for (int seconds : new int[]{-1,0}) ExperimentalLocalRootPolicy.requirePerOperation(true,seconds,true,3);
         for (int seconds : new int[]{-2,1,30,300}) rejects(() -> ExperimentalLocalRootPolicy.requirePerOperation(true,seconds,true,3));
         for (int types : new int[]{0,1,2,7}) rejects(() -> ExperimentalLocalRootPolicy.requirePerOperation(true,0,true,types));

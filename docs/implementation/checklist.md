@@ -30,7 +30,7 @@ Future user-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Co
 - [x] Run an initial synthetic per-operation authentication and wrap/unwrap on S24 Ultra (Android 16); Android reports trusted execution environment key backing.
 - [x] Verify cancellation of the first synthetic S24 Ultra authentication prompt, and user-reported cancellation of the second prompt after completing the first.
 - [ ] Test backgrounding, device-credential/pattern fallback, lock/enrollment changes, recovery, tampering and crash cleanup on S24 Ultra and Pixel 6a. Support/API policy for Android 7–10 remains open.
-- [x] Build a debug hardware-gated, per-operation authenticated root-envelope/catalog integration; pass host envelope and portable/mocked stale-root checks. Physical joined test and durable enrollment remain open.
+- [x] Build a debug hardware-gated, per-operation authenticated root-envelope/catalog integration; pass host envelope and portable/mocked stale-root checks. S24 joined wrap/reopen, pending-auth Home cancellation and explicit synthetic orphan repair pass; durable enrollment remains open.
 - [ ] Build and review the production Android Keystore adapter and recovery behavior; the debug test is not connected to the wallet.
 - [x] Install and visually review the fictional-data debug preview on the S24 Ultra (Android 16); user confirmed it looks good.
 - [ ] Complete Android accessibility, performance, lifecycle and security checks on S24 Ultra and Pixel 6a; run and review the preview on Pixel 6a.
@@ -126,7 +126,7 @@ Future user-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Co
 - [ ] Evaluate full browser vault and worker boundaries; retain portable tests in the meantime.
 - [ ] Design optional Google/Apple sign-in and user-selected cloud sync separately from local vault unlock/recovery.
 
-Current next action: bind hardware-protected root/session custody to the debug catalog bridge, then complete isolated-destination restore and full retained dependency schema. S24 bridge normal/background/100 MiB tests pass; Pixel bridge, release memory, KDF/lifecycle and independent review remain open. Session metadata pagination passes native/browser tests and host scale workloads; protected persistent indexing is not admitted. Do not connect experimental code to real files. Keep concise progress updates and usage tracking off.
+Current next action: design durable authenticated key enrollment and process-death root reopening, review managed secret transfer, then extend isolated restore to phones/full retained dependency schema. The joined S24 root/storage probe and portable/native-host isolated document-catalog restore now pass. S24 bridge normal/background/100 MiB tests pass; Pixel bridge, release memory, KDF/lifecycle and independent review remain open. Session metadata pagination passes native/browser tests and host scale workloads; protected persistent indexing is not admitted. Do not connect experimental code to real files. Keep concise progress updates and usage tracking off.
 
 ## Account continuity and private family data — latest requirements
 

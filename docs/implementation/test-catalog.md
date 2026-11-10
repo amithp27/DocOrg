@@ -200,3 +200,7 @@ The table groups intent where tests share a suite. For exact executable cases, s
 | Restore completion and closure | Reject truncation/trailing data and missing/extra/corrupt payloads before publication. |
 | Restore destination/uncertain publication | Preserve nonempty destinations and retain uncertain commits/release failures for repair. |
 | Native isolated restore process exits | Reconcile before/after head switch, authenticate restored files and leave original directory untouched. |
+| S24 protected-root save/reopen | Require actual authenticated wrap/unwrap, dispose original root and reopen catalog/assets with cleanup. |
+| S24 pending root Home cancellation | Cancel a pending authentication request without publishing a successful unlock. |
+| Synthetic orphan-key repair/idempotence | Delete only bounded exact developer aliases; verify no leftovers after cancellation. |
+| Read-only platform root reply | Copy into owned mutable memory so wiping does not interrupt native key cleanup. |

@@ -11,16 +11,16 @@ A personal document wallet for keeping identity and travel documents close at ha
 | Clickable UI | Working fictional-data preview: wallet/search, document details, custom types, family filters, named trips, traveler-linked sample IDs and sorting. Data is temporary. |
 | Portable encryption | Tested primitives, authenticated streaming, key envelopes and synthetic 100 MiB processing. Production format/key custody remain open. |
 | Android storage foundation | Synthetic process coordination and eight publication restart boundaries pass on S24 Ultra and Pixel 6a. Production wallet integration is in progress. |
-| Encrypted catalog/storage bridge | Candidate metadata/file verification and host publication integration pass. S24 generated-data save/reopen, background stale-commit rejection and 100 MiB bridge checks pass; production key custody and further device coverage remain. |
+| Encrypted catalog/storage bridge | Candidate metadata/file verification and host publication integration pass. S24 generated save/reopen, background rejection, 100 MiB bridge and authenticated root reopen pass; durable enrollment and further device coverage remain. |
 | Backup/recovery | Bounded archive prototype and fresh-process recovery of one synthetic document pass. A new isolated restore candidate verifies installed multi-document ciphertext before publication; portable failure-path tests pass. Complete retained-vault backup and clean-device restore remain pending. |
 | Real document wallet | File/camera intake, durable document/family/trip/profile data, production unlock and document actions are not yet enabled. |
 | Later platforms/services | iOS adapters, full browser vault, login, translations and OCR remain. Cloud and government integrations are future work; full payment-card images are deferred. |
 
-Latest update: the brighter-gold preview is live; both reference phones passed the preceding synthetic coordination/eight restart checks. The new [Android catalog bridge](docs/implementation/android-catalog-bridge.md) streams ciphertext, guards session/commit boundaries and supports generated-data save/reopen verification. S24 save/reopen, background revocation and 100 MiB checks now pass. A session metadata index passes Dart/Chrome tests and host workloads up to 50,000 fictional records. A hardware-gated root-envelope/store probe compiles (phone testing deferred), and isolated restore passes portable failure-path tests. Durable key enrollment, native restore acceptance and complete retained schema remain open. See the [active checklist](docs/implementation/checklist.md), [storage checkpoint](docs/implementation/storage-foundation-checkpoint.md) and [project log](docs/project-log.md).
+Latest update: S24 authenticated root wrapping/reopen, pending-auth Home cancellation and bounded synthetic-key cleanup now pass. Isolated multi-document restore passes native/browser failure cases and host publication/process-exit checks; metadata pagination is measured with up to 50,000 fictional records. Durable key enrollment, phone restore and complete retained schema remain open. See the [checklist](docs/implementation/checklist.md), [root/restore evidence](docs/implementation/evidence/2026-11-10-root-and-isolated-restore.md) and [project log](docs/project-log.md).
 
 | Test device | Observed OS | Completed evidence |
 | --- | --- | --- |
-| Samsung S24 Ultra | Android 16 | Preview reviewed by user; synthetic Keystore authentication/cancellation, 100 MiB crypto/private storage, process coordination and eight publication restarts. |
+| Samsung S24 Ultra | Android 16 | Preview reviewed; synthetic authenticated root/catalog reopen and Home cancellation, 100 MiB crypto/private storage/bridge, coordination and eight publication restarts. |
 | Pixel 6a | Android 17 | Brighter-gold preview installed; synthetic process coordination and eight publication restarts. Hardware-key/authentication and large-file checks remain. |
 
 Supporting older phones depends on their updated OS and the tested dependency intersection, not release year alone. The current coordination prototype requires Android API 26+; the shell's API 24 minimum is not a completed security support promise. iOS has not been built or run.
@@ -68,8 +68,8 @@ These choices are the implementation direction, **not a claim that the current a
 | XChaCha20-Poly1305 AEAD | Authenticate/encrypt metadata and portable key envelopes, binding purpose/object/version context. | Vectors, candidate catalog/head, recovery and identity/tamper checks pass; final format admission pending. |
 | Argon2id13 | Memory-hard passphrase-derived wrapping keys. | Upstream vector and host isolate probe pass; phone calibration and final parameter policy pending. |
 | Libsodium BLAKE2b-based KDF | Separate keys for distinct purposes. | Native/browser vectors, including 64-bit key IDs, pass; final domain constants pending. |
-| Random 256-bit keys | Root/content/recovery secrets without predictable generation. | Experimental in-process opaque key handles; OS-backed custody and recovery pending. |
-| Android Keystore / iOS Keychain adapters | Platform-protected local key access and user-presence controls. | Isolated S24 debug wrap/unwrap and authentication-cancellation checks pass. Joined debug root/catalog adapter compiles and host/mocked tests pass; physical joined-root validation, durable enrollment, Pixel authentication and iOS adapter remain pending. |
+| Random 256-bit keys | Root/content/recovery secrets without predictable generation. | Opaque in-process key handles and S24 debug OS-wrapped root reopen pass; durable custody remains open. |
+| Android Keystore / iOS Keychain adapters | Platform-protected local key access and user-presence controls. | Isolated S24 debug wrap/unwrap and authentication-cancellation checks pass. Joined S24 debug root/catalog authentication, reopen and cancellation pass; durable enrollment, Pixel authentication and iOS adapter remain pending. |
 
 We will not routinely stack AES and XChaCha over every document. Extra cipher layers add key/nonce/format complexity and do not fix exposed keys, weak recovery or a compromised unlocked device. Purpose-separated keys, authenticated context, complete-file checks, hardware-backed access where available and a reviewed recovery design matter more. Platform-local key wrapping may use platform-supported primitives while keeping the portable document format consistent.
 
@@ -153,7 +153,7 @@ The [complete test catalog](docs/implementation/test-catalog.md) lists individua
 | Preview and accessibility | Check navigation, custom document naming and large-text layouts using fictional data. |
 | Build, provenance and planning | Check debug/release boundaries, pinned crypto sources, compilation and documentation consistency. |
 | Fragmented-source intake | Normalize small provider chunks; preserve bytes, enforce bounds/backpressure and verify a 100 MiB stream without excessive framing. |
-| Bounded Android channel and generated save/reopen | Check serialized ciphertext messages, key/session invalidation, safe cleanup/retry and unknown commit outcomes; S24 normal/background/100 MiB tests pass; joined root-custody device testing remains open. |
+| Bounded Android channel and generated save/reopen | Check serialized ciphertext messages, key/session invalidation, safe cleanup/retry and unknown commit outcomes; S24 normal/background/100 MiB tests pass; S24 joined root-custody and cancellation now pass; durable enrollment remains open. |
 | Synthetic copy/encryption/decryption cost probe | Compare output sizes and host elapsed time against buffered plain-file copying; separate these results from phone/battery/product performance. |
 
 ## Development sequence and documentation

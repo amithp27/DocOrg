@@ -18,6 +18,22 @@ class _Probe extends StatefulWidget {
 
 class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
   void Function()? _revokeKeys;
+  ExperimentalAndroidRootCustody? _rootCustody;
+  Completer<void>? _foregroundReady;
+  Future<void> _waitForForeground() async {
+    if (!mounted) throw StateError('Probe disposed');
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      return;
+    }
+    final ready = Completer<void>();
+    _foregroundReady = ready;
+    try {
+      await ready.future.timeout(const Duration(seconds: 10));
+    } finally {
+      if (identical(_foregroundReady, ready)) _foregroundReady = null;
+    }
+  }
+
   Completer<void>? _backgrounded, _resumed;
   final _initialResumed = Completer<void>();
   @override
@@ -32,6 +48,20 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
       if (mounted && options?['automatic'] == true) {
         try {
           await _initialResumed.future.timeout(const Duration(seconds: 15));
+          if (options?['mode'] == 'repair') {
+            final count =
+                await ExperimentalAndroidRootCustody.repairSyntheticOrphans();
+            await ExperimentalAndroidCiphertextStore.report(
+              'PASS_SYNTHETIC_KEY_REPAIR',
+            );
+            if (mounted) {
+              setState(
+                () =>
+                    status = 'PASS: removed $count orphan synthetic test keys.',
+              );
+            }
+            return;
+          }
           await run(
             background: options?['mode'] == 'background',
             large: options?['mode'] == 'large',
@@ -49,7 +79,22 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && !_initialResumed.isCompleted) {
       _initialResumed.complete();
     }
-    if (state != AppLifecycleState.resumed) _revokeKeys?.call();
+    if (state == AppLifecycleState.resumed &&
+        _foregroundReady?.isCompleted == false) {
+      _foregroundReady!.complete();
+    }
+    // Only the pending system-auth request may own a transient focus loss.
+    // No catalog/native lease is active at either root-auth boundary.
+    final ownedAuthFocusLoss =
+        state == AppLifecycleState.inactive &&
+        _rootCustody?.awaitingAuthentication == true;
+    if (state != AppLifecycleState.resumed && !ownedAuthFocusLoss) {
+      _revokeKeys?.call();
+      unawaited(_rootCustody?.cancel().catchError((Object _) {}));
+      if (_foregroundReady?.isCompleted == false) {
+        _foregroundReady!.completeError(StateError('Probe backgrounded'));
+      }
+    }
     if (state == AppLifecycleState.paused &&
         _backgrounded != null &&
         !_backgrounded!.isCompleted) {
@@ -66,6 +111,10 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
   @override
   void dispose() {
     _revokeKeys?.call();
+    unawaited(_rootCustody?.cancel().catchError((Object _) {}));
+    if (_foregroundReady?.isCompleted == false) {
+      _foregroundReady!.completeError(StateError('Probe disposed'));
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -78,7 +127,10 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
     bool large = false,
     bool protectedRoot = false,
   }) async {
-    final custody = protectedRoot ? ExperimentalAndroidRootCustody() : null;
+    final custody = protectedRoot
+        ? ExperimentalAndroidRootCustody(waitForForeground: _waitForForeground)
+        : null;
+    _rootCustody = custody;
     final watch = Stopwatch()..start();
     final bytes = large ? 100 * 1024 * 1024 : 24 * 8192;
     setState(() {
@@ -172,6 +224,7 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
           );
         }
       }
+      if (identical(_rootCustody, custody)) _rootCustody = null;
       if (mounted) setState(() => busy = false);
     }
   }
