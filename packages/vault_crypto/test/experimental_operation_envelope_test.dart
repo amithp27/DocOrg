@@ -161,4 +161,57 @@ void main() {
       );
     }
   });
+
+  test('trusted current digest rejects an older valid synthetic record', () {
+    Uint8List seal(ExperimentalImportState state) =>
+        ExperimentalOperationEnvelope.seal(
+          sodium: sodium,
+          journalKey: key,
+          vaultId: id(1),
+          record: ExperimentalOperationRecord(
+            operationId: id(2),
+            payloadId: id(3),
+            state: state,
+            ciphertextBytes: 123,
+          ),
+          checkActive: () {},
+        );
+    final old = seal(ExperimentalImportState.verified);
+    final current = seal(ExperimentalImportState.published);
+    final currentDigest = ExperimentalOperationEnvelope.digest(sodium, current);
+    ExperimentalOperationRecord open(
+      Uint8List bytes,
+      Uint8List expected, {
+      void Function()? check,
+    }) => ExperimentalOperationEnvelope.openIfDigestMatches(
+      sodium: sodium,
+      journalKey: key,
+      expectedVaultId: id(1),
+      expectedOperationId: id(2),
+      expectedPayloadId: id(3),
+      expectedCurrentDigest: expected,
+      encoded: bytes,
+      checkActive: check ?? () {},
+    );
+    expect(() => open(old, currentDigest), throwsFormatException);
+    expect(
+      open(current, currentDigest).state,
+      ExperimentalImportState.published,
+    );
+    // Rolling back the trusted digest as well remains undetectable here.
+    expect(
+      open(old, ExperimentalOperationEnvelope.digest(sodium, old)).state,
+      ExperimentalImportState.verified,
+    );
+    final mutable = Uint8List.fromList(current);
+    var checks = 0;
+    final result = open(
+      mutable,
+      currentDigest,
+      check: () {
+        if (++checks == 2) mutable.setAll(0, old);
+      },
+    );
+    expect(result.state, ExperimentalImportState.published);
+  });
 }

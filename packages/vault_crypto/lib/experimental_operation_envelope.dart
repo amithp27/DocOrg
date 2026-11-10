@@ -14,6 +14,15 @@ final class ExperimentalOperationEnvelope {
       _headerBytes + ExperimentalOperationRecord.encodedBytes + 16;
   static const _domain = [0x44, 0x53, 0x4f, 0x45, 1]; // DSOE v1
 
+  /// Unkeyed digest for comparison with independently trusted current state.
+  /// A digest stored alongside a replayable envelope does not prevent rollback.
+  static Uint8List digest(SodiumSumo sodium, Uint8List encoded) {
+    if (encoded.length != encodedBytes) {
+      throw const FormatException('Invalid synthetic envelope length');
+    }
+    return sodium.crypto.genericHash.call(message: encoded, outLen: 32);
+  }
+
   /// Candidate purpose separation only. Context and ID are not a frozen
   /// registry; the caller owns and must dispose the returned synthetic key.
   static SecureKey deriveSyntheticJournalKey({
@@ -131,5 +140,44 @@ final class ExperimentalOperationEnvelope {
     } finally {
       plain.fillRange(0, plain.length, 0);
     }
+  }
+
+  /// Requires an independently trusted current digest. This cannot detect a
+  /// rollback of both the envelope and its supposedly trusted digest.
+  static ExperimentalOperationRecord openIfDigestMatches({
+    required SodiumSumo sodium,
+    required SecureKey journalKey,
+    required Uint8List expectedVaultId,
+    required Uint8List expectedOperationId,
+    required Uint8List expectedPayloadId,
+    required Uint8List expectedCurrentDigest,
+    required Uint8List encoded,
+    required void Function() checkActive,
+  }) {
+    if (encoded.length != encodedBytes ||
+        expectedCurrentDigest.length != 32 ||
+        expectedVaultId.length != 16 ||
+        expectedOperationId.length != 16 ||
+        expectedPayloadId.length != 16) {
+      throw const FormatException('Invalid synthetic current-record input');
+    }
+    final snapshot = Uint8List.fromList(encoded);
+    final digestSnapshot = Uint8List.fromList(expectedCurrentDigest);
+    final vaultSnapshot = Uint8List.fromList(expectedVaultId);
+    final operationSnapshot = Uint8List.fromList(expectedOperationId);
+    final payloadSnapshot = Uint8List.fromList(expectedPayloadId);
+    checkActive();
+    if (!sodium.memcmp(digest(sodium, snapshot), digestSnapshot)) {
+      throw const FormatException('Synthetic operation record is not current');
+    }
+    return open(
+      sodium: sodium,
+      journalKey: journalKey,
+      expectedVaultId: vaultSnapshot,
+      expectedOperationId: operationSnapshot,
+      expectedPayloadId: payloadSnapshot,
+      encoded: snapshot,
+      checkActive: checkActive,
+    );
   }
 }
