@@ -67,6 +67,8 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 
 ## 4. Document workflows and product polish
 
+- [ ] Apply the detailed deferred document-type, itinerary, Indian-ID research and language requirements recorded in the latest project-log entry. Do not start until the user resumes work after the quota reset.
+- [ ] Keep voice assistance, Aadhaar government OTP authentication, DigiLocker/DigiYatra integration and a clear local-versus-online switch as future research/design items only.
 - [x] Show a fictional travel itinerary as a folder containing multiple sample documents; adding files is disabled.
 - [x] Offer newest/oldest sorting in fictional wallet/search and trip-folder previews using sample order; no actual upload timestamps exist yet.
 - [ ] Add an intuitive home action distinct from the document plus to create a named trip; capture and display trip creation timestamps once durable storage exists.
