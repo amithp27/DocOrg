@@ -44,13 +44,26 @@ final class _TrackedQuarantine implements ExperimentalPlaintextQuarantine {
   _TrackedQuarantine(this._inner);
   final ExperimentalPlaintextQuarantine _inner;
   bool _discardAttempted = false;
+  Object? _discardError;
+  StackTrace? _discardTrace;
   @override
   Future<void> append(Uint8List chunk) => _inner.append(chunk);
   @override
   Future<void> discard() async {
-    if (_discardAttempted) return;
+    if (_discardAttempted) {
+      if (_discardError != null) {
+        Error.throwWithStackTrace(_discardError!, _discardTrace!);
+      }
+      return;
+    }
     _discardAttempted = true;
-    await _inner.discard();
+    try {
+      await _inner.discard();
+    } catch (error, trace) {
+      _discardError = error;
+      _discardTrace = trace;
+      rethrow;
+    }
   }
 }
 

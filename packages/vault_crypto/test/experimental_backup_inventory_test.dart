@@ -406,6 +406,17 @@ void main() {
     expect(firstStage.discarded, isTrue);
     expect(failedStage.discarded, isTrue);
 
+    final failedCleanup = ExperimentalRestoreBatch(inventory, catalogProof);
+    final priorStage = _Quarantine();
+    final faultyFailedStage = _Quarantine(failDiscard: true);
+    await stage(failedCleanup, priorStage);
+    await expectLater(
+      stage(failedCleanup, faultyFailedStage, input: wire.take(1).toList()),
+      throwsStateError,
+    );
+    expect(priorStage.discarded, isTrue);
+    await expectLater(failedCleanup.abort(), throwsStateError);
+
     final cleanupFailure = ExperimentalRestoreBatch(inventory, catalogProof);
     final faultyStage = _Quarantine(failDiscard: true);
     final remainingStage = _Quarantine();
