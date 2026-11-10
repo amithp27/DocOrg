@@ -130,6 +130,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     wallet.onChanged = null;
+    // Navigator-owned profile routes unmount after this home State. Let their
+    // controllers detach before notifying account revocation during teardown.
+    unawaited(Future<void>.microtask(_account.dispose).catchError((Object _) {}));
     unawaited(_intake?.dispose().catchError((Object _) {}));
     unawaited(wallet.dispose().catchError((Object _) {}));
     _search.dispose();

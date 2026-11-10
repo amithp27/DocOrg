@@ -422,3 +422,15 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Host archive finalization | Exercise actual file/directory flush, atomic no-overwrite and four publication-process exits in isolated generated storage. |
 
 [Detailed scope and reproduction](evidence/2026-11-10-archive-finalization.md).
+
+## Managed provider session
+
+| Test name | Intent |
+| --- | --- |
+| SDK restore/invalidation | Accept matching restoration only; revoke on changed/missing/failed/closed provider reports. |
+| Stale/disposed account flow | Prevent late restoration or observer callbacks reviving cancelled profile access. |
+| Joined and retryable SDK logout | Clear profile access before awaiting logout; block new login until failed sign-out is retried. |
+| Gated Google adapter | Reject absent/malformed config, initialize SDK once and avoid fabricated fallback. |
+| Logout data preservation | Reopen encrypted profile/family/documents unchanged after SDK failure and retry. |
+
+[Actual SDK scope, results and open gates](evidence/2026-11-10-provider-session.md).

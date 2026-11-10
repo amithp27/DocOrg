@@ -198,5 +198,7 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Implement/test owned Select/Capture coordination, fresh unlock on return, delayed source ownership and joined/retryable cleanup; connect the Android candidate behind both UI/native admission gates.
 - [ ] Admit actual picker/camera/security behavior after physical validation; custom-type persistence, MIME/source metadata and re-upload remain open. No real intake is enabled by the offline component checks.
 - [ ] Complete configured real-provider adapters and session restoration; owned public configuration requested, secrets must not enter this repo.
+- [x] Implement portable managed-session restore/invalidation/joined logout and an official Android Google SDK candidate, default off without config/admission; preserve encrypted profile/family/docs on failed/retried logout. Domain/app tests pass.
+- [ ] Supply owned public OAuth config and admit real SDK chooser/revocation/storage/network/branding, durable logout marker and Apple/native/browser adapters. User registrations are not set up; no live login is enabled.
 - [ ] Deliver scalable encrypted persistent/paged indexing, migration matrix and remaining preservation cases.
 - [ ] Run physical-device validation only after the offline implementation/checks, as requested. No phone calls or setting changes during this continuation.

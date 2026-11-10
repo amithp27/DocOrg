@@ -44,6 +44,16 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     widget.revision.addListener(changed);
     widget.account.addListener(accountChanged);
     if (widget.account.canAccessProfile) _load();
+    final managed = widget.adapters.values
+        .whereType<ExperimentalManagedAccountAdapter>()
+        .toList();
+    if (!widget.account.canAccessProfile &&
+        !widget.account.needsProviderSignOut &&
+        managed.length == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(restore(managed.single));
+      });
+    }
   }
 
   void _load() {
@@ -102,6 +112,9 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
   void dispose() {
     widget.revision.removeListener(changed);
     widget.account.removeListener(accountChanged);
+    // Leaving this route revokes its pending consent. A late SDK result may
+    // not grant account access after Back, even though SDK I/O must still join.
+    if (widget.account.isPending) widget.account.clearLocalSession();
     preferred.dispose();
     official.dispose();
     birth.dispose();
@@ -119,6 +132,60 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
       if (mounted) _load();
     } catch (_) {
       if (mounted) error = 'Sign-in could not be completed. Try again.';
+    } finally {
+      if (mounted) setState(() => pending = false);
+    }
+  }
+
+  Future<void> restore(ExperimentalManagedAccountAdapter adapter) async {
+    if (widget.account.isPending || widget.account.canAccessProfile) return;
+    setState(() {
+      pending = true;
+      error = null;
+    });
+    try {
+      await widget.account.restore(adapter);
+      if (mounted) _load();
+    } catch (_) {
+      if (mounted) {
+        error = 'Session could not be restored. Try signing in again.';
+      }
+    } finally {
+      if (mounted) setState(() => pending = false);
+    }
+  }
+
+  Future<void> signOut() async {
+    if (pending || widget.account.isPending) return;
+    if (dirty && current) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Discard unsaved changes and sign out?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep editing'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Sign out'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || discard != true) return;
+    }
+    setState(() {
+      pending = true;
+      error = null;
+    });
+    try {
+      await widget.account.signOut();
+    } catch (_) {
+      if (mounted) {
+        error = 'Local profile locked. Provider sign-out needs another try.';
+      }
     } finally {
       if (mounted) setState(() => pending = false);
     }
@@ -374,6 +441,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     onPressed:
                         pending ||
                             widget.account.isPending ||
+                            widget.account.needsProviderSignOut ||
                             widget.adapters[provider] == null
                         ? null
                         : () => signIn(widget.adapters[provider]!),
@@ -500,6 +568,21 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                   title: Text('Save to cloud'),
                   value: false,
                   onChanged: null,
+                ),
+              ],
+              if (signedIn || widget.account.needsProviderSignOut) ...[
+                const SizedBox(height: 24),
+                Center(
+                  child: DocSafeIconAction(
+                    icon: Icons.logout_rounded,
+                    label: widget.account.needsProviderSignOut
+                        ? 'Retry'
+                        : 'Logout',
+                    tooltip: 'Sign out of account',
+                    onPressed: pending || widget.account.isPending
+                        ? null
+                        : signOut,
+                  ),
                 ),
               ],
             ],

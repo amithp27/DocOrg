@@ -12,6 +12,7 @@ import 'dev/experimental_android_document_source.dart';
 import 'dev/experimental_android_private_view.dart';
 
 import 'dev/enrolled_wallet_page.dart';
+import 'dev/google_account_adapter.dart';
 import 'dev/experimental_android_root_custody.dart';
 import 'dev/experimental_android_ciphertext_store.dart';
 import 'main.dart' show DocSafeApp, DocSafeIconAction, muted;
@@ -33,6 +34,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   ExperimentalWalletController? _controller;
   ExperimentalAndroidRootCustody? _custody;
   Completer<void>? _foregroundReady;
+  final _accountAdapters = configuredGoogleAdapters();
   @override
   void initState() {
     super.initState();
@@ -187,6 +189,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       return ExperimentalEnrolledWalletPage(
         key: ObjectKey(controller),
         controller: controller,
+        accountAdapters: _accountAdapters,
         authenticationOwnsFocus: () => _custody?.awaitingAuthentication == true,
         importGenerated: _importGenerated,
         sourceIntakeAvailable:
