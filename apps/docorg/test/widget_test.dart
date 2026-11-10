@@ -55,6 +55,25 @@ void main() {
     expect(find.text('DocSafe'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('custom document accepts a name without selecting a template', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const DocSafeApp());
+    await tester.tap(find.byTooltip('Add document'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom document'));
+    await tester.pumpAndSettle();
+    expect(find.text('Document name'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Insurance policy');
+    expect(find.text('Insurance policy'), findsOneWidget);
+    expect(find.text('Select'), findsOneWidget);
+    expect(find.text('Capture'), findsOneWidget);
+    expect(
+      find.text('This is a preview. Nothing you enter will be saved.'),
+      findsOneWidget,
+    );
+  });
   testWidgets('intake choices reflow at 200% text on a small phone', (
     tester,
   ) async {

@@ -2,16 +2,16 @@
 
 A personal document wallet for keeping identity and travel documents close at hand, with encrypted local storage as the first product milestone. Android comes first; shared code and ciphertext compatibility across Android, iOS and web are requirements. Accounts and optional cloud replication remain a later roadmap.
 
-## Current status — 9 November 2026
+## Current status — 10 November 2026
 
 **This is an early development project. The app cannot save or retrieve documents yet. Do not use real documents.**
 
 - Built: a dark/purple fictional-data clickable wallet preview, portable Dart core, and experimental crypto adapter.
-- Verified: Android debug compilation; core VM/browser tests; native macOS and Chrome crypto vectors and bidirectional stream interchange; widget accessibility-size check; web compilation; Android ARM64 crypto probe packaging/alignment.
+- Verified: Android debug compilation; core VM/browser tests; native macOS and Chrome crypto vectors; widget accessibility checks; and S24 Ultra synthetic authentication, 100 MiB crypto and encrypted temporary-file tests.
 - Pending: hardware-backed keys, authentication, canonical encrypted format, import/storage, recovery, physical-phone tests and independent security review. iOS has not been built or run.
 - Test phones available: Samsung S24 Ultra and Pixel 6a; S24 Ultra preview installed on Android 16 and visually confirmed by the user. Pixel 6a OS/version checks remain open. Supporting older phones depends on their updated OS and tested plugin support, not release year alone.
 
-Latest update: the fictional-data Wallet → Document detail → Add document preview is available. Search, navigation and a temporary draft field are interactive; files cannot be selected or saved. [Project log](docs/project-log.md) records actual work and the exact next action.
+Latest update: the fictional-data Wallet → Document detail → Add document preview includes a custom-document name without requiring a preset. Search, navigation and temporary draft fields are interactive; files cannot be selected or saved. [Project log](docs/project-log.md) records actual work and the exact next action.
 
 ## View the current app
 
@@ -79,13 +79,29 @@ See [security authority](docs/design/security.md), [crypto adapter](docs/impleme
 - Android backup is disabled in the development manifest. Complete encrypted backup and clean-device restore are still required before trusting the product with irreplaceable data.
 - Never describe the app as unhackable or infer application security from passing primitive tests. A local Git checkpoint is not an off-device backup.
 
+## Tests
+
+The [complete test catalog](docs/implementation/test-catalog.md) lists individual automated and completed device/probe test names and their intent. Results and limitations are recorded in the project log; listing a test does not mean it has passed on every platform.
+
+| Test area | Intent |
+| --- | --- |
+| Encryption, framing and vectors | Check interoperability, bounded streaming, authentication and rejection of altered or incomplete data. |
+| Recovery and inventory | Check synthetic key envelopes, backup object integrity, reference completeness and restore cleanup. |
+| Sessions and cancellation | Reject stale results after lock, and exercise cleanup on failures. |
+| Private storage and process restart | Check synthetic file I/O, selected interrupted-write scenarios and host writer conflicts. |
+| S24 Ultra security and 100 MiB | Exercise synthetic authenticated Keystore operations, large-file crypto and encrypted temporary storage on a phone. |
+| Preview and accessibility | Check navigation, custom document naming and large-text layouts using fictional data. |
+| Build, provenance and planning | Check debug/release boundaries, pinned crypto sources, compilation and documentation consistency. |
+
 ## Development sequence and documentation
 
-1. Toolchain, shared core and Android shell — initial proof complete.
-2. Crypto/key/format feasibility — primitive proofs complete; hardware keys and codec pending.
-3. Encrypted local import/save/retrieve, then crash recovery.
-4. Encrypted backup/restore and progressively refined UI; the fictional clickable UI is available for early review.
-5. iOS adapters and device evidence; full browser wallet later while preserving core compatibility now.
+1. Continue UI iteration now using fictional data, including custom documents and clear empty/error states.
+2. Finish Android vault unlock using device biometric or screen-lock credentials, secure key custody, private storage and crash recovery. Account login is not required for a local vault.
+3. Connect select/camera, custom names, encrypted save/retrieve and document actions after the storage and key gates; start with synthetic files. Add parsing with user review and manual correction.
+4. Complete encrypted backup/recovery and a private encrypted user profile. Do not trust irreplaceable real documents until recovery, device tests and independent review are complete.
+5. Add iOS adapters and device evidence; full browser wallet later while preserving core compatibility now. Optional Google/Apple account login and user-selected cloud sync are later, separate from vault unlock.
+
+These are ordered milestones, not calendar promises. The remaining security review, device behavior and iOS tooling must be assessed before reliable dates can be given.
 
 Track the current work in the [implementation checklist](docs/implementation/checklist.md). Read [documentation map](docs/README.md), [resume guide](docs/RESUME.md), [decisions](docs/decisions/decision-log.md) and [project log](docs/project-log.md). Historical research and inventories keep their original dates/paths; [migration inventory](docs/reviews/2026-11-09-documentation-move.json) maps old locations to the new layout. Root `AGENTS.md` remains for agent discovery; third-party and platform asset documentation remains beside its source.
 

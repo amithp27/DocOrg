@@ -32,6 +32,8 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 
 ## 3. First local wallet
 
+- [x] Offer a custom-document name and optional template choices in the fictional add-document preview. No file selection or saving is implemented.
+- [ ] Save a user-named custom document without a predefined template through the same encrypted file/photo intake and recovery flow.
 - [ ] Add both document import routes: select an existing file and capture a fresh photo. Bring both into the same bounded validation/encryption workflow; support cancellation and explicit permissions.
 - [ ] For camera captures, test orientation, focus/glare, image size, metadata and source/temporary copies; never silently save plaintext to a public gallery. Images use a shared image-processing path; PDFs may require separate extraction.
 - [x] Probe a synthetic host file/index update across eight forced process-exit points, detect a missing committed file and reject stale writers in five host two-process races.

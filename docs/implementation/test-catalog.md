@@ -1,0 +1,73 @@
+# Test catalog
+
+Names and intent for the current automated test cases and completed manual/probe checks. Individual results, dates, environments and limitations are in the [project log](../project-log.md); a listed test is not a claim that it passed in every environment. Tests use fictional or synthetic data.
+
+| Test name | Intent |
+| --- | --- |
+| payload context rejects vault, document and payload substitution | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| framed ciphertext requires complete authentication before release | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| synthetic streaming encryption interoperates with complete decryption | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| synthetic streaming encryption enforces chunk and 100 MiB bounds | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| stream decryption quarantines until final authentication and rejects failure cases | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| synthetic streaming roundtrip reaches 100 MiB without collecting ciphertext | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| stream failures and excess frame counts abort synthetic output | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| stream file parsing never accepts tampered or incomplete input | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| pipeline binds identities and aborts staged output on lock | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| stream pipeline applies backpressure to a slow destination | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| recovery envelope unwraps independent native C vector on both runtimes | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| recovery envelope rejects every changed byte and incorrect identities or secret | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| replacement recovery secret does not open an old envelope | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| passphrase envelope unwraps independent C vector byte-exactly | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| passphrase envelope rejects invalid profiles, tampering and wrong password | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| passphrase worker isolates native work or fails closed on web | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| upstream XChaCha vector with offset byte views and binary AAD | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| upstream purpose KDF vector and exact uint64 key IDs | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| upstream Argon2id13 binary password and exact memory-unit vector | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| native C-generated stream decrypts with identical binary context | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| export public browser stream for independent native C decode | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| roundtrip multiple chunks and empty document | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| empty/header-only/truncated/reordered/duplicate/trailing input fails | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| wrong context/key, corrupted header/chunk and short ciphertext fail | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| disposed, foreign-session and closed keys are unusable | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| closing a session while encryption is pending discards its result | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| closing a session while decryption is pending releases no result | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| oversized inputs, frames and authentication context fail before crypto | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
+| only complete, authentic and matching object sets are accepted | Verify backup inventory integrity, catalog completeness and safe restore cleanup. |
+| payload hash and authentication use the same bytes before acceptance | Verify backup inventory integrity, catalog completeness and safe restore cleanup. |
+| authenticated catalog references must exactly close over inventory payloads | Verify backup inventory integrity, catalog completeness and safe restore cleanup. |
+| lock during object hashing invalidates the in-flight proof | Verify backup inventory integrity, catalog completeness and safe restore cleanup. |
+| tampered inventory and swapped recovery identities fail closed | Verify backup inventory integrity, catalog completeness and safe restore cleanup. |
+| even authenticated malformed inventory structures are rejected | Verify backup inventory integrity, catalog completeness and safe restore cleanup. |
+| candidate bytes match independently specified fixed layout | Verify identity-bound authenticated context encoding. |
+| rejects incorrect identifier lengths and snapshots input | Verify identity-bound authenticated context encoding. |
+| each identity changes the encoded context | Verify identity-bound authenticated context encoding. |
+| fixed big-endian framing vector and independent decoded copies | Validate bounded ciphertext framing and parsing. |
+| rejects malformed, truncated, oversized and noncanonical structures | Validate bounded ciphertext framing and parsing. |
+| accepts offset views and handles maximum declared plaintext bound | Validate bounded ciphertext framing and parsing. |
+| synthetic 100 MiB is encrypted to disk then authenticated from bounded chunks | Exercise bounded ciphertext-only temporary storage and failure cleanup. |
+| source failure and session lock remove temporary ciphertext | Exercise bounded ciphertext-only temporary storage and failure cleanup. |
+| fixed vector and arbitrary input chunk boundaries | Verify streaming framing and reject malformed inputs. |
+| rejects every truncated prefix and trailing, version and length faults | Verify streaming framing and reject malformed inputs. |
+| synthetic clean-session migration requires kit, authenticated inventory and complete ciphertext | Exercise synthetic recovery and migration in a clean session. |
+| late decrypt result cannot publish after lock, even after reopening | Prevent stale or foreign operations from publishing after lock. |
+| another workflow cannot borrow a valid ticket | Prevent stale or foreign operations from publishing after lock. |
+| invalidation revokes all concurrent operations, not just the last | Prevent stale or foreign operations from publishing after lock. |
+| sample wallet opens details and add flow | Check preview navigation, custom naming or accessibility-sized layout. |
+| wallet reflows on a small phone at 200% text | Check preview navigation, custom naming or accessibility-sized layout. |
+| custom document accepts a name without selecting a template | Check preview navigation, custom naming or accessibility-sized layout. |
+| intake choices reflow at 200% text on a small phone | Check preview navigation, custom naming or accessibility-sized layout. |
+| S24 Ultra preview review | Check the fictional wallet UI on a physical Android phone. |
+| Android synthetic Keystore wrap / unwrap | Check device authentication and platform-reported key backing with test keys. |
+| Android authentication cancellation — first and second prompt | Check cancellation fails safely at each synthetic authentication step. |
+| Android 4 MiB and 100 MiB private file I/O | Check generated-file write, sync, read and cleanup on S24 Ultra. |
+| Android synthetic process restart and interrupted write | Check manually staged markers and partial generated data after a forced process stop. |
+| Android 100 MiB crypto stream | Check generated-data encryption and authenticated decryption on S24 Ultra. |
+| Android 100 MiB encrypted temporary file | Check generated-data encryption, private staging, authenticated read and cleanup on S24 Ultra. |
+| Host process-exit and stale-writer storage probe | Check a synthetic file/index update across selected process exits and competing writers. |
+| Native C recovery and passphrase vectors | Independently reproduce and decrypt synthetic envelope vectors. |
+| Crypto source provenance check | Compare pinned sodium source files and browser artifact hashes. |
+| Android release manifest check | Confirm debug-only test activities are absent and automatic backup is disabled. |
+| Android debug build and browser compilation | Check current preview and relevant targets compile. |
+| Planning metadata validation | Check documentation links and tracked planning metadata consistency. |
+
+The table groups intent where tests share a suite. For exact executable cases, see the linked [crypto tests](../../packages/vault_crypto/test/), [core tests](../../packages/vault_core/test/) and [widget tests](../../apps/docorg/test/).

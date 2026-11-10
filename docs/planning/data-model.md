@@ -7,6 +7,7 @@ Revised 16 October 2026. This owns logical item/field/asset/trip policy. [LLD](.
 | Aggregate/type | Required meaning and invariant |
 | --- | --- |
 | WalletItem | Random itemId; kind identity/travel_document/general_document/card_reference; template, encrypted title/tags/optional subject label, field set and ordered assets. Single vault owner; subject label does not create membership/permissions |
+| Custom document | A general_document with user-entered encrypted title and no required predefined template; intake and storage rules match other documents |
 | IdentityTemplate | driving_licence,passport,aadhaar,tax_pan,other. Template is user-selected; no citizenship/issuer authenticity inferred from an image or checksum |
 | TravelTemplate | ticket,boarding_pass,visa,booking,other. Confirmation numbers, passenger details and machine-readable codes are sensitive too |
 | AssetRef | Random immutable assetId,role(front/back/page/attachment),logical ciphertext digest/length,key handle/context,source media facts. A metadata edit can reuse its exact origin context; a crop/replacement creates a new asset/context |

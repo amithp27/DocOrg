@@ -57,6 +57,13 @@ const samples = [
   ),
 ];
 
+const customDocument = SampleDocument(
+  'Custom document',
+  '',
+  Icons.note_add_outlined,
+  violet,
+);
+
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
   @override
@@ -527,7 +534,7 @@ class AddPage extends StatelessWidget {
                 style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 28),
-              for (final doc in samples) ...[
+              for (final doc in [customDocument, ...samples]) ...[
                 Material(
                   color: panel,
                   borderRadius: BorderRadius.circular(18),
@@ -536,7 +543,10 @@ class AddPage extends StatelessWidget {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute<void>(
-                        builder: (_) => AddDraftPage(doc: doc),
+                        builder: (_) => AddDraftPage(
+                          doc: doc,
+                          isCustom: identical(doc, customDocument),
+                        ),
                       ),
                     ),
                     child: Padding(
@@ -576,8 +586,9 @@ class AddPage extends StatelessWidget {
 }
 
 class AddDraftPage extends StatelessWidget {
-  const AddDraftPage({super.key, required this.doc});
+  const AddDraftPage({super.key, required this.doc, this.isCustom = false});
   final SampleDocument doc;
+  final bool isCustom;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -595,22 +606,28 @@ class AddDraftPage extends StatelessWidget {
               Icon(doc.icon, color: doc.color, size: 44),
               const SizedBox(height: 20),
               Text(
-                'Add ${doc.title.toLowerCase()}',
+                isCustom ? 'Add a document' : 'Add ${doc.title.toLowerCase()}',
                 style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Add an optional name you’ll recognise.',
+              Text(
+                isCustom
+                    ? 'Give your document a name you’ll recognise.'
+                    : 'Add an optional name you’ll recognise.',
                 style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 28),
               TextField(
                 decoration: InputDecoration(
-                  labelText: 'Friendly name (optional)',
-                  hintText: 'e.g. My ${doc.title.toLowerCase()}',
+                  labelText: isCustom
+                      ? 'Document name'
+                      : 'Friendly name (optional)',
+                  hintText: isCustom
+                      ? 'e.g. Insurance policy'
+                      : 'e.g. My ${doc.title.toLowerCase()}',
                   filled: true,
                   fillColor: panel,
                   border: OutlineInputBorder(

@@ -7,7 +7,7 @@ Revised 16 October 2026. C=confirmed user direction;P=provisional design decisio
 | ID | Requirement | Acceptance owner/evidence still needed |
 | --- | --- | --- |
 | R01 | Android+iOS launch first;browser vault later | Independent native release matrix;T13 deferred browser product |
-| R02 | Add/name source images and documents | File/photo intake,front/back attachments,retry/cancel,immutable original;T03/T07 |
+| R02 | Add/name source images and documents, including user-named custom documents without a preset | File/photo intake,front/back attachments,retry/cancel,immutable original;T03/T07 |
 | R03 | Strong client-side authenticated encryption locally/in cloud | Private keys/metadata/fields/masks/derivatives,reviewed suite+format,vectors and external assessment;T02/T10 |
 | R04 | Local storage and optional user-selected cloud | Explicit Drive destination/grant and private policy;no backend document access;T03/T05/T06 |
 | R05 | Find,view,download/share original or appropriate image/PDF | Verified preview,deliberate original/redacted export and real native targets;T07 |
