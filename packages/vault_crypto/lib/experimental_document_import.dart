@@ -1,0 +1,309 @@
+/// Streaming document-import application slice. Experimental, not real-intake
+/// admission: caller must supply an authenticated, exclusive private store lease.
+library;
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:sodium/sodium_sumo.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+
+import 'experimental_context.dart';
+import 'experimental_stream_decryption.dart';
+import 'experimental_stream_pipeline.dart';
+import 'experimental_synthetic_store_probe.dart';
+import 'experimental_wallet_catalog.dart';
+
+final class ExperimentalImportedDocument {
+  ExperimentalImportedDocument._(
+    this._id,
+    this.name,
+    this.createdAtUtc,
+    this.plaintextBytes,
+  );
+  final Uint8List _id;
+  final String name;
+  final DateTime createdAtUtc;
+  final int plaintextBytes;
+  Uint8List get documentId => Uint8List.fromList(_id);
+}
+
+String _hex(Uint8List id) =>
+    id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
+final class _Discard implements ExperimentalPlaintextQuarantine {
+  @override
+  Future<void> append(Uint8List bytes) async {}
+  @override
+  Future<void> discard() async {}
+}
+
+/// Root is borrowed; every generated content/derived key is owned and disposed.
+/// Caller must bind revocation synchronously to lock/background and serialize
+/// operations under its native lease. Expected-head CAS additionally rejects a
+/// stale writer. Never automatically erase unreferenced ciphertext or retry an
+/// ambiguous commit. Provider/gallery cleanup and reviewed real intake are separate.
+Future<ExperimentalImportedDocument> importExperimentalDocument({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Stream<Uint8List> plaintext,
+  required String sourceDisplayName,
+  String? friendlyName,
+  required ExperimentalDocumentKind kind,
+  required Set<String> personIds,
+  required Set<String> knownPeople,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+  DateTime Function()? now,
+}) async {
+  final chosen = friendlyName?.trim();
+  final name = chosen == null || chosen.isEmpty
+      ? sourceDisplayName.trim()
+      : chosen;
+  if (name.isEmpty ||
+      name.runes.length > 120 ||
+      utf8.encode(name).length > 480 ||
+      utf8.decode(utf8.encode(name)) != name ||
+      name.runes.any((r) => r < 32 || r == 127)) {
+    throw ArgumentError('Document name bounds');
+  }
+  final people = Set<String>.unmodifiable(personIds),
+      known = Set<String>.of(knownPeople);
+  // Reuse classification/one-owner policy before consuming any source bytes.
+  final draft = ExperimentalDocumentDraft(
+    id: 'pending',
+    kind: kind,
+    name: name,
+    personIds: people,
+  );
+  if (!draft.mayPrepareAsset || !people.every(known.contains))
+    throw StateError('Deferred type or unknown document owner');
+  final vault = Uint8List.fromList(vaultId);
+  if (vault.length != 16 || vault.every((b) => b == 0) || rootKey.length != 32)
+    throw ArgumentError('Vault context bounds');
+  ExperimentalWalletCatalogSession? oldKeys, candidateKeys;
+  SecureKey? content;
+  var active = true, publicationAttempted = false;
+  final previousRevocation = store.onRevoked;
+  void revoke() {
+    if (!active) return;
+    active = false;
+    oldKeys?.close();
+    candidateKeys?.close();
+    content?.dispose();
+    content = null;
+  }
+
+  void check() {
+    if (!active) throw StateError('Document import revoked');
+    oldKeys?.checkActive();
+    candidateKeys?.checkActive();
+  }
+
+  void nativeRevocation() {
+    revoke();
+    previousRevocation?.call();
+  }
+
+  Future<Uint8List> metadata(Uint8List id) async {
+    final bytes = BytesBuilder();
+    await for (final part in store.readObject(id)) {
+      check();
+      if (part.isEmpty ||
+          part.length > 65536 ||
+          bytes.length + part.length >
+              ExperimentalWalletCatalogSession.maxPlaintextBytes + 93) {
+        throw const FormatException('Catalog source bounds');
+      }
+      bytes.add(part);
+    }
+    check();
+    return bytes.takeBytes();
+  }
+
+  try {
+    registerKeyRevocation(revoke);
+    store.onRevoked = nativeRevocation;
+    check();
+    oldKeys = ExperimentalWalletCatalogSession.open(
+      sodium: sodium,
+      rootKey: rootKey,
+      vaultId: vault,
+    );
+    final previous = await store.readHead();
+    check();
+    if (previous == null)
+      throw StateError('Missing committed wallet; recovery required');
+    final previousHead = oldKeys.openHead(previous);
+    final opened = oldKeys.openCatalog(
+      previousHead,
+      await metadata(previousHead.catalogId),
+    );
+    final documents = oldKeys.documents(opened);
+    final assets = documents.fold<int>(0, (n, doc) => n + doc.assets.length);
+    if (documents.length >= ExperimentalWalletCatalogSession.maxDocuments ||
+        assets >= ExperimentalWalletCatalogSession.maxAssets) {
+      throw StateError('Experimental catalog capacity reached');
+    }
+    final used = <String>{
+      _hex(vault),
+      _hex(previousHead.catalogId),
+      _hex(previousHead.snapshotId),
+      for (final doc in documents) _hex(doc.documentId),
+      for (final doc in documents)
+        for (final asset in doc.assets) _hex(asset.payloadId),
+    };
+    Uint8List fresh() {
+      for (var attempt = 0; attempt < 8; attempt++) {
+        final id = sodium.randombytes.buf(16);
+        if (id.any((b) => b != 0) && used.add(_hex(id))) return id;
+      }
+      throw StateError('Cannot allocate unique document context');
+    }
+
+    final documentId = fresh(),
+        payloadId = fresh(),
+        catalogId = fresh(),
+        snapshotId = fresh();
+    content = sodium.secureRandom(32);
+    candidateKeys = ExperimentalWalletCatalogSession.open(
+      sodium: sodium,
+      rootKey: rootKey,
+      vaultId: vault,
+    );
+    ExperimentalCatalogDocument candidate(
+      ExperimentalCatalogAsset asset,
+      DateTime created,
+    ) => ExperimentalCatalogDocument(
+      documentId: documentId,
+      name: name,
+      kind: kind,
+      createdAtUtc: created,
+      personIds: people,
+      assets: [asset],
+    );
+    // Fixed-size placeholder fields preflight exact metadata serialization before
+    // reading a large source. This ciphertext is never published or persisted.
+    candidateKeys.seal(
+      snapshotId: snapshotId,
+      catalogId: catalogId,
+      documents: [
+        ...documents,
+        candidate(
+          ExperimentalCatalogAsset(
+            payloadId: payloadId,
+            ciphertextBytes: 1,
+            digest: Uint8List(32),
+            contentKey: content!,
+          ),
+          DateTime.utc(2026),
+        ),
+      ],
+    );
+    var size = 0, ciphertextBytes = 0;
+    Stream<Uint8List> counted() async* {
+      await for (final part in plaintext) {
+        check();
+        if (part.isEmpty || part.length > 65536)
+          throw ArgumentError('Source chunk bounds');
+        size += part.length;
+        if (size > 100 * 1024 * 1024)
+          throw ArgumentError('Document exceeds 100 MiB');
+        yield part;
+      }
+      check();
+      if (size == 0) throw ArgumentError('Empty document');
+    }
+
+    final hash = sodium.crypto.genericHash.createConsumer(outLen: 32);
+    var hashClosed = false;
+    late Uint8List digest;
+    Stream<Uint8List> encrypted() async* {
+      check();
+      await for (final part in ExperimentalStreamPipeline.encrypt(
+        sodium: sodium,
+        key: content!,
+        context: ExperimentalPayloadContext(
+          vaultId: vault,
+          documentId: documentId,
+          payloadId: payloadId,
+        ),
+        plaintext: counted(),
+        checkActive: check,
+      )) {
+        check();
+        hash.add(part);
+        ciphertextBytes += part.length;
+        yield part;
+      }
+    }
+
+    try {
+      await store.installObject(payloadId, encrypted());
+      check();
+      digest = await hash.close();
+      hashClosed = true;
+      check();
+    } finally {
+      if (!hashClosed) await hash.close();
+    }
+    final created = (now ?? DateTime.now)().toUtc();
+    final sealed = candidateKeys.seal(
+      snapshotId: snapshotId,
+      catalogId: catalogId,
+      documents: [
+        ...documents,
+        candidate(
+          ExperimentalCatalogAsset(
+            payloadId: payloadId,
+            ciphertextBytes: ciphertextBytes,
+            digest: digest,
+            contentKey: content!,
+          ),
+          created,
+        ),
+      ],
+    );
+    content!.dispose();
+    content = null;
+    await store.installObject(catalogId, Stream.value(sealed.catalog));
+    check();
+    final installed = candidateKeys.openCatalog(
+      candidateKeys.openHead(sealed.head),
+      await metadata(catalogId),
+    );
+    // Candidate currently re-verifies all referenced payloads. This is a bounded
+    // correctness slice; incremental immutable proofs/indexing are not admitted.
+    final proof = await candidateKeys.verifyAll(
+      installed,
+      readCiphertext: store.readObject,
+      createQuarantine: _Discard.new,
+    );
+    check();
+    final next = candidateKeys.headForCommit(proof, sealed.head);
+    publicationAttempted = true;
+    await store.commitHead(previous, next);
+    check();
+    final actual = await store.readHead();
+    check();
+    if (actual == null || !sodium.memcmp(actual, next))
+      throw StateError('Committed document requires reconciliation');
+    return ExperimentalImportedDocument._(documentId, name, created, size);
+  } catch (error) {
+    if (publicationAttempted && error is! ExperimentalCommitOutcomeUnknown)
+      throw ExperimentalCommitOutcomeUnknown(error);
+    rethrow;
+  } finally {
+    try {
+      registerKeyRevocation(null);
+    } catch (error) {
+      if (publicationAttempted) throw ExperimentalCommitOutcomeUnknown(error);
+      rethrow;
+    } finally {
+      revoke();
+      if (identical(store.onRevoked, nativeRevocation))
+        store.onRevoked = previousRevocation;
+    }
+  }
+}

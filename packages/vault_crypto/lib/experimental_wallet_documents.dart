@@ -1,0 +1,276 @@
+/// Authenticated metadata listing and logical deletion. Not production UI/admission.
+library;
+
+import 'dart:typed_data';
+
+import 'package:sodium/sodium_sumo.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+
+import 'experimental_stream_decryption.dart';
+import 'experimental_synthetic_store_probe.dart';
+import 'experimental_wallet_catalog.dart';
+
+String _hex(Uint8List id) =>
+    id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
+final class ExperimentalStoredDocument {
+  ExperimentalStoredDocument._(ExperimentalCatalogDocument doc)
+    : _id = doc.documentId,
+      name = doc.name,
+      kind = doc.kind,
+      createdAtUtc = doc.createdAtUtc,
+      personIds = Set.unmodifiable(doc.personIds),
+      fileCount = doc.assets.length;
+  final Uint8List _id;
+  final String name;
+  final ExperimentalDocumentKind kind;
+  final DateTime createdAtUtc;
+  final Set<String> personIds;
+  final int fileCount;
+  Uint8List get documentId => Uint8List.fromList(_id);
+}
+
+final class ExperimentalDocumentList {
+  ExperimentalDocumentList._(
+    Uint8List head,
+    List<ExperimentalStoredDocument> docs,
+  ) : _head = Uint8List.fromList(head),
+      documents = List.unmodifiable(docs);
+  final Uint8List _head;
+  final List<ExperimentalStoredDocument> documents;
+
+  /// Bind a destructive action to the exact encrypted revision the UI reviewed.
+  Uint8List get head => Uint8List.fromList(_head);
+}
+
+final class _Discard implements ExperimentalPlaintextQuarantine {
+  @override
+  Future<void> append(Uint8List bytes) async {}
+  @override
+  Future<void> discard() async {}
+}
+
+final class _Session {
+  _Session(this.store, void Function(void Function()? revoke) register)
+    : _register = register,
+      previous = store.onRevoked;
+  final ExperimentalSyntheticCiphertextStore store;
+  final void Function(void Function()? revoke) _register;
+  final void Function()? previous;
+  ExperimentalWalletCatalogSession? keys, candidate;
+  bool active = true;
+  late final void Function() _handler = () {
+    revoke();
+    previous?.call();
+  };
+  void begin() {
+    _register(revoke);
+    store.onRevoked = _handler;
+    check();
+  }
+
+  void check() {
+    if (!active) throw StateError('Wallet operation revoked');
+    keys?.checkActive();
+    candidate?.checkActive();
+  }
+
+  void revoke() {
+    if (!active) return;
+    active = false;
+    keys?.close();
+    candidate?.close();
+  }
+
+  void close() {
+    try {
+      _register(null);
+    } finally {
+      revoke();
+      if (identical(store.onRevoked, _handler)) store.onRevoked = previous;
+    }
+  }
+
+  Future<Uint8List> catalog(Uint8List id) async {
+    final bytes = BytesBuilder();
+    await for (final part in store.readObject(id)) {
+      check();
+      if (part.isEmpty ||
+          part.length > 65536 ||
+          bytes.length + part.length >
+              ExperimentalWalletCatalogSession.maxPlaintextBytes + 93)
+        throw const FormatException('Catalog bounds');
+      bytes.add(part);
+    }
+    check();
+    return bytes.takeBytes();
+  }
+}
+
+/// Metadata only: no original payload is read, decrypted or OCR-processed.
+/// Returned strings are the caller's UI/index data and must be cleared on lock;
+/// previously returned managed objects cannot be revoked by this function.
+Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+  String query = '',
+  String? personId,
+  Map<String, String> personLabels = const {},
+  bool newestFirst = true,
+}) async {
+  if (query.length > 256 ||
+      personLabels.length > 1024 ||
+      (personId != null && (personId.isEmpty || personId.length > 128)))
+    throw ArgumentError('Search bounds');
+  final labels = Map<String, String>.of(personLabels),
+      normalized = query.trim().toLowerCase();
+  if (labels.entries.any(
+    (e) => e.key.isEmpty || e.key.length > 128 || e.value.length > 128,
+  ))
+    throw ArgumentError('Person-label bounds');
+  final session = _Session(store, registerKeyRevocation);
+  try {
+    session.begin();
+    session.keys = ExperimentalWalletCatalogSession.open(
+      sodium: sodium,
+      rootKey: rootKey,
+      vaultId: vaultId,
+    );
+    final head = await store.readHead();
+    session.check();
+    if (head == null)
+      throw StateError('Missing committed wallet; recovery required');
+    final openedHead = session.keys!.openHead(head);
+    final opened = session.keys!.openCatalog(
+      openedHead,
+      await session.catalog(openedHead.catalogId),
+    );
+    final selected = session.keys!
+        .documents(opened)
+        .where(
+          (doc) =>
+              (personId == null || doc.personIds.contains(personId)) &&
+              (doc.name.toLowerCase().contains(normalized) ||
+                  doc.personIds.any(
+                    (id) =>
+                        (labels[id] ?? '').toLowerCase().contains(normalized),
+                  )),
+        )
+        .map(ExperimentalStoredDocument._)
+        .toList();
+    selected.sort((a, b) {
+      final date = a.createdAtUtc.compareTo(b.createdAtUtc);
+      final order = date != 0 ? date : _hex(a._id).compareTo(_hex(b._id));
+      return newestFirst ? -order : order;
+    });
+    session.check();
+    return ExperimentalDocumentList._(head, selected);
+  } finally {
+    session.close();
+  }
+}
+
+/// Removes only the current catalog reference. Old snapshots/payloads stay on disk
+/// for an explicitly admitted retention/GC policy; this is not secure erasure.
+Future<void> deleteExperimentalDocument({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Uint8List documentId,
+  required Uint8List expectedHead,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+}) async {
+  if (documentId.length != 16 ||
+      documentId.every((b) => b == 0) ||
+      expectedHead.length != ExperimentalWalletCatalogSession.headBytes)
+    throw ArgumentError('Delete context bounds');
+  final selected = Uint8List.fromList(documentId),
+      expected = Uint8List.fromList(expectedHead);
+  final session = _Session(store, registerKeyRevocation);
+  var publicationAttempted = false;
+  try {
+    session.begin();
+    session.keys = ExperimentalWalletCatalogSession.open(
+      sodium: sodium,
+      rootKey: rootKey,
+      vaultId: vaultId,
+    );
+    final current = await store.readHead();
+    session.check();
+    if (current == null || !sodium.memcmp(current, expected))
+      throw StateError('Wallet changed; refresh before delete');
+    final head = session.keys!.openHead(current);
+    final opened = session.keys!.openCatalog(
+      head,
+      await session.catalog(head.catalogId),
+    );
+    final original = session.keys!.documents(opened);
+    final remaining = original
+        .where((doc) => !sodium.memcmp(doc.documentId, selected))
+        .toList();
+    if (remaining.length != original.length - 1)
+      throw StateError('Document missing; refresh before delete');
+    final occupied = <String>{
+      _hex(head.catalogId),
+      _hex(head.snapshotId),
+      _hex(vaultId),
+      for (final doc in original) _hex(doc.documentId),
+      for (final doc in original)
+        for (final asset in doc.assets) _hex(asset.payloadId),
+    };
+    Uint8List fresh() {
+      for (var i = 0; i < 8; i++) {
+        final value = sodium.randombytes.buf(16);
+        if (value.any((b) => b != 0) && occupied.add(_hex(value))) return value;
+      }
+      throw StateError('Cannot allocate catalog identity');
+    }
+
+    session.candidate = ExperimentalWalletCatalogSession.open(
+      sodium: sodium,
+      rootKey: rootKey,
+      vaultId: vaultId,
+    );
+    final catalogId = fresh();
+    final sealed = session.candidate!.seal(
+      snapshotId: fresh(),
+      catalogId: catalogId,
+      documents: remaining,
+    );
+    await store.installObject(catalogId, Stream.value(sealed.catalog));
+    session.check();
+    final installed = session.candidate!.openCatalog(
+      session.candidate!.openHead(sealed.head),
+      await session.catalog(catalogId),
+    );
+    final proof = await session.candidate!.verifyAll(
+      installed,
+      readCiphertext: store.readObject,
+      createQuarantine: _Discard.new,
+    );
+    session.check();
+    publicationAttempted = true;
+    final next = session.candidate!.headForCommit(proof, sealed.head);
+    await store.commitHead(current, next);
+    session.check();
+    final actual = await store.readHead();
+    session.check();
+    if (actual == null || !sodium.memcmp(actual, next))
+      throw StateError('Delete requires reconciliation');
+  } catch (error) {
+    if (publicationAttempted && error is! ExperimentalCommitOutcomeUnknown)
+      throw ExperimentalCommitOutcomeUnknown(error);
+    rethrow;
+  } finally {
+    try {
+      session.close();
+    } catch (error) {
+      if (publicationAttempted) throw ExperimentalCommitOutcomeUnknown(error);
+      rethrow;
+    }
+  }
+}

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
+import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 
 import 'dev/experimental_android_ciphertext_store.dart';
 import 'dev/experimental_android_root_custody.dart';
@@ -60,6 +61,14 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
                     status = 'PASS: removed $count orphan synthetic test keys.',
               );
             }
+            return;
+          }
+          if (options?['mode'] == 'enroll_prepare' ||
+              options?['mode'] == 'enroll_reopen') {
+            await runEnrollment(
+              prepare: options?['mode'] == 'enroll_prepare',
+              locator: options?['enrollment'] as String?,
+            );
             return;
           }
           await run(
@@ -229,36 +238,135 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
     }
   }
 
+  String? _enrollmentLocator;
+  Future<void> runEnrollment({required bool prepare, String? locator}) async {
+    final custody = ExperimentalAndroidRootCustody(
+      createEnrollment: prepare,
+      waitForForeground: _waitForForeground,
+    );
+    _rootCustody = custody;
+    setState(() {
+      busy = true;
+      status = prepare
+          ? 'Preparing generated persistent enrollment. Authenticate once.'
+          : 'Reopening generated enrollment. Authenticate once.';
+    });
+    void register(void Function()? revoke) {
+      _revokeKeys = revoke;
+      if (revoke != null &&
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        revoke();
+      }
+    }
+
+    try {
+      if (prepare) {
+        _enrollmentLocator = await prepareSyntheticDeviceEnrollment(
+          port: custody,
+          registerKeyRevocation: register,
+        );
+        await custody.close();
+        await ExperimentalAndroidCiphertextStore.report(
+          'READY_ENROLLMENT_${_enrollmentLocator!}',
+        );
+        if (mounted) {
+          setState(
+            () => status =
+                'READY: generated enrollment saved. Locator: $_enrollmentLocator. No root retained; restart then reopen.',
+          );
+        }
+      } else {
+        var selected = locator ?? _enrollmentLocator;
+        if (selected == null) {
+          final entries =
+              await ExperimentalAndroidRootCustody.listEnrollments();
+          if (entries?.length != 1) {
+            throw StateError(
+              'Select an exact enrollment locator; never guess a latest record',
+            );
+          }
+          selected = entries!.single;
+        }
+        await reopenSyntheticDeviceEnrollment(
+          port: custody,
+          locator: selected,
+          registerKeyRevocation: register,
+        );
+        await custody.close();
+        _enrollmentLocator = selected;
+        await ExperimentalAndroidCiphertextStore.report(
+          'PASS_ENROLLMENT_REOPEN',
+        );
+        if (mounted) {
+          setState(
+            () => status = 'PASS: authenticated the persisted enrollment with a newly recovered root. Generated metadata only.',
+          );
+        }
+      }
+    } catch (error) {
+      await ExperimentalAndroidCiphertextStore.report('FAIL_ENROLLMENT');
+      if (mounted) {
+        setState(
+          () => status =
+              'INCONCLUSIVE: ${error is PlatformException ? error.code : error.runtimeType}. Existing enrollment retained; no replacement key created.',
+        );
+      }
+    } finally {
+      try {
+        await custody.close();
+      } catch (_) {
+        if (mounted) {
+          setState(
+            () => status =
+                'INCONCLUSIVE: enrollment release failed; retained for repair.',
+          );
+        }
+      }
+      if (identical(_rootCustody, custody)) _rootCustody = null;
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(status),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: busy ? null : () => run(),
-                child: const Text('Start encrypted save/reopen'),
-              ),
-              ElevatedButton(
-                onPressed: busy ? null : () => run(protectedRoot: true),
-                child: const Text(
-                  'Start protected-root save/reopen (2 prompts)',
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(status),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: busy ? null : () => run(),
+                  child: const Text('Start encrypted save/reopen'),
                 ),
-              ),
-              ElevatedButton(
-                onPressed: busy ? null : () => run(background: true),
-                child: const Text('Start background test'),
-              ),
-              ElevatedButton(
-                onPressed: busy ? null : () => run(large: true),
-                child: const Text('Start 100 MiB save/reopen'),
-              ),
-            ],
+                ElevatedButton(
+                  onPressed: busy ? null : () => runEnrollment(prepare: true),
+                  child: const Text('Prepare persistent test enrollment'),
+                ),
+                ElevatedButton(
+                  onPressed: busy ? null : () => runEnrollment(prepare: false),
+                  child: const Text('Reopen persistent test enrollment'),
+                ),
+                ElevatedButton(
+                  onPressed: busy ? null : () => run(protectedRoot: true),
+                  child: const Text(
+                    'Start protected-root save/reopen (2 prompts)',
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: busy ? null : () => run(background: true),
+                  child: const Text('Start background test'),
+                ),
+                ElevatedButton(
+                  onPressed: busy ? null : () => run(large: true),
+                  child: const Text('Start 100 MiB save/reopen'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -17,6 +17,39 @@ void main() {
     messenger.setMockMethodCallHandler(_channel, null);
     _channel.setMethodCallHandler(null);
   });
+  test('enrolled store opening binds exact store ID and never falls back to scratch creation', () async {
+    final storeId = Uint8List(16)..[15] = 3;
+    final expected = storeId
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    var wrong = false;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      calls.add(call.method);
+      expect(call.method, 'openEnrolledStore');
+      final args = call.arguments as Map;
+      expect(args['enrollment'], _fixture);
+      expect(args['store'], storeId);
+      expect(args['create'], isFalse);
+      return {'fixture': wrong ? _fixture : expected, 'token': _token};
+    });
+    final opened = await ExperimentalAndroidCiphertextStore.openEnrolled(
+      enrollment: _fixture,
+      storeId: storeId,
+      create: false,
+    );
+    expect(opened.fixtureId, expected);
+    wrong = true;
+    await expectLater(
+      ExperimentalAndroidCiphertextStore.openEnrolled(
+        enrollment: _fixture,
+        storeId: storeId,
+        create: false,
+      ),
+      throwsFormatException,
+    );
+    expect(calls, ['openEnrolledStore', 'openEnrolledStore']);
+  });
   test('native stale-session probe bypasses local guard but requires an explicit native rejection', () async {
     var result = 'session_revoked';
     var attempts = 0;

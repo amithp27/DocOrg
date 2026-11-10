@@ -13,6 +13,7 @@ import 'experimental_wallet_catalog.dart';
 
 abstract interface class ExperimentalSyntheticCiphertextStore {
   String get fixtureId;
+  void Function()? get onRevoked;
   set onRevoked(void Function()? callback);
   Future<void> installObject(Uint8List id, Stream<Uint8List> ciphertext);
   Stream<Uint8List> readObject(Uint8List id);

@@ -22,6 +22,66 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   Uint8List vault() => Uint8List(16)..[0] = 1;
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  test('fresh enrollment publishes only under its reserved locator', () async {
+    const locator = '00000000000000000000000000000002';
+    final store = Uint8List(16)..[15] = 4;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      final args = call.arguments as Map;
+      if (call.method == 'wrap') {
+        expect(args['enroll'], isTrue);
+        return {
+          'envelope': Uint8List(100),
+          'backing': 'TEE',
+          'enrollment': locator,
+          'store': store,
+        };
+      }
+      expect(args['enrollment'], locator);
+      expect((args['record'] as Uint8List).length, 223);
+      return null;
+    });
+    final adapter = ExperimentalAndroidRootCustody(createEnrollment: true);
+    await adapter.wrap(Uint8List(32), vault());
+    expect(adapter.enrollmentId, locator);
+    expect(adapter.storeId, store);
+    adapter.storeId![0] = 9;
+    expect(adapter.storeId![0], 0);
+    await adapter.publishEnrollment(Uint8List(223));
+    expect(calls, ['wrap', 'publishEnrollment']);
+  });
+  test(
+    'loaded enrollment is read-only and missing key never triggers generation',
+    () async {
+      const locator = '00000000000000000000000000000002';
+      final calls = <String>[];
+      var missing = false;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (missing) {
+          throw PlatformException(code: 'enrollment_recovery_required');
+        }
+        return {
+          'record': Uint8List(223),
+          'store': Uint8List(16)..[15] = 4,
+          'backing': 'TEE',
+        };
+      });
+      final adapter = ExperimentalAndroidRootCustody();
+      expect((await adapter.loadEnrollment(locator)).length, 223);
+      await expectLater(
+        adapter.publishEnrollment(Uint8List(223)),
+        throwsStateError,
+      );
+      missing = true;
+      await expectLater(
+        adapter.loadEnrollment(locator),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(calls, ['loadEnrollment', 'loadEnrollment']);
+    },
+  );
   test(
     'read-only platform reply is copied; owned bytes and cleanup remain usable',
     () async {

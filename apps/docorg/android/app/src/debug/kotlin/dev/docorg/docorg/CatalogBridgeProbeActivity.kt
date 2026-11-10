@@ -22,7 +22,8 @@ import io.flutter.plugin.common.MethodChannel
 /** Debug-only, newly generated test stores. No arbitrary paths, real intake or keys. */
 class CatalogBridgeProbeActivity : FlutterActivity() {
     private class SessionRevoked : IOException("Session revoked")
-    private class Session(val token: String, val fixture: String, val epoch: Long, val lease: ExperimentalStorageCoordinator.Lease) {
+    private class Session(val token: String, val fixture: String, val epoch: Long, val lease: ExperimentalStorageCoordinator.Lease,
+        val enrollment: String? = null, val storeId: ByteArray? = null, val rootGeneration: Long? = null) {
         val cancelled = AtomicBoolean(false)
         var writer: ExperimentalStorageCoordinator.Lease.ObjectWrite? = null
         var reader: InputStream? = null
@@ -40,11 +41,12 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var channel: MethodChannel
     // Confined to io; these paths were created by this exact probe instance.
     private val fixtures = linkedMapOf<String, Path>()
+    private val retainedFixtures = linkedSetOf<String>()
     private val closedTokens = linkedSetOf<String>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"))
+        rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage)
         thread = HandlerThread("DocSafe ciphertext storage").apply { start() }
         io = Handler(thread.looper)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.catalog_store")
@@ -96,6 +98,18 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
     }
 
+    private fun invalidateEnrolledStorage(complete: (Exception?) -> Unit) {
+        val session=current.get()
+        if(session?.enrollment==null) { complete(null);return }
+        session.cancelled.set(true);session.lease.requestCancellation()
+        io.post {
+            var failure:Exception?=null
+            try {
+                if(current.get()===session) { session.lease.invalidateAndAwait();closeSession(session) }
+            } catch(error:Exception) { failure=error }
+            main.post { complete(failure) }
+        }
+    }
     private fun token(call: MethodCall): String {
         val value = call.argument<String>("token") ?: throw IOException("Session token required")
         check(value.matches(Regex("[0-9a-f]{32}")))
@@ -104,8 +118,12 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private fun requireSession(call: MethodCall, allowCancelled: Boolean = false): Session {
         val active = current.get() ?: throw SessionRevoked()
         if (active.token != token(call)) throw SessionRevoked()
-        if (!allowCancelled && (active.cancelled.get() || !foreground.get() || active.epoch != foregroundEpoch.get())) throw SessionRevoked()
+        if (!allowCancelled) validateSession(active)
         return active
+    }
+    private fun validateSession(session: Session) {
+        if(session.cancelled.get() || !foreground.get() || session.epoch!=foregroundEpoch.get())throw SessionRevoked()
+        if(session.enrollment!=null && !rootBridge.acceptsStore(session.enrollment,session.storeId!!,session.rootGeneration!!)) throw SessionRevoked()
     }
     private fun objectId(call: MethodCall): String {
         val id = call.argument<String>("id") ?: throw IOException("Object ID required")
@@ -118,13 +136,14 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         check(value != null && value.isNotEmpty() && value.size <= 65536) { "Message byte bounds" }
         return value
     }
-    private fun openFixture(id: String, epoch: Long): Map<String, String> {
+    private fun openFixture(id: String, epoch: Long, enrollment: String? = null, storeId: ByteArray? = null, rootGeneration: Long? = null): Map<String, String> {
         check(foreground.get() && epoch == foregroundEpoch.get() && current.get() == null)
         val root = fixtures[id] ?: throw IOException("Unknown synthetic fixture")
-        val session = Session(UUID.randomUUID().toString().replace("-", ""), id, epoch, StorageProofIo.acquire(root))
+        val session = Session(UUID.randomUUID().toString().replace("-", ""), id, epoch, StorageProofIo.acquire(root), enrollment,storeId,rootGeneration)
         current.set(session)
         // Backgrounding may have raced slow acquire. Never return a usable lease.
-        if (!foreground.get() || epoch != foregroundEpoch.get()) {
+        if (!foreground.get() || epoch != foregroundEpoch.get() ||
+            (enrollment!=null && !rootBridge.acceptsStore(enrollment,storeId!!,rootGeneration!!))) {
             session.cancelled.set(true); session.lease.requestCancellation(); closeSession(session)
             throw IOException("Backgrounded during acquire")
         }
@@ -144,6 +163,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         while (closedTokens.size > 16) closedTokens.remove(closedTokens.first())
     }
     private fun cleanupFixture(id: String) {
+        check(!retainedFixtures.contains(id)) { "Retained store cannot be fixture-cleaned" }
         check(current.get()?.fixture != id)
         val root = fixtures[id] ?: throw IOException("Unknown synthetic fixture")
         check(root == root.toRealPath())
@@ -161,7 +181,8 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     }
     private fun execute(call: MethodCall, epoch: Long): Any? {
         if (call.method == "options") return mapOf("automatic" to intent.getBooleanExtra("runSynthetic", false),
-            "mode" to (intent.getStringExtra("mode") ?: "normal"))
+            "mode" to (intent.getStringExtra("mode") ?: "normal"),
+            "enrollment" to intent.getStringExtra("enrollment"))
         if (call.method == "report") {
             val stage = call.argument<String>("stage") ?: throw IOException("Missing stage")
             check(stage.length <= 96 && stage.matches(Regex("[A-Za-z0-9_]+")))
@@ -171,6 +192,24 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             android.util.Log.i("DocSafeCatalogBridge", "$stage elapsed_ms=$elapsed plain_bytes=$plainBytes")
             return null
         }
+        if(call.method=="openEnrolledStore") {
+            check(foreground.get() && epoch==foregroundEpoch.get() && current.get()==null)
+            val enrollment=call.argument<String>("enrollment") ?: error("Enrollment required")
+            check(enrollment.matches(Regex("[0-9a-f]{32}")))
+            val store=bytes(call,"store")!!;check(store.size==16 && store.any { it.toInt()!=0 })
+            val create=call.argument<Boolean>("create")==true
+            val rootGeneration=rootBridge.authorizeStore(enrollment,store,create)
+            val id=store.joinToString("") { "%02x".format(it.toInt() and 255) }
+            val root=noBackupFilesDir.canonicalFile.toPath().resolve("docsafe-enrolled-store-$id")
+            if(create) {
+                Files.createDirectory(root) // Never replace/reuse an existing directory.
+                StorageProofIo.sync(root.parent)
+            } else check(Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS)) { "Missing store; recovery required" }
+            check(root==root.toRealPath())
+            check(fixtures.containsKey(id) || fixtures.size<16)
+            fixtures[id]=root;retainedFixtures.add(id)
+            return openFixture(id,epoch,enrollment,store.copyOf(),rootGeneration)
+        }
         if (call.method == "create") {
             check(foreground.get() && epoch == foregroundEpoch.get() && fixtures.size < 4 && current.get() == null)
             val id = UUID.randomUUID().toString().replace("-", "")
@@ -178,7 +217,11 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             fixtures[id] = root
             return openFixture(id, epoch)
         }
-        if (call.method == "reopen") return openFixture(call.argument<String>("fixture") ?: throw IOException("Fixture required"), epoch)
+        if (call.method == "reopen") {
+            val id=call.argument<String>("fixture") ?: throw IOException("Fixture required")
+            check(!retainedFixtures.contains(id)) { "Enrolled store requires authenticated root binding" }
+            return openFixture(id,epoch)
+        }
         if (call.method == "cleanup") { cleanupFixture(call.argument<String>("fixture") ?: throw IOException("Fixture required")); return null }
         val token = token(call)
         if (call.method in setOf("close", "closeRead", "abortWrite") && closedTokens.contains(token)) return null
@@ -186,7 +229,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         when (call.method) {
             "beginWrite" -> {
                 check(session.writer == null && session.reader == null)
-                session.writer = session.lease.beginObject(objectId(call), {}, {})
+                session.writer = session.lease.beginObject(objectId(call), { validateSession(session) }, {})
             }
             "write" -> (session.writer ?: throw IOException("No owned writer")).write(bytes(call, "bytes")!!)
             "finishWrite" -> { val writer = session.writer ?: throw IOException("No owned writer"); writer.finish(); session.writer = null }
@@ -204,7 +247,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             }
             "closeRead" -> { session.reader?.close(); session.reader = null }
             "head" -> return session.lease.readHead()
-            "commit" -> session.lease.commitHead(bytes(call, "expected", true), bytes(call, "next")!!, {}, {}, {})
+            "commit" -> session.lease.commitHead(bytes(call, "expected", true), bytes(call, "next")!!, { validateSession(session) }, { validateSession(session) }, {})
             "close" -> closeSession(session)
             else -> throw IOException("Unknown storage method")
         }
@@ -228,7 +271,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         if (::io.isInitialized) io.post {
             try {
                 current.get()?.let { it.lease.requestCancellation(); it.lease.invalidateAndAwait(); closeSession(it) }
-                for (id in fixtures.keys.toList()) cleanupFixture(id)
+                for (id in fixtures.keys.toList()) if(!retainedFixtures.contains(id)) cleanupFixture(id)
             } catch (_: Exception) { /* Preserve uncertain synthetic evidence. */ }
             finally { thread.quitSafely() }
         }

@@ -143,3 +143,14 @@ Current next action: design durable authenticated key enrollment and process-dea
 - [ ] Use versioned authenticated schemas, preflight space/dependency checks, copy-on-write or transactional migrations, durable checkpoints and a verified recovery/rollback path. Do not overwrite/delete the last usable committed state until its replacement is verified and durable.
 - [ ] Older apps must detect newer unsupported formats and refuse modification, retaining bytes and offering a compatible-version/recovery path. Downgrade compatibility is not automatic backward migration or a reason to reset data.
 - [ ] Test upgrade from every supported schema, interrupted migration/process death, full storage, failed verification, key/envelope version changes, duplicate/stale migration runs, restore across versions and attempted downgrade. Reopen and verify original documents and all user metadata after every supported transition.
+
+## Active delivery lane — day-one functionality after enrollment
+
+- [x] Test a durable enrollment reservation/one-use generation marker and authenticated root-to-store record on host/VM/Chrome; compile retained Android enrollment prepare/load/publish/reopen. Device process-death authentication remains open. See [enrollment](device-enrollment.md).
+- [ ] Bind verified enrollment to a stable app-private document store across restarts without auto-reset on missing/corrupt/unsupported state.
+- [ ] Deliver unlock → select/capture → encrypted save, then persisted list/search/view/delete as the first functional slice, subject to real-intake security gates.
+- [ ] Add private family/profile persistence and real Google/Apple authentication separately from vault unlock; identify necessary provider configuration when concrete.
+
+- [x] Bind retained enrollment to generation-authorized stable-store access; verify an empty catalog before enrollment publication and refuse missing-store recreation. Compiles; physical restart evidence pending.
+- [x] Implement/test shared generated document import with friendly name, owners, UTC dates and atomic publication; 100 MiB native-host import/reopen passes.
+- [x] Implement/test authenticated metadata-only list/search/sort and exact-revision logical delete retaining old bytes; normal app/source UI not connected yet.

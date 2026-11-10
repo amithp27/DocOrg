@@ -10,6 +10,11 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import dev.docorg.docorg.keys.ExperimentalLocalRootEnvelope
 import dev.docorg.docorg.keys.ExperimentalLocalRootPolicy
+import dev.docorg.docorg.keys.ExperimentalEnrollmentRegistry
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -22,22 +27,28 @@ import javax.crypto.SecretKey
 import javax.crypto.SecretKeyFactory
 
 /** Debug-only synthetic root custody. Own aliases only; no production vault use.
- * Keys survive a session, but this instance's registry does not survive process death.
+ * Transient aliases are instance-owned; retained enrollment bindings reload from
+ * an app-private journal. No production custody or real intake admission.
  */
-class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private val channel: MethodChannel) {
+class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private val channel: MethodChannel,
+    private val invalidateStorage: (((Exception?) -> Unit) -> Unit) = { complete -> complete(null) }) {
     companion object { private val instances = java.util.concurrent.atomic.AtomicInteger(0) }
-    private data class Owned(val vault: ByteArray, val keyId: ByteArray, val alias: String, val backing: String)
+    private data class Owned(val vault: ByteArray, val keyId: ByteArray, val alias: String, val backing: String,
+        val enrollment: String? = null, val registry: ExperimentalEnrollmentRegistry? = null,
+        val reservation: ExperimentalEnrollmentRegistry.Reservation? = null,
+        val authenticatedGeneration: Long? = null, val published: Boolean = false)
     private class Pending(val result: MethodChannel.Result, val generation: Long, val input: ByteArray) {
         var signal: CancellationSignal? = null
         var owned: Owned? = null
         var creating = false
+        val registry = java.util.concurrent.atomic.AtomicReference<ExperimentalEnrollmentRegistry?>()
     }
     private val worker = Executors.newSingleThreadExecutor()
-    private val owned = linkedMapOf<String, Owned>() // main-thread confined
+    private val owned = java.util.concurrent.ConcurrentHashMap<String, Owned>()
     private var pending: Pending? = null
-    private var generation = 0L
-    private var destroyed = false
-    private var resumed = false
+    @Volatile private var generation = 0L
+    @Volatile private var destroyed = false
+    @Volatile private var resumed = false
     private val allowed: Int get() = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
     init { instances.incrementAndGet(); channel.setMethodCallHandler(::handle) }
 
@@ -53,8 +64,37 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         load(null); getKey(alias, null) as? SecretKey ?: error("Key unavailable; recovery required")
     }
     private fun delete(item: Owned): Boolean = try {
-        KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(item.alias) }; true
+        // Durable enrollment keys are NEVER removed by session/test cleanup.
+        if (item.enrollment != null) { item.registry?.close(); true }
+        else { KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(item.alias) }; true }
     } catch (_: Exception) { false }
+    private fun releasePending(p: Pending, item: Owned): Boolean = try {
+        p.registry.get()?.close()
+        delete(item)
+    } catch (_: Exception) { false }
+    private fun syncDirectory(path: Path) { FileChannel.open(path, StandardOpenOption.READ).use { it.force(true) } }
+    private fun enrollmentRoot(fixture: String): Path {
+        check(fixture.matches(Regex("[0-9a-f]{32}")))
+        return activity.noBackupFilesDir.canonicalFile.toPath().resolve("docsafe-enrollment-proof-$fixture")
+    }
+    /** Native session gate only; shared core must authenticate record/store binding. */
+    fun authorizeStore(enrollment: String, storeId: ByteArray, create: Boolean): Long {
+        check(!destroyed && resumed && storeId.size==16)
+        val item=owned.values.singleOrNull { it.enrollment==enrollment } ?: error("Enrollment not loaded")
+        check(item.authenticatedGeneration==generation)
+        check(item.reservation!=null && java.security.MessageDigest.isEqual(item.reservation.storeId(),storeId))
+        if(create) check(!item.published && item.registry!=null) else check(item.published)
+        return generation
+    }
+    fun acceptsStore(enrollment: String, storeId: ByteArray, expectedGeneration: Long): Boolean {
+        if(destroyed || !resumed || generation!=expectedGeneration) return false
+        val item=owned.values.singleOrNull { it.enrollment==enrollment } ?: return false
+        return item.authenticatedGeneration==expectedGeneration && item.reservation!=null &&
+            java.security.MessageDigest.isEqual(item.reservation.storeId(),storeId)
+    }
+    private fun uuidBytes() = UUID.randomUUID().let {
+        java.nio.ByteBuffer.allocate(16).putLong(it.mostSignificantBits).putLong(it.leastSignificantBits).array()
+    }
     private fun backing(key: SecretKey): String {
         val info = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java) as KeyInfo
         android.util.Log.i("DocSafeRootProbe", "POLICY auth=${info.isUserAuthenticationRequired} seconds=${info.userAuthenticationValidityDurationSeconds} hardwareAuth=${info.isUserAuthenticationRequirementEnforcedBySecureHardware} types=${info.userAuthenticationType}")
@@ -96,7 +136,7 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         // new-key creation may remove its own unpublished key.
         if (p.creating && item != null) {
             worker.execute {
-                val removed = delete(item)
+                val removed = releasePending(p,item)
                 activity.runOnUiThread {
                     if (removed) owned.remove(id(item.keyId))
                     finish(p, if (removed) code else "cleanup_failed")
@@ -106,18 +146,26 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     }
     fun resume() { resumed = true }
     fun pause() { resumed = false; cancel() }
-    fun cancel() {
+    fun cancel(complete: ((Exception?) -> Unit)? = null) {
         generation++
-        val p = pending ?: return
+        val p = pending
         pending = null
-        p.signal?.cancel(); p.input.fill(0)
-        // Key generation can still be running; its callback owns cleanup.
-        val item = p.owned
-        if (p.creating && item != null) worker.execute {
-            val removed = delete(item)
-            activity.runOnUiThread { if (removed) owned.remove(id(item.keyId)) }
+        if(p!=null) {
+            p.signal?.cancel(); p.input.fill(0)
+            val item=p.owned
+            if(p.creating && item!=null) worker.execute {
+                val removed=releasePending(p,item)
+                activity.runOnUiThread { if(removed) owned.remove(id(item.keyId)) }
+            }
+            p.result.error("cancelled", "Synthetic root session revoked", null)
         }
-        p.result.error("cancelled", "Synthetic root session revoked", null)
+        // Acknowledgment joins BOTH journal work and enrolled-store publication.
+        // Invalidation itself happens immediately, before either worker queue.
+        var rootDone=false;var storageDone=false;var failure:Exception?=null
+        fun joined(){if(rootDone && storageDone)complete?.invoke(failure)}
+        invalidateStorage { error -> storageDone=true;if(error!=null)failure=error;joined() }
+        if(worker.isShutdown) { rootDone=true;failure=java.io.IOException("Root worker unavailable");joined() }
+        else worker.execute { activity.runOnUiThread { rootDone=true;joined() } }
     }
     fun destroy() {
         if (destroyed) return
@@ -147,9 +195,71 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
                 })
     }
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
-        if (call.method == "cancel") { cancel(); result.success(null); return }
+        if (call.method == "cancel") {
+            cancel { error -> if(error==null)result.success(null) else result.error("cleanup_failed","Root cancellation barrier failed",null) }
+            return
+        }
         if (Build.VERSION.SDK_INT < 30) { result.error("unsupported", "This probe requires Android 11+", null); return }
         if (destroyed || pending != null) { result.error("busy", "Root operation unavailable", null); return }
+        if (call.method == "listEnrollments") {
+            val p = Pending(result,generation,ByteArray(0)); pending=p
+            worker.execute {
+                try {
+                    val selected = mutableListOf<String>(); var scanned=0
+                    Files.newDirectoryStream(activity.noBackupFilesDir.canonicalFile.toPath()).use { entries ->
+                        for (path in entries) {
+                            check(++scanned <= 512)
+                            val name=path.fileName.toString()
+                            if (name.matches(Regex("docsafe-enrollment-proof-[0-9a-f]{32}"))) selected.add(name.removePrefix("docsafe-enrollment-proof-"))
+                            check(selected.size <= 16)
+                        }
+                    }
+                    activity.runOnUiThread { finish(p,null,selected.sorted()) }
+                } catch (_: Exception) { activity.runOnUiThread { finish(p,"enrollment_unavailable") } }
+            }
+            return
+        }
+        if (call.method == "loadEnrollment") {
+            val fixture=call.argument<String>("enrollment")
+            if (fixture==null || !fixture.matches(Regex("[0-9a-f]{32}")) || owned.size >= 4) { result.error("invalid_request","Invalid enrollment locator",null);return }
+            val p=Pending(result,generation,ByteArray(0));pending=p
+            worker.execute {
+                try {
+                    val state=ExperimentalEnrollmentRegistry.open(enrollmentRoot(fixture),::syncDirectory).use { it.load() }
+                    val record=state.record() ?: error("Incomplete enrollment; recovery required")
+                    val reservation=state.reservation
+                    val secret=key(reservation.alias()) // Never generate/recreate a missing key.
+                    val security=backing(secret)
+                    requireUnauthenticatedDenial(secret,reservation.vaultId(),reservation.keyId())
+                    val item=Owned(reservation.vaultId(),reservation.keyId(),reservation.alias(),security,fixture,null,reservation,published=true)
+                    activity.runOnUiThread {
+                        if (!valid(p)) return@runOnUiThread
+                        owned[id(item.keyId)]=item
+                        finish(p,null,mapOf("record" to record,"store" to reservation.storeId(),"backing" to security))
+                    }
+                } catch (_: Exception) { activity.runOnUiThread { finish(p,"enrollment_recovery_required") } }
+            }
+            return
+        }
+        if (call.method == "publishEnrollment") {
+            val item=owned.values.singleOrNull { it.enrollment==call.argument<String>("enrollment") }
+            if (item?.registry==null) { result.error("enrollment_unavailable","No live enrollment permit",null);return }
+            val record=try { bytes(call,"record",223) } catch (_:Exception) { result.error("invalid_request","Invalid enrollment record",null);return }
+            val p=Pending(result,generation,record);pending=p
+            worker.execute {
+                try {
+                    val check=dev.docorg.docorg.storage.ExperimentalStorageCoordinator.ActiveSession {
+                        check(!destroyed && resumed && generation==p.generation) { "Enrollment session revoked" }
+                    }
+                    item.registry.publish(record,check,{})
+                    activity.runOnUiThread {
+                        if(valid(p)) owned[id(item.keyId)]=item.copy(published=true)
+                        finish(p,null)
+                    }
+                } catch (_:Exception) { activity.runOnUiThread { finish(p,"enrollment_uncertain") } }
+            }
+            return
+        }
         if (call.method == "repairSyntheticOrphans") {
             // Explicit debug repair after a force-stop, never automatic vault GC.
             if (instances.get() != 1 || owned.isNotEmpty()) { result.error("busy", "Synthetic ownership is not exclusive", null); return }
@@ -205,12 +315,36 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
                 p.creating = true
                 val uuid = UUID.randomUUID()
                 val keyId = java.nio.ByteBuffer.allocate(16).putLong(uuid.mostSignificantBits).putLong(uuid.leastSignificantBits).array()
-                val alias = "docsafe.synthetic.root.${id(keyId)}"
-                // Record ownership BEFORE generation, so every failure has a cleanup owner.
-                val item = Owned(vault, keyId, alias, "pending")
+                val persistent = call.argument<Boolean>("enroll") == true
+                val enrollmentId=if(persistent) uuidBytes() else null
+                val storeId=if(persistent) uuidBytes() else null
+                val fixture=enrollmentId?.let(::id)
+                val alias = if(persistent) "docsafe.synthetic.enrolled.${id(keyId)}" else "docsafe.synthetic.root.${id(keyId)}"
+                // Record ownership BEFORE generation; durable keys are retained on failure.
+                val item = Owned(vault, keyId, alias, "pending",fixture)
                 p.owned = item; owned[id(keyId)] = item
                 worker.execute {
                     try {
+                        var reservation: ExperimentalEnrollmentRegistry.Reservation?=null
+                        var registry: ExperimentalEnrollmentRegistry?=null
+                        if(fixture!=null) {
+                            var scanned=0;var enrollments=0
+                            Files.newDirectoryStream(activity.noBackupFilesDir.canonicalFile.toPath()).use { entries ->
+                                for(path in entries) {
+                                    check(++scanned<=512)
+                                    if(path.fileName.toString().matches(Regex("docsafe-enrollment-proof-[0-9a-f]{32}"))) enrollments++
+                                }
+                            }
+                            check(enrollments<16) { "Retained enrollment limit; explicit recovery required" }
+                            val path=Files.createDirectory(enrollmentRoot(fixture))
+                            syncDirectory(path.parent)
+                            registry=ExperimentalEnrollmentRegistry.open(path,::syncDirectory)
+                            p.registry.set(registry)
+                            reservation=registry.reserve(enrollmentId!!,vault,keyId,storeId!!,{})
+                            check(registry.claimKeyCreation(reservation,{})==alias)
+                            val existing=KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                            check(!existing.containsAlias(alias)) { "Existing key; preserve and recover" }
+                        }
                         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
                         generator.init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                             .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -218,7 +352,7 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
                             .setUserAuthenticationRequired(true).setUserAuthenticationParameters(0,
                                 KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL).build())
                         val secret = generator.generateKey()
-                        val secured = item.copy(backing = backing(secret))
+                        val secured = item.copy(backing = backing(secret),registry=registry,reservation=reservation)
                         requireUnauthenticatedDenial(secret, vault, keyId)
                         val cipher = ExperimentalLocalRootEnvelope.encryption(secret, vault, keyId)
                         activity.runOnUiThread {
@@ -226,7 +360,9 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
                             p.owned = secured; owned[id(keyId)] = secured
                             try { authenticate(p, cipher) { authorized ->
                                 val envelope = ExperimentalLocalRootEnvelope.finishEncryption(authorized, p.input, vault, keyId)
-                                finish(p, null, mapOf("envelope" to envelope, "backing" to secured.backing))
+                                if(secured.enrollment!=null) owned[id(keyId)]=secured.copy(authenticatedGeneration=generation)
+                                finish(p, null, mapOf("envelope" to envelope, "backing" to secured.backing,
+                                    "enrollment" to fixture, "store" to storeId))
                             } } catch (_: Exception) { fail(p, "authentication_failed") }
                         }
                     } catch (error: Exception) {
@@ -246,7 +382,10 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
                             if (!valid(p)) return@runOnUiThread
                             try { authenticate(p, cipher) { authorized ->
                                 val root = ExperimentalLocalRootEnvelope.finishDecryption(authorized, p.input, vault, item.keyId)
-                                try { finish(p, null, root) } finally { root.fill(0) }
+                                try {
+                                    if(item.enrollment!=null) owned[id(item.keyId)]=item.copy(authenticatedGeneration=generation)
+                                    finish(p, null, root)
+                                } finally { root.fill(0) }
                             } } catch (_: Exception) { fail(p, "authentication_failed") }
                         }
                     } catch (_: Exception) { activity.runOnUiThread { fail(p, "key_unavailable") } }

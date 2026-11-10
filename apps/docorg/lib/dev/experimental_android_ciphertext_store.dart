@@ -71,6 +71,37 @@ final class ExperimentalAndroidCiphertextStore
     return ExperimentalAndroidCiphertextStore._(channel, id, token);
   }
 
+  static Future<ExperimentalAndroidCiphertextStore> openEnrolled({
+    required String enrollment,
+    required Uint8List storeId,
+    required bool create,
+    MethodChannel channel = const MethodChannel(channelName),
+  }) async {
+    if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(enrollment) ||
+        storeId.length != 16 ||
+        storeId.every((b) => b == 0)) {
+      throw ArgumentError('Invalid enrolled store context');
+    }
+    final expected = storeId
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    final reply = await channel.invokeMapMethod<String, dynamic>(
+      'openEnrolledStore',
+      {
+        'enrollment': enrollment,
+        'store': Uint8List.fromList(storeId),
+        'create': create,
+      },
+    );
+    final token = reply?['token'];
+    if (reply?['fixture'] != expected ||
+        token is! String ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(token)) {
+      throw const FormatException('Invalid enrolled store session');
+    }
+    return ExperimentalAndroidCiphertextStore._(channel, expected, token);
+  }
+
   static Future<void> cleanup(
     String fixture, {
     MethodChannel channel = const MethodChannel(channelName),
