@@ -32,7 +32,7 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 
 - [ ] Add both document import routes: select an existing file and capture a fresh photo. Bring both into the same bounded validation/encryption workflow; support cancellation and explicit permissions.
 - [ ] For camera captures, test orientation, focus/glare, image size, metadata and source/temporary copies; never silently save plaintext to a public gallery. Images use a shared image-processing path; PDFs may require separate extraction.
-- [x] Probe a synthetic host file/index update across eight forced process-exit points and detect a missing committed file.
+- [x] Probe a synthetic host file/index update across eight forced process-exit points, detect a missing committed file and reject a simulated stale writer.
 - [ ] Add encrypted local save/retrieve with atomic publication, interrupted-write recovery and lifecycle locking; test on Android including process death and device/storage failure.
 - [x] Exercise a single-document synthetic recovery chain after disposing original in-process keys: recovery secret, authenticated inventory completeness and same-stream payload verification on Dart and Chrome; reject substituted catalog and incomplete payload.
 - [x] Exercise experimental authenticated multi-object inventory checks, including same-stream payload digest and AEAD verification, missing/duplicate/corrupt data and lock/reopen on Dart and Chrome.

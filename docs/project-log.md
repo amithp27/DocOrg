@@ -230,3 +230,6 @@ User requested concise token-efficient work while retaining quality; added that 
 
 
 Synthetic catalog-reference closure: experimental inventory now authenticates a bounded catalog reference object, binds vault/snapshot/catalog identities and checks its payload ID set exactly matches inventory payloads. A session-bound catalog proof plus object tokens is required by the new explicit combined check. Focused 6 native + 6 Chrome inventory tests PASS, including missing/extra/duplicate references, foreign proof, wrong key/snapshot, altered data and lock/reopen. This catalog only contains payload IDs, not real document/key/revision dependencies; `requireComplete` alone remains insufficient for restore. No production format, file pinning, complete dependency closure, atomic publication or real vault data.
+
+
+Host storage follow-up: extended the synthetic file/index probe to simulate two writers with the same base; a conditional update accepts the first and rejects the stale second. Eight process-exit checks, missing-object detection and simulated conflict PASS. This is a deterministic sequential interleaving, not real concurrent/process/power-loss or device evidence.
