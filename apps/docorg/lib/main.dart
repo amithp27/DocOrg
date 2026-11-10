@@ -148,19 +148,10 @@ class _WalletPageState extends State<WalletPage> {
                     _IconAction(
                       label: 'User',
                       tooltip: 'Account',
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('Account'),
-                          content: const Text(
-                            'Local preview · No account connected. Google and Apple sign-in are planned for later.',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('Close'),
-                            ),
-                          ],
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ProfilePreviewPage(),
                         ),
                       ),
                       icon: Icons.account_circle_outlined,
@@ -500,6 +491,74 @@ class _DetailRow extends StatelessWidget {
         icon: Icons.copy_rounded,
       ),
     ],
+  );
+}
+
+class ProfilePreviewPage extends StatelessWidget {
+  const ProfilePreviewPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Profile'), centerTitle: true),
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            children: [
+              const Icon(
+                Icons.account_circle_outlined,
+                size: 60,
+                color: violet,
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Preview only · Nothing is saved',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: muted),
+              ),
+              const SizedBox(height: 28),
+              for (final label in ['Name', 'Email', 'Phone']) ...[
+                TextField(
+                  decoration: InputDecoration(
+                    labelText: label,
+                    filled: true,
+                    fillColor: panel,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              const SizedBox(height: 20),
+              const Text(
+                'Account',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              const Wrap(
+                spacing: 16,
+                children: [
+                  _IconAction(
+                    icon: Icons.g_mobiledata_rounded,
+                    label: 'Google',
+                    tooltip: 'Google sign-in coming later',
+                  ),
+                  _IconAction(
+                    icon: Icons.apple,
+                    label: 'Apple',
+                    tooltip: 'Apple sign-in coming later',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 

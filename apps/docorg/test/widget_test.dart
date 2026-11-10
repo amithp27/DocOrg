@@ -74,6 +74,32 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'profile preview keeps sign-in disabled and does not save fields',
+    (tester) async {
+      await tester.pumpWidget(const DocSafeApp());
+      await tester.tap(find.byTooltip('Account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Preview only · Nothing is saved'), findsOneWidget);
+      expect(find.text('Name'), findsOneWidget);
+      expect(find.byTooltip('Google sign-in coming later'), findsOneWidget);
+      expect(find.byTooltip('Apple sign-in coming later'), findsOneWidget);
+      for (final provider in ['Google', 'Apple']) {
+        final action = find.descendant(
+          of: find.byTooltip('$provider sign-in coming later'),
+          matching: find.byType(InkWell),
+        );
+        expect(tester.widget<InkWell>(action).onTap, isNull);
+      }
+      await tester.enterText(find.byType(TextField).first, 'Fictional Person');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fictional Person'), findsNothing);
+    },
+  );
   testWidgets('intake choices reflow at 200% text on a small phone', (
     tester,
   ) async {

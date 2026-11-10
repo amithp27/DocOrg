@@ -11,7 +11,7 @@ A personal document wallet for keeping identity and travel documents close at ha
 - Pending: hardware-backed keys, authentication, canonical encrypted format, import/storage, recovery, physical-phone tests and independent security review. iOS has not been built or run.
 - Test phones available: Samsung S24 Ultra and Pixel 6a; S24 Ultra preview installed on Android 16 and visually confirmed by the user. Pixel 6a OS/version checks remain open. Supporting older phones depends on their updated OS and tested plugin support, not release year alone.
 
-Latest update: the fictional-data Wallet → Document detail → Add document preview includes a custom-document name without requiring a preset. Search, navigation and temporary draft fields are interactive; files cannot be selected or saved. [Project log](docs/project-log.md) records actual work and the exact next action.
+Latest update: the fictional-data Wallet → Document detail → Add document preview includes a custom-document name without requiring a preset. The User icon opens a temporary profile preview; account sign-in is disabled. Search, navigation and draft fields are interactive; files cannot be selected or saved. [Project log](docs/project-log.md) records actual work and the exact next action.
 
 ## View the current app
 
