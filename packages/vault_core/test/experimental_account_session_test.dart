@@ -1,0 +1,92 @@
+import 'dart:async';
+
+import 'package:test/test.dart';
+import 'package:vault_core/experimental_account_session.dart';
+
+final class _FakeAdapter implements ExperimentalAccountAdapter {
+  _FakeAdapter(this.provider, this.result);
+  @override
+  final ExperimentalAccountProvider provider;
+  final Future<ExperimentalAccountIdentity?> result;
+  @override
+  Future<ExperimentalAccountIdentity?> signIn() => result;
+}
+
+void main() {
+  ExperimentalAccountIdentity identity(ExperimentalAccountProvider provider) =>
+      ExperimentalAccountIdentity(
+        provider: provider,
+        subject: 'synthetic-subject',
+      );
+
+  test(
+    'profile access requires a successful matching provider result',
+    () async {
+      final session = ExperimentalAccountSession();
+      expect(session.canAccessProfile, isFalse);
+      final cancelled = _FakeAdapter(
+        ExperimentalAccountProvider.google,
+        Future.value(null),
+      );
+      expect(
+        await session.signIn(cancelled),
+        ExperimentalSignInOutcome.cancelled,
+      );
+      expect(session.canAccessProfile, isFalse);
+      final mismatch = _FakeAdapter(
+        ExperimentalAccountProvider.google,
+        Future.value(identity(ExperimentalAccountProvider.apple)),
+      );
+      await expectLater(session.signIn(mismatch), throwsStateError);
+      expect(session.canAccessProfile, isFalse);
+      final valid = _FakeAdapter(
+        ExperimentalAccountProvider.apple,
+        Future.value(identity(ExperimentalAccountProvider.apple)),
+      );
+      expect(await session.signIn(valid), ExperimentalSignInOutcome.signedIn);
+      expect(session.canAccessProfile, isTrue);
+      expect(session.provider, ExperimentalAccountProvider.apple);
+      session.clearLocalSession();
+      expect(session.canAccessProfile, isFalse);
+    },
+  );
+
+  test(
+    'late provider result cannot restore profile access after session clear',
+    () async {
+      final session = ExperimentalAccountSession();
+      final pending = Completer<ExperimentalAccountIdentity?>();
+      final adapter = _FakeAdapter(
+        ExperimentalAccountProvider.google,
+        pending.future,
+      );
+      final signingIn = session.signIn(adapter);
+      await expectLater(session.signIn(adapter), throwsStateError);
+      session.clearLocalSession();
+      pending.complete(identity(ExperimentalAccountProvider.google));
+      expect(await signingIn, ExperimentalSignInOutcome.superseded);
+      expect(session.canAccessProfile, isFalse);
+      expect(session.isPending, isFalse);
+    },
+  );
+
+  test(
+    'provider errors and invalid subjects do not grant profile access',
+    () async {
+      final session = ExperimentalAccountSession();
+      final adapter = _FakeAdapter(
+        ExperimentalAccountProvider.google,
+        Future.error(StateError('failed')),
+      );
+      await expectLater(session.signIn(adapter), throwsStateError);
+      expect(session.canAccessProfile, isFalse);
+      expect(
+        () => ExperimentalAccountIdentity(
+          provider: ExperimentalAccountProvider.google,
+          subject: ' ',
+        ),
+        throwsArgumentError,
+      );
+    },
+  );
+}

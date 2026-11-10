@@ -59,6 +59,9 @@ Names and intent for the current automated test cases and completed manual/probe
 | only verified and published imports can commit | Reject out-of-order synthetic import transitions. |
 | lock at each precommit stage rejects stale operations after reopening | Ensure an old synthetic import session cannot advance after lock. |
 | abandoned imports cannot be revived | Ensure an abandoned synthetic import cannot become committed. |
+| profile access requires a successful matching provider result | Check a fictional account session gates profile access on a matching provider response. |
+| late provider result cannot restore profile access after session clear | Reject a stale fictional sign-in completion after logout. |
+| provider errors and invalid subjects do not grant profile access | Keep fictional profile access closed on failure and invalid identities. |
 | synthetic operation record has a bounded fixed-width roundtrip | Check deterministic bounded encoding and isolation from mutable input. |
 | synthetic operation record rejects malformed headers and lengths | Reject truncated, invalid or out-of-bounds synthetic records. |
 | synthetic operation envelope authenticates all bytes and trusted identities | Reject altered encrypted records, incorrect keys and mismatched expected identities. |
