@@ -1,0 +1,340 @@
+/// Portable UI ownership over an existing experimental enrollment. No UI/native
+/// imports, key getters, automatic enrollment creation or real-source admission.
+library;
+
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:vault_core/experimental_document_draft.dart';
+
+import 'experimental_enrolled_wallet_session.dart';
+import 'experimental_synthetic_enrollment_probe.dart';
+import 'experimental_wallet_documents.dart';
+
+enum ExperimentalWalletPhase {
+  locked,
+  unlocking,
+  ready,
+  working,
+  locking,
+  blocked,
+}
+
+enum ExperimentalWalletProblem {
+  unlockFailed,
+  operationFailed,
+  cleanupFailed,
+  observerFailed,
+}
+
+final class ExperimentalWalletController {
+  ExperimentalWalletController({
+    required this.locator,
+    required this.createPort,
+  }) {
+    if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator)) {
+      throw ArgumentError('Exact enrollment locator required');
+    }
+  }
+  final String locator;
+  final ExperimentalEnrollmentRootPort Function() createPort;
+  void Function()? onChanged;
+  ExperimentalWalletPhase _phase = ExperimentalWalletPhase.locked;
+  ExperimentalWalletProblem? _problem;
+  ExperimentalEnrollmentRootPort? _port;
+  ExperimentalEnrolledWalletSession? _session;
+  ExperimentalDocumentList? _listing;
+  List<ExperimentalStoredDocument> _visible = const [];
+  void Function()? _revoke;
+  Future<void> Function()? _cancelInput;
+  Completer<void>? _openingSettled, _operationSettled;
+  Future<void>? _closing;
+  int _generation = 0;
+  bool _disposed = false, _newestFirst = true;
+  String _query = '';
+  ExperimentalWalletPhase get phase => _phase;
+  ExperimentalWalletProblem? get problem => _problem;
+  List<ExperimentalStoredDocument> get documents => _visible;
+  ExperimentalDocumentList? get reviewedListing => _listing;
+  String get query => _query;
+  bool get newestFirst => _newestFirst;
+  bool get isDisposed => _disposed;
+
+  void _notify() {
+    if (_disposed) return;
+    try {
+      onChanged?.call();
+    } catch (_) {
+      // A rendering observer cannot prevent key revocation/native release.
+      _problem ??= ExperimentalWalletProblem.observerFailed;
+    }
+  }
+
+  void _check(int generation) {
+    if (_disposed || generation != _generation)
+      throw StateError('Wallet UI operation revoked');
+  }
+
+  void _filter() {
+    final query = _query.trim().toLowerCase();
+    final selected =
+        (_listing?.documents ?? const <ExperimentalStoredDocument>[])
+            .where((doc) => doc.name.toLowerCase().contains(query))
+            .toList();
+    String id(ExperimentalStoredDocument doc) =>
+        doc.documentId.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    selected.sort((a, b) {
+      final time = a.createdAtUtc.compareTo(b.createdAtUtc);
+      final order = time == 0 ? id(a).compareTo(id(b)) : time;
+      return _newestFirst ? -order : order;
+    });
+    _visible = List.unmodifiable(selected);
+  }
+
+  void setQuery(String query) {
+    if (_phase != ExperimentalWalletPhase.ready &&
+        _phase != ExperimentalWalletPhase.working) {
+      throw StateError('Wallet metadata unavailable');
+    }
+    if (query.length > 256) throw ArgumentError('Search query too long');
+    _query = query;
+    _filter();
+    _notify();
+  }
+
+  void setNewestFirst(bool value) {
+    if (_phase != ExperimentalWalletPhase.ready &&
+        _phase != ExperimentalWalletPhase.working) {
+      throw StateError('Wallet metadata unavailable');
+    }
+    _newestFirst = value;
+    _filter();
+    _notify();
+  }
+
+  Future<void> unlock() async {
+    if (_disposed) throw StateError('Wallet controller disposed');
+    final closing = _closing;
+    if (closing != null)
+      await closing; // Never replace a native/lifecycle owner early.
+    if (_disposed) throw StateError('Wallet controller disposed');
+    if (_phase == ExperimentalWalletPhase.ready) return;
+    if (_phase != ExperimentalWalletPhase.locked)
+      throw StateError('Wallet ownership not released');
+    final generation = ++_generation, settled = Completer<void>();
+    _openingSettled = settled;
+    _phase = ExperimentalWalletPhase.unlocking;
+    _problem = null;
+    try {
+      _port = createPort();
+      _notify();
+      _check(generation);
+      final opened = await ExperimentalEnrolledWalletSession.unlock(
+        port: _port!,
+        locator: locator,
+        registerKeyRevocation: (callback) {
+          if (generation == _generation && !_disposed) {
+            _revoke = callback;
+          } else {
+            callback?.call();
+          }
+        },
+        onLocked: () {
+          if (generation == _generation) {
+            if (_phase == ExperimentalWalletPhase.working)
+              _problem ??= ExperimentalWalletProblem.operationFailed;
+            if (_phase == ExperimentalWalletPhase.unlocking)
+              _problem ??= ExperimentalWalletProblem.unlockFailed;
+            _scheduleLock();
+          }
+        },
+      );
+      if (generation != _generation || _disposed) {
+        await opened.close();
+        throw StateError('Late unlock rejected');
+      }
+      _session = opened;
+      final listing = await opened.documents();
+      _check(generation);
+      _listing = listing;
+      _filter();
+      _phase = ExperimentalWalletPhase.ready;
+      _notify();
+    } catch (_) {
+      if (generation == _generation) {
+        _problem = ExperimentalWalletProblem.unlockFailed;
+        _scheduleLock();
+      }
+      rethrow;
+    } finally {
+      settled.complete();
+      if (identical(_openingSettled, settled)) _openingSettled = null;
+    }
+  }
+
+  Future<T> _operation<T>(
+    Future<T> Function(ExperimentalEnrolledWalletSession) work, {
+    Future<void> Function()? cancelInput,
+  }) async {
+    if (_disposed ||
+        _phase != ExperimentalWalletPhase.ready ||
+        _session == null) {
+      throw StateError('Wallet is not ready');
+    }
+    final generation = _generation,
+        settled = Completer<void>(),
+        session = _session!;
+    _operationSettled = settled;
+    _cancelInput = cancelInput;
+    _phase = ExperimentalWalletPhase.working;
+    _problem = null;
+    try {
+      _notify();
+      _check(generation);
+      final result = await work(session);
+      _check(generation);
+      final listing = await session.documents();
+      _check(generation);
+      _listing = listing;
+      _filter();
+      _phase = ExperimentalWalletPhase.ready;
+      _notify();
+      return result;
+    } catch (_) {
+      if (generation == _generation) {
+        _problem = ExperimentalWalletProblem.operationFailed;
+        _scheduleLock();
+      }
+      rethrow; // No automatic publication retry or assumed rollback.
+    } finally {
+      settled.complete();
+      if (identical(_operationSettled, settled)) {
+        _operationSettled = null;
+        if (_phase == ExperimentalWalletPhase.ready) _cancelInput = null;
+      }
+    }
+  }
+
+  Future<void> refresh() => _operation((session) async {});
+  Future<void> importDocument({
+    required Stream<Uint8List> plaintext,
+    required String sourceDisplayName,
+    String? friendlyName,
+    required ExperimentalDocumentKind kind,
+    required Set<String> personIds,
+    required Set<String> knownPeople,
+    Future<void> Function()? cancelSource,
+  }) {
+    // Freeze UI-owned inputs before any asynchronous work.
+    final people = Set<String>.of(personIds),
+        known = Set<String>.of(knownPeople);
+    return _operation((session) async {
+      await session.importDocument(
+        plaintext: plaintext,
+        sourceDisplayName: sourceDisplayName,
+        friendlyName: friendlyName,
+        kind: kind,
+        personIds: people,
+        knownPeople: known,
+      );
+    }, cancelInput: cancelSource);
+  }
+
+  Future<void> deleteDocument({
+    required Uint8List documentId,
+    required Uint8List reviewedHead,
+  }) {
+    final id = Uint8List.fromList(documentId),
+        head = Uint8List.fromList(reviewedHead);
+    return _operation(
+      (session) => session.deleteDocument(documentId: id, reviewedHead: head),
+    );
+  }
+
+  void _scheduleLock() {
+    unawaited(
+      lock().catchError((Object _) {}),
+    ); // State retains cleanup failure; explicit retry required.
+  }
+
+  /// Clears visible metadata and revokes keys synchronously. Completion joins
+  /// pending operations AND native cleanup. A stalled source keeps admission
+  /// closed; a source adapter should provide cancelSource to interrupt its IO.
+  Future<void> lock() {
+    final pending = _closing;
+    if (pending != null) return pending;
+    final completion = Completer<void>();
+    _closing = completion.future;
+    ++_generation;
+    final opening = _openingSettled?.future,
+        operation = _operationSettled?.future;
+    final session = _session,
+        port = _port,
+        revoke = _revoke,
+        cancelInput = _cancelInput;
+    _revoke = null;
+    _listing = null;
+    _visible = const [];
+    _query = '';
+    _phase = ExperimentalWalletPhase.locking;
+    Object? failure;
+    StackTrace? trace;
+    try {
+      revoke?.call();
+    } catch (error, stack) {
+      failure = error;
+      trace = stack;
+    }
+    // close() synchronously revokes session keys, before a view can repaint.
+    final sessionClose = session?.close();
+    final inputClose = cancelInput == null ? null : Future.sync(cancelInput);
+    final pendingCancel = session == null && port != null
+        ? Future.sync(port.cancel)
+        : null;
+    // Attach all handlers immediately, even when the source/operation is stalled.
+    Future<void> capture(Future<void>? future) async {
+      try {
+        await future;
+      } catch (error, stack) {
+        failure ??= error;
+        trace ??= stack;
+      }
+    }
+
+    final releases = Future.wait([
+      capture(sessionClose),
+      capture(inputClose),
+      capture(pendingCancel),
+    ]);
+    _notify();
+    () async {
+      await releases;
+      await opening;
+      await operation;
+      if (session == null && port != null)
+        await capture(Future.sync(port.close));
+      if (failure == null) {
+        _session = null;
+        _port = null;
+        _cancelInput = null;
+        _phase = ExperimentalWalletPhase.locked;
+      } else {
+        _phase = ExperimentalWalletPhase.blocked;
+        _problem = ExperimentalWalletProblem.cleanupFailed;
+      }
+      _closing = null;
+      _notify();
+      if (failure == null)
+        completion.complete();
+      else
+        completion.completeError(failure!, trace);
+    }();
+    return completion.future;
+  }
+
+  Future<void> dispose() {
+    _disposed = true;
+    onChanged = null;
+    return lock();
+  }
+}

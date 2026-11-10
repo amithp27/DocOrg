@@ -1,0 +1,568 @@
+// Controlled generated-data UI. Never imported by normal main.dart.
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_crypto/experimental_wallet_controller.dart';
+import 'package:vault_crypto/experimental_wallet_documents.dart';
+
+import '../main.dart'
+    show
+        accent,
+        muted,
+        panel,
+        DocSafeMark,
+        DocSafeIconAction,
+        AccountSignInPage;
+
+String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
+  ExperimentalDocumentKind.passport => 'Passport',
+  ExperimentalDocumentKind.drivingLicence => 'Driving licence',
+  ExperimentalDocumentKind.taxPan => 'PAN',
+  ExperimentalDocumentKind.aadhaar => 'Aadhar',
+  ExperimentalDocumentKind.voterId => 'Voter ID',
+  ExperimentalDocumentKind.workOrEducationId => 'Work / education ID',
+  ExperimentalDocumentKind.insurance => 'Insurance',
+  ExperimentalDocumentKind.property => 'Property',
+  ExperimentalDocumentKind.vehicleRegistration => 'Vehicle RC',
+  ExperimentalDocumentKind.visa => 'VISA',
+  ExperimentalDocumentKind.travelDocument => 'Travel document',
+  ExperimentalDocumentKind.custom => 'Custom document',
+  ExperimentalDocumentKind.creditCardPlaceholder => 'Credit card',
+  ExperimentalDocumentKind.debitCardPlaceholder => 'Debit card',
+};
+
+/// Owns this exact controller until route disposal; use a distinct key for a
+/// replacement controller. Returned metadata strings are not securely erasable.
+class ExperimentalEnrolledWalletPage extends StatefulWidget {
+  const ExperimentalEnrolledWalletPage({
+    super.key,
+    required this.controller,
+    this.authenticationOwnsFocus,
+  });
+  final ExperimentalWalletController controller;
+  final bool Function()? authenticationOwnsFocus;
+  @override
+  State<ExperimentalEnrolledWalletPage> createState() => _WalletState();
+}
+
+class _WalletState extends State<ExperimentalEnrolledWalletPage>
+    with WidgetsBindingObserver {
+  final _revision = ValueNotifier<int>(0), _search = TextEditingController();
+  ExperimentalWalletController get wallet => widget.controller;
+  bool get hasMetadata =>
+      wallet.phase == ExperimentalWalletPhase.ready ||
+      wallet.phase == ExperimentalWalletPhase.working;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    wallet.onChanged = _changed;
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    if (!hasMetadata) _search.clear();
+    _revision.value++;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final ownedAuth =
+        state == AppLifecycleState.inactive &&
+        wallet.phase == ExperimentalWalletPhase.unlocking &&
+        widget.authenticationOwnsFocus?.call() == true;
+    if (state != AppLifecycleState.resumed && !ownedAuth) {
+      unawaited(_safely(wallet.lock));
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    wallet.onChanged = null;
+    unawaited(wallet.dispose().catchError((Object _) {}));
+    _search.dispose();
+    _revision.dispose();
+    super.dispose();
+  }
+
+  Future<void> _safely(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      /* Controller owns generic state; never log document details. */
+    }
+  }
+
+  Future<void> _add() async {
+    final name = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) =>
+          _GeneratedNameSheet(revision: _revision, wallet: wallet),
+    );
+    if (!mounted ||
+        name == null ||
+        wallet.phase != ExperimentalWalletPhase.ready) {
+      return;
+    }
+    await _safely(
+      () => wallet.importDocument(
+        plaintext: Stream.value(
+          Uint8List.fromList(List.generate(4096, (i) => i % 251)),
+        ),
+        sourceDisplayName: 'Generated document',
+        friendlyName: name.isEmpty ? null : name,
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      ),
+    );
+  }
+
+  Future<void> _open(ExperimentalStoredDocument document) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _PersistedDetail(
+          document: document,
+          wallet: wallet,
+          revision: _revision,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: _revision,
+    builder: (context, _, child) {
+      final ready = wallet.phase == ExperimentalWalletPhase.ready;
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                children: [
+                  Row(
+                    children: [
+                      const DocSafeMark(),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'DocSafe',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      DocSafeIconAction(
+                        icon: Icons.add_rounded,
+                        label: 'Document',
+                        tooltip: 'Add generated document',
+                        onPressed: ready ? _add : null,
+                      ),
+                      DocSafeIconAction(
+                        icon: Icons.person_outline_rounded,
+                        label: 'User',
+                        tooltip: 'User',
+                        onPressed: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AccountSignInPage(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Development · Generated documents only',
+                    style: TextStyle(fontSize: 11, color: muted),
+                  ),
+                  const SizedBox(height: 16),
+                  if (hasMetadata) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const ValueKey('storedDocumentSearch'),
+                            controller: _search,
+                            maxLength: 256,
+                            onChanged: wallet.setQuery,
+                            decoration: const InputDecoration(
+                              hintText: 'Search documents',
+                              counterText: '',
+                              prefixIcon: Icon(Icons.search_rounded),
+                              filled: true,
+                              border: OutlineInputBorder(
+                                borderSide: BorderSide.none,
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(20),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        PopupMenuButton<bool>(
+                          tooltip: 'Sort documents',
+                          initialValue: wallet.newestFirst,
+                          onSelected: wallet.setNewestFirst,
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: true,
+                              child: Text('Newest first'),
+                            ),
+                            PopupMenuItem(
+                              value: false,
+                              child: Text('Oldest first'),
+                            ),
+                          ],
+                          icon: const Icon(Icons.sort_rounded),
+                        ),
+                        DocSafeIconAction(
+                          icon: Icons.lock_outline_rounded,
+                          label: 'Lock',
+                          tooltip: 'Lock wallet',
+                          onPressed: () => _safely(wallet.lock),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    if (wallet.phase == ExperimentalWalletPhase.working)
+                      const LinearProgressIndicator(),
+                    if (wallet.documents.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 44),
+                        child: Text(
+                          wallet.query.isEmpty
+                              ? 'No documents yet'
+                              : 'No matching documents',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: muted),
+                        ),
+                      ),
+                    for (final doc in wallet.documents)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Card(
+                          color: panel,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 12,
+                            ),
+                            leading: const Icon(
+                              Icons.description_outlined,
+                              color: accent,
+                            ),
+                            title: Text(doc.name),
+                            subtitle: Text(
+                              '${_kindLabel(doc.kind)} · ${doc.fileCount} file${doc.fileCount == 1 ? "" : "s"}',
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: ready ? () => _open(doc) : null,
+                          ),
+                        ),
+                      ),
+                  ] else ...[
+                    const SizedBox(height: 64),
+                    const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 52,
+                      color: accent,
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Your wallet is locked',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    if (wallet.phase == ExperimentalWalletPhase.locked)
+                      Center(
+                        child: DocSafeIconAction(
+                          icon: Icons.fingerprint_rounded,
+                          label: 'Unlock',
+                          tooltip: 'Unlock wallet',
+                          onPressed: () => _safely(wallet.unlock),
+                        ),
+                      ),
+                    if (wallet.phase == ExperimentalWalletPhase.unlocking ||
+                        wallet.phase == ExperimentalWalletPhase.locking)
+                      const Center(child: CircularProgressIndicator()),
+                    if (wallet.phase == ExperimentalWalletPhase.blocked)
+                      Center(
+                        child: DocSafeIconAction(
+                          icon: Icons.refresh_rounded,
+                          label: 'Retry',
+                          tooltip: 'Retry wallet release',
+                          onPressed: () => _safely(wallet.lock),
+                        ),
+                      ),
+                  ],
+                  if (wallet.problem != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Text(
+                        wallet.problem ==
+                                ExperimentalWalletProblem.cleanupFailed
+                            ? 'Wallet locked. Finish releasing the previous session before trying again.'
+                            : 'Could not finish. Unlock again to check your saved wallet.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: muted),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _GeneratedNameSheet extends StatefulWidget {
+  const _GeneratedNameSheet({required this.revision, required this.wallet});
+  final ValueNotifier<int> revision;
+  final ExperimentalWalletController wallet;
+  @override
+  State<_GeneratedNameSheet> createState() => _NameState();
+}
+
+class _NameState extends State<_GeneratedNameSheet> {
+  final name = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    widget.revision.addListener(_changed);
+  }
+
+  void _changed() {
+    if (widget.wallet.phase != ExperimentalWalletPhase.ready) name.clear();
+  }
+
+  @override
+  void dispose() {
+    widget.revision.removeListener(_changed);
+    name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: widget.revision,
+    builder: (context, _, child) {
+      if (widget.wallet.phase != ExperimentalWalletPhase.ready) {
+        return const SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(32),
+            child: Text('Wallet locked'),
+          ),
+        );
+      }
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            24,
+            24,
+            24 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Add generated document',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                key: const ValueKey('generatedFriendlyName'),
+                controller: name,
+                maxLength: 120,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Friendly name (optional)',
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Wrap(
+                spacing: 20,
+                children: [
+                  DocSafeIconAction(
+                    icon: Icons.folder_open_rounded,
+                    label: 'Select',
+                    tooltip: 'File selection not connected',
+                  ),
+                  DocSafeIconAction(
+                    icon: Icons.photo_camera_outlined,
+                    label: 'Capture',
+                    tooltip: 'Camera not connected',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Center(
+                child: DocSafeIconAction(
+                  icon: Icons.save_outlined,
+                  label: 'Save',
+                  tooltip: 'Save generated document',
+                  onPressed: () => Navigator.pop(context, name.text.trim()),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _PersistedDetail extends StatelessWidget {
+  const _PersistedDetail({
+    required this.document,
+    required this.wallet,
+    required this.revision,
+  });
+  final ExperimentalStoredDocument document;
+  final ExperimentalWalletController wallet;
+  final ValueNotifier<int> revision;
+  Future<void> _delete(BuildContext context) async {
+    final reviewed = wallet.reviewedListing;
+    if (reviewed == null || wallet.phase != ExperimentalWalletPhase.ready) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => ValueListenableBuilder<int>(
+        valueListenable: revision,
+        builder: (context, _, child) {
+          if (wallet.phase != ExperimentalWalletPhase.ready) {
+            return const AlertDialog(content: Text('Wallet locked'));
+          }
+          return AlertDialog(
+            title: const Text('Delete document?'),
+            content: const Text('Remove this document from your wallet?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: const Text('Delete'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (!context.mounted ||
+        confirmed != true ||
+        wallet.phase != ExperimentalWalletPhase.ready) {
+      return;
+    }
+    try {
+      await wallet.deleteDocument(
+        documentId: document.documentId,
+        reviewedHead: reviewed.head,
+      );
+      if (context.mounted) Navigator.pop(context);
+    } catch (_) {
+      /* Preserve state; generic lock/reconciliation state is already visible. */
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: revision,
+    builder: (context, _, child) {
+      final visible =
+          wallet.phase == ExperimentalWalletPhase.ready ||
+          wallet.phase == ExperimentalWalletPhase.working;
+      return Scaffold(
+        appBar: AppBar(title: const Text('Document')),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  if (!visible)
+                    const Text('Wallet locked')
+                  else ...[
+                    Text(
+                      document.name,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 16,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        const DocSafeIconAction(
+                          icon: Icons.visibility_outlined,
+                          label: 'View',
+                          tooltip: 'Private viewer not connected',
+                        ),
+                        const DocSafeIconAction(
+                          icon: Icons.share_outlined,
+                          label: 'Share',
+                          tooltip: 'Sharing not connected',
+                        ),
+                        const DocSafeIconAction(
+                          icon: Icons.download_outlined,
+                          label: 'Download',
+                          tooltip: 'Download not connected',
+                        ),
+                        DocSafeIconAction(
+                          icon: Icons.delete_outline_rounded,
+                          label: 'Delete',
+                          tooltip: 'Delete document',
+                          onPressed:
+                              wallet.phase == ExperimentalWalletPhase.ready
+                              ? () => _delete(context)
+                              : null,
+                        ),
+                        const DocSafeIconAction(
+                          icon: Icons.upload_file_outlined,
+                          label: 'Re-upload',
+                          tooltip: 'File selection not connected',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 32),
+                    Text(
+                      'Added ${document.createdAtUtc.toLocal()}',
+                      style: const TextStyle(color: muted),
+                    ),
+                    const SizedBox(height: 12),
+                    Text('${document.fileCount} encrypted file'),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

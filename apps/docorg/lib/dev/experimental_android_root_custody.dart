@@ -30,6 +30,7 @@ final class ExperimentalAndroidRootCustody
   final MethodChannel _channel;
   final Future<void> Function()? _waitForForeground;
   Uint8List? _pendingPlaintext;
+  Future<void>? _cancelling, _closing;
   bool get awaitingAuthentication => _authenticating && !_closed;
   int _generation = 0;
   bool _busy = false, _closed = false, _authenticating = false;
@@ -211,13 +212,30 @@ final class ExperimentalAndroidRootCustody
     _generation++;
     _authenticating = false;
     _pendingPlaintext?.fillRange(0, _pendingPlaintext!.length, 0);
-    return _channel.invokeMethod<void>('cancel');
+    return _cancelling ??= _cancelNative();
+  }
+
+  Future<void> _cancelNative() async {
+    try {
+      await _channel.invokeMethod<void>('cancel');
+    } finally {
+      _cancelling = null;
+    }
   }
 
   @override
-  Future<void> close() async {
+  Future<void> close() {
     _closed = true;
-    await cancel();
-    await _channel.invokeMethod<void>('cleanup');
+    return _closing ??= _release();
+  }
+
+  Future<void> _release() async {
+    try {
+      await cancel();
+      await _channel.invokeMethod<void>('cleanup');
+    } catch (_) {
+      _closing = null;
+      rethrow;
+    }
   }
 }

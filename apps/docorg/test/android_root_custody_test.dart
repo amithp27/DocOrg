@@ -22,6 +22,52 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   Uint8List vault() => Uint8List(16)..[0] = 1;
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  test('root close joins an in-flight cancellation and concurrent closes share release', () async {
+    final held = Completer<void>(),
+        entered = Completer<void>(),
+        calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'cancel') {
+        entered.complete();
+        await held.future;
+      }
+      return null;
+    });
+    final adapter = ExperimentalAndroidRootCustody();
+    final cancelling = adapter.cancel();
+    await entered.future;
+    final first = adapter.close(), second = adapter.close();
+    expect(identical(first, second), isTrue);
+    expect(calls, ['cancel']);
+    held.complete();
+    await cancelling;
+    await first;
+    await second;
+    expect(calls, ['cancel', 'cleanup']);
+    await adapter.close();
+    expect(calls, ['cancel', 'cleanup']);
+  });
+  test('failed root release is retryable while all further key operations stay closed', () async {
+    final calls = <String>[];
+    var fail = true;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'cleanup' && fail) {
+        throw PlatformException(code: 'cleanup_failed');
+      }
+      return null;
+    });
+    final adapter = ExperimentalAndroidRootCustody();
+    await expectLater(adapter.close(), throwsA(isA<PlatformException>()));
+    await expectLater(
+      adapter.unwrap(Uint8List(100), vault()),
+      throwsStateError,
+    );
+    fail = false;
+    await adapter.close();
+    expect(calls, ['cancel', 'cleanup', 'cancel', 'cleanup']);
+  });
   test('fresh enrollment publishes only under its reserved locator', () async {
     const locator = '00000000000000000000000000000002';
     final store = Uint8List(16)..[15] = 4;

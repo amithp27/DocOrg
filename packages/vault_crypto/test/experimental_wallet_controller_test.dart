@@ -1,0 +1,353 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:test/test.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
+import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
+import 'package:vault_crypto/experimental_wallet_controller.dart';
+
+import 'experimental_synthetic_enrollment_probe_test.dart' show MemoryPort;
+
+final class GuardPort implements ExperimentalEnrollmentRootPort {
+  GuardPort(this.memory);
+  final MemoryPort memory;
+  Completer<void>? loadStarted, allowLoad, closeStarted, allowClose;
+  bool failClose = false, failAfterCommit = false;
+  @override
+  String? get enrollmentId => memory.enrollmentId;
+  @override
+  Uint8List? get storeId => memory.storeId;
+  @override
+  Future<Uint8List> loadEnrollment(String locator) async {
+    loadStarted?.complete();
+    if (allowLoad != null) await allowLoad!.future;
+    return memory.loadEnrollment(locator);
+  }
+
+  @override
+  Future<void> close() async {
+    if (closeStarted?.isCompleted == false) closeStarted!.complete();
+    if (allowClose != null) await allowClose!.future;
+    if (failClose) throw StateError('Synthetic cleanup failed');
+    await memory.close();
+  }
+
+  @override
+  Future<void> cancel() => memory.cancel();
+  @override
+  Future<ExperimentalSyntheticCiphertextStore> openStore({
+    required bool create,
+  }) async => CommitStore(
+    await memory.openStore(create: create),
+    () => failAfterCommit,
+  );
+  @override
+  Future<Uint8List> wrap(Uint8List root, Uint8List vault) =>
+      memory.wrap(root, vault);
+  @override
+  Future<Uint8List> unwrap(Uint8List envelope, Uint8List vault) =>
+      memory.unwrap(envelope, vault);
+  @override
+  Future<void> publishEnrollment(Uint8List record) =>
+      memory.publishEnrollment(record);
+}
+
+final class CommitStore implements ExperimentalSyntheticCiphertextStore {
+  CommitStore(this.delegate, this.fail);
+  final ExperimentalSyntheticCiphertextStore delegate;
+  final bool Function() fail;
+  @override
+  String get fixtureId => delegate.fixtureId;
+  @override
+  void Function()? get onRevoked => delegate.onRevoked;
+  @override
+  set onRevoked(void Function()? callback) {
+    delegate.onRevoked = callback;
+  }
+
+  @override
+  Future<void> installObject(Uint8List id, Stream<Uint8List> ciphertext) =>
+      delegate.installObject(id, ciphertext);
+  @override
+  Stream<Uint8List> readObject(Uint8List id) => delegate.readObject(id);
+  @override
+  Future<Uint8List?> readHead() => delegate.readHead();
+  @override
+  Future<void> commitHead(Uint8List? expected, Uint8List next) async {
+    await delegate.commitHead(expected, next);
+    if (fail())
+      throw ExperimentalCommitOutcomeUnknown(
+        StateError('Synthetic lost reply after commit'),
+      );
+  }
+
+  @override
+  Future<void> cancel() => delegate.cancel();
+  @override
+  Future<void> close() => delegate.close();
+}
+
+void main() {
+  late MemoryPort memory;
+  late ExperimentalWalletController controller;
+  final ports = <GuardPort>[];
+  setUp(() async {
+    memory = MemoryPort();
+    ports.clear();
+    await prepareSyntheticDeviceEnrollment(
+      port: memory,
+      registerKeyRevocation: (_) {},
+    );
+    controller = ExperimentalWalletController(
+      locator: memory.enrollmentId!,
+      createPort: () {
+        final port = GuardPort(memory);
+        ports.add(port);
+        return port;
+      },
+    );
+  });
+  tearDown(() async {
+    await controller.dispose();
+    memory.dispose();
+  });
+  Future<void> add(String name) => controller.importDocument(
+    plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+    sourceDisplayName: 'generated.bin',
+    friendlyName: name,
+    kind: ExperimentalDocumentKind.custom,
+    personIds: {'self'},
+    knownPeople: {'self'},
+  );
+  test('controller drives persisted list search import and reviewed deletion without exposing keys', () async {
+    await controller.unlock();
+    expect(controller.phase, ExperimentalWalletPhase.ready);
+    expect(controller.documents, isEmpty);
+    await add('Generated Alpha');
+    await add('Generated Beta');
+    expect(controller.documents.length, 2);
+    controller.setQuery('ALPHA');
+    expect(controller.documents.single.name, 'Generated Alpha');
+    final doc = controller.documents.single,
+        reviewed = controller.reviewedListing!;
+    controller.setNewestFirst(false);
+    await controller.deleteDocument(
+      documentId: doc.documentId,
+      reviewedHead: reviewed.head,
+    );
+    expect(controller.documents, isEmpty);
+    final closing = controller.lock();
+    expect(controller.documents, isEmpty);
+    expect(controller.reviewedListing, isNull);
+    expect(controller.query, isEmpty);
+    await closing;
+    await controller.unlock();
+    expect(controller.documents.single.name, 'Generated Beta');
+    expect(memory.wraps, 1);
+  });
+  test('replacement unlock waits for native close and never shares lifecycle ownership', () async {
+    await controller.unlock();
+    final old = ports.single;
+    old.closeStarted = Completer<void>();
+    old.allowClose = Completer<void>();
+    final closing = controller.lock();
+    await old.closeStarted!.future;
+    final next = controller.unlock();
+    await Future<void>.delayed(Duration.zero);
+    expect(ports.length, 1);
+    expect(controller.documents, isEmpty);
+    old.allowClose!.complete();
+    await closing;
+    await next;
+    expect(ports.length, 2);
+    expect(controller.phase, ExperimentalWalletPhase.ready);
+  });
+  test('background during unlock rejects its late result before a replacement can open', () async {
+    // Gate only the first factory's load; no real system prompt is involved.
+    final first = GuardPort(memory)
+      ..loadStarted = Completer<void>()
+      ..allowLoad = Completer<void>();
+    await controller.dispose();
+    controller = ExperimentalWalletController(
+      locator: memory.enrollmentId!,
+      createPort: () {
+        final port = ports.isEmpty ? first : GuardPort(memory);
+        ports.add(port);
+        return port;
+      },
+    );
+    final failed = expectLater(controller.unlock(), throwsStateError);
+    await first.loadStarted!.future;
+    final closing = controller.lock(), replacement = controller.unlock();
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.phase, ExperimentalWalletPhase.locking);
+    expect(ports.length, 1);
+    first.allowLoad!.complete();
+    await failed;
+    await closing;
+    await replacement;
+    expect(ports.length, 2);
+    expect(controller.phase, ExperimentalWalletPhase.ready);
+    expect(memory.wraps, 1);
+  });
+  test(
+    'failed cleanup blocks new unlock until explicit release retry succeeds',
+    () async {
+      await controller.unlock();
+      ports.single.failClose = true;
+      await expectLater(controller.lock(), throwsStateError);
+      expect(controller.phase, ExperimentalWalletPhase.blocked);
+      expect(controller.problem, ExperimentalWalletProblem.cleanupFailed);
+      expect(controller.documents, isEmpty);
+      await expectLater(controller.unlock(), throwsStateError);
+      expect(ports.length, 1);
+      ports.single.failClose = false;
+      await controller.lock();
+      await controller.unlock();
+      expect(ports.length, 2);
+      expect(memory.wraps, 1);
+    },
+  );
+  test(
+    'lock interrupts owned source and joins stale import without publishing it',
+    () async {
+      await controller.unlock();
+      final before = Uint8List.fromList(memory.data!.head!);
+      final started = Completer<void>(), release = Completer<void>();
+      var sourceCancelled = false;
+      Stream<Uint8List> source() async* {
+        started.complete();
+        yield Uint8List(65536);
+        await release.future;
+        yield Uint8List(1);
+      }
+
+      final failed = expectLater(
+        controller.importDocument(
+          plaintext: source(),
+          sourceDisplayName: 'generated.bin',
+          kind: ExperimentalDocumentKind.custom,
+          personIds: {'self'},
+          knownPeople: {'self'},
+          cancelSource: () async {
+            sourceCancelled = true;
+            release.complete();
+          },
+        ),
+        throwsStateError,
+      );
+      await started.future;
+      final closing = controller.lock();
+      expect(controller.documents, isEmpty);
+      expect(controller.reviewedListing, isNull);
+      await closing;
+      await failed;
+      expect(sourceCancelled, isTrue);
+      expect(memory.data!.head, before);
+      await controller.unlock();
+      expect(controller.documents, isEmpty);
+    },
+  );
+  test('stale delete confirmation locks for reconciliation and preserves both saved documents', () async {
+    await controller.unlock();
+    await add('First');
+    final reviewed = controller.reviewedListing!,
+        id = controller.documents.single.documentId;
+    await add('Second');
+    final before = Uint8List.fromList(memory.data!.head!);
+    await expectLater(
+      controller.deleteDocument(documentId: id, reviewedHead: reviewed.head),
+      throwsStateError,
+    );
+    await controller.lock();
+    expect(memory.data!.head, before);
+    await controller.unlock();
+    expect(controller.documents.length, 2);
+  });
+  test(
+    'failed source cancellation stays owned through explicit cleanup retry',
+    () async {
+      await controller.unlock();
+      final started = Completer<void>(), release = Completer<void>();
+      var attempts = 0;
+      Stream<Uint8List> source() async* {
+        started.complete();
+        yield Uint8List(65536);
+        await release.future;
+        yield Uint8List(1);
+      }
+
+      final failed = expectLater(
+        controller.importDocument(
+          plaintext: source(),
+          sourceDisplayName: 'generated.bin',
+          kind: ExperimentalDocumentKind.custom,
+          personIds: {'self'},
+          knownPeople: {'self'},
+          cancelSource: () async {
+            attempts++;
+            if (!release.isCompleted) release.complete();
+            if (attempts == 1)
+              throw StateError('Synthetic source release failed');
+          },
+        ),
+        throwsStateError,
+      );
+      await started.future;
+      await expectLater(controller.lock(), throwsStateError);
+      await failed;
+      expect(controller.phase, ExperimentalWalletPhase.blocked);
+      await expectLater(controller.unlock(), throwsStateError);
+      await controller.lock();
+      expect(attempts, 2);
+      await controller.unlock();
+      expect(controller.documents, isEmpty);
+    },
+  );
+  test('uncertain publication reports reconciliation even when session revokes before the UI catch', () async {
+    await controller.unlock();
+    ports.single.failAfterCommit = true;
+    await expectLater(
+      add('Retained after lost reply'),
+      throwsA(isA<ExperimentalCommitOutcomeUnknown>()),
+    );
+    await controller.lock();
+    expect(controller.problem, ExperimentalWalletProblem.operationFailed);
+    expect(controller.documents, isEmpty);
+    await controller.unlock();
+    expect(controller.documents.single.name, 'Retained after lost reply');
+    expect(memory.wraps, 1);
+  });
+  test('observer failure cannot prevent synchronous metadata clearing and native release', () async {
+    await controller.unlock();
+    await add('Private generated title');
+    controller.onChanged = () =>
+        throw StateError('Synthetic rendering failure');
+    final closing = controller.lock();
+    expect(controller.documents, isEmpty);
+    expect(controller.reviewedListing, isNull);
+    await closing;
+    expect(controller.phase, ExperimentalWalletPhase.locked);
+    expect(memory.closes, greaterThan(0));
+  });
+  test('dispose cancels pending unlock and prevents a late session or future reuse', () async {
+    final first = GuardPort(memory)
+      ..loadStarted = Completer<void>()
+      ..allowLoad = Completer<void>();
+    await controller.dispose();
+    controller = ExperimentalWalletController(
+      locator: memory.enrollmentId!,
+      createPort: () => first,
+    );
+    final failed = expectLater(controller.unlock(), throwsStateError);
+    await first.loadStarted!.future;
+    final disposed = controller.dispose();
+    expect(controller.documents, isEmpty);
+    expect(controller.isDisposed, isTrue);
+    first.allowLoad!.complete();
+    await failed;
+    await disposed;
+    await expectLater(controller.unlock(), throwsStateError);
+  });
+}

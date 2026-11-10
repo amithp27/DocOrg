@@ -2,6 +2,7 @@ package dev.docorg.docorg
 
 import android.os.Build
 import android.content.Intent
+import android.view.WindowManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -48,6 +49,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage)
         documentSources = ExperimentalDocumentSourceBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)

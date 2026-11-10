@@ -126,7 +126,7 @@ Future user-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Co
 - [ ] Evaluate full browser vault and worker boundaries; retain portable tests in the meantime.
 - [ ] Design optional Google/Apple sign-in and user-selected cloud sync separately from local vault unlock/recovery.
 
-Current next action: connect the tested session/document services to UI with exclusive lifecycle/close ownership; finish controlled source/private-renderer integration before admitting real files. S24 retained enrollment and generated document process-restart verification/delete pass. The experimental file target is now 250 MiB; VM/Chrome, native-host import/reopen and S24 large bridge checks pass. Complete retained-vault recovery/migrations, production custody, Pixel/lifecycle/memory and independent review remain open. Keep concise progress updates and usage tracking off.
+Current next action: physically validate the generated persisted-wallet screen; meanwhile finish controlled picker/provider/private-renderer integration with actual cancellation/IO evidence before real intake. UI session ownership and generated import/list/name search/sort/detail/delete are connected and tested. Earlier S24 retained enrollment/document restart and 250 MiB bridge evidence remain scoped to their developer probes. Complete retained-vault recovery/migrations, production custody/security admission, Pixel/lifecycle/memory and provider login/private profile/family persistence remain open. No phone is currently connected; continue useful offline work without requesting prompts. Keep concise updates, usage tracking off, existing browser server and source colors untouched.
 
 ## Account continuity and private family data — latest requirements
 
@@ -160,4 +160,8 @@ Current next action: connect the tested session/document services to UI with exc
 - [x] Build the disabled native selected-file adapter and pass seven mocked channel cases for admission, cancellation, metadata, bounds and cleanup retry. Actual provider/picker/capture admission remains open.
 - [x] Run S24 generated retained enrollment plus document save → forced process restart → authentication/list/verify/logical delete. No normal UI real-file behavior is implied.
 - [ ] Admit actual file-picker/provider cancellation and private renderer behavior; keep real intake disabled until required custody/source/security gates pass.
-- [ ] Add the UI session controller: own one enrollment lifecycle, clear document metadata on lock, join failed/complete close before replacement unlock, reject stale async results and map preservation/recovery errors without reset.
+- [x] Add/test the portable UI session controller: own one enrollment lifecycle, clear document metadata on lock, join failed/complete close before replacement unlock, reject stale async results and map preservation/recovery errors without reset.
+
+- [x] Connect a separate generated-data persisted wallet screen to unlock/import/list/name search/UTC sort/detail/logical delete and relock/reopen, with metadata concealment on lifecycle loss. Automated UI/startup tests and Android build pass; no physical acceptance yet.
+- [x] Coalesce Android root cancel/close ownership and retain retryable failed release; scoped adapter tests pass.
+- [ ] Run this new generated-wallet screen on Android through unlock, save, relock/reopen, background/form/detail concealment and cancellation; preserve retained enrollment and restore any temporary device settings.

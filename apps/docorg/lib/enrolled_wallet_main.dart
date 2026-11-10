@@ -1,0 +1,163 @@
+// Separate generated-data target. Launch through CatalogBridgeProbeActivity;
+// normal main.dart remains the fictional preview with real intake disabled.
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:vault_crypto/experimental_wallet_controller.dart';
+
+import 'dev/enrolled_wallet_page.dart';
+import 'dev/experimental_android_root_custody.dart';
+import 'dev/experimental_android_ciphertext_store.dart';
+import 'main.dart' show DocSafeApp, DocSafeIconAction, muted;
+
+void main() =>
+    runApp(const DocSafeApp(home: ExperimentalExistingWalletEntry()));
+
+class ExperimentalExistingWalletEntry extends StatefulWidget {
+  const ExperimentalExistingWalletEntry({super.key});
+  @override
+  State<ExperimentalExistingWalletEntry> createState() =>
+      _ExistingWalletState();
+}
+
+class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
+    with WidgetsBindingObserver {
+  List<String>? _enrollments;
+  bool _failed = false;
+  ExperimentalWalletController? _controller;
+  ExperimentalAndroidRootCustody? _custody;
+  Completer<void>? _foregroundReady;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_discover());
+  }
+
+  Future<void> _discover() async {
+    try {
+      final entries = await ExperimentalAndroidRootCustody.listEnrollments();
+      if (!mounted) return;
+      final options = await ExperimentalAndroidCiphertextStore.probeOptions();
+      if (!mounted) return;
+      final requested = options?['enrollment'];
+      if (entries == null ||
+          entries.length > 16 ||
+          entries.toSet().length != entries.length ||
+          entries.any((e) => !RegExp(r'^[0-9a-f]{32}$').hasMatch(e))) {
+        throw const FormatException('Invalid enrollment discovery');
+      }
+      setState(() => _enrollments = List.unmodifiable(entries));
+      // A missing explicitly requested wallet must never select a different one.
+      if (requested != null) {
+        if (requested is! String || !entries.contains(requested)) {
+          throw const FormatException('Requested enrollment unavailable');
+        }
+        _select(requested);
+      } else if (entries.length == 1) {
+        _select(entries.single);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _foreground() async {
+    if (!mounted) throw StateError('Wallet view closed');
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      return;
+    }
+    final ready = Completer<void>();
+    _foregroundReady = ready;
+    try {
+      await ready.future.timeout(const Duration(seconds: 10));
+    } finally {
+      if (identical(_foregroundReady, ready)) _foregroundReady = null;
+    }
+  }
+
+  void _select(String locator) {
+    if (_controller != null) return;
+    final controller = ExperimentalWalletController(
+      locator: locator,
+      createPort: () {
+        final custody = ExperimentalAndroidRootCustody(
+          waitForForeground: _foreground,
+        );
+        _custody = custody;
+        return custody;
+      },
+    );
+    setState(() => _controller = controller);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _foregroundReady?.isCompleted == false) {
+      _foregroundReady!.complete();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (_foregroundReady?.isCompleted == false) {
+      _foregroundReady!.completeError(StateError('Wallet view closed'));
+    }
+    super.dispose(); // Child page owns controller disposal and native release.
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (controller != null) {
+      return ExperimentalEnrolledWalletPage(
+        key: ObjectKey(controller),
+        controller: controller,
+        authenticationOwnsFocus: () => _custody?.awaitingAuthentication == true,
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('DocSafe')),
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_failed)
+                  const Text(
+                    'Existing wallet could not be loaded. Nothing was reset.',
+                  )
+                else if (_enrollments == null)
+                  const CircularProgressIndicator()
+                else if (_enrollments!.isEmpty)
+                  const Text(
+                    'No generated test wallet yet. Prepare an enrollment with the storage probe first.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: muted),
+                  )
+                else ...[
+                  const Text('Choose the exact test wallet'),
+                  const SizedBox(height: 24),
+                  for (final locator in _enrollments!)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: DocSafeIconAction(
+                        icon: Icons.lock_outline_rounded,
+                        label: locator.substring(0, 8),
+                        tooltip: 'Open test wallet $locator',
+                        onPressed: () => _select(locator),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

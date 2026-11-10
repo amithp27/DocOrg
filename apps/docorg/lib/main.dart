@@ -13,7 +13,8 @@ const muted = Color(0xFFBDB9B1);
 const accent = Color(0xFFE3C18D);
 
 class DocSafeApp extends StatelessWidget {
-  const DocSafeApp({super.key});
+  const DocSafeApp({super.key, this.home = const WalletPage()});
+  final Widget home;
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'DocSafe',
@@ -51,7 +52,37 @@ class DocSafeApp extends StatelessWidget {
       useMaterial3: true,
       fontFamily: 'sans-serif',
     ),
-    home: const WalletPage(),
+    home: home,
+  );
+}
+
+/// Shared document/shield mark; lock remains white in every wallet surface.
+class DocSafeMark extends StatelessWidget {
+  const DocSafeMark({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 42,
+    height: 42,
+    decoration: BoxDecoration(
+      color: accent,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: const Stack(
+      alignment: Alignment.center,
+      children: [
+        Icon(Icons.description_outlined, color: ink, size: 26),
+        Positioned(
+          right: 1,
+          bottom: 1,
+          child: Icon(Icons.shield_rounded, color: ink, size: 22),
+        ),
+        Positioned(
+          right: 6,
+          bottom: 6,
+          child: Icon(Icons.lock_rounded, color: Colors.white, size: 11),
+        ),
+      ],
+    ),
   );
 }
 
@@ -273,42 +304,7 @@ class _WalletPageState extends State<WalletPage> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: accent,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Icon(
-                            Icons.description_outlined,
-                            color: ink,
-                            size: 26,
-                          ),
-                          Positioned(
-                            right: 1,
-                            bottom: 1,
-                            child: Icon(
-                              Icons.shield_rounded,
-                              color: ink,
-                              size: 22,
-                            ),
-                          ),
-                          Positioned(
-                            right: 6,
-                            bottom: 6,
-                            child: Icon(
-                              Icons.lock_rounded,
-                              color: Colors.white,
-                              size: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    const DocSafeMark(),
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Text(
@@ -320,7 +316,7 @@ class _WalletPageState extends State<WalletPage> {
                         ),
                       ),
                     ),
-                    _IconAction(
+                    DocSafeIconAction(
                       label: 'Document',
                       tooltip: 'Add document',
                       onPressed: () => Navigator.push(
@@ -331,13 +327,13 @@ class _WalletPageState extends State<WalletPage> {
                       ),
                       icon: Icons.add_rounded,
                     ),
-                    _IconAction(
+                    DocSafeIconAction(
                       label: 'Trip',
                       tooltip: 'Create trip',
                       onPressed: createTrip,
                       icon: Icons.luggage_rounded,
                     ),
-                    _IconAction(
+                    DocSafeIconAction(
                       label: 'User',
                       tooltip: 'Account',
                       onPressed: () => Navigator.push(
@@ -493,8 +489,9 @@ class _WalletPageState extends State<WalletPage> {
   }
 }
 
-class _IconAction extends StatelessWidget {
-  const _IconAction({
+class DocSafeIconAction extends StatelessWidget {
+  const DocSafeIconAction({
+    super.key,
     required this.label,
     required this.tooltip,
     required this.icon,
@@ -691,7 +688,7 @@ class _DocumentAction extends StatelessWidget {
   final IconData icon;
   final String label;
   @override
-  Widget build(BuildContext context) => _IconAction(
+  Widget build(BuildContext context) => DocSafeIconAction(
     icon: icon,
     label: label,
     tooltip: '$label available after upload',
@@ -715,7 +712,7 @@ class _DetailRow extends StatelessWidget {
           ],
         ),
       ),
-      _IconAction(
+      DocSafeIconAction(
         label: 'Copy',
         tooltip: copyable
             ? 'Copy $label'
@@ -861,7 +858,7 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
                       style: TextStyle(color: muted),
                     ),
                   ),
-                  _IconAction(
+                  DocSafeIconAction(
                     icon: Icons.add_rounded,
                     label: 'Document',
                     tooltip: 'Add to trip coming later',
@@ -1016,12 +1013,12 @@ class AccountSignInPage extends StatelessWidget {
             Wrap(
               spacing: 20,
               children: [
-                _IconAction(
+                DocSafeIconAction(
                   icon: Icons.g_mobiledata_rounded,
                   label: 'Google',
                   tooltip: 'Google sign-in coming later',
                 ),
-                _IconAction(
+                DocSafeIconAction(
                   icon: Icons.apple,
                   label: 'Apple',
                   tooltip: 'Apple sign-in coming later',
@@ -1086,7 +1083,7 @@ class ProfilePreviewPage extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
-              const _IconAction(
+              const DocSafeIconAction(
                 icon: Icons.person_add_alt_1_outlined,
                 label: 'Add',
                 tooltip: 'Add family member coming later',
@@ -1095,12 +1092,12 @@ class ProfilePreviewPage extends StatelessWidget {
               Wrap(
                 spacing: 16,
                 children: [
-                  const _IconAction(
+                  const DocSafeIconAction(
                     icon: Icons.cloud_upload_outlined,
                     label: 'Cloud',
                     tooltip: 'Cloud save coming later',
                   ),
-                  _IconAction(
+                  DocSafeIconAction(
                     icon: Icons.language_rounded,
                     label: 'Language',
                     tooltip: 'Language preferences',
@@ -1456,12 +1453,12 @@ class _AddDraftPageState extends State<AddDraftPage> {
                 spacing: 12,
                 runSpacing: 12,
                 children: [
-                  _IconAction(
+                  DocSafeIconAction(
                     icon: Icons.folder_open_rounded,
                     label: 'Select',
                     tooltip: 'Select file coming soon',
                   ),
-                  _IconAction(
+                  DocSafeIconAction(
                     icon: Icons.photo_camera_outlined,
                     label: 'Capture',
                     tooltip: 'Capture photo coming soon',

@@ -1,0 +1,196 @@
+import 'dart:typed_data';
+
+import 'package:docorg/dev/enrolled_wallet_page.dart';
+import 'package:docorg/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
+import 'package:vault_crypto/experimental_wallet_controller.dart';
+
+import '../../../packages/vault_crypto/test/support/enrollment_memory_port.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late MemoryPort memory;
+  late ExperimentalWalletController wallet;
+  setUp(() async {
+    memory = MemoryPort();
+    await prepareSyntheticDeviceEnrollment(
+      port: memory,
+      registerKeyRevocation: (_) {},
+    );
+    wallet = ExperimentalWalletController(
+      locator: memory.enrollmentId!,
+      createPort: () => memory,
+    );
+  });
+  tearDown(() async {
+    await wallet.dispose();
+    memory.dispose();
+  });
+  Future<void> show(WidgetTester tester) async {
+    await tester.pumpWidget(
+      DocSafeApp(
+        home: ExperimentalEnrolledWalletPage(
+          key: ObjectKey(wallet),
+          controller: wallet,
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Unlock wallet'));
+    await tester.pumpAndSettle();
+    expect(wallet.phase, ExperimentalWalletPhase.ready);
+  }
+
+  Future<void> add() => wallet.importDocument(
+    plaintext: Stream.value(Uint8List.fromList([7, 8, 9])),
+    sourceDisplayName: 'Generated record',
+    friendlyName: 'Generated family record',
+    kind: ExperimentalDocumentKind.custom,
+    personIds: {'self'},
+    knownPeople: {'self'},
+  );
+  testWidgets(
+    'persisted wallet supports optional naming search detail and confirmed deletion',
+    (tester) async {
+      await show(tester);
+      expect(find.text('No documents yet'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Add generated document'),
+        -160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byTooltip('Add generated document'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('generatedFriendlyName')),
+        'Generated holiday',
+      );
+      await tester.tap(find.byTooltip('Save generated document'));
+      await tester.pumpAndSettle();
+      expect(find.text('Generated holiday'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('storedDocumentSearch')),
+        'missing',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No matching documents'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('storedDocumentSearch')),
+        'holiday',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Generated holiday'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 encrypted file'), findsOneWidget);
+      expect(find.text('View'), findsOneWidget);
+      expect(find.text('Share'), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete document'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(wallet.documents.length, 1);
+      await tester.tap(find.byTooltip('Delete document'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+      expect(wallet.documents, isEmpty);
+      expect(find.text('Generated holiday'), findsNothing);
+    },
+  );
+  testWidgets('manual lock and unlock reloads the saved document summary', (
+    tester,
+  ) async {
+    await show(tester);
+    await add();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Lock wallet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Generated family record'), findsNothing);
+    await tester.tap(find.byTooltip('Unlock wallet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Generated family record'), findsOneWidget);
+    expect(memory.wraps, 1);
+  });
+  testWidgets('background clears metadata in an open persisted detail screen', (
+    tester,
+  ) async {
+    await show(tester);
+    await add();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Generated family record'));
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    expect(wallet.documents, isEmpty);
+    expect(wallet.reviewedListing, isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('Generated family record'), findsNothing);
+    expect(find.text('Wallet locked'), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(wallet.phase, ExperimentalWalletPhase.locked);
+  });
+  testWidgets(
+    'lock clears an unfinished friendly name and cannot save a late form',
+    (tester) async {
+      await show(tester);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Add generated document'),
+        -160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byTooltip('Add generated document'));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('generatedFriendlyName'));
+      await tester.enterText(field, 'Generated private title');
+      final input = tester.widget<TextField>(field).controller!;
+      final closing = wallet.lock();
+      expect(input.text, isEmpty);
+      await closing;
+      await tester.pumpAndSettle();
+      expect(find.text('Generated private title'), findsNothing);
+      expect(find.byTooltip('Save generated document'), findsNothing);
+    },
+  );
+  testWidgets(
+    'large text fits the generated wallet and naming sheet on a small phone',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(2),
+            ),
+            child: ExperimentalEnrolledWalletPage(
+              key: ObjectKey(wallet),
+              controller: wallet,
+            ),
+          ),
+        ),
+      );
+      await tester.scrollUntilVisible(
+        find.byTooltip('Unlock wallet'),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byTooltip('Unlock wallet'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Add generated document'),
+        -160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byTooltip('Add generated document'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
