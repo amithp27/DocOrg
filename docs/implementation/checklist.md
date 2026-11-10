@@ -39,6 +39,7 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 - [ ] For camera captures, test orientation, focus/glare, image size, metadata and source/temporary copies; never silently save plaintext to a public gallery. Images use a shared image-processing path; PDFs may require separate extraction.
 - [x] Probe a synthetic host file/index update across eight forced process-exit points, detect a missing committed file and reject stale writers in five host two-process races.
 - [x] Probe a host-only cooperating writer/recovery lock: active writer blocks cleanup; after process exit, remove a synthetic orphan and preserve a referenced fixture.
+- [x] Probe eight host-only synthetic journal exit points, repeated recovery and preservation of partial evidence when committed data is missing or corrupt.
 - [x] Build a debug-only Android private-storage probe using 4 MiB of generated data; verify the probe is absent from the release manifest. No phone was connected for this build.
 - [x] Run synthetic 4 MiB and 100 MiB private-file write, sync, read and cleanup on S24 Ultra; user reported PASS for both.
 - [x] On S24 Ultra, force-stop the debug process after writing a complete synthetic marker and during a paused synthetic write; user reported both markers were detected and removed after restart.

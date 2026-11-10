@@ -72,6 +72,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | Android 100 MiB encrypted temporary file | Check generated-data encryption, private staging, authenticated read and cleanup on S24 Ultra. |
 | Host process-exit and stale-writer storage probe | Check a synthetic file/index update across selected process exits and competing writers. |
 | Host active-writer recovery lock probe | Check a cooperating writer prevents cleanup until it exits, then remove an orphan while preserving referenced data. |
+| Host synthetic import-journal crash probe | Exercise eight process-exit points, repeat recovery, and preserve evidence when committed data is missing or corrupt. |
 | Native C recovery and passphrase vectors | Independently reproduce and decrypt synthetic envelope vectors. |
 | Crypto source provenance check | Compare pinned sodium source files and browser artifact hashes. |
 | Android release manifest check | Confirm debug-only test activities are absent and automatic backup is disabled. |
