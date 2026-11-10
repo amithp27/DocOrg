@@ -1,9 +1,13 @@
 // Separate generated-data target. Launch through CatalogBridgeProbeActivity;
 // normal main.dart remains the fictional preview with real intake disabled.
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+
+import 'dev/experimental_android_document_source.dart';
 
 import 'dev/enrolled_wallet_page.dart';
 import 'dev/experimental_android_root_custody.dart';
@@ -91,6 +95,46 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     setState(() => _controller = controller);
   }
 
+  Future<void> _importGenerated(
+    String name,
+    ExperimentalWalletAction action,
+  ) async {
+    final controller = _controller!, custody = _custody;
+    controller.requireAction(action);
+    final store = custody?.storeId;
+    if (store == null) {
+      throw StateError('No authenticated source/store binding');
+    }
+    ExperimentalAndroidDocumentSource? source;
+    var cancelled = false;
+    Future<void> closeInput() async {
+      cancelled = true;
+      await source?.close();
+    }
+
+    Stream<Uint8List> input() async* {
+      source = await ExperimentalAndroidDocumentSource.generated(bytes: 4096);
+      if (cancelled) throw StateError('Generated input revoked');
+      controller.requireAction(action);
+      yield* source!.read(enrollment: controller.locator, storeId: store);
+    }
+
+    try {
+      await controller.importDocument(
+        action: action,
+        plaintext: input(),
+        sourceDisplayName: 'Generated native document',
+        friendlyName: name.isEmpty ? null : name,
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+        cancelSource: closeInput,
+      );
+    } finally {
+      await source?.close();
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
@@ -116,6 +160,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         key: ObjectKey(controller),
         controller: controller,
         authenticationOwnsFocus: () => _custody?.awaitingAuthentication == true,
+        importGenerated: _importGenerated,
       );
     }
     return Scaffold(

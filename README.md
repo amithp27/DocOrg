@@ -162,6 +162,9 @@ Preventing data loss is a highest-priority acceptance gate. Supported upgrades m
 
 The [complete test catalog](docs/implementation/test-catalog.md) lists individual automated and completed device/probe test names and their intent. Results and limitations are recorded in the project log; listing a test does not mean it has passed on every platform.
 
+Controlled-source follow-up now checks generated private files through Android’s bounded reader, delayed-open cancellation, changed file lengths and stale UI actions. Host proofs, app59 tests, controller12 on VM/Chrome and an API35 native source probe passed. External file selection stays disabled pending full integration and provider/device checks; private viewing, camera and encrypted profile/login work are next.
+
+
 | Test area | Intent |
 | --- | --- |
 | Encryption, framing and vectors | Check interoperability, bounded streaming, authentication and rejection of altered or incomplete data. |

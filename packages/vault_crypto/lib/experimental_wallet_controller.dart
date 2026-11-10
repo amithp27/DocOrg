@@ -27,6 +27,14 @@ enum ExperimentalWalletProblem {
   observerFailed,
 }
 
+/// An in-process UI action scoped to one exact controller/unlock generation.
+/// This is not a native export grant or a replacement for root authentication.
+final class ExperimentalWalletAction {
+  ExperimentalWalletAction._(this._owner, this._generation);
+  final Object _owner;
+  final int _generation;
+}
+
 final class ExperimentalWalletController {
   ExperimentalWalletController({
     required this.locator,
@@ -59,6 +67,21 @@ final class ExperimentalWalletController {
   String get query => _query;
   bool get newestFirst => _newestFirst;
   bool get isDisposed => _disposed;
+  ExperimentalWalletAction beginAction() {
+    if (_disposed || _phase != ExperimentalWalletPhase.ready)
+      throw StateError('Wallet action unavailable');
+    return ExperimentalWalletAction._(this, _generation);
+  }
+
+  bool isCurrentAction(ExperimentalWalletAction action) =>
+      !_disposed &&
+      (_phase == ExperimentalWalletPhase.ready ||
+          _phase == ExperimentalWalletPhase.working) &&
+      identical(action._owner, this) &&
+      action._generation == _generation;
+  void requireAction(ExperimentalWalletAction action) {
+    if (!isCurrentAction(action)) throw StateError('Wallet action revoked');
+  }
 
   void _notify() {
     if (_disposed) return;
@@ -224,7 +247,9 @@ final class ExperimentalWalletController {
     required Set<String> personIds,
     required Set<String> knownPeople,
     Future<void> Function()? cancelSource,
+    ExperimentalWalletAction? action,
   }) {
+    if (action != null) requireAction(action);
     // Freeze UI-owned inputs before any asynchronous work.
     final people = Set<String>.of(personIds),
         known = Set<String>.of(knownPeople);
@@ -243,7 +268,9 @@ final class ExperimentalWalletController {
   Future<void> deleteDocument({
     required Uint8List documentId,
     required Uint8List reviewedHead,
+    ExperimentalWalletAction? action,
   }) {
+    if (action != null) requireAction(action);
     final id = Uint8List.fromList(documentId),
         head = Uint8List.fromList(reviewedHead);
     return _operation(

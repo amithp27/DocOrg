@@ -304,3 +304,19 @@ The table groups intent where tests share a suite. For exact executable cases, s
 | USB wake restoration/readback | Restore captured device preference exactly after testing. |
 | Generated/native/normal/release launcher manifests | Select one appropriate launcher per build and keep debug aliases/probes out of release. |
 | Shared native/web/iOS brand artifacts | Check source colors, PNG dimensions/CRC, opaque iOS assets and white native lock. |
+
+
+## Controlled native source follow-up
+
+| Test name | Intent |
+| --- | --- |
+| old action cannot save or delete after lock/reunlock even if the head is unchanged | Bind UI consent to exact owner/unlock generation and retain safe operation/cleanup ownership. |
+| a captured action remains valid inside its one in-flight import | Bind UI consent to exact owner/unlock generation and retain safe operation/cleanup ownership. |
+| generated factory accepts only bounded counts and binds its returned size | Bound native test source creation and reject late source access without an external-file fallback. |
+| close before native open returns prevents any subsequent read | Bound native test source creation and reject late source access without an external-file fallback. |
+| old detail scope cannot redisplay metadata after a new unlock | Prevent old forms/detail metadata/actions from reviving after lock/reunlock. |
+| old naming form stays cancelled across lock and a new unlock | Prevent old forms/detail metadata/actions from reviving after lock/reunlock. |
+| Host generated source owner | Check exact seeded bytes/size, cancellation, private modes, retained-fixture cap, symlink/replacement refusal and nonrecursive cleanup retry. |
+| Host source input owner | Check late input closure, close failure ownership/retry and100 controlled delayed-open cancellations. |
+| Host source length accounting | Check250MiB boundary/one-extra-byte, known/unknown EOF, actual truncation and invalid chunks. |
+| Android API35 generated ContentResolver probe | Verify real platform descriptor bytes/closure, late input closure, actual truncated file rejection and exact fixture cleanup; no wallet keys or user files. |

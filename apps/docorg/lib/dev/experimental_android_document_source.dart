@@ -32,6 +32,35 @@ final class ExperimentalAndroidDocumentSource {
     MethodChannel channel = const MethodChannel(channelName),
   }) async {
     final reply = await channel.invokeMapMethod<String, dynamic>('select');
+    return _decode(reply, channel);
+  }
+
+  /// Controlled native file-backed fixture only. No external URI/path, selected
+  /// user file, picker-admission override or root/content key crosses this API.
+  static Future<ExperimentalAndroidDocumentSource> generated({
+    int bytes = 196625,
+    MethodChannel channel = const MethodChannel(channelName),
+  }) async {
+    if (bytes < 1 || bytes > 4 * 1024 * 1024) {
+      throw ArgumentError('Generated fixture bound');
+    }
+    final reply = await channel.invokeMapMethod<String, dynamic>(
+      'createGenerated',
+      {'bytes': bytes},
+    );
+    final source = await _decode(reply, channel);
+    if (source == null) throw const FormatException('Missing generated source');
+    if (source.sizeHint != bytes) {
+      await source.close();
+      throw const FormatException('Generated fixture size mismatch');
+    }
+    return source;
+  }
+
+  static Future<ExperimentalAndroidDocumentSource?> _decode(
+    Map<String, dynamic>? reply,
+    MethodChannel channel,
+  ) async {
     if (reply == null) return null;
     final token = reply['source'],
         name = reply['name'],

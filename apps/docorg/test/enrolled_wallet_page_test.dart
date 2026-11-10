@@ -51,6 +51,41 @@ void main() {
     personIds: {'self'},
     knownPeople: {'self'},
   );
+  testWidgets('old detail scope cannot redisplay metadata after a new unlock', (
+    tester,
+  ) async {
+    await show(tester);
+    await add();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Generated family record'));
+    await tester.pumpAndSettle();
+    await wallet.lock();
+    await tester.pumpAndSettle();
+    await wallet.unlock();
+    await tester.pumpAndSettle();
+    expect(find.text('Generated family record'), findsNothing);
+    expect(find.text('Reopen this document'), findsOneWidget);
+    expect(find.byTooltip('Delete document'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('old naming form stays cancelled across lock and a new unlock', (
+    tester,
+  ) async {
+    await show(tester);
+    await tester.tap(find.byTooltip('Add generated document'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('generatedFriendlyName')),
+      'Generated obsolete draft',
+    );
+    await wallet.lock();
+    await tester.pumpAndSettle();
+    await wallet.unlock();
+    await tester.pumpAndSettle();
+    expect(find.text('Generated obsolete draft'), findsNothing);
+    expect(find.byTooltip('Save generated document'), findsNothing);
+    expect(find.text('Draft cancelled'), findsOneWidget);
+  });
   testWidgets(
     'persisted wallet supports optional naming search detail and confirmed deletion',
     (tester) async {

@@ -40,9 +40,15 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
     super.key,
     required this.controller,
     this.authenticationOwnsFocus,
+    this.importGenerated,
   });
   final ExperimentalWalletController controller;
   final bool Function()? authenticationOwnsFocus;
+  final Future<void> Function(
+    String friendlyName,
+    ExperimentalWalletAction action,
+  )?
+  importGenerated;
   @override
   State<ExperimentalEnrolledWalletPage> createState() => _WalletState();
 }
@@ -97,19 +103,28 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   }
 
   Future<void> _add() async {
+    if (wallet.phase != ExperimentalWalletPhase.ready) return;
+    final action = wallet.beginAction();
     final name = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      builder: (context) =>
-          _GeneratedNameSheet(revision: _revision, wallet: wallet),
+      builder: (context) => _GeneratedNameSheet(
+        revision: _revision,
+        wallet: wallet,
+        scope: action,
+      ),
     );
-    if (!mounted ||
-        name == null ||
-        wallet.phase != ExperimentalWalletPhase.ready) {
+    if (!mounted || name == null || !wallet.isCurrentAction(action)) {
+      return;
+    }
+    final nativeImport = widget.importGenerated;
+    if (nativeImport != null) {
+      await _safely(() => nativeImport(name, action));
       return;
     }
     await _safely(
       () => wallet.importDocument(
+        action: action,
         plaintext: Stream.value(
           Uint8List.fromList(List.generate(4096, (i) => i % 251)),
         ),
@@ -123,11 +138,14 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   }
 
   Future<void> _open(ExperimentalStoredDocument document) async {
+    if (wallet.phase != ExperimentalWalletPhase.ready) return;
+    final scope = wallet.beginAction();
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (_) => _PersistedDetail(
           document: document,
+          scope: scope,
           wallet: wallet,
           revision: _revision,
         ),
@@ -196,7 +214,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                             key: const ValueKey('storedDocumentSearch'),
                             controller: _search,
                             maxLength: 256,
-                            onChanged: wallet.setQuery,
+                            onChanged: (value) {
+                              if (hasMetadata) wallet.setQuery(value);
+                            },
                             decoration: const InputDecoration(
                               hintText: 'Search documents',
                               counterText: '',
@@ -214,7 +234,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                         PopupMenuButton<bool>(
                           tooltip: 'Sort documents',
                           initialValue: wallet.newestFirst,
-                          onSelected: wallet.setNewestFirst,
+                          onSelected: (value) {
+                            if (hasMetadata) wallet.setNewestFirst(value);
+                          },
                           itemBuilder: (_) => const [
                             PopupMenuItem(
                               value: true,
@@ -334,9 +356,14 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
 }
 
 class _GeneratedNameSheet extends StatefulWidget {
-  const _GeneratedNameSheet({required this.revision, required this.wallet});
+  const _GeneratedNameSheet({
+    required this.revision,
+    required this.wallet,
+    required this.scope,
+  });
   final ValueNotifier<int> revision;
   final ExperimentalWalletController wallet;
+  final ExperimentalWalletAction scope;
   @override
   State<_GeneratedNameSheet> createState() => _NameState();
 }
@@ -350,7 +377,10 @@ class _NameState extends State<_GeneratedNameSheet> {
   }
 
   void _changed() {
-    if (widget.wallet.phase != ExperimentalWalletPhase.ready) name.clear();
+    if (!widget.wallet.isCurrentAction(widget.scope) ||
+        widget.wallet.phase != ExperimentalWalletPhase.ready) {
+      name.clear();
+    }
   }
 
   @override
@@ -364,11 +394,16 @@ class _NameState extends State<_GeneratedNameSheet> {
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: widget.revision,
     builder: (context, _, child) {
-      if (widget.wallet.phase != ExperimentalWalletPhase.ready) {
-        return const SafeArea(
+      if (!widget.wallet.isCurrentAction(widget.scope) ||
+          widget.wallet.phase != ExperimentalWalletPhase.ready) {
+        return SafeArea(
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(32),
-            child: Text('Wallet locked'),
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              widget.wallet.phase == ExperimentalWalletPhase.ready
+                  ? 'Draft cancelled'
+                  : 'Wallet locked',
+            ),
           ),
         );
       }
@@ -434,23 +469,29 @@ class _NameState extends State<_GeneratedNameSheet> {
 class _PersistedDetail extends StatelessWidget {
   const _PersistedDetail({
     required this.document,
+    required this.scope,
     required this.wallet,
     required this.revision,
   });
   final ExperimentalStoredDocument document;
+  final ExperimentalWalletAction scope;
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
   Future<void> _delete(BuildContext context) async {
     final reviewed = wallet.reviewedListing;
-    if (reviewed == null || wallet.phase != ExperimentalWalletPhase.ready) {
+    if (reviewed == null ||
+        !wallet.isCurrentAction(scope) ||
+        wallet.phase != ExperimentalWalletPhase.ready) {
       return;
     }
+    final action = wallet.beginAction();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => ValueListenableBuilder<int>(
         valueListenable: revision,
         builder: (context, _, child) {
-          if (wallet.phase != ExperimentalWalletPhase.ready) {
+          if (!wallet.isCurrentAction(action) ||
+              wallet.phase != ExperimentalWalletPhase.ready) {
             return const AlertDialog(content: Text('Wallet locked'));
           }
           return AlertDialog(
@@ -472,13 +513,14 @@ class _PersistedDetail extends StatelessWidget {
     );
     if (!context.mounted ||
         confirmed != true ||
-        wallet.phase != ExperimentalWalletPhase.ready) {
+        !wallet.isCurrentAction(action)) {
       return;
     }
     try {
       await wallet.deleteDocument(
         documentId: document.documentId,
         reviewedHead: reviewed.head,
+        action: action,
       );
       if (context.mounted) Navigator.pop(context);
     } catch (_) {
@@ -490,9 +532,7 @@ class _PersistedDetail extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: revision,
     builder: (context, _, child) {
-      final visible =
-          wallet.phase == ExperimentalWalletPhase.ready ||
-          wallet.phase == ExperimentalWalletPhase.working;
+      final visible = wallet.isCurrentAction(scope);
       return Scaffold(
         appBar: AppBar(title: const Text('Document')),
         body: SafeArea(
@@ -503,7 +543,12 @@ class _PersistedDetail extends StatelessWidget {
                 padding: const EdgeInsets.all(24),
                 children: [
                   if (!visible)
-                    const Text('Wallet locked')
+                    Text(
+                      wallet.phase == ExperimentalWalletPhase.ready ||
+                              wallet.phase == ExperimentalWalletPhase.working
+                          ? 'Reopen this document'
+                          : 'Wallet locked',
+                    )
                   else ...[
                     Text(
                       document.name,

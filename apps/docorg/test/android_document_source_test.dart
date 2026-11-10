@@ -15,6 +15,67 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  test(
+    'generated factory accepts only bounded counts and binds its returned size',
+    () async {
+      final calls = <String>[];
+      var requested = 0;
+      var wrong = false;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'createGenerated') {
+          expect((call.arguments as Map).keys, ['bytes']);
+          requested = (call.arguments as Map)['bytes'] as int;
+          return metadata(size: wrong ? requested + 1 : requested);
+        }
+        return null;
+      });
+      for (final bytes in [0, -1, 4 * 1024 * 1024 + 1]) {
+        await expectLater(
+          ExperimentalAndroidDocumentSource.generated(bytes: bytes),
+          throwsArgumentError,
+        );
+      }
+      expect(calls, isEmpty);
+      final source = (await ExperimentalAndroidDocumentSource.generated(
+        bytes: 196625,
+      ));
+      expect(source.sizeHint, 196625);
+      await source.close();
+      wrong = true;
+      await expectLater(
+        ExperimentalAndroidDocumentSource.generated(bytes: 2),
+        throwsFormatException,
+      );
+      expect(calls, ['createGenerated', 'close', 'createGenerated', 'close']);
+    },
+  );
+  test(
+    'close before native open returns prevents any subsequent read',
+    () async {
+      final opened = Completer<void>(), entered = Completer<void>();
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'select') return metadata();
+        if (call.method == 'open') {
+          entered.complete();
+          await opened.future;
+        }
+        return null;
+      });
+      final source = (await ExperimentalAndroidDocumentSource.select())!;
+      final failed = expectLater(
+        source.read(enrollment: enrollment, storeId: store()).toList(),
+        throwsStateError,
+      );
+      await entered.future;
+      await source.close();
+      opened.complete();
+      await failed;
+      expect(calls, ['select', 'open', 'close']);
+    },
+  );
   test('native admission rejection propagates without a fallback', () async {
     final calls = <String>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

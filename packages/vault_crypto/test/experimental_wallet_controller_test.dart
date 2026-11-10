@@ -120,6 +120,68 @@ void main() {
     personIds: {'self'},
     knownPeople: {'self'},
   );
+  test('old action cannot save or delete after lock/reunlock even if the head is unchanged', () async {
+    await controller.unlock();
+    await add('Keep this generated record');
+    final reviewed = controller.reviewedListing!,
+        document = controller.documents.single,
+        action = controller.beginAction();
+    await controller.lock();
+    await controller.unlock();
+    final before = Uint8List.fromList(memory.data!.head!);
+    var consumed = false;
+    Stream<Uint8List> input() async* {
+      consumed = true;
+      yield Uint8List(1);
+    }
+
+    expect(
+      () => controller.importDocument(
+        action: action,
+        plaintext: input(),
+        sourceDisplayName: 'generated.bin',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      ),
+      throwsStateError,
+    );
+    expect(
+      () => controller.deleteDocument(
+        action: action,
+        documentId: document.documentId,
+        reviewedHead: reviewed.head,
+      ),
+      throwsStateError,
+    );
+    expect(consumed, isFalse);
+    expect(memory.data!.head, before);
+    expect(controller.phase, ExperimentalWalletPhase.ready);
+  });
+  test(
+    'a captured action remains valid inside its one in-flight import',
+    () async {
+      await controller.unlock();
+      final action = controller.beginAction();
+      var checked = false;
+      Stream<Uint8List> input() async* {
+        controller.requireAction(action);
+        checked = true;
+        yield Uint8List(3);
+      }
+
+      await controller.importDocument(
+        action: action,
+        plaintext: input(),
+        sourceDisplayName: 'generated.bin',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      expect(checked, isTrue);
+      expect(controller.documents.length, 1);
+    },
+  );
   test('controller drives persisted list search import and reviewed deletion without exposing keys', () async {
     await controller.unlock();
     expect(controller.phase, ExperimentalWalletPhase.ready);
