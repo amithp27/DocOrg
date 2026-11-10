@@ -22,6 +22,8 @@ The journal/index encryption and integrity scheme, directory and database durabi
 
 On the macOS host, a synthetic Dart `RandomAccessFile.lock` test confirmed that two descriptors in the same process can both acquire an exclusive advisory lock and closing either descriptor releases the process's locks on that file. Dart's bundled SDK documents these POSIX semantics. Therefore a file lock alone cannot provide same-process/isolate mutual exclusion, and an unrelated close can undermine it. The earlier Python probe uses `flock`; its result must not be generalized to Dart's lock implementation. A candidate design needs explicit process-wide admission, carefully owned native lock handles, cross-process tests, and Android/iOS-specific evidence. Noncooperating processes and lock-file replacement are separate risks. No production lock adapter is admitted.
 
+A separate macOS synthetic test also renamed a locked file and created a new file at the old path: another process could lock the replacement while the original inode remained locked. A real adapter must protect and validate the lock-file identity and directory against replacement; the existence of a lock at a path alone is not sufficient. This test does not establish mobile filesystem behavior or a complete mitigation.
+
 ## Recovery invariants
 
 | Condition after restart | Required outcome |
