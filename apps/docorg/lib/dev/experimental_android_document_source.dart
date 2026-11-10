@@ -16,6 +16,9 @@ final class ExperimentalAndroidDocumentSource {
     this.sizeHint,
   );
   static const channelName = 'docsafe.experimental.document_source';
+  // Must stay false until physical picker/camera, lifecycle and cleanup gates
+  // pass. Native ADMITTED independently rejects real input; UI is no bypass.
+  static const realIntakeAdmitted = false;
   static const maxBytes = ExperimentalStreamEncryption.maxFileBytes;
   static final _id = RegExp(r'^[0-9a-f]{32}$');
   final MethodChannel _channel;

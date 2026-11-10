@@ -235,22 +235,27 @@ final class ExperimentalEnrolledWalletSession {
     required ExperimentalDocumentKind kind,
     required Set<String> personIds,
     required Set<String> knownPeople,
-  }) => _run(
-    () => importExperimentalDocument(
-      sodium: _sodium,
-      rootKey: _root,
-      vaultId: _vault,
-      store: _store,
-      plaintext: plaintext,
-      sourceDisplayName: sourceDisplayName,
-      friendlyName: friendlyName,
-      kind: kind,
-      personIds: personIds,
-      knownPeople: knownPeople,
-      registerKeyRevocation: _childRegistration,
-    ),
-    mutating: true,
-  );
+    Uint8List? reviewedHead,
+  }) {
+    final head = reviewedHead == null ? null : Uint8List.fromList(reviewedHead);
+    return _run(
+      () => importExperimentalDocument(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+        store: _store,
+        plaintext: plaintext,
+        sourceDisplayName: sourceDisplayName,
+        friendlyName: friendlyName,
+        kind: kind,
+        personIds: personIds,
+        knownPeople: knownPeople,
+        reviewedHead: head,
+        registerKeyRevocation: _childRegistration,
+      ),
+      mutating: true,
+    );
+  }
 
   Future<void> deleteDocument({
     required Uint8List documentId,

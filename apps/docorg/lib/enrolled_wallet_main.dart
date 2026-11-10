@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
+import 'package:vault_crypto/experimental_wallet_intake.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 
 import 'dev/experimental_android_document_source.dart';
@@ -97,8 +98,9 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   }
 
   Future<void> _importGenerated(
-    String name,
+    ExperimentalDocumentIntakeMetadata metadata,
     ExperimentalWalletAction action,
+    Uint8List reviewedHead,
   ) async {
     final controller = _controller!, custody = _custody;
     controller.requireAction(action);
@@ -123,17 +125,42 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     try {
       await controller.importDocument(
         action: action,
+        reviewedHead: reviewedHead,
         plaintext: input(),
         sourceDisplayName: 'Generated camera image',
-        friendlyName: name.isEmpty ? null : name,
-        kind: ExperimentalDocumentKind.custom,
-        personIds: {'self'},
-        knownPeople: {'self'},
+        friendlyName: metadata.friendlyName,
+        kind: metadata.kind,
+        personIds: metadata.personIds,
+        knownPeople:
+            controller.reviewedListing?.household?.personIds ?? {'self'},
         cancelSource: closeInput,
       );
     } finally {
       await source?.close();
     }
+  }
+
+  Future<ExperimentalIntakeSource?> _pickSource(
+    ExperimentalIntakeRoute route,
+  ) async {
+    final source = route == ExperimentalIntakeRoute.select
+        ? await ExperimentalAndroidDocumentSource.select()
+        : await ExperimentalAndroidDocumentSource.capture();
+    if (source == null) return null;
+    return _AndroidIntakeSource(source, () {
+      // Resolve only after returning to the app and authenticating again.
+      final controller = _controller, store = _custody?.storeId;
+      if (!mounted ||
+          controller == null ||
+          store == null ||
+          !{
+            ExperimentalWalletPhase.ready,
+            ExperimentalWalletPhase.working,
+          }.contains(controller.phase)) {
+        throw StateError('No authenticated source/store binding');
+      }
+      return source.read(enrollment: controller.locator, storeId: store);
+    });
   }
 
   @override
@@ -162,6 +189,12 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         controller: controller,
         authenticationOwnsFocus: () => _custody?.awaitingAuthentication == true,
         importGenerated: _importGenerated,
+        sourceIntakeAvailable:
+            ExperimentalAndroidDocumentSource.realIntakeAdmitted,
+        pickSource: _pickSource,
+        cancelSourceSelection:
+            ExperimentalAndroidDocumentSource.cancelSelection,
+        waitForSourceForeground: _foreground,
         privateViewFactory: () {
           final store = _custody?.storeId;
           if (store == null) {
@@ -216,4 +249,18 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       ),
     );
   }
+}
+
+final class _AndroidIntakeSource implements ExperimentalIntakeSource {
+  _AndroidIntakeSource(this.source, this._read);
+  final ExperimentalAndroidDocumentSource source;
+  final Stream<Uint8List> Function() _read;
+  @override
+  String get displayName => source.displayName;
+  @override
+  int? get sizeHint => source.sizeHint;
+  @override
+  Stream<Uint8List> read() => _read();
+  @override
+  Future<void> close() => source.close();
 }

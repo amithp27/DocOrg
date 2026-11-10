@@ -397,3 +397,16 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Native retained-publication restart | Reopen actual fsync/CAS-restored histories across selected process exits; keep a separate original sentinel intact. |
 
 [Detailed protocol, results and remaining admission](evidence/2026-11-10-retained-history.md).
+
+## Reviewed document intake
+
+| Test name | Intent |
+| --- | --- |
+| Stale reviewed import | Reject a changed catalog before reading the selected source or installing ciphertext. |
+| Typed intake metadata UI | Persist searched type/name/owners, enforce single-owner IDs and conceal stale drafts. |
+| Owned source orchestration | Lock before selection; fresh unlock before review/read; join late selection, cancellation and retryable exact-source cleanup. |
+| Frozen selected metadata | Prevent a changing source getter from replacing the filename reviewed by the user. |
+| Interrupted input reconciliation | Avoid blind retries when cancellation may overlap publication. |
+| Connected Select/Capture UI | Persist reviewed typed input, keep capture cancellation locked, close source and remove drafts on background. |
+
+[Scope, reproduction and remaining gates](evidence/2026-11-10-reviewed-intake.md).

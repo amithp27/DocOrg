@@ -193,7 +193,9 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Add V4 authenticated predecessor links/empty genesis, retained-chain transport and exact-history isolated restore for the implemented linear schema; verify current/deleted documents and profile/family/trip data plus native publication-exit cases.
 - [x] Orchestrate fresh device-port root wrapping/enrollment only after verified restore; reject wrong kits/cancelled transfers and retain uncertain publication. Test ports only.
 - [ ] Admit durable export destination/readback, kit/recovery UI, native enrollment repair and legacy-history reconciliation before enabling user backup. Active-snapshot or partial archives must never be labelled complete.
-- [ ] Finish typed/owned real-file/photo intake UI and source/security admission without enabling unverified runtime paths.
+- [x] Connect typed intake metadata, searchable supported types, optional name and owner rules to encrypted generated imports; refuse stale reviewed heads before reading input.
+- [x] Implement/test owned Select/Capture coordination, fresh unlock on return, delayed source ownership and joined/retryable cleanup; connect the Android candidate behind both UI/native admission gates.
+- [ ] Admit actual picker/camera/security behavior after physical validation; custom-type persistence, MIME/source metadata and re-upload remain open. No real intake is enabled by the offline component checks.
 - [ ] Complete configured real-provider adapters and session restoration; owned public configuration requested, secrets must not enter this repo.
 - [ ] Deliver scalable encrypted persistent/paged indexing, migration matrix and remaining preservation cases.
 - [ ] Run physical-device validation only after the offline implementation/checks, as requested. No phone calls or setting changes during this continuation.

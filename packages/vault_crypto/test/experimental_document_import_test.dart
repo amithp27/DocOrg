@@ -68,6 +68,7 @@ void main() {
     ExperimentalDocumentKind kind = ExperimentalDocumentKind.custom,
     Set<String> people = const {'self'},
     void Function(void Function()? callback)? register,
+    Uint8List? reviewedHead,
   }) => importExperimentalDocument(
     sodium: sodium,
     rootKey: root,
@@ -81,7 +82,26 @@ void main() {
     knownPeople: {'self', 'family'},
     registerKeyRevocation: register ?? (_) {},
     now: () => DateTime.utc(2026, 11, 10, 12),
+    reviewedHead: reviewedHead,
   );
+  test('changed reviewed head rejects before reading source or installing ciphertext', () async {
+    final reviewed = Uint8List.fromList(store.head!);
+    await add(bytes: source(1));
+    final current = Uint8List.fromList(store.head!), installs = store.installs;
+    var consumed = false;
+    Stream<Uint8List> delayed() async* {
+      consumed = true;
+      yield Uint8List.fromList([7]);
+    }
+
+    await expectLater(
+      add(bytes: delayed(), reviewedHead: reviewed),
+      throwsStateError,
+    );
+    expect(consumed, isFalse);
+    expect(store.installs, installs);
+    expect(store.head, current);
+  });
   test('imports streamed bytes with friendly name, UTC time and authenticated owners', () async {
     final first = await add(
       friendly: 'Shared policy',

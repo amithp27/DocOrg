@@ -1,0 +1,282 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:test/test.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_crypto/experimental_wallet_intake.dart';
+import 'package:vault_crypto/experimental_wallet_controller.dart';
+import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
+import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
+
+import 'support/enrollment_memory_port.dart';
+
+final class Source implements ExperimentalIntakeSource {
+  @override
+  String displayName = 'Generated selected image';
+  @override
+  int? sizeHint = 3;
+  int reads = 0, closes = 0;
+  bool closed = false, failClose = false;
+  Completer<void>? readStarted, readMayEnd;
+  @override
+  Stream<Uint8List> read() async* {
+    if (closed || reads != 0) throw StateError('Source not reusable');
+    reads++;
+    readStarted?.complete();
+    yield Uint8List.fromList([7, 8, 9]);
+    if (readMayEnd != null) await readMayEnd!.future;
+    if (closed) throw StateError('Late source revoked');
+  }
+
+  @override
+  Future<void> close() async {
+    closes++;
+    if (failClose) throw StateError('Controlled cleanup failure');
+    closed = true;
+    if (readMayEnd?.isCompleted == false) readMayEnd!.complete();
+  }
+}
+
+void main() {
+  late MemoryPort memory;
+  late ExperimentalWalletController wallet;
+  late ExperimentalWalletIntake intake;
+  late Source source;
+  late Future<ExperimentalIntakeSource?> Function(ExperimentalIntakeRoute) pick;
+  late ExperimentalIntakeReview review;
+  late Future<void> Function() foreground;
+  var cancelCalls = 0;
+  ExperimentalDocumentIntakeMetadata metadata() =>
+      ExperimentalDocumentIntakeMetadata(
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        friendlyName: 'Generated reviewed file',
+      );
+  setUp(() async {
+    memory = MemoryPort();
+    await prepareSyntheticDeviceEnrollment(
+      port: memory,
+      registerKeyRevocation: (_) {},
+    );
+    wallet = ExperimentalWalletController(
+      locator: memory.enrollmentId!,
+      createPort: () => memory,
+    );
+    await wallet.unlock();
+    source = Source();
+    cancelCalls = 0;
+    pick = (_) async => source;
+    foreground = () async {};
+    review = (_, __, ___, ____) async => metadata();
+    intake = ExperimentalWalletIntake(
+      wallet: wallet,
+      pick: (route) => pick(route),
+      review: (name, action, head, people) =>
+          review(name, action, head, people),
+      waitForForeground: () => foreground(),
+      cancelSelection: () async {
+        cancelCalls++;
+      },
+    );
+  });
+  tearDown(() async {
+    source.failClose = false;
+    await intake.dispose();
+    await wallet.dispose();
+    memory.dispose();
+  });
+  test('locks before external selection and reads only after fresh unlock and metadata review', () async {
+    var reviewed = false;
+    pick = (route) async {
+      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      expect(source.reads, 0);
+      return source;
+    };
+    review = (name, action, head, people) async {
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
+      expect(source.reads, 0);
+      expect(people, {'self': 'Myself'});
+      reviewed = true;
+      return metadata();
+    };
+    expect(
+      await intake.start(ExperimentalIntakeRoute.select),
+      ExperimentalIntakeOutcome.saved,
+    );
+    expect(reviewed, isTrue);
+    expect(source.reads, 1);
+    expect(source.closed, isTrue);
+    expect(intake.isBusy, isFalse);
+    expect(wallet.documents.single.name, 'Generated reviewed file');
+  });
+  test('cancelled late picker result stays owned until closed; no replacement or read', () async {
+    final started = Completer<void>(),
+        answer = Completer<ExperimentalIntakeSource?>();
+    pick = (_) async {
+      started.complete();
+      return answer.future;
+    };
+    final task = intake.start(ExperimentalIntakeRoute.select);
+    await started.future;
+    final cancel = intake.cancel();
+    expect(intake.isBusy, isTrue);
+    expect(
+      () => intake.start(ExperimentalIntakeRoute.capture),
+      throwsStateError,
+    );
+    answer.complete(source);
+    await cancel;
+    expect(await task, ExperimentalIntakeOutcome.cancelled);
+    expect(source.closed, isTrue);
+    expect(source.reads, 0);
+    expect(cancelCalls, 1);
+    expect(intake.isBusy, isFalse);
+  });
+  test(
+    'cancel before foreground readiness never triggers a late unlock or review',
+    () async {
+      final started = Completer<void>(), resumed = Completer<void>();
+      var reviews = 0;
+      foreground = () async {
+        started.complete();
+        await resumed.future;
+      };
+      review = (_, __, ___, ____) async {
+        reviews++;
+        return metadata();
+      };
+      final opens = memory.storeOpens.length,
+          task = intake.start(ExperimentalIntakeRoute.capture);
+      await started.future;
+      await intake.cancel();
+      expect(await task, ExperimentalIntakeOutcome.cancelled);
+      resumed.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(memory.storeOpens.length, opens);
+      expect(reviews, 0);
+      expect(source.reads, 0);
+      expect(source.closed, isTrue);
+    },
+  );
+  test('cancelled metadata dialog cannot import its late result', () async {
+    final entered = Completer<void>(),
+        answer = Completer<ExperimentalDocumentIntakeMetadata?>();
+    review = (_, __, ___, ____) async {
+      entered.complete();
+      return answer.future;
+    };
+    final task = intake.start(ExperimentalIntakeRoute.select);
+    await entered.future;
+    await intake.cancel();
+    answer.complete(metadata());
+    expect(await task, ExperimentalIntakeOutcome.cancelled);
+    await Future<void>.delayed(Duration.zero);
+    expect(source.reads, 0);
+    expect(wallet.phase, ExperimentalWalletPhase.locked);
+    expect(intake.isBusy, isFalse);
+    expect(source.closed, isTrue);
+  });
+  test('changed review head prevents source reading even if the review callback returns', () async {
+    review = (_, __, head, ____) async {
+      await wallet.updateHousehold(
+        household: ExperimentalPrivateHousehold(
+          profile: ExperimentalPrivateProfile(
+            preferredName: 'Generated changed owner',
+          ),
+        ),
+        reviewedHead: head,
+        action: wallet.beginAction(),
+      );
+      return metadata();
+    };
+    await expectLater(
+      intake.start(ExperimentalIntakeRoute.select),
+      throwsStateError,
+    );
+    expect(source.reads, 0);
+    expect(source.closed, isTrue);
+    expect(wallet.documents, isEmpty);
+    await wallet.lock();
+    await wallet.unlock();
+    expect(
+      wallet.reviewedListing!.household!.profile.preferredName,
+      'Generated changed owner',
+    );
+  });
+  test(
+    'source display metadata is frozen before asynchronous review',
+    () async {
+      final before = source.displayName;
+      review = (name, _, __, ___) async {
+        expect(name, before);
+        source.displayName = 'Different late source name';
+        return ExperimentalDocumentIntakeMetadata(
+          kind: ExperimentalDocumentKind.custom,
+          personIds: {'self'},
+        );
+      };
+      expect(
+        await intake.start(ExperimentalIntakeRoute.select),
+        ExperimentalIntakeOutcome.saved,
+      );
+      expect(wallet.documents.single.name, before);
+    },
+  );
+  test(
+    'failed source cleanup retains admission until explicit successful retry',
+    () async {
+      source.failClose = true;
+      await expectLater(
+        intake.start(ExperimentalIntakeRoute.capture),
+        throwsA(isA<ExperimentalIntakeCleanupRequired>()),
+      );
+      expect(intake.isBusy, isTrue);
+      expect(
+        () => intake.start(ExperimentalIntakeRoute.select),
+        throwsStateError,
+      );
+      source.failClose = false;
+      await intake.cancel();
+      expect(source.closed, isTrue);
+      expect(intake.isBusy, isFalse);
+    },
+  );
+  test('revocation during input joins cancellation and requires publication reconciliation', () async {
+    source.readStarted = Completer<void>();
+    source.readMayEnd = Completer<void>();
+    final task = intake.start(ExperimentalIntakeRoute.select);
+    final rejected = expectLater(
+      task,
+      throwsA(isA<ExperimentalCommitOutcomeUnknown>()),
+    );
+    await source.readStarted!.future;
+    await intake.cancel();
+    await rejected;
+    expect(source.closed, isTrue);
+    expect(wallet.phase, ExperimentalWalletPhase.locked);
+    expect(intake.isBusy, isFalse);
+    await wallet.unlock();
+    expect(wallet.documents, isEmpty);
+  });
+  test('invalid source metadata and foreign owner choices consume no document bytes', () async {
+    source.sizeHint = 0;
+    await expectLater(
+      intake.start(ExperimentalIntakeRoute.select),
+      throwsFormatException,
+    );
+    expect(source.reads, 0);
+    expect(source.closed, isTrue);
+    source = Source();
+    review = (_, __, ___, ____) async => ExperimentalDocumentIntakeMetadata(
+      kind: ExperimentalDocumentKind.custom,
+      personIds: {'unknown'},
+    );
+    await expectLater(
+      intake.start(ExperimentalIntakeRoute.select),
+      throwsStateError,
+    );
+    expect(source.reads, 0);
+    expect(source.closed, isTrue);
+  });
+}

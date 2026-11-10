@@ -57,7 +57,14 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
   required Set<String> knownPeople,
   required void Function(void Function()? revoke) registerKeyRevocation,
   DateTime Function()? now,
+  Uint8List? reviewedHead,
 }) async {
+  final expected = reviewedHead == null
+      ? null
+      : Uint8List.fromList(reviewedHead);
+  if (expected != null &&
+      expected.length != ExperimentalWalletCatalogSession.headBytes)
+    throw ArgumentError('Reviewed import head bounds');
   final chosen = friendlyName?.trim();
   final name = chosen == null || chosen.isEmpty
       ? sourceDisplayName.trim()
@@ -136,6 +143,8 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     check();
     if (previous == null)
       throw StateError('Missing committed wallet; recovery required');
+    if (expected != null && !sodium.memcmp(expected, previous))
+      throw StateError('Wallet changed; review before importing');
     final previousHead = oldKeys.openHead(previous);
     final opened = oldKeys.openCatalog(
       previousHead,

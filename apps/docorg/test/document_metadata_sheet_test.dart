@@ -1,0 +1,134 @@
+import 'package:docorg/dev/enrolled_wallet_page.dart';
+import 'package:docorg/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
+import 'package:vault_crypto/experimental_wallet_controller.dart';
+
+import '../../../packages/vault_crypto/test/support/enrollment_memory_port.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late MemoryPort memory;
+  late ExperimentalWalletController wallet;
+  ExperimentalPrivateHousehold household() => ExperimentalPrivateHousehold(
+    profile: ExperimentalPrivateProfile(),
+    members: [
+      ExperimentalFamilyMember(id: 'family', name: 'Fictional relative'),
+    ],
+  );
+  setUp(() async {
+    memory = MemoryPort();
+    await prepareSyntheticDeviceEnrollment(
+      port: memory,
+      registerKeyRevocation: (_) {},
+    );
+    wallet = ExperimentalWalletController(
+      locator: memory.enrollmentId!,
+      createPort: () => memory,
+    );
+    await wallet.unlock();
+    await wallet.updateHousehold(
+      household: household(),
+      reviewedHead: wallet.reviewedListing!.head,
+      action: wallet.beginAction(),
+    );
+  });
+  tearDown(() async {
+    await wallet.dispose();
+    memory.dispose();
+  });
+  Future<void> show(WidgetTester tester) async {
+    await tester.pumpWidget(
+      DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
+    );
+    await tester.tap(find.byTooltip('Add generated document'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> choose(WidgetTester tester, String type) async {
+    final menu = find.byKey(const ValueKey('storedDocumentType'));
+    final field = find.descendant(of: menu, matching: find.byType(TextField));
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+    await tester.tap(field);
+    await tester.enterText(field, type);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, type));
+    await tester.pumpAndSettle();
+  }
+
+  Finder save() => find.byWidgetPredicate(
+    (w) => w is DocSafeIconAction && w.tooltip == 'Save generated document',
+  );
+  testWidgets(
+    'searched document type, friendly name and shared family owners persist encrypted',
+    (tester) async {
+      await show(tester);
+      await choose(tester, 'Insurance');
+      await tester.enterText(
+        find.byKey(const ValueKey('generatedFriendlyName')),
+        'Fictional shared policy',
+      );
+      final relative = find.widgetWithText(FilterChip, 'Fictional relative');
+      await tester.ensureVisible(relative);
+      await tester.pumpAndSettle();
+      await tester.tap(relative);
+      await tester.pumpAndSettle();
+      await tester.tap(save());
+      await tester.pumpAndSettle();
+      final document = wallet.documents.single;
+      expect(document.kind, ExperimentalDocumentKind.insurance);
+      expect(document.name, 'Fictional shared policy');
+      expect(document.personIds, {'self', 'family'});
+      await wallet.lock();
+      await wallet.unlock();
+      expect(wallet.documents.single.personIds, {'self', 'family'});
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'changing a shared type to an ID requires explicit single-owner selection',
+    (tester) async {
+      await show(tester);
+      await choose(tester, 'Insurance');
+      final relative = find.widgetWithText(FilterChip, 'Fictional relative');
+      await tester.ensureVisible(relative);
+      await tester.pumpAndSettle();
+      await tester.tap(relative);
+      await choose(tester, 'Passport');
+      expect(tester.widget<DocSafeIconAction>(save()).onPressed, isNull);
+      await tester.ensureVisible(relative);
+      await tester.pumpAndSettle();
+      await tester.tap(relative);
+      await tester.pumpAndSettle();
+      await tester.tap(save());
+      await tester.pumpAndSettle();
+      expect(wallet.documents.single.kind, ExperimentalDocumentKind.passport);
+      expect(wallet.documents.single.personIds, {'family'});
+    },
+  );
+  testWidgets(
+    'a changed metadata revision conceals the draft and cancels its save',
+    (tester) async {
+      await show(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('generatedFriendlyName')),
+        'Fictional stale draft',
+      );
+      await wallet.updateHousehold(
+        household: household(),
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Fictional stale draft'), findsNothing);
+      expect(find.text('Fictional relative'), findsNothing);
+      expect(save(), findsNothing);
+      expect(find.text('Draft cancelled'), findsOneWidget);
+      expect(wallet.documents, isEmpty);
+    },
+  );
+}

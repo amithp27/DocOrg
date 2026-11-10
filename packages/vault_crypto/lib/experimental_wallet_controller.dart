@@ -279,8 +279,13 @@ final class ExperimentalWalletController {
     required Set<String> knownPeople,
     Future<void> Function()? cancelSource,
     ExperimentalWalletAction? action,
+    Uint8List? reviewedHead,
   }) {
     if (action != null) requireAction(action);
+    final review = reviewedHead ?? (action == null ? null : _listing?.head);
+    final head = review == null ? null : Uint8List.fromList(review);
+    if (action != null && head == null)
+      throw StateError('Reviewed wallet unavailable');
     // Freeze UI-owned inputs before any asynchronous work.
     final people = Set<String>.of(personIds),
         known = Set<String>.of(knownPeople);
@@ -292,6 +297,7 @@ final class ExperimentalWalletController {
         kind: kind,
         personIds: people,
         knownPeople: known,
+        reviewedHead: head,
       );
     }, cancelInput: cancelSource);
   }

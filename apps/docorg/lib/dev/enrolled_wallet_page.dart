@@ -8,11 +8,13 @@ import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
+import 'package:vault_crypto/experimental_wallet_intake.dart';
 
 import 'enrolled_account_page.dart';
 import 'experimental_android_private_view.dart';
 import 'private_document_page.dart';
 import 'enrolled_trip_page.dart';
+import 'document_metadata_sheet.dart';
 
 import 'package:vault_core/experimental_private_trips.dart';
 
@@ -29,7 +31,7 @@ String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
   ExperimentalDocumentKind.property => 'Property',
   ExperimentalDocumentKind.vehicleRegistration => 'Vehicle RC',
   ExperimentalDocumentKind.visa => 'VISA',
-  ExperimentalDocumentKind.travelDocument => 'Travel document',
+  ExperimentalDocumentKind.travelDocument => 'Travel tickets',
   ExperimentalDocumentKind.custom => 'Custom document',
   ExperimentalDocumentKind.creditCardPlaceholder => 'Credit card',
   ExperimentalDocumentKind.debitCardPlaceholder => 'Debit card',
@@ -48,15 +50,29 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
     this.importGenerated,
     this.accountAdapters = const {},
     this.privateViewFactory,
-  });
+    this.pickSource,
+    this.cancelSourceSelection,
+    this.waitForSourceForeground,
+    this.sourceIntakeAvailable = false,
+  }) : assert(
+         !sourceIntakeAvailable ||
+             (pickSource != null &&
+                 cancelSourceSelection != null &&
+                 waitForSourceForeground != null),
+       );
+  final bool sourceIntakeAvailable;
+  final Future<ExperimentalIntakeSource?> Function(ExperimentalIntakeRoute)?
+  pickSource;
+  final Future<void> Function()? cancelSourceSelection, waitForSourceForeground;
   final ExperimentalWalletController controller;
   final ExperimentalAndroidPrivateView Function()? privateViewFactory;
   final Map<ExperimentalAccountProvider, ExperimentalAccountAdapter>
   accountAdapters;
   final bool Function()? authenticationOwnsFocus;
   final Future<void> Function(
-    String friendlyName,
+    ExperimentalDocumentIntakeMetadata metadata,
     ExperimentalWalletAction action,
+    Uint8List reviewedHead,
   )?
   importGenerated;
   @override
@@ -67,6 +83,8 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     with WidgetsBindingObserver {
   final _revision = ValueNotifier<int>(0), _search = TextEditingController();
   final _account = ExperimentalAccountSession();
+  ExperimentalWalletIntake? _intake;
+  bool _inputProblem = false;
   ExperimentalWalletController get wallet => widget.controller;
   bool get hasMetadata =>
       wallet.phase == ExperimentalWalletPhase.ready ||
@@ -76,6 +94,15 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     wallet.onChanged = _changed;
+    if (widget.sourceIntakeAvailable) {
+      _intake = ExperimentalWalletIntake(
+        wallet: wallet,
+        pick: widget.pickSource!,
+        cancelSelection: widget.cancelSourceSelection!,
+        waitForForeground: widget.waitForSourceForeground!,
+        review: _reviewSource,
+      );
+    }
   }
 
   void _changed() {
@@ -91,6 +118,10 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         wallet.phase == ExperimentalWalletPhase.unlocking &&
         widget.authenticationOwnsFocus?.call() == true;
     if (state != AppLifecycleState.resumed && !ownedAuth) {
+      final input = _intake;
+      if (input != null && input.isBusy && !input.awaitingExternalSource) {
+        unawaited(_safely(input.cancel));
+      }
       unawaited(_safely(wallet.lock));
     }
   }
@@ -99,6 +130,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     wallet.onChanged = null;
+    unawaited(_intake?.dispose().catchError((Object _) {}));
     unawaited(wallet.dispose().catchError((Object _) {}));
     _search.dispose();
     _revision.dispose();
@@ -115,37 +147,123 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
 
   Future<void> _add() async {
     if (wallet.phase != ExperimentalWalletPhase.ready) return;
+    if (_intake != null) {
+      await _chooseSource();
+      return;
+    }
     final action = wallet.beginAction();
-    final name = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => _GeneratedNameSheet(
-        revision: _revision,
-        wallet: wallet,
-        scope: action,
-      ),
-    );
-    if (!mounted || name == null || !wallet.isCurrentAction(action)) {
+    final head = wallet.reviewedListing!.head;
+    final people = {
+      ...?wallet.reviewedListing!.household?.people,
+      'self': 'Myself',
+    };
+    final metadata =
+        await showModalBottomSheet<ExperimentalDocumentIntakeMetadata>(
+          context: context,
+          isScrollControlled: true,
+          builder: (context) => ExperimentalDocumentMetadataSheet(
+            revision: _revision,
+            wallet: wallet,
+            action: action,
+            reviewedHead: head,
+            people: people,
+          ),
+        );
+    if (!mounted ||
+        metadata == null ||
+        !wallet.isCurrentAction(action) ||
+        !listEquals(head, wallet.reviewedListing?.head)) {
       return;
     }
     final nativeImport = widget.importGenerated;
     if (nativeImport != null) {
-      await _safely(() => nativeImport(name, action));
+      await _safely(() => nativeImport(metadata, action, head));
       return;
     }
     await _safely(
       () => wallet.importDocument(
         action: action,
+        reviewedHead: head,
         plaintext: Stream.value(
           Uint8List.fromList(List.generate(4096, (i) => i % 251)),
         ),
         sourceDisplayName: 'Generated document',
-        friendlyName: name.isEmpty ? null : name,
-        kind: ExperimentalDocumentKind.custom,
-        personIds: {'self'},
-        knownPeople: {'self'},
+        friendlyName: metadata.friendlyName,
+        kind: metadata.kind,
+        personIds: metadata.personIds,
+        knownPeople: people.keys.toSet(),
       ),
     );
+  }
+
+  Future<ExperimentalDocumentIntakeMetadata?> _reviewSource(
+    String sourceName,
+    ExperimentalWalletAction action,
+    Uint8List head,
+    Map<String, String> people,
+  ) => showModalBottomSheet<ExperimentalDocumentIntakeMetadata>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) => ExperimentalDocumentMetadataSheet(
+      wallet: wallet,
+      revision: _revision,
+      action: action,
+      reviewedHead: head,
+      people: people,
+      generated: false,
+      sourceName: sourceName,
+      onRevoked: () {
+        if (ModalRoute.of(sheetContext)?.isCurrent == true) {
+          Navigator.of(sheetContext).pop();
+        }
+      },
+    ),
+  );
+
+  Future<void> _chooseSource() async {
+    final input = _intake!;
+    if (input.isBusy) {
+      setState(() => _inputProblem = true);
+      return;
+    }
+    final route = await showModalBottomSheet<ExperimentalIntakeRoute>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 24,
+            runSpacing: 16,
+            children: [
+              DocSafeIconAction(
+                icon: Icons.folder_open_rounded,
+                label: 'Select',
+                tooltip: 'Select file',
+                onPressed: () =>
+                    Navigator.pop(sheetContext, ExperimentalIntakeRoute.select),
+              ),
+              DocSafeIconAction(
+                icon: Icons.photo_camera_outlined,
+                label: 'Capture',
+                tooltip: 'Capture photo',
+                onPressed: () => Navigator.pop(
+                  sheetContext,
+                  ExperimentalIntakeRoute.capture,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || route == null) return;
+    try {
+      await input.start(route);
+      if (mounted) setState(() => _inputProblem = false);
+    } catch (_) {
+      if (mounted) setState(() => _inputProblem = true);
+    }
   }
 
   Future<void> _open(ExperimentalStoredDocument document) async {
@@ -235,7 +353,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                       DocSafeIconAction(
                         icon: Icons.add_rounded,
                         label: 'Document',
-                        tooltip: 'Add generated document',
+                        tooltip: _intake == null
+                            ? 'Add generated document'
+                            : 'Add document',
                         onPressed: ready ? _add : null,
                       ),
                       DocSafeIconAction(
@@ -412,6 +532,35 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                         ),
                       ),
                   ],
+                  if (_inputProblem)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'Could not finish document input. Reopen the wallet to check saved documents.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: muted),
+                          ),
+                          if (_intake?.isBusy == true)
+                            DocSafeIconAction(
+                              icon: Icons.refresh_rounded,
+                              label: 'Retry',
+                              tooltip: 'Finish closing document input',
+                              onPressed: () async {
+                                try {
+                                  await _intake!.cancel();
+                                  if (mounted) {
+                                    setState(() => _inputProblem = false);
+                                  }
+                                } catch (_) {
+                                  /* Retain retry. */
+                                }
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
                   if (wallet.problem != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),
@@ -427,117 +576,6 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                 ],
               ),
             ),
-          ),
-        ),
-      );
-    },
-  );
-}
-
-class _GeneratedNameSheet extends StatefulWidget {
-  const _GeneratedNameSheet({
-    required this.revision,
-    required this.wallet,
-    required this.scope,
-  });
-  final ValueNotifier<int> revision;
-  final ExperimentalWalletController wallet;
-  final ExperimentalWalletAction scope;
-  @override
-  State<_GeneratedNameSheet> createState() => _NameState();
-}
-
-class _NameState extends State<_GeneratedNameSheet> {
-  final name = TextEditingController();
-  @override
-  void initState() {
-    super.initState();
-    widget.revision.addListener(_changed);
-  }
-
-  void _changed() {
-    if (!widget.wallet.isCurrentAction(widget.scope) ||
-        widget.wallet.phase != ExperimentalWalletPhase.ready) {
-      name.clear();
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.revision.removeListener(_changed);
-    name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-    valueListenable: widget.revision,
-    builder: (context, _, child) {
-      if (!widget.wallet.isCurrentAction(widget.scope) ||
-          widget.wallet.phase != ExperimentalWalletPhase.ready) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(32),
-            child: Text(
-              widget.wallet.phase == ExperimentalWalletPhase.ready
-                  ? 'Draft cancelled'
-                  : 'Wallet locked',
-            ),
-          ),
-        );
-      }
-      return SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            24,
-            24,
-            24 + MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Add generated document',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                key: const ValueKey('generatedFriendlyName'),
-                controller: name,
-                maxLength: 120,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Friendly name (optional)',
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Wrap(
-                spacing: 20,
-                children: [
-                  DocSafeIconAction(
-                    icon: Icons.folder_open_rounded,
-                    label: 'Select',
-                    tooltip: 'File selection not connected',
-                  ),
-                  DocSafeIconAction(
-                    icon: Icons.photo_camera_outlined,
-                    label: 'Capture',
-                    tooltip: 'Camera not connected',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Center(
-                child: DocSafeIconAction(
-                  icon: Icons.save_outlined,
-                  label: 'Save',
-                  tooltip: 'Save generated document',
-                  onPressed: () => Navigator.pop(context, name.text.trim()),
-                ),
-              ),
-            ],
           ),
         ),
       );

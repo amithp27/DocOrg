@@ -1,0 +1,303 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/material.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_crypto/experimental_wallet_controller.dart';
+
+import '../main.dart' show DocSafeIconAction, muted;
+import 'enrolled_trip_page.dart' show tripDocumentKindLabel;
+
+/// No source bytes or keys. The reviewed head/action and owner registry are
+/// frozen before presentation; any lock or revision change cancels the draft.
+class ExperimentalDocumentMetadataSheet extends StatefulWidget {
+  ExperimentalDocumentMetadataSheet({
+    super.key,
+    required this.wallet,
+    required this.revision,
+    required this.action,
+    required Uint8List reviewedHead,
+    required Map<String, String> people,
+    this.generated = true,
+    this.sourceName,
+    this.onRevoked,
+  }) : reviewedHead = Uint8List.fromList(reviewedHead),
+       people = Map.unmodifiable(people);
+  final ExperimentalWalletController wallet;
+  final ValueNotifier<int> revision;
+  final ExperimentalWalletAction action;
+  final Uint8List reviewedHead;
+  final Map<String, String> people;
+  final bool generated;
+  final String? sourceName;
+  final VoidCallback? onRevoked;
+  @override
+  State<ExperimentalDocumentMetadataSheet> createState() => _MetadataState();
+}
+
+class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
+  final name = TextEditingController(), typeSearch = TextEditingController();
+  final people = <String>{'self'};
+  var kind = ExperimentalDocumentKind.custom, revoked = false;
+  String? error;
+  bool get current =>
+      !revoked &&
+      widget.wallet.phase == ExperimentalWalletPhase.ready &&
+      widget.wallet.isCurrentAction(widget.action) &&
+      listEquals(widget.wallet.reviewedListing?.head, widget.reviewedHead);
+  @override
+  void initState() {
+    super.initState();
+    widget.revision.addListener(changed);
+  }
+
+  void changed() {
+    if (!current && !revoked) {
+      revoked = true;
+      name.clear();
+      typeSearch.clear();
+      people.clear();
+      if (widget.onRevoked != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) widget.onRevoked?.call();
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.revision.removeListener(changed);
+    name.dispose();
+    typeSearch.dispose();
+    super.dispose();
+  }
+
+  void save() {
+    if (!current) return;
+    if (typeSearch.text != tripDocumentKindLabel(kind)) {
+      setState(() => error = 'Choose a document type from the list.');
+      return;
+    }
+    try {
+      final value = ExperimentalDocumentIntakeMetadata(
+        kind: kind,
+        personIds: people,
+        friendlyName: name.text,
+      );
+      if (value.friendlyName == null && widget.sourceName != null) {
+        ExperimentalDocumentIntakeMetadata(
+          kind: kind,
+          personIds: people,
+          friendlyName: widget.sourceName,
+        );
+      }
+      if (!widget.people.keys.toSet().containsAll(value.personIds)) {
+        throw StateError('Unknown owner');
+      }
+      Navigator.pop(context, value);
+    } catch (_) {
+      setState(
+        () => error = 'Check the name and select who this document belongs to.',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: widget.revision,
+    builder: (context, _, child) {
+      if (!current) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              widget.wallet.phase == ExperimentalWalletPhase.ready
+                  ? 'Draft cancelled'
+                  : 'Wallet locked',
+            ),
+          ),
+        );
+      }
+      final size = MediaQuery.sizeOf(context),
+          bottom = MediaQuery.viewInsetsOf(context).bottom;
+      final choices =
+          ExperimentalDocumentKind.values
+              .where((v) => !v.isDeferredPaymentCard)
+              .toList()
+            ..sort((a, b) {
+              if (a == b) return 0;
+              if (a == ExperimentalDocumentKind.custom) return 1;
+              if (b == ExperimentalDocumentKind.custom) return -1;
+              return tripDocumentKindLabel(a)
+                  .compareTo(tripDocumentKindLabel(b));
+            });
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: ((size.height - bottom) * .9)
+                .clamp(100.0, size.height)
+                .toDouble(),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.generated
+                            ? 'Add generated document'
+                            : 'Add document',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (widget.generated)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text(
+                            'Save creates a fictional test image. The name is its label.',
+                            style: TextStyle(fontSize: 12, color: muted),
+                          ),
+                        ),
+                      if (!widget.generated && widget.sourceName != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            widget.sourceName!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12, color: muted),
+                          ),
+                        ),
+                      const SizedBox(height: 24),
+                      DropdownMenu<ExperimentalDocumentKind>(
+                        key: const ValueKey('storedDocumentType'),
+                        controller: typeSearch,
+                        initialSelection: kind,
+                        enableFilter: true,
+                        enableSearch: true,
+                        requestFocusOnTap: true,
+                        expandedInsets: EdgeInsets.zero,
+                        label: const Text('Document type'),
+                        dropdownMenuEntries: [
+                          for (final choice in choices)
+                            DropdownMenuEntry(
+                              value: choice,
+                              label: tripDocumentKindLabel(choice),
+                            ),
+                        ],
+                        onSelected: (value) {
+                          if (value == null) return;
+                          setState(() {
+                            kind = value;
+                            if (kind.isPersonalIdentity && people.length != 1) {
+                              people.clear();
+                            }
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      TextField(
+                        key: const ValueKey('generatedFriendlyName'),
+                        controller: name,
+                        maxLength: 120,
+                        decoration: const InputDecoration(
+                          labelText: 'Friendly name (optional)',
+                          counterText: '',
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      const Text(
+                        'Belongs to',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final person in widget.people.entries)
+                            FilterChip(
+                              label: Text(person.value),
+                              selected: people.contains(person.key),
+                              onSelected:
+                                  people.length >= 32 &&
+                                      !people.contains(person.key) &&
+                                      !kind.isPersonalIdentity
+                                  ? null
+                                  : (value) => setState(() {
+                                      if (kind.isPersonalIdentity) {
+                                        people
+                                          ..clear()
+                                          ..add(person.key);
+                                      } else if (value) {
+                                        people.add(person.key);
+                                      } else {
+                                        people.remove(person.key);
+                                      }
+                                    }),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      if (widget.generated)
+                        const Wrap(
+                          spacing: 20,
+                          children: [
+                            DocSafeIconAction(
+                              icon: Icons.folder_open_rounded,
+                              label: 'Select',
+                              tooltip: 'File selection not connected',
+                            ),
+                            DocSafeIconAction(
+                              icon: Icons.photo_camera_outlined,
+                              label: 'Capture',
+                              tooltip: 'Camera not connected',
+                            ),
+                          ],
+                        ),
+                      if (error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            error!,
+                            style: const TextStyle(color: muted),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      DocSafeIconAction(
+                        icon: Icons.save_outlined,
+                        label: 'Save',
+                        tooltip: widget.generated
+                            ? 'Save generated document'
+                            : 'Save document',
+                        onPressed: people.isEmpty ? null : save,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}

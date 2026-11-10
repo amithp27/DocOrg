@@ -2,6 +2,39 @@
 /// persistence, parsing or identity verification is implemented here.
 library;
 
+import 'dart:convert';
+
+/// Reviewed intake metadata only; no source path/bytes, account identity or key.
+final class ExperimentalDocumentIntakeMetadata {
+  ExperimentalDocumentIntakeMetadata({
+    required this.kind,
+    required Set<String> personIds,
+    String? friendlyName,
+  }) : personIds = Set.unmodifiable(personIds),
+       friendlyName = friendlyName == null || friendlyName.trim().isEmpty
+           ? null
+           : friendlyName.trim() {
+    final name = this.friendlyName;
+    if (name != null &&
+        (name.runes.length > 120 ||
+            utf8.encode(name).length > 480 ||
+            utf8.decode(utf8.encode(name), allowMalformed: false) != name ||
+            name.runes.any((r) => r < 32 || r == 127)))
+      throw ArgumentError('Document name bounds');
+    final policy = ExperimentalDocumentDraft(
+      id: 'pending',
+      kind: kind,
+      name: name ?? 'pending',
+      personIds: this.personIds,
+    );
+    if (!policy.mayPrepareAsset)
+      throw StateError('Payment-card images are deferred');
+  }
+  final ExperimentalDocumentKind kind;
+  final Set<String> personIds;
+  final String? friendlyName;
+}
+
 enum ExperimentalDocumentKind {
   passport,
   drivingLicence,
