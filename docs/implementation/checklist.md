@@ -9,6 +9,7 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 - [x] Test experimental 25 MiB in-memory ciphertext framing and context interpretation, including truncation, alteration and resource limits. Candidate bytes are not a frozen production format.
 - [x] Prove synthetic 100 MiB chunked encryption/decryption on host Dart and Chrome, with final-tag verification and test-quarantine failure handling.
 - [x] Run a synthetic streaming 100 MiB encryption/decryption roundtrip on S24 Ultra; user reported PASS. It did not write encrypted files or measure memory.
+- [x] Run a separate synthetic 100 MiB encrypted temporary-file write, authenticated read/decrypt and cleanup on S24 Ultra; user reported PASS. No real data, crash recovery or memory measurement.
 - [x] Prove an experimental identity-bound streaming framing/parser and 100 MiB pipeline on host Dart and Chrome, with malformed, truncated, tampered, lock and backpressure tests.
 - [x] Exercise synthetic 100 MiB ciphertext-only temporary-file write/read and cleanup on host; test source failure and session interruption.
 - [ ] Admit a reviewed durable streaming format and private crash-safe staging for at least the user-requested 100 MB per file; measure memory and lifecycle on both phones. The host spool and experimental framing are not production designs.

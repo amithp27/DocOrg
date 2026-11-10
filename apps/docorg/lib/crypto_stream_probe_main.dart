@@ -1,5 +1,9 @@
 // Explicit development-only entry point, not a document intake route.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:vault_crypto/experimental_device_spool_probe.dart';
 import 'package:vault_crypto/experimental_device_stream_probe.dart';
 
 void main() => runApp(const MaterialApp(home: _Probe()));
@@ -32,6 +36,26 @@ class _ProbeState extends State<_Probe> {
     }
   }
 
+  Future<void> runStaged() async {
+    setState(() {
+      busy = true;
+      status = 'Running synthetic encrypted storage test…';
+    });
+    try {
+      const channel = MethodChannel('docsafe.synthetic.probe');
+      final path = await channel.invokeMethod<String>('privateTestDirectory');
+      if (path == null || path.isEmpty) throw StateError('No test directory');
+      await runSyntheticDeviceSpoolProbe(Directory(path));
+      if (mounted) {
+        setState(() => status = 'PASS: synthetic 100 MiB encrypted storage');
+      }
+    } catch (_) {
+      if (mounted) setState(() => status = 'INCONCLUSIVE or failed');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Center(
@@ -42,6 +66,10 @@ class _ProbeState extends State<_Probe> {
           ElevatedButton(
             onPressed: busy ? null : run,
             child: const Text('Start crypto test'),
+          ),
+          ElevatedButton(
+            onPressed: busy ? null : runStaged,
+            child: const Text('Start encrypted storage test'),
           ),
         ],
       ),
