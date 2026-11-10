@@ -34,6 +34,8 @@ The Dart broker retains admission until successful release, including malformed 
 
 No automatic publication retry, no abort after attempted publication, no overwrite, arbitrary provider path, plaintext staging, unbounded Blob or partial-as-complete fallback. App-owned intermediate storage is not phone-loss protection. Recovery-kit readback/reimport, external encrypted handoff/readback, native repair and real-device validation must precede user backup readiness.
 
+The portable enrolled session/controller now accept an owned destination factory through `ExperimentalAcquiredArchiveDestination`. It reserves ownership before external work, interrupts before joining creation and retains malformed/failed acquisition for exact cleanup. The session owns its kit-secret copy and source pin; a failed destination close blocks underlying store/port release. This is tested orchestration, not a wired native user workflow. See [session evidence](evidence/2026-11-11-session-export.md).
+
 ## Current checks
 
 Sixteen mock-channel tests pass, adding held create/write reply cancellation to the preceding14 cases. Actual native helper host proofs have nine boundary groups, including retaining a verified candidate and refusing to erase it after fresh acquisition. The actual Android-compiled Kotlin handler passes eight host-harness cases with explicit authentication/Android/message shims and real host file/lock/flush operations. Source/class hashes and freshness are recorded. Neither test establishes physical native authentication, Android transport/filesystem behavior, kit readiness or a user backup flow. See [native-channel evidence](evidence/2026-11-11-native-archive-channel.md).

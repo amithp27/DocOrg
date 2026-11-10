@@ -10,7 +10,11 @@ import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 
 import 'experimental_device_enrollment.dart';
+import 'experimental_archive_acquisition.dart';
+import 'experimental_archive_export.dart';
 import 'experimental_document_import.dart';
+import 'experimental_retained_backup.dart';
+import 'experimental_recovery_envelope.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_documents.dart';
@@ -42,13 +46,14 @@ final class ExperimentalEnrolledWalletSession {
   final void Function(void Function()? revoke) _register;
   final void Function()? _onLocked;
   void Function()? _child;
+  ExperimentalArchiveExport? _archive;
   final _views = <ExperimentalDocumentViewLease>{};
   bool _closed = false, _busy = false;
   Future<void>? _closing;
   Object? _revocationError;
   StackTrace? _revocationTrace;
   bool get isClosed => _closed;
-  bool get isBusy => _busy;
+  bool get isBusy => _busy || _archive != null;
   void _check() {
     if (_closed) throw StateError('Vault session locked');
   }
@@ -89,7 +94,7 @@ final class ExperimentalEnrolledWalletSession {
     bool mutating = false,
   }) async {
     _check();
-    if (_busy) throw StateError('Another wallet operation is active');
+    if (isBusy) throw StateError('Another wallet operation is active');
     _busy = true;
     var succeeded = false;
     try {
@@ -330,6 +335,133 @@ final class ExperimentalEnrolledWalletSession {
     );
   }
 
+  /// Borrow a kit secret only long enough to take an owned secure copy. The
+  /// root never leaves this session. Trusted native creation must reserve its
+  /// owner before IO; the finalizer owns creation, exact readback and cleanup.
+  /// The store's exclusive lease remains held throughout. Successful export
+  /// releases its operation pin, not the session's underlying store lease.
+  /// Cancellation/failure interrupts the store and locks this session. Failed
+  /// destination cleanup retains admission until close() successfully retries.
+  /// This does not register/save a kit or prove an external/off-device backup.
+  Future<ExperimentalExportReceipt> exportRetainedArchive({
+    required Uint8List reviewedHead,
+    required SecureKey recoveryKey,
+    required Uint8List envelopeId,
+    required Uint8List recoveryEnvelope,
+    required ExperimentalArchiveDestinationFactory createDestination,
+    void Function(ExperimentalExportPhase phase)? onChanged,
+  }) {
+    if (reviewedHead.length != ExperimentalWalletCatalogSession.headBytes ||
+        envelopeId.length != 16 ||
+        envelopeId.every((b) => b == 0) ||
+        recoveryEnvelope.length != ExperimentalRecoveryEnvelope.encodedBytes ||
+        recoveryKey.length != 32) {
+      throw ArgumentError('Wallet export context bounds');
+    }
+    final head = Uint8List.fromList(reviewedHead),
+        identity = Uint8List.fromList(envelopeId),
+        envelope = Uint8List.fromList(recoveryEnvelope);
+    ExperimentalArchiveExport? operation;
+    return _run(() async {
+      // Before the first await: caller may dispose its kit handle immediately.
+      final recovery = recoveryKey.runUnlockedSync(_sodium.secureCopy);
+      var released = false;
+      void Function()? revokeWriter;
+      ExperimentalArchiveExport? job;
+      try {
+        _childRegistration(() {
+          try {
+            revokeWriter?.call();
+          } finally {
+            try {
+              // Cleanup pins retain IO ownership, never an unlocking secret.
+              recovery.dispose();
+            } finally {
+              // Installed before preflight/acquisition can await or revoke.
+              job?.cancel().ignore();
+            }
+          }
+        });
+        final current = await _store.readHead();
+        _check();
+        if (current == null || !_sodium.memcmp(current, head)) {
+          throw StateError('Wallet changed before archive acquisition');
+        }
+        final destination = ExperimentalAcquiredArchiveDestination(
+          create: createDestination,
+          isCurrent: () => !_closed,
+        );
+        final export = ExperimentalArchiveExport(
+          sodium: _sodium,
+          destination: destination,
+          openArchive: () async* {
+            await destination.acquire();
+            _check();
+            yield* writeExperimentalRetainedArchive(
+              sodium: _sodium,
+              rootKey: _root,
+              vaultId: _vault,
+              store: _store,
+              reviewedHead: head,
+              recoveryKey: recovery,
+              envelopeId: identity,
+              recoveryEnvelope: envelope,
+              registerKeyRevocation: (callback) {
+                revokeWriter = callback;
+                if (_closed) callback?.call();
+              },
+            );
+          },
+          cancelSource: () async {
+            try {
+              revokeWriter?.call();
+            } finally {
+              await _store.cancel();
+            }
+          },
+          releaseSource: () async {
+            recovery.dispose();
+            released = true;
+          },
+          onChanged: () {
+            final phase = job?.phase;
+            if (phase != null) onChanged?.call(phase);
+          },
+        );
+        job = export;
+        operation = export;
+        _archive = export;
+        _check();
+        return await export.start();
+      } catch (_) {
+        if (job != null) _revoke();
+        rethrow;
+      } finally {
+        if (job == null) {
+          recovery.dispose();
+        } else if (released && identical(_archive, job)) {
+          _archive = null;
+        }
+      }
+    }).catchError((Object error, StackTrace trace) {
+      // Lock may win after native publication/cleanup but before _run delivers
+      // the receipt. Preserve that outcome rather than report a retryable save.
+      if (error is! ExperimentalExportFailure &&
+          operation?.publicationAttempted == true) {
+        Error.throwWithStackTrace(
+          ExperimentalExportFailure(
+            error,
+            publicationAttempted: true,
+            cleanupRequired:
+                operation!.phase == ExperimentalExportPhase.cleanupRequired,
+          ),
+          trace,
+        );
+      }
+      Error.throwWithStackTrace(error, trace);
+    });
+  }
+
   Future<ExperimentalDocumentViewLease> stageDocument({
     required Uint8List documentId,
     required Uint8List payloadId,
@@ -441,6 +573,23 @@ final class ExperimentalEnrolledWalletSession {
         } catch (error, stack) {
           failure ??= error;
           trace ??= stack;
+        }
+      }
+      final archive = _archive;
+      if (archive != null) {
+        try {
+          if (archive.phase == ExperimentalExportPhase.cleanupRequired) {
+            await archive.retryCleanup();
+          } else {
+            await archive.cancel();
+          }
+          _archive = null;
+        } catch (error, stack) {
+          // Do not release the source/store/root lifecycle owner underneath an
+          // unresolved destination or writer. Explicit close retries this owner.
+          _closing = null;
+          completed.completeError(error, stack);
+          return;
         }
       }
       try {

@@ -130,19 +130,26 @@ final class ExperimentalArchiveExport {
     return result.future;
   }
 
-  Future<List<Object>> _interrupt() => _interrupting ??= () async {
-    final errors = <Object>[];
-    Future<void> settle(Future<void> Function() action) async {
-      try {
-        await action();
-      } catch (error) {
-        errors.add(error);
+  Future<List<Object>> _interrupt() {
+    final pending = _interrupting;
+    if (pending != null) return pending;
+    final result = Completer<List<Object>>();
+    _interrupting = result.future; // Before reentrant native/root revocation.
+    () async {
+      final errors = <Object>[];
+      Future<void> settle(Future<void> Function() action) async {
+        try {
+          await action();
+        } catch (error) {
+          errors.add(error);
+        }
       }
-    }
 
-    await Future.wait([settle(cancelSource), settle(destination.interrupt)]);
-    return errors;
-  }();
+      await Future.wait([settle(cancelSource), settle(destination.interrupt)]);
+      result.complete(errors);
+    }();
+    return result.future;
+  }
 
   Future<void> cancel() {
     final existing = _cancelling;

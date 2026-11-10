@@ -5,11 +5,14 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 
 import 'experimental_enrolled_wallet_session.dart';
+import 'experimental_archive_acquisition.dart';
+import 'experimental_archive_export.dart';
 import 'experimental_document_view.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_wallet_documents.dart';
@@ -221,10 +224,12 @@ final class ExperimentalWalletController {
     _cancelInput = cancelInput;
     _phase = ExperimentalWalletPhase.working;
     _problem = null;
+    ExperimentalExportReceipt? archiveReceipt;
     try {
       _notify();
       _check(generation);
       final result = await work(session);
+      if (result is ExperimentalExportReceipt) archiveReceipt = result;
       _check(generation);
       final listing = await session.documents();
       _check(generation);
@@ -232,11 +237,22 @@ final class ExperimentalWalletController {
       _filter();
       _phase = ExperimentalWalletPhase.ready;
       _notify();
+      if (archiveReceipt != null) _check(generation);
       return result;
-    } catch (_) {
+    } catch (error, trace) {
       if (generation == _generation) {
         _problem = ExperimentalWalletProblem.operationFailed;
         _scheduleLock();
+      }
+      if (archiveReceipt != null && error is! ExperimentalExportFailure) {
+        Error.throwWithStackTrace(
+          ExperimentalExportFailure(
+            error,
+            publicationAttempted: true,
+            cleanupRequired: false,
+          ),
+          trace,
+        );
       }
       rethrow; // No automatic publication retry or assumed rollback.
     } finally {
@@ -249,6 +265,31 @@ final class ExperimentalWalletController {
   }
 
   Future<void> refresh() => _operation((session) async {});
+  Future<ExperimentalExportReceipt> exportRetainedArchive({
+    required Uint8List reviewedHead,
+    required ExperimentalWalletAction action,
+    required SecureKey recoveryKey,
+    required Uint8List envelopeId,
+    required Uint8List recoveryEnvelope,
+    required ExperimentalArchiveDestinationFactory createDestination,
+    void Function(ExperimentalExportPhase phase)? onChanged,
+  }) {
+    requireAction(action);
+    final head = Uint8List.fromList(reviewedHead),
+        identity = Uint8List.fromList(envelopeId),
+        envelope = Uint8List.fromList(recoveryEnvelope);
+    return _operation(
+      (session) => session.exportRetainedArchive(
+        reviewedHead: head,
+        recoveryKey: recoveryKey,
+        envelopeId: identity,
+        recoveryEnvelope: envelope,
+        createDestination: createDestination,
+        onChanged: onChanged,
+      ),
+    );
+  }
+
   Future<ExperimentalDocumentViewLease> stagePrivateDocument({
     required Uint8List documentId,
     required Uint8List payloadId,
