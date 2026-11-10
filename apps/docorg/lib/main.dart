@@ -43,6 +43,7 @@ class SampleDocument {
     this.sampleOwnerId = 'self',
     this.kind,
     this.emptyTrip = false,
+    this.previewCreatedAtUtc,
   });
   final String title, subtitle;
   final IconData icon;
@@ -51,6 +52,7 @@ class SampleDocument {
   final String sampleOwnerId;
   final ExperimentalDocumentKind? kind;
   final bool emptyTrip;
+  final DateTime? previewCreatedAtUtc;
   bool get singlePerson => kind?.isPersonalIdentity ?? false;
   bool get comingLater => kind?.isDeferredPaymentCard ?? false;
 }
@@ -214,6 +216,7 @@ class _WalletPageState extends State<WalletPage> {
           violet,
           isTrip: true,
           emptyTrip: true,
+          previewCreatedAtUtc: DateTime.now().toUtc(),
         ),
       );
     });
@@ -843,6 +846,13 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
                   ),
                 ],
               ),
+              if (widget.trip.previewCreatedAtUtc != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Created (preview): ${MaterialLocalizations.of(context).formatMediumDate(widget.trip.previewCreatedAtUtc!.toLocal())}',
+                  style: const TextStyle(color: muted, fontSize: 12),
+                ),
+              ],
               const SizedBox(height: 20),
               const Text(
                 'Travelers',

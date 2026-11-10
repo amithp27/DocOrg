@@ -86,6 +86,7 @@ void main() {
     await tester.tap(find.text('Family holiday'));
     await tester.pumpAndSettle();
     expect(find.byType(TripPreviewPage), findsOneWidget);
+    expect(find.textContaining('Created (preview):'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('No documents yet'),
       100,

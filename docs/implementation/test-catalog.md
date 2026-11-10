@@ -88,7 +88,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | each document template uses the intended person selection | Check all sample templates follow the expected personal-ID or shared-document policy. |
 | travel itinerary opens a folder of sample documents | Check a fictional itinerary opens a collection and its sample document detail. |
 | searchable document type supports a new custom type | Check the sample picker filters types and accepts an unsaved custom type. |
-| home opens named trip preview | Check temporary trip creation, navigation and an empty folder. |
+| home opens named trip preview | Check temporary trip creation, sample creation date, navigation and an empty folder. |
 | trip supports sample travelers and filters cards by type | Check sample traveler/ID expansion and itinerary type filtering. |
 | picker and trip preview reflow at large text sizes | Check the new preview layouts at 200% text size. |
 | general sample documents do not show fabricated ID details | Keep identity-specific sample fields off non-ID document previews. |
