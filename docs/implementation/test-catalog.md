@@ -91,6 +91,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | home opens named trip preview | Check temporary trip creation, navigation and an empty folder. |
 | trip supports sample travelers and filters cards by type | Check sample traveler/ID expansion and itinerary type filtering. |
 | picker and trip preview reflow at large text sizes | Check the new preview layouts at 200% text size. |
+| general sample documents do not show fabricated ID details | Keep identity-specific sample fields off non-ID document previews. |
 | language preview marks untranslated choices unavailable | Ensure untranslated languages cannot appear as working choices. |
 | planned language choices are unique and only English is enabled | Verify the requested locale list and Urdu direction metadata. |
 | passport MRZ specimen yields reviewable fields with raw dates | Check the standard synthetic passport MRZ fixture, CRLF and optional-field handling. |

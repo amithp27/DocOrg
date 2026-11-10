@@ -614,37 +614,39 @@ class DetailPage extends StatelessWidget {
                 'Available after a document is uploaded.',
                 style: TextStyle(color: muted, fontSize: 12),
               ),
-              const SizedBox(height: 24),
-              const Text(
-                'DETAILS',
-                style: TextStyle(
-                  color: violet,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11,
-                  letterSpacing: 1.5,
+              if (doc.kind?.isPersonalIdentity ?? false) ...[
+                const SizedBox(height: 24),
+                const Text(
+                  'DETAILS',
+                  style: TextStyle(
+                    color: violet,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    letterSpacing: 1.5,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: panel,
-                  borderRadius: BorderRadius.circular(20),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: panel,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Column(
+                    children: [
+                      _DetailRow('Name', 'Alex Morgan'),
+                      Divider(height: 32),
+                      _DetailRow(
+                        'Document number',
+                        '•••• •••• 1234',
+                        copyable: false,
+                      ),
+                      Divider(height: 32),
+                      _DetailRow('Status', 'Sample only'),
+                    ],
+                  ),
                 ),
-                child: const Column(
-                  children: [
-                    _DetailRow('Name', 'Alex Morgan'),
-                    Divider(height: 32),
-                    _DetailRow(
-                      'Document number',
-                      '•••• •••• 1234',
-                      copyable: false,
-                    ),
-                    Divider(height: 32),
-                    _DetailRow('Status', 'Sample only'),
-                  ],
-                ),
-              ),
+              ],
               const SizedBox(height: 24),
               const Text(
                 'This is a design preview. Document storage and security are still being built.',
@@ -778,7 +780,13 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
   }
 
   static const documents = [
-    SampleDocument('VISA', 'Sample document', Icons.public_rounded, violet),
+    SampleDocument(
+      'VISA',
+      'Sample document',
+      Icons.public_rounded,
+      violet,
+      kind: ExperimentalDocumentKind.visa,
+    ),
     SampleDocument(
       'Flights',
       'Sample document',
@@ -792,7 +800,13 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
       Icons.directions_car_outlined,
       violet,
     ),
-    SampleDocument('Passport', 'Sample document', Icons.badge_outlined, violet),
+    SampleDocument(
+      'Passport',
+      'Sample document',
+      Icons.badge_outlined,
+      violet,
+      kind: ExperimentalDocumentKind.passport,
+    ),
   ];
 
   @override
@@ -873,6 +887,7 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
                                 'Sample document',
                                 Icons.badge_outlined,
                                 violet,
+                                kind: document.kind,
                               ),
                             ),
                           ),

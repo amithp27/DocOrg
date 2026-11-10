@@ -1,8 +1,23 @@
 import 'package:docorg/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_core/experimental_document_draft.dart';
 
 void main() {
+  testWidgets('general sample documents do not show fabricated ID details', (
+    tester,
+  ) async {
+    const document = SampleDocument(
+      'Stays',
+      'Sample',
+      Icons.hotel_outlined,
+      violet,
+      kind: ExperimentalDocumentKind.travelDocument,
+    );
+    await tester.pumpWidget(const MaterialApp(home: DetailPage(doc: document)));
+    expect(find.text('DETAILS'), findsNothing);
+    expect(find.text('Alex Morgan'), findsNothing);
+  });
   testWidgets('language preview marks untranslated choices unavailable', (
     tester,
   ) async {
