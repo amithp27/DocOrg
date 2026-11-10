@@ -21,7 +21,7 @@ Revised 16 October 2026. C=confirmed user direction;P=provisional design decisio
 | R13 | Browser-compatible code and portable encrypted format now | Pure domain/codec independent of native plugins;early browser fixture/vector proof;T00/T02/T03/T06/T08 |
 | R14 | Core identity wallet for DL,passport,Aadhaar,tax PAN | Typed items,front/back/page sources,template facts and no issuer-verification implication;T03/T07 |
 | R15 | Useful sensitive fields can be entered/reviewed,revealed and copied | Manual always works;local extraction proposals require review/source binding;leading zeros/date precision/clipboard/action gates;T03/T07/T14 |
-| R16 | Named travel folders for tickets,visas,bookings and linked IDs | One-level trip membership/no duplicate passports;safe cloud projection,offline version tuple,unlink versus delete;T03/T06/T08 |
+| R16 | Named travel folders containing multiple visas, tickets, coupons, stay/cab details and linked IDs | Add files or link wallet items; one-level membership/no duplicate passports; safe cloud projection, offline version tuple, unlink versus delete; T03/T06/T08 |
 | R17 | Concealed sensitive image/details with deliberate access/share | Safe derivative or whole-page concealment,source-bound masks including QR/MRZ,local presence,background relock,redacted export separate from original;T02/T07/T10 |
 | R18 | Small per-document local/cloud indicators with clear meaning | Known-device/pending/Drive-observed/remote/uncertain states,labels/a11y+details and aggregate trip counts;T06/T08 |
 | R19 | Only Google or Apple account sign-in for now | Fixed provider allowlist,reject unsupported starts/callbacks;no app email/password login;local vault passphrase/recovery is separate;T05 |

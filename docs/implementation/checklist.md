@@ -61,6 +61,8 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 
 ## 4. Document workflows and product polish
 
+- [x] Show a fictional travel itinerary as a folder containing multiple sample documents; adding files is disabled.
+- [ ] Implement named trip folders with multiple uploaded files or linked wallet documents, including visa, tickets, coupons, stay/cab details and IDs; unlink must not delete the underlying item.
 - [x] Show disabled Google/Apple sign-in options from User and prepare a profile design with preferred name, official name, birth date, address and disabled cloud save; profile is not reachable before sign-in.
 - [x] Test a portable fictional-provider account-session model for success, cancellation, errors, provider mismatch and stale results on Dart and Chrome. This does not authenticate users.
 - [ ] Implement Google/Apple provider authentication and gate profile access on successful sign-in; implement encrypted local profile persistence separately from vault unlock. Keep cloud save disabled for now.

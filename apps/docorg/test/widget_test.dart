@@ -75,6 +75,26 @@ void main() {
     );
   });
 
+  testWidgets('travel itinerary opens a folder of sample documents', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const DocSafeApp());
+    await tester.scrollUntilVisible(
+      find.text('Travel itinerary'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Travel itinerary'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sample trip · Nothing is saved'), findsOneWidget);
+    expect(find.text('Visa'), findsOneWidget);
+    expect(find.text('Flight tickets'), findsOneWidget);
+    expect(find.byTooltip('Add to trip coming later'), findsOneWidget);
+    await tester.tap(find.text('Visa'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Share available after upload'), findsOneWidget);
+  });
+
   testWidgets(
     'user opens disabled provider sign-in without exposing profile fields',
     (tester) async {

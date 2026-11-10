@@ -30,10 +30,17 @@ class DocSafeApp extends StatelessWidget {
 }
 
 class SampleDocument {
-  const SampleDocument(this.title, this.subtitle, this.icon, this.color);
+  const SampleDocument(
+    this.title,
+    this.subtitle,
+    this.icon,
+    this.color, {
+    this.isTrip = false,
+  });
   final String title, subtitle;
   final IconData icon;
   final Color color;
+  final bool isTrip;
 }
 
 const samples = [
@@ -51,9 +58,10 @@ const samples = [
   ),
   SampleDocument(
     'Travel itinerary',
-    'Travel · Sample document',
-    Icons.flight_takeoff_rounded,
+    'Trip · 6 sample documents',
+    Icons.folder_outlined,
     Color(0xFFA7D8E3),
+    isTrip: true,
   ),
 ];
 
@@ -190,7 +198,9 @@ class _WalletPageState extends State<WalletPage> {
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute<void>(
-                          builder: (_) => DetailPage(doc: doc),
+                          builder: (_) => doc.isTrip
+                              ? TripPreviewPage(trip: doc)
+                              : DetailPage(doc: doc),
                         ),
                       ),
                       child: Padding(
@@ -494,6 +504,94 @@ class _DetailRow extends StatelessWidget {
   );
 }
 
+class TripPreviewPage extends StatelessWidget {
+  const TripPreviewPage({super.key, required this.trip});
+  final SampleDocument trip;
+
+  static const documents = [
+    SampleDocument('Visa', 'Sample document', Icons.public_rounded, violet),
+    SampleDocument(
+      'Flight tickets',
+      'Sample document',
+      Icons.flight_takeoff_rounded,
+      violet,
+    ),
+    SampleDocument(
+      'Coupons',
+      'Sample document',
+      Icons.confirmation_num_outlined,
+      violet,
+    ),
+    SampleDocument(
+      'Stay details',
+      'Sample document',
+      Icons.hotel_outlined,
+      violet,
+    ),
+    SampleDocument(
+      'Cab details',
+      'Sample document',
+      Icons.directions_car_outlined,
+      violet,
+    ),
+    SampleDocument('Passport', 'Sample document', Icons.badge_outlined, violet),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(trip.title), centerTitle: true),
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            children: [
+              const Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Sample trip · Nothing is saved',
+                      style: TextStyle(color: muted),
+                    ),
+                  ),
+                  _IconAction(
+                    icon: Icons.add_rounded,
+                    label: 'Document',
+                    tooltip: 'Add to trip coming later',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              for (final document in documents) ...[
+                Material(
+                  color: panel,
+                  borderRadius: BorderRadius.circular(18),
+                  child: ListTile(
+                    leading: Icon(document.icon, color: document.color),
+                    title: Text(document.title),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: muted,
+                    ),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => DetailPage(doc: document),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class AccountSignInPage extends StatelessWidget {
   const AccountSignInPage({super.key});
 
@@ -624,7 +722,10 @@ class AddPage extends StatelessWidget {
                 style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 28),
-              for (final doc in [customDocument, ...samples]) ...[
+              for (final doc in [
+                customDocument,
+                ...samples.where((doc) => !doc.isTrip),
+              ]) ...[
                 Material(
                   color: panel,
                   borderRadius: BorderRadius.circular(18),
