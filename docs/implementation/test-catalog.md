@@ -59,6 +59,8 @@ Names and intent for the current automated test cases and completed manual/probe
 | only verified and published imports can commit | Reject out-of-order synthetic import transitions. |
 | lock at each precommit stage rejects stale operations after reopening | Ensure an old synthetic import session cannot advance after lock. |
 | abandoned imports cannot be revived | Ensure an abandoned synthetic import cannot become committed. |
+| synthetic operation record has a bounded fixed-width roundtrip | Check deterministic bounded encoding and isolation from mutable input. |
+| synthetic operation record rejects malformed headers and lengths | Reject truncated, invalid or out-of-bounds synthetic records. |
 | sample wallet opens details and add flow | Check preview navigation, custom naming or accessibility-sized layout. |
 | wallet reflows on a small phone at 200% text | Check preview navigation, custom naming or accessibility-sized layout. |
 | custom document accepts a name without selecting a template | Check preview navigation, custom naming or accessibility-sized layout. |
