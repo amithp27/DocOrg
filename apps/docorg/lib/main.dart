@@ -151,7 +151,7 @@ class _WalletPageState extends State<WalletPage> {
                       onPressed: () => Navigator.push(
                         context,
                         MaterialPageRoute<void>(
-                          builder: (_) => const ProfilePreviewPage(),
+                          builder: (_) => const AccountSignInPage(),
                         ),
                       ),
                       icon: Icons.account_circle_outlined,
@@ -494,6 +494,42 @@ class _DetailRow extends StatelessWidget {
   );
 }
 
+class AccountSignInPage extends StatelessWidget {
+  const AccountSignInPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Sign in'), centerTitle: true),
+    body: const SafeArea(
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Sign-in is coming later', style: TextStyle(color: muted)),
+            SizedBox(height: 20),
+            Wrap(
+              spacing: 20,
+              children: [
+                _IconAction(
+                  icon: Icons.g_mobiledata_rounded,
+                  label: 'Google',
+                  tooltip: 'Google sign-in coming later',
+                ),
+                _IconAction(
+                  icon: Icons.apple,
+                  label: 'Apple',
+                  tooltip: 'Apple sign-in coming later',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+// Design preview only. No app route exposes a profile before real sign-in.
 class ProfilePreviewPage extends StatelessWidget {
   const ProfilePreviewPage({super.key});
 
@@ -519,7 +555,12 @@ class ProfilePreviewPage extends StatelessWidget {
                 style: TextStyle(color: muted),
               ),
               const SizedBox(height: 28),
-              for (final label in ['Name', 'Email', 'Phone']) ...[
+              for (final label in [
+                'Preferred name',
+                'Official name',
+                'Birth date',
+                'Address',
+              ]) ...[
                 TextField(
                   decoration: InputDecoration(
                     labelText: label,
@@ -534,23 +575,13 @@ class ProfilePreviewPage extends StatelessWidget {
                 const SizedBox(height: 12),
               ],
               const SizedBox(height: 20),
-              const Text(
-                'Account',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
               const Wrap(
                 spacing: 16,
                 children: [
                   _IconAction(
-                    icon: Icons.g_mobiledata_rounded,
-                    label: 'Google',
-                    tooltip: 'Google sign-in coming later',
-                  ),
-                  _IconAction(
-                    icon: Icons.apple,
-                    label: 'Apple',
-                    tooltip: 'Apple sign-in coming later',
+                    icon: Icons.cloud_upload_outlined,
+                    label: 'Cloud',
+                    tooltip: 'Cloud save coming later',
                   ),
                 ],
               ),

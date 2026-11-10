@@ -11,7 +11,7 @@ A personal document wallet for keeping identity and travel documents close at ha
 - Pending: hardware-backed keys, authentication, canonical encrypted format, import/storage, recovery, physical-phone tests and independent security review. iOS has not been built or run.
 - Test phones available: Samsung S24 Ultra and Pixel 6a; S24 Ultra preview installed on Android 16 and visually confirmed by the user. Pixel 6a OS/version checks remain open. Supporting older phones depends on their updated OS and tested plugin support, not release year alone.
 
-Latest update: the fictional-data Wallet → Document detail → Add document preview includes a custom-document name without requiring a preset. The User icon opens a temporary profile preview; account sign-in is disabled. Search, navigation and draft fields are interactive; files cannot be selected or saved. [Project log](docs/project-log.md) records actual work and the exact next action.
+Latest update: the fictional-data Wallet → Document detail → Add document preview includes a custom-document name without requiring a preset. The User icon opens Google/Apple sign-in options; they are disabled until real authentication is implemented, so the profile is not yet accessible. Search, navigation and draft fields are interactive; files cannot be selected or saved. [Project log](docs/project-log.md) records actual work and the exact next action.
 
 ## View the current app
 
@@ -98,8 +98,8 @@ The [complete test catalog](docs/implementation/test-catalog.md) lists individua
 1. Continue UI iteration now using fictional data, including custom documents and clear empty/error states.
 2. Finish Android vault unlock using device biometric or screen-lock credentials, secure key custody, private storage and crash recovery. Account login is not required for a local vault.
 3. Connect select/camera, custom names, encrypted save/retrieve and document actions after the storage and key gates; start with synthetic files. Add parsing with user review and manual correction.
-4. Complete encrypted backup/recovery and a private encrypted user profile. Do not trust irreplaceable real documents until recovery, device tests and independent review are complete.
-5. Add iOS adapters and device evidence; full browser wallet later while preserving core compatibility now. Optional Google/Apple account login and user-selected cloud sync are later, separate from vault unlock.
+4. Complete encrypted backup/recovery, Google/Apple sign-in and the gated private encrypted user profile. Keep account sign-in separate from vault unlock and cloud save disabled for now. Do not trust irreplaceable real documents until recovery, device tests and independent review are complete.
+5. Add iOS adapters and device evidence; full browser wallet and optional user-selected cloud sync come later while preserving core compatibility now.
 
 These are ordered milestones, not calendar promises. The remaining security review, device behavior and iOS tooling must be assessed before reliable dates can be given.
 

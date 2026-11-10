@@ -13,7 +13,7 @@ User confirmed debit/credit cards launch as references only: bank/nickname,last4
 ## Proposed first release
 
 - A Wallet tab for IDs and document items; Trips for named one-level trip folders; Settings for account/storage/recovery. Favorites are a Wallet filter/short shelf, not another equal navigation destination.
-- A private encrypted profile for name/optional contact,address and birth-date information,separate from the minimal Google/Apple account record. Profile edits never silently overwrite document fields.
+- The User icon opens Google/Apple sign-in; only after successful sign-in can the user set preferred name, official name, birth date and address in a private encrypted profile, separate from the minimal provider account record. Profile edits never silently overwrite document fields. Cloud save is shown disabled for now; the local wallet remains available without an account.
 - Identity templates for the four stated ID types plus Other. One item can contain front/back or related source pages without duplicating a person record. These are saved copies, not issuer credentials or verified identity.
 - A custom document requires no preset template: the user supplies a name and can select a file or capture an image. Presets remain optional shortcuts; custom names are encrypted vault metadata. Preview inputs are not saved.
 - Trip folders with useful title/optional dates/destination and linked tickets,visa/bookings/passport/other items. An item may appear in several trips; removing a link does not delete the document. No nested filesystem or shared-family permissions.

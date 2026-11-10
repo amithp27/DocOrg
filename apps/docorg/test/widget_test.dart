@@ -76,13 +76,13 @@ void main() {
   });
 
   testWidgets(
-    'profile preview keeps sign-in disabled and does not save fields',
+    'user opens disabled provider sign-in without exposing profile fields',
     (tester) async {
       await tester.pumpWidget(const DocSafeApp());
       await tester.tap(find.byTooltip('Account'));
       await tester.pumpAndSettle();
-      expect(find.text('Preview only · Nothing is saved'), findsOneWidget);
-      expect(find.text('Name'), findsOneWidget);
+      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.text('Preferred name'), findsNothing);
       expect(find.byTooltip('Google sign-in coming later'), findsOneWidget);
       expect(find.byTooltip('Apple sign-in coming later'), findsOneWidget);
       for (final provider in ['Google', 'Apple']) {
@@ -92,14 +92,32 @@ void main() {
         );
         expect(tester.widget<InkWell>(action).onTap, isNull);
       }
-      await tester.enterText(find.byType(TextField).first, 'Fictional Person');
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Account'));
-      await tester.pumpAndSettle();
-      expect(find.text('Fictional Person'), findsNothing);
     },
   );
+  testWidgets('profile design uses requested fields and keeps cloud disabled', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ProfilePreviewPage()));
+    for (final field in [
+      'Preferred name',
+      'Official name',
+      'Birth date',
+      'Address',
+    ]) {
+      expect(find.text(field), findsOneWidget);
+    }
+    final cloud = find.byTooltip('Cloud save coming later');
+    await tester.ensureVisible(cloud);
+    expect(
+      tester
+          .widget<InkWell>(
+            find.descendant(of: cloud, matching: find.byType(InkWell)),
+          )
+          .onTap,
+      isNull,
+    );
+    expect(find.text('Preview only · Nothing is saved'), findsOneWidget);
+  });
   testWidgets('intake choices reflow at 200% text on a small phone', (
     tester,
   ) async {

@@ -68,7 +68,8 @@ Names and intent for the current automated test cases and completed manual/probe
 | sample wallet opens details and add flow | Check preview navigation, custom naming or accessibility-sized layout. |
 | wallet reflows on a small phone at 200% text | Check preview navigation, custom naming or accessibility-sized layout. |
 | custom document accepts a name without selecting a template | Check preview navigation, custom naming or accessibility-sized layout. |
-| profile preview keeps sign-in disabled and does not save fields | Verify fictional profile inputs are transient and account providers are disabled. |
+| user opens disabled provider sign-in without exposing profile fields | Verify User goes to sign-in and profile fields are inaccessible without authentication. |
+| profile design uses requested fields and keeps cloud disabled | Verify the prepared profile design has the requested fields and disabled cloud action. |
 | intake choices reflow at 200% text on a small phone | Check preview navigation, custom naming or accessibility-sized layout. |
 | S24 Ultra preview review | Check the fictional wallet UI on a physical Android phone. |
 | Android synthetic Keystore wrap / unwrap | Check device authentication and platform-reported key backing with test keys. |

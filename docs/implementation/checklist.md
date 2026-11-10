@@ -61,8 +61,8 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 
 ## 4. Document workflows and product polish
 
-- [x] Offer a fictional profile preview with transient fields and disabled future account options.
-- [ ] Implement encrypted local profile persistence and optional Google/Apple account login separately from vault unlock.
+- [x] Show disabled Google/Apple sign-in options from User and prepare a profile design with preferred name, official name, birth date, address and disabled cloud save; profile is not reachable before sign-in.
+- [ ] Implement Google/Apple provider authentication and gate profile access on successful sign-in; implement encrypted local profile persistence separately from vault unlock. Keep cloud save disabled for now.
 - [ ] Add local parsing with explicit user review/correction and manual fallback; protect field copy and clipboard lifecycle.
 - [ ] Add document view, controlled share/download, delete and re-upload with reviewed source handling and platform-specific security boundaries.
 - [ ] Test usability, accessibility, performance and security on real phones; refine interface and motion.
