@@ -17,6 +17,7 @@ final class ExperimentalCiphertextSpool {
   final Directory _directory;
   final File _file;
   bool _disposed = false;
+  Future<void>? _disposal;
 
   // Conservative candidate max for 100 MiB plus all allowed frame overhead.
   static const int maxBytes =
@@ -96,9 +97,13 @@ final class ExperimentalCiphertextSpool {
     return _file.length();
   }
 
-  Future<void> dispose() async {
-    if (_disposed) return;
+  /// Multiple callers observe the same cleanup result, including failures.
+  Future<void> dispose() {
     _disposed = true;
+    return _disposal ??= _removeDirectory();
+  }
+
+  Future<void> _removeDirectory() async {
     if (await _directory.exists()) await _directory.delete(recursive: true);
   }
 }

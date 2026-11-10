@@ -121,4 +121,22 @@ void main() {
     );
     expect(await root.list().toList(), isEmpty);
   });
+
+  test('failed disposal remains observable to every caller', () async {
+    final spool = await ExperimentalCiphertextSpool.write(
+      parent: root,
+      ciphertext: Stream.value(Uint8List.fromList([1, 2, 3])),
+      checkActive: () {},
+    );
+    final chmod = await Process.run('chmod', ['0500', root.path]);
+    expect(chmod.exitCode, 0);
+    try {
+      await expectLater(spool.dispose(), throwsA(isA<FileSystemException>()));
+      await expectLater(spool.dispose(), throwsA(isA<FileSystemException>()));
+      await expectLater(spool.read().toList(), throwsStateError);
+    } finally {
+      final restore = await Process.run('chmod', ['0700', root.path]);
+      expect(restore.exitCode, 0);
+    }
+  }, skip: !(Platform.isMacOS || Platform.isLinux));
 }

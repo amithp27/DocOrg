@@ -46,6 +46,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | accepts offset views and handles maximum declared plaintext bound | Validate bounded ciphertext framing and parsing. |
 | synthetic 100 MiB is encrypted to disk then authenticated from bounded chunks | Exercise bounded ciphertext-only temporary storage and failure cleanup. |
 | source failure and session lock remove temporary ciphertext | Exercise bounded ciphertext-only temporary storage and failure cleanup. |
+| failed disposal remains observable to every caller | Ensure a temporary-file cleanup error is not silently reported as success on a later call. |
 | fixed vector and arbitrary input chunk boundaries | Verify streaming framing and reject malformed inputs. |
 | rejects every truncated prefix and trailing, version and length faults | Verify streaming framing and reject malformed inputs. |
 | synthetic clean-session migration requires kit, authenticated inventory and complete ciphertext | Exercise synthetic recovery and migration in a clean session. |
