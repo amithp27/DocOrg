@@ -42,6 +42,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var rootBridge: ExperimentalRootKeyBridge
     private lateinit var documentSources: ExperimentalDocumentSourceBridge
     private lateinit var privateViews: ExperimentalPrivateViewBridge
+    private lateinit var archives: ExperimentalArchiveDestinationBridge
     private lateinit var channel: MethodChannel
     // Confined to io; these paths were created by this exact probe instance.
     private val fixtures = linkedMapOf<String, Path>()
@@ -52,6 +53,8 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage)
+        archives = ExperimentalArchiveDestinationBridge(this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.archive_destination"),rootBridge)
         documentSources = ExperimentalDocumentSourceBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)
         privateViews = ExperimentalPrivateViewBridge(this,
@@ -108,9 +111,18 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     }
 
     private fun invalidateEnrolledStorage(complete: (Exception?) -> Unit) {
+        if(::archives.isInitialized) {
+            archives.revokeAll { archiveError ->
+                invalidateViewsAndStorage { storageError -> complete(archiveError ?: storageError) }
+            }
+        } else invalidateViewsAndStorage(complete)
+    }
+    private fun invalidateViewsAndStorage(complete: (Exception?) -> Unit) {
         if(::privateViews.isInitialized) {
-            privateViews.revokeAll { error ->
-                if(error!=null)complete(error)else invalidateStorageAfterViews(complete)
+            privateViews.revokeAll { viewError ->
+                // A failed view close must not skip invalidating the source
+                // store. Preserve the error while joining both cleanup groups.
+                invalidateStorageAfterViews { storageError -> complete(viewError ?: storageError) }
             }
         } else invalidateStorageAfterViews(complete)
     }
@@ -276,6 +288,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onActivityResult(requestCode,resultCode,data)
     }
     override fun onPause() {
+        if(::archives.isInitialized)archives.pause()
         if(::privateViews.isInitialized)privateViews.revokeAll{}
         if(::documentSources.isInitialized)documentSources.pause()
         if (::rootBridge.isInitialized) rootBridge.pause()
@@ -289,6 +302,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        if(::archives.isInitialized)archives.destroy()
         if(::privateViews.isInitialized)privateViews.destroy()
         if(::documentSources.isInitialized)documentSources.destroy()
         if (::rootBridge.isInitialized) rootBridge.destroy()

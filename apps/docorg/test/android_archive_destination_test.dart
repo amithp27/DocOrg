@@ -61,8 +61,8 @@ void main() {
         case 'append':
           final chunk = Uint8List.fromList(args['bytes'] as Uint8List);
           if (!appendEntered.isCompleted) appendEntered.complete();
-          await appendWait?.future;
           parts.add(chunk);
+          await appendWait?.future;
           return null;
         case 'openRead':
           offset = 0;
@@ -379,5 +379,32 @@ void main() {
     expect(bytes(), [1]);
     await port.abort();
     await port.release();
+  });
+  test('joined interrupt acknowledgement cancels a held create reply without waiting for it', () async {
+    createWait = Completer<void>();
+    final creating = create();
+    final failed = expectLater(creating, throwsStateError);
+    await createEntered.future;
+    await owner!.interrupt();
+    await failed;
+    expect(createWait!.isCompleted, isFalse);
+    expect(owner!.isReleased, isTrue);
+    createWait!.complete();
+    await Future<void>.delayed(Duration.zero);
+  });
+  test('joined interrupt acknowledgement cancels a held write reply before it is delivered', () async {
+    final port = await create();
+    appendWait = Completer<void>();
+    final writing = port.append(Uint8List.fromList([1]));
+    final failed = expectLater(writing, throwsStateError);
+    await appendEntered.future;
+    await port.interrupt();
+    await failed;
+    expect(appendWait!.isCompleted, isFalse);
+    await port.abort();
+    await port.release();
+    appendWait!.complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(port.isReleased, isTrue);
   });
 }

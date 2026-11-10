@@ -52,6 +52,7 @@ final class ExperimentalAndroidArchiveDestination
   final String _token;
   final bool Function() _isCurrent;
   final _creationSettled = Completer<void>();
+  final _interrupted = Completer<void>();
   Future<void> _tail = Future.value();
   Future<void>? _interrupting, _aborting, _releasing;
   bool _creationStarted = false,
@@ -92,6 +93,7 @@ final class ExperimentalAndroidArchiveDestination
       16,
       (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
+    if (!_validId(token)) throw StateError('Archive capability unavailable');
     final owner = ExperimentalAndroidArchiveDestination._(
       broker,
       token,
@@ -103,11 +105,16 @@ final class ExperimentalAndroidArchiveDestination
       registerOwner(owner); // Reentrant cancellation has an exact owner now.
       owner._fresh(requireCreated: false);
       owner._creationStarted = true;
-      final reply = await channel.invokeMapMethod<String, dynamic>('create', {
-        'destination': token,
-        'enrollment': enrollment,
-        'store': store,
-      });
+      final reply = await Future.any<Map<String, dynamic>?>([
+        channel.invokeMapMethod<String, dynamic>('create', {
+          'destination': token,
+          'enrollment': enrollment,
+          'store': store,
+        }),
+        owner._interrupted.future.then<Map<String, dynamic>?>(
+          (_) => throw StateError('Archive creation cancelled'),
+        ),
+      ]);
       owner._fresh(requireCreated: false);
       if (reply == null ||
           reply.length != 2 ||
@@ -166,7 +173,12 @@ final class ExperimentalAndroidArchiveDestination
       if (generation != _generation) {
         throw StateError('Stale archive operation');
       }
-      final value = await action();
+      final value = await Future.any<T>([
+        action(),
+        _interrupted.future.then<T>(
+          (_) => throw StateError('Archive operation cancelled'),
+        ),
+      ]);
       _fresh();
       if (generation != _generation) {
         throw StateError('Late archive acknowledgement');
@@ -272,6 +284,9 @@ final class ExperimentalAndroidArchiveDestination
       if (_creationStarted && !_released) {
         await _channel.invokeMethod<void>('interrupt', _args);
       }
+      // Native success proves its pending creation and all earlier I/O have
+      // joined. Their individual replies may arrive late or never arrive.
+      if (!_interrupted.isCompleted) _interrupted.complete();
       await _creationSettled.future;
       await _tail;
     } catch (_) {

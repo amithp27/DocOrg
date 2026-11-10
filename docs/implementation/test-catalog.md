@@ -454,4 +454,13 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Queued archive state boundaries | Block append after seal and retain a verified candidate when queued publication is revoked. |
 | Archive publication acknowledgement | Never abort or auto-retry uncertain publication; release exact owner only. |
 
-[Candidate port/ABI checks and remaining native implementation](archive-destination-channel.md).
+[Candidate port/ABI checks and remaining integration](archive-destination-channel.md).
+
+| Test name | Intent |
+| --- | --- |
+| Compiled native archive handler | Exercise actual handler bytecode with explicit host Android/auth shims and real file/lock operations. |
+| Native blocked creation/held replies | Join late ownership independently of individual create/write responses. |
+| Native failed directory close | Retain process reconciliation instead of claiming successful cleanup. |
+| Root archive revocation | Notify exact owner, reject stale data and preserve original sentinel bytes. |
+
+[Runtime scope and remaining physical admission](evidence/2026-11-11-native-archive-channel.md).
