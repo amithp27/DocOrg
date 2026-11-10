@@ -2,6 +2,8 @@
 
 Last updated: 10 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
 
+Future user-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Covers adversarial access, corruption/recovery, family/trip scale, multi-year history and user messages; all remain planned.
+
 ## 1. Portable security foundation — in progress
 
 - [x] Select the experimental primitives: XChaCha20-Poly1305 secretstream, XChaCha20-Poly1305 AEAD, Argon2id and libsodium purpose KDF.
