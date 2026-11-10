@@ -58,7 +58,9 @@ public final class ExperimentalPrivateViewBuffer implements Closeable {
         } catch (Exception failure) { state = State.REVOKED; throw failure; }
     }
 
-    /** Caller must first verify the complete AEAD stream, final tag and digest. */
+    /** Caller must validate complete bytes. A decrypting caller MUST first verify
+     * the complete AEAD stream, final tag and digest; a fresh capture is a new
+     * source rather than an authenticated existing vault document. */
     public synchronized void seal() throws Exception {
         require(State.RECEIVING);
         if (written < 1 || (expected != -1 && written != expected)) throw new IOException("Incomplete private view");

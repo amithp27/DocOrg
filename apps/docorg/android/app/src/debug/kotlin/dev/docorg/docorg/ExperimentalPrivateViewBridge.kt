@@ -68,27 +68,7 @@ class ExperimentalPrivateViewBridge(private val activity:FlutterActivity,
                     try { owned.buffer.append(bytes);current(call);result.success(null) } finally { bytes.fill(0) }
                 }
                 "seal" -> { owned.buffer.seal();current(call);result.success(null) }
-                "render" -> {
-                    check(owned.renderer==null)
-                    val kind=call.argument<String>("kind") ?: error("Type required")
-                    val page=call.argument<Int>("page") ?: error("Page required")
-                    val input=owned.buffer.duplicateForRender()
-                    try {
-                        val renderer=PrivateRendererOwner(activity);owned.renderer=renderer;owned.busy=true
-                        renderer.render(input,owned.buffer.size(),kind,page) { frame,error ->
-                            owned.busy=false
-                            try {
-                                if(error!=null)throw error
-                                current(call);check(frame!=null)
-                                owned.frame=frame;owned.offset=0
-                                result.success(mapOf("width" to frame.width,"height" to frame.height,"pages" to frame.pages,"page" to frame.page))
-                            } catch(_:Exception) {
-                                frame?.close()
-                                close(owned){cleanup->result.error(if(cleanup==null)"view_unavailable" else "view_cleanup_pending","Private view unavailable",null)}
-                            }
-                        }
-                    } finally { if(!owned.revoked)owned.buffer.releaseReader(input) }
-                }
+                "render" -> render(owned,call,result)
                 "readFrame" -> {
                     val frame=owned.frame ?: error("Frame required")
                     val total=frame.width.toLong()*frame.height*4
@@ -107,6 +87,38 @@ class ExperimentalPrivateViewBridge(private val activity:FlutterActivity,
             if(owned==null)result.error("view_unavailable","Private view unavailable",null)
             else close(owned){cleanup->result.error(if(cleanup==null)"view_unavailable" else "view_cleanup_pending","Private view unavailable",null)}
         }
+    }
+    private fun render(owned:Stage,call:MethodCall,result:MethodChannel.Result) {
+        val kind=call.argument<String>("kind") ?: error("Type required")
+        val page=call.argument<Int>("page") ?: error("Page required")
+        owned.busy=true
+        fun start(error:Exception?) {
+            try {
+                if(error!=null)throw error
+                current(call);owned.renderer=null;owned.frame=null;owned.offset=0
+                val input=owned.buffer.duplicateForRender()
+                try {
+                    val renderer=PrivateRendererOwner(activity);owned.renderer=renderer
+                    renderer.render(input,owned.buffer.size(),kind,page) { frame,failure ->
+                        owned.busy=false
+                        try {
+                            if(failure!=null)throw failure
+                            current(call);check(frame!=null)
+                            owned.frame=frame
+                            result.success(mapOf("width" to frame.width,"height" to frame.height,"pages" to frame.pages,"page" to frame.page))
+                        } catch(_:Exception) {
+                            frame?.close()
+                            close(owned){cleanup->result.error(if(cleanup==null)"view_unavailable" else "view_cleanup_pending","Private view unavailable",null)}
+                        }
+                    }
+                } finally { if(!owned.revoked)owned.buffer.releaseReader(input) }
+            } catch(_:Exception) {
+                owned.busy=false
+                close(owned){cleanup->result.error(if(cleanup==null)"view_unavailable" else "view_cleanup_pending","Private view unavailable",null)}
+            }
+        }
+        val previous=owned.renderer
+        if(previous==null)start(null)else previous.close(::start)
     }
     private fun close(owned:Stage,complete:(Exception?)->Unit) {
         owned.revoked=true;owned.buffer.revoke();owned.waiters.add(complete)

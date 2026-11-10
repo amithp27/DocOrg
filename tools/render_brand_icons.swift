@@ -99,6 +99,7 @@ for name in ["ink","panel","muted","accent","accentHighlight","accentDeep","bran
     dart += "const \(name) = Color(0xFF\(colors[name]!));\n"
 }
 try write(dart,"apps/docorg/lib/brand/brand_colors.dart")
+try write("<resources>\n  <color name=\"docsafe_accent\">#\(colors["accent"]!)</color>\n  <color name=\"docsafe_ink\">#\(colors["ink"]!)</color>\n</resources>\n","apps/docorg/android/app/src/main/res/values/docsafe_brand_colors.xml")
 func raster(_ pixels:Int,_ path:String,round:Bool=false) throws {
     let alpha=round ? CGImageAlphaInfo.premultipliedLast : CGImageAlphaInfo.noneSkipLast
     guard let context=CGContext(data:nil,width:pixels,height:pixels,bitsPerComponent:8,bytesPerRow:pixels*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:alpha.rawValue) else {fatalError("Icon bitmap unavailable")}

@@ -9,6 +9,7 @@ import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
 
 import 'experimental_enrolled_wallet_session.dart';
+import 'experimental_document_view.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_wallet_documents.dart';
 
@@ -247,6 +248,27 @@ final class ExperimentalWalletController {
   }
 
   Future<void> refresh() => _operation((session) async {});
+  Future<ExperimentalDocumentViewLease> stagePrivateDocument({
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Uint8List reviewedHead,
+    required ExperimentalWalletAction action,
+    required ExperimentalPrivateDocumentQuarantine Function() createQuarantine,
+  }) {
+    requireAction(action);
+    final document = Uint8List.fromList(documentId),
+        payload = Uint8List.fromList(payloadId),
+        head = Uint8List.fromList(reviewedHead);
+    return _operation(
+      (session) => session.stageDocument(
+        documentId: document,
+        payloadId: payload,
+        reviewedHead: head,
+        createQuarantine: createQuarantine,
+      ),
+    );
+  }
+
   Future<void> importDocument({
     required Stream<Uint8List> plaintext,
     required String sourceDisplayName,

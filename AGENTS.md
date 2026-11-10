@@ -1,3 +1,3 @@
-# DocOrg continuation instructions
+# DocSafe continuation instructions
 
 Read `docs/project-log.md`, `docs/AGENTS.md`, `docs/RESUME.md` and the relevant concept authority before work. The latest user directions recorded in PROJECT_LOG supersede historical plan assumptions: local-only first, no macOS upgrade, older phones on updated OS versions, shared Android/iOS/web core and purple/dark visual reference. Keep PROJECT_LOG updated with actual changes, checks, blockers and next action. Preserve inherited working-tree changes; the plan was imported untracked. Use fictional documents only. Never commit vaults, plaintext exports, keys or credentials.

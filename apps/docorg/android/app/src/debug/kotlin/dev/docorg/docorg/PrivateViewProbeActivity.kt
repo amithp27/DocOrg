@@ -13,6 +13,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.view.WindowManager
 import dev.docorg.docorg.view.ExperimentalPrivateViewBuffer
+import dev.docorg.docorg.source.ExperimentalCaptureJpeg
+import dev.docorg.docorg.source.ExperimentalCapturedInput
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
@@ -27,6 +29,8 @@ class PrivateViewProbeActivity : Activity() {
     private var active = false
     private var started = false
     private var cases = 0
+    private data class Fixture(val bytes:ByteArray,val kind:String,val page:Int=0,val valid:Boolean=true,
+        val cancel:Boolean=false,val width:Int=0,val height:Int=0,val rgb:IntArray?=null)
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -78,39 +82,75 @@ class PrivateViewProbeActivity : Activity() {
                 } finally { maximum.close() }
                 val bitmap=Bitmap.createBitmap(96,64,Bitmap.Config.ARGB_8888).apply{eraseColor(Color.rgb(241,203,127))}
                 val png=ByteArrayOutputStream().use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it);it.toByteArray()}
+                Canvas(bitmap).apply {
+                    drawRect(0f,0f,48f,32f,Paint().apply{color=Color.RED})
+                    drawRect(48f,0f,96f,32f,Paint().apply{color=Color.GREEN})
+                    drawRect(0f,32f,48f,64f,Paint().apply{color=Color.BLUE})
+                }
                 val jpeg=ByteArrayOutputStream().use{bitmap.compress(Bitmap.CompressFormat.JPEG,95,it);it.toByteArray()};bitmap.recycle()
                 val document=PdfDocument()
                 val pdf=try {
-                    val page=document.startPage(PdfDocument.PageInfo.Builder(220,160,1).create())
-                    page.canvas.drawColor(Color.WHITE);page.canvas.drawRect(20f,20f,180f,130f,Paint().apply{color=Color.rgb(241,203,127)})
-                    document.finishPage(page);ByteArrayOutputStream().use{document.writeTo(it);it.toByteArray()}
+                    for(number in 1..2) {
+                        val page=document.startPage(PdfDocument.PageInfo.Builder(220,160,number).create())
+                        page.canvas.drawColor(Color.WHITE);page.canvas.drawRect(20f,20f,180f,130f,Paint().apply{color=if(number==1)Color.rgb(241,203,127) else Color.BLUE})
+                        document.finishPage(page)
+                    }
+                    ByteArrayOutputStream().use{document.writeTo(it);it.toByteArray()}
                 } finally { document.close() }
+                val normalized=ByteArrayOutputStream().use { output ->
+                    ExperimentalCaptureJpeg.stage(java.nio.ByteBuffer.wrap(jpeg),0){output.write(it)}
+                    output.toByteArray()
+                }
+                val captured=ExperimentalPrivateViewBuffer(normalized.size.toLong())
+                try {
+                    captured.append(normalized);captured.seal()
+                    val loan=captured.duplicateForRender()
+                    try {
+                        // Force an inherited EOF position before opening the
+                        // same captured-input helper used by the source bridge.
+                        Os.lseek(loan.fileDescriptor,normalized.size.toLong(),android.system.OsConstants.SEEK_SET)
+                        val descriptor=ExperimentalCapturedInput.open(loan)
+                        val fd=descriptor.parcelFileDescriptor.fileDescriptor
+                        descriptor.createInputStream().use { stream ->
+                            val bytes=ByteArray(65536);var seen=0
+                            while(true){val count=stream.read(bytes);if(count<0)break;check(count>0)
+                                for(i in 0 until count)check(bytes[i]==normalized[seen+i]);seen+=count}
+                            check(seen==normalized.size);bytes.fill(0)
+                        }
+                        check(!fd.valid());cases++
+                    } finally {captured.releaseReader(loan)}
+                } finally {captured.close()}
+                val fixtures=mutableListOf(Fixture(png,"image/png",width=96,height=64),Fixture(jpeg,"image/jpeg",width=96,height=64))
+                val corners=listOf(intArrayOf(255,0,0),intArrayOf(0,255,0),intArrayOf(241,203,127),intArrayOf(0,0,255),
+                    intArrayOf(255,0,0),intArrayOf(0,0,255),intArrayOf(241,203,127),intArrayOf(0,255,0))
+                check(normalized[30]==1.toByte())
+                for(orientation in 1..8) {
+                    val rotated=normalized.copyOf();rotated[30]=orientation.toByte()
+                    fixtures.add(Fixture(rotated,"auto",width=if(orientation>=5)64 else 96,height=if(orientation>=5)96 else 64,rgb=corners[orientation-1]))
+                }
+                normalized.fill(0)
+                fixtures.add(Fixture(pdf,"application/pdf",width=220,height=160))
+                fixtures.add(Fixture(pdf.copyOf(),"application/pdf",page=1,width=220,height=160))
+                fixtures.add(Fixture(pdf.copyOf(),"application/pdf",page=2,valid=false))
+                fixtures.add(Fixture(byteArrayOf(1,2,3,4,5,6,7,8),"image/png",valid=false))
+                fixtures.add(Fixture(byteArrayOf(37,80,68,70,45,48,49,50),"application/pdf",valid=false,cancel=true))
                 runOnUiThread {
                     cases++
-                    runCase(png,"image/png",0,true,false) { first ->
-                        png.fill(0)
-                        if(first!=null){jpeg.fill(0);pdf.fill(0);result(first)} else
-                        runCase(jpeg,"image/jpeg",0,true,false) { second ->
-                            jpeg.fill(0)
-                            if(second!=null){pdf.fill(0);result(second)} else
-                            runCase(pdf,"application/pdf",0,true,false) { third ->
-                                if(third!=null){pdf.fill(0);result(third)} else
-                                runCase(pdf,"application/pdf",1,false,false) { fourth ->
-                                    pdf.fill(0)
-                                    if(fourth!=null)result(fourth) else
-                                    runCase(byteArrayOf(1,2,3,4,5,6,7,8),"image/png",0,false,false) { fifth ->
-                                        if(fifth!=null)result(fifth) else
-                                        runCase(byteArrayOf(37,80,68,70,45,48,49,50),"application/pdf",0,false,true,::result)
-                                    }
-                                }
-                            }
+                    fun next(index:Int) {
+                        if(index==fixtures.size){result(null);return}
+                        val fixture=fixtures[index]
+                        runCase(fixture) { error ->
+                            fixture.bytes.fill(0)
+                            if(error!=null){fixtures.forEach{it.bytes.fill(0)};result(error)}else next(index+1)
                         }
                     }
+                    next(0)
                 }
             } catch(error:Exception){runOnUiThread{result(error)}}
         }
     }
-    private fun runCase(bytes:ByteArray,kind:String,page:Int,valid:Boolean,cancel:Boolean,done:(Exception?)->Unit) {
+    private fun runCase(fixture:Fixture,done:(Exception?)->Unit) {
+        val bytes=fixture.bytes;val kind=fixture.kind;val page=fixture.page;val valid=fixture.valid;val cancel=fixture.cancel
         if(!active){done(IllegalStateException("Probe not foreground"));return}
         var descriptor:ParcelFileDescriptor?=null
         try {
@@ -128,8 +168,14 @@ class PrivateViewProbeActivity : Activity() {
                             if(error!=null)throw error
                             check(frame!=null)
                             check(frame.isolatedPid!=android.os.Process.myPid() && frame.isolatedUid!=android.os.Process.myUid())
+                            if(fixture.width>0)check(frame.width==fixture.width && frame.height==fixture.height)
+                            if(kind=="application/pdf")check(frame.pages==2)
                             val pixel=ByteArray(4);check(Os.pread(frame.pixels.fileDescriptor,pixel,0,4,0)==4)
                             if(kind=="image/png")check(pixel.contentEquals(byteArrayOf(241.toByte(),203.toByte(),127,255.toByte())))
+                            fixture.rgb?.let { expected ->
+                                for(i in 0..2)check(kotlin.math.abs((pixel[i].toInt() and 255)-expected[i])<=8)
+                                check((pixel[3].toInt() and 255)==255)
+                            }
                             pixel.fill(0)
                         } else check(error!=null && frame==null)
                     }

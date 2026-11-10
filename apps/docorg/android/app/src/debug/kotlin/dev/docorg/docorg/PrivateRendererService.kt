@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.os.*
 import android.system.Os
@@ -71,11 +72,18 @@ class PrivateRendererService : Service() {
             require(reply != null && expected in 1..ExperimentalPrivateViewBuffer.MAX_BYTES)
             require(Os.fstat(input.fileDescriptor).st_size == expected)
             require((Os.fcntlInt(input.fileDescriptor, 1034, 0) and 15) == 15)
+            Os.lseek(input.fileDescriptor,0,android.system.OsConstants.SEEK_SET)
             val signature = ByteArray(8)
             val count = Os.pread(input.fileDescriptor, signature, 0, signature.size, 0)
+            val media=if(kind=="auto")when {
+                count==8 && signature.contentEquals(byteArrayOf(-119,80,78,71,13,10,26,10))->"image/png"
+                count>=5 && signature.copyOfRange(0,5).contentEquals(byteArrayOf(37,80,68,70,45))->"application/pdf"
+                count>=3 && signature[0]==0xff.toByte() && signature[1]==0xd8.toByte() && signature[2]==0xff.toByte()->"image/jpeg"
+                else->throw IOException("Unsupported private media")
+            }else kind
             var pages = 1
             phase = 3
-            when (kind) {
+            when (media) {
                 "application/pdf" -> {
                     require(count >= 5 && signature.copyOfRange(0,5).contentEquals(byteArrayOf(37,80,68,70,45)))
                     val pdfInput = ParcelFileDescriptor.dup(input.fileDescriptor)
@@ -92,7 +100,7 @@ class PrivateRendererService : Service() {
                 }
                 "image/png", "image/jpeg" -> {
                     require(page == 0)
-                    if (kind == "image/png") require(count == 8 && signature.contentEquals(byteArrayOf(-119,80,78,71,13,10,26,10)))
+                    if (media == "image/png") require(count == 8 && signature.contentEquals(byteArrayOf(-119,80,78,71,13,10,26,10)))
                     else require(count >= 3 && signature[0] == 0xff.toByte() && signature[1] == 0xd8.toByte() && signature[2] == 0xff.toByte())
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     phase = 4
@@ -109,8 +117,27 @@ class PrivateRendererService : Service() {
                     bitmap = BitmapFactory.decodeFileDescriptor(input.fileDescriptor,null,options) ?: throw IOException("Unsupported image")
                     require(bitmap!!.width <= maxOf(width,1440) && bitmap!!.height <= maxOf(height,1440))
                     require(bitmap!!.width.toLong()*bitmap!!.height <= 2_000_000)
-                    // EXIF rotation is a later admitted intake step. Do not
-                    // silently claim orientation-correct camera viewing here.
+                    if(media=="image/jpeg") {
+                        Os.lseek(input.fileDescriptor,0,android.system.OsConstants.SEEK_SET)
+                        val orientation=android.media.ExifInterface(input.fileDescriptor)
+                            .getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION,1)
+                        require(orientation in 0..8)
+                        if(orientation>1) {
+                            val matrix=Matrix()
+                            when(orientation) {
+                                2->matrix.setScale(-1f,1f)
+                                3->matrix.setRotate(180f)
+                                4->matrix.setScale(1f,-1f)
+                                5->{matrix.setRotate(90f);matrix.postScale(-1f,1f)}
+                                6->matrix.setRotate(90f)
+                                7->{matrix.setRotate(90f);matrix.postScale(1f,-1f)}
+                                8->matrix.setRotate(270f)
+                            }
+                            val original=bitmap!!
+                            bitmap=Bitmap.createBitmap(original,0,0,original.width,original.height,matrix,true)
+                            if(bitmap!==original)original.recycle()
+                        }
+                    }
                 }
                 else -> throw IOException("Unsupported private view type")
             }

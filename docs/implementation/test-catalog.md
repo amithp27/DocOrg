@@ -348,3 +348,21 @@ Device-native renderer proof is API35 emulator/generated-only. Hardware auth cha
 | Account-gated encrypted profile UI | Require fictional authenticated fixture + vault unlock, save optional fields/family, refuse linked-member removal, clear stale drafts and confirm unsaved navigation. |
 
 The new profile tests do not exercise actual Google/Apple authentication, a hardware-backed root or long-lived provider session restoration.
+
+
+## Generated capture/private-view integration and Amith execution
+
+| Test name | Intent |
+| --- | --- |
+| Camera admission and generated image source | Propagate unadmitted camera results without fallback; accept only bounded opaque native generated-image handles and close invalid output. |
+| Captured JPEG header protocol | Bound headers/output, preserve scan bytes, inject explicit orientation, drop pre-scan APP1 and propagate cancellation without mutating caller input. |
+| Native captured-FD rewind | Read exact generated JPEG bytes from byte0 after forcing inherited EOF position; verify descriptor closure using the actual helper. |
+| Native EXIF and PDF pages | Verify all8 orientation corner/dimension expectations, two valid PDF pages/out-of-range refusal, immutable staging/FD bounds and joined decoder death. |
+| Fresh-auth View UI | Renew vault unlock, bind exact reviewed revision, display owned raw pixels/page changes, hide on lock and refuse late frames. |
+| Account revocation observers/UI | Notify private UI even if another observer fails; hide fields/lock the private scope immediately and reopen preserved encrypted data. |
+| Separate Android application UID | Refuse private-root enumeration/write and non-exported capture/renderer entry points; verify target exists and remove the temporary no-permission probe. |
+| Amith native filesystem workloads | Execute P01/P02/P05/P06/P09/P17/P18/P19 with real shared crypto and native publication; verify reopening/search/sort/asset bytes/profile/delete and measure bounded host latency. |
+| Catalog128 boundary | Reject129th import before consuming its source and preserve committed head. |
+| Synthetic history/index supplements | Measure10k metadata records across five/ten years and100k metadata index, checking UTC/id pagination/person/random-old searches; no encrypted-app capacity claim. |
+
+[Per-ID scenario results, reproduction and unresolved gaps](evidence/2026-11-10-amith-tests.md). Actual provider/hardware/camera/full-app scale and retained recovery admission remain open.

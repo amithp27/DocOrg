@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:docorg/dev/enrolled_wallet_page.dart';
+import 'package:docorg/dev/enrolled_account_page.dart';
 import 'package:docorg/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -253,6 +254,48 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Unsaved fictional profile'), findsNothing);
       expect(wallet.reviewedListing!.household, isNull);
+    },
+  );
+  testWidgets(
+    'account revocation conceals profile immediately and retains encrypted data',
+    (tester) async {
+      final household = ExperimentalPrivateHousehold(
+        profile: ExperimentalPrivateProfile(
+          preferredName: 'Fictional private profile',
+        ),
+      );
+      await wallet.updateHousehold(
+        household: household,
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      final account = ExperimentalAccountSession();
+      await account.signIn(FictionalProvider());
+      final revision = ValueNotifier<int>(0);
+      wallet.onChanged = () => revision.value++;
+      await tester.pumpWidget(
+        DocSafeApp(
+          home: ExperimentalEnrolledAccountPage(
+            wallet: wallet,
+            revision: revision,
+            account: account,
+          ),
+        ),
+      );
+      expect(find.text('Fictional private profile'), findsOneWidget);
+      account.clearLocalSession();
+      await tester.pumpAndSettle();
+      expect(find.text('Fictional private profile'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      await wallet.unlock();
+      expect(
+        wallet.reviewedListing!.household!.profile.preferredName,
+        'Fictional private profile',
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      wallet.onChanged = null;
+      revision.dispose();
     },
   );
 }

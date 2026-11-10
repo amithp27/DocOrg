@@ -8,6 +8,7 @@ import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 
 import 'dev/experimental_android_document_source.dart';
+import 'dev/experimental_android_private_view.dart';
 
 import 'dev/enrolled_wallet_page.dart';
 import 'dev/experimental_android_root_custody.dart';
@@ -113,7 +114,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     }
 
     Stream<Uint8List> input() async* {
-      source = await ExperimentalAndroidDocumentSource.generated(bytes: 4096);
+      source = await ExperimentalAndroidDocumentSource.generatedImage();
       if (cancelled) throw StateError('Generated input revoked');
       controller.requireAction(action);
       yield* source!.read(enrollment: controller.locator, storeId: store);
@@ -123,7 +124,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       await controller.importDocument(
         action: action,
         plaintext: input(),
-        sourceDisplayName: 'Generated native document',
+        sourceDisplayName: 'Generated camera image',
         friendlyName: name.isEmpty ? null : name,
         kind: ExperimentalDocumentKind.custom,
         personIds: {'self'},
@@ -161,6 +162,16 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         controller: controller,
         authenticationOwnsFocus: () => _custody?.awaitingAuthentication == true,
         importGenerated: _importGenerated,
+        privateViewFactory: () {
+          final store = _custody?.storeId;
+          if (store == null) {
+            throw StateError('No authenticated private view binding');
+          }
+          return ExperimentalAndroidPrivateView(
+            enrollment: controller.locator,
+            storeId: store,
+          );
+        },
       );
     }
     return Scaffold(

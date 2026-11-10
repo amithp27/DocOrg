@@ -1,6 +1,7 @@
 // Encrypted profile UI over the generated wallet. Provider adapters must be
 // configured and authenticated externally; no sample/fabricated login fallback.
 import 'dart:math';
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -41,6 +42,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
   void initState() {
     super.initState();
     widget.revision.addListener(changed);
+    widget.account.addListener(accountChanged);
     if (widget.account.canAccessProfile) _load();
   }
 
@@ -77,9 +79,29 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     setState(() {});
   }
 
+  void accountChanged() {
+    if (!mounted) return;
+    if (!widget.account.canAccessProfile) {
+      final hadPrivateScope = scope != null || household != null;
+      scope = null;
+      preferred.clear();
+      official.clear();
+      birth.clear();
+      address.clear();
+      household = null;
+      reviewedHead = null;
+      dirty = false;
+      if (hadPrivateScope) {
+        unawaited(widget.wallet.lock().catchError((Object _) {}));
+      }
+    }
+    setState(() {});
+  }
+
   @override
   void dispose() {
     widget.revision.removeListener(changed);
+    widget.account.removeListener(accountChanged);
     preferred.dispose();
     official.dispose();
     birth.dispose();

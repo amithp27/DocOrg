@@ -35,6 +35,34 @@ final class ExperimentalAndroidDocumentSource {
     return _decode(reply, channel);
   }
 
+  /// Native non-exported in-memory capture candidate; native admission errors
+  /// propagate and never open an external camera/gallery fallback.
+  static Future<ExperimentalAndroidDocumentSource?> capture({
+    MethodChannel channel = const MethodChannel(channelName),
+  }) async => _decode(
+    await channel.invokeMapMethod<String, dynamic>('capture'),
+    channel,
+  );
+
+  /// Valid fictional native JPEG through the same sealed capture-source reader.
+  /// Does not request permission, open a camera or accept arbitrary bytes/paths.
+  static Future<ExperimentalAndroidDocumentSource> generatedImage({
+    MethodChannel channel = const MethodChannel(channelName),
+  }) async {
+    final source = await _decode(
+      await channel.invokeMapMethod<String, dynamic>('createGeneratedImage'),
+      channel,
+    );
+    if (source == null) throw const FormatException('Missing generated image');
+    if (source.sizeHint == null ||
+        source.sizeHint! < 1 ||
+        source.sizeHint! > 16 * 1024 * 1024) {
+      await source.close();
+      throw const FormatException('Generated image size bound');
+    }
+    return source;
+  }
+
   /// Controlled native file-backed fixture only. No external URI/path, selected
   /// user file, picker-admission override or root/content key crosses this API.
   static Future<ExperimentalAndroidDocumentSource> generated({

@@ -1,0 +1,127 @@
+# Amith scenario execution — 10 November 2026
+
+This is an execution ledger for [the requested scenarios](../amiths_tests.md), not product/security acceptance. All values/files are generated; no real identities, documents, accounts or phone credentials were used. No scenario is marked a full application pass from a narrower component test. Independent security review and production admission remain open.
+
+## Build and prerequisites
+
+- Candidate based on source checkpoint `3e0ef3b`, with the camera/view/review changes recorded in the subsequent project-log/checkpoint. Final source checkpoint is resolved from Git; raw test artifacts are ignored local evidence.
+- Mac: observed macOS14.8.9/arm64 (read back with sw_vers; no OS change performed); pinned Flutter3.47.9, Dart3.13.7, JDK21.0.13+9 and libsodium1.0.22. No OS upgrade.
+- Android native/API/access checks: existing API35 emulator `emulator-5554`. The final candidate was also installed -r on the connected S24 (Android16/API36). Its generated probe stayed STOPPED/mResumed=false and produced no result, so that attempt is NOT RUN, not passed. User deferred authentication; none attempted. Current prior USB wake2 was restored/read back. Earlier S24/Pixel evidence remains separately scoped.
+- Real picker/camera `ADMITTED=false`; real providers unconfigured. Normal app remains a fictional preview; generated-wallet target is experimental. No real intake, cloud, export or account creation was enabled.
+- Final regression: domain57 VM/57 Chrome, crypto150 VM/135 Chrome, app77 PASS; nine expensive filesystem cases are explicit opt-in and executed separately. Current analyzers pass. Native anonymous/captured-input/decoder suite17 PASS; separate ordinary-app access checks4 PASS.
+
+Preserved generated-wallet APK: `.local/verification/docsafe-day-one-candidate.apk`, SHA256 `ce5d94c6f980f0310f18e1e705f1e236774039017d7aeadbe7f6c6398ffbeab1`, 150408483 bytes (development debug build, not store download size).
+
+## Common backend workload protocol
+
+For P01/P02/P05/P06/P09/P17/P18/P19, create a fresh private temporary store and ephemeral root; encrypt the profile/family registry and12-kind candidate catalog; import generated4096/8193/65536-byte patterned binary payloads using actual shared import/crypto and native Java fsync/CAS publication. Reopen the actual native storage worker in a fresh process, then check counts/UTC order,30 metadata search/person-filter/oldest-sort queries,24 random asset decrypt/digest checks, profile update and logical delete. Delete only owned test directories and dispose keys afterward. People counts include self. Payment-card image kinds remain excluded. These are not valid ID scans, PDFs, OCR or phone UI workloads.
+
+Provisional host budgets, set before execution: import p95≤500ms, metadata queries p95≤100ms and small asset verification p95≤100ms. All tested rows met these budgets. File sizes are small; a separate native/browser250MiB regression covers streaming boundaries, not performance of many large files. Measurements are wall time with ordinary OS caching, not forced cold cache, device unlock/CPU/battery/thermal or app frame time. Reported RSS belongs to the Dart parent only. Retained-store bytes include prior encrypted catalog objects; fixture staging copies are separate and not a production space-cost model.
+
+| ID | People | Files | Import p95 ms | Metadata p95 ms | Asset verification p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| P01 | 1 | 10 | 56.36 | 1.49 | 2.92 |
+| P02 | 1 | 100 | 68.45 | 2.44 | 7.12 |
+| P05 | 10 | 10 | 33.07 | 0.75 | 1.77 |
+| P06 | 10 | 100 | 65.88 | 2.41 | 7.47 |
+| P09 | 100 | 100 | 66.98 | 2.73 | 7.42 |
+| P17 | 1 | 12 | 34.69 | 0.64 | 1.70 |
+| P18 | 10 | 120 | 76.04 | 2.73 | 7.91 |
+| P19 | 1 | 120 | 77.15 | 3.02 | 8.11 |
+
+The separate BOUND128 run imported128 documents, then verified the129th import was rejected **before source consumption**, leaving the exact committed head unchanged (`limit_rejection_before_source_consumption=true`). This is a current prototype limitation, not the intended product capacity. Eight scenarios imported672 generated files; the boundary run added128 in a separate store.
+
+Reproduce from `packages/vault_crypto`, with a **new** ignored report path:
+
+```sh
+DOCSAFE_AMITH_RUN=1 DOCSAFE_AMITH_REPORT=/absolute/path/to/repo/.local/verification/new-amith-run.json ../../tools/dartw test test/amith_workloads_host_test.dart --concurrency 1 --reporter expanded
+```
+
+Raw evidence: `.local/verification/amith-wallet-20261110-run1.json`, `amith-wallet-20261110-boundary.json` and corresponding logs. These ignored artifacts are local only. A report-path collision preserves existing evidence and still cleans owned temporary fixtures.
+
+## Security cases
+
+Separate-app procedure: verify installed target/private root from its own debug UID; build a temporary APK with **no permissions** and a separate UID; attempt private directory enumeration/file creation and private capture/decoder invocation; record scoped outcome; uninstall only the newly created probe and remove temporary signing/output files. The test app never reads document contents. Android can hide another app's directory with ENOENT; verified target existence prevents a missing-fixture false pass. [Android private-directory rules](https://developer.android.com/about/versions/11/privacy/storage#other-private-dirs) and [AOSP app data isolation](https://android.googlesource.com/platform/frameworks/base/+/31b731c2de27/core/jni/com_android_internal_os_Zygote.cpp) explain the platform boundary. This is not an assertion about rooted/compromised endpoints.
+
+| ID | Result | Actual coverage and remaining limit |
+| --- | --- | --- |
+| S01 | Limited pass | Separate no-permission emulator APK under another UID could not enumerate/write the target private data root, launch private capture or bind private renderer. Target existence verified from its own debug UID. Not a rooted-device/extraction or production-release penetration test. |
+| S02 | Partial | Actual crypto wrong-key, byte-tamper, context/substitution and final-tag checks pass on Dart/Chrome, with existing native interoperability tests. No exhaustive/GPU attack-budget or key-extraction study; no unbreakability claim. |
+| S03 | Partial | 250 MiB host encrypted import retains ciphertext-only storage; anonymous viewer original/frame ownership, sealing, bounded reads, close and decoder death tested. Actual camera/provider cache inventory and framework/GPU/native decoder memory audit remain open; source originals are not deleted. |
+| S04 | Limited pass | Separate UID could not create a file in private target storage; own test sentinel would be removed on unexpected success. Revision-bound logical delete, failed/corrupt/stale publication tests pass. Does not prevent an OS/device owner deleting app data. |
+| S05 | Not applicable to document transfer yet | No document network/cloud upload/retrieval module is enabled. Debug development networking is not a document transport; real account/cloud/network surfaces need tests when configured. |
+| S06 | Not applicable to document transfer yet | No implemented document transport to intercept. MITM/certificate/replay tests must run when networking is added; no such transport was simulated as a pass. |
+| S07 | Partial | Actual native helper path/symlink/replacement/private-mode/ownership tests, 100 delayed-open cancellations, known/unknown EOF and captured-FD rewind pass. Real external provider grants, camera permission/background and phone lifecycle checks remain unverified. |
+| S08 | Partial | Stale save/delete/view/profile consent, account-result supersession/revocation, lock concealment and late frames are rejected in component/UI tests. Fresh native auth is required by code; new hardware-backed View flow, real provider session/revocation and trusted on-disk rollback admission remain open. |
+| S09 | Partial | Malformed schema/UTF-8/versions/frame dimensions/PNG/PDF page, native source lengths and bounded IPC paths tested. Debug components excluded from current release manifest. Not exhaustive fuzzing, malicious-codec containment proof, supply-chain admission or independent security review. |
+| S10 | Partial | Crypto corruption/truncation/reorder/substitution, interrupted publication, stale writer, missing payload, uncertain commit and isolated synthetic restore tests pass. Host coordination17, enrollment8 and durable publication8 exit points +5 writer races pass. Real power loss/disk exhaustion/full retained backup/version migration matrix remain open. |
+
+## Performance scenario disposition
+
+For a backend-pass row, the expected/actual functional checks and measured scope are defined above; **full Android app E2E remains pending for every row**. Unsupported targets were not silently reduced and reported as passed.
+
+| ID | Disposition | Actual fixture or unmet prerequisite |
+| --- | --- | --- |
+| P01 | Backend pass; app E2E pending | 1 person ×10 files. |
+| P02 | Backend pass; app E2E pending | 1 person ×100 files. |
+| P03 | Unsupported encrypted-app workload | 1,000 files exceed the verified128-document prototype catalog limit. |
+| P04 | Unsupported encrypted-app workload | 10,000 files exceed current catalog capacity. |
+| P05 | Backend pass; app E2E pending | 10 people ×1 file. |
+| P06 | Backend pass; app E2E pending | 10 people ×10 files. |
+| P07 | Unsupported encrypted-app workload | 1,000 files exceed current catalog capacity. |
+| P08 | Unsupported encrypted-app workload | 10,000 files exceed current catalog capacity. |
+| P09 | Backend pass; app E2E pending | 100 people ×1 file. |
+| P10 | Unsupported encrypted-app workload | 1,000 files exceed current catalog capacity. |
+| P11 | Unsupported encrypted-app workload | 10,000 files exceed current catalog capacity. |
+| P12 | Unsupported encrypted-app workload; index supplement passed | 100,000 file wallet not supported. Separate100,000-record unlocked metadata index measured; not encrypted persistence/UI proof. |
+| P13 | Not implemented end-to-end | Persistent trip/file reference workflow is absent; in-memory trip link tests do not satisfy this workload. |
+| P14 | Not implemented end-to-end | Persistent trip/file references and1,000-reference navigation not implemented. |
+| P15 | Not implemented end-to-end | Persistent trip/file references and100-traveler navigation not implemented. |
+| P16 | Not implemented end-to-end | Persistent10,000 trip references not implemented. |
+| P17 | Backend pass; app E2E pending | 12 eligible document kinds ×1 person ×1 file =12 patterned binary payloads; no OCR/issuer verification. |
+| P18 | Backend pass; app E2E pending | 12 kinds ×10 people ×1 file =120 patterned binary payloads. |
+| P19 | Backend pass; app E2E pending | 12 kinds ×1 person ×10 files =120 patterned binary payloads. |
+| P20 | Unsupported encrypted-app workload | 1,200 files exceed current catalog capacity. |
+| P21 | Unsupported encrypted-app workload | 1,200 files exceed current catalog capacity. |
+| P22 | Unsupported encrypted-app workload | 12,000 files exceed current catalog capacity. |
+| P23 | Partial component coverage | Single-flight, repeated imports, cancellations, controlled native races/restarts and bounded buffers tested. No sustained phone thermal/battery, real low-memory/disk-full or production mixed-media stress acceptance. |
+| P24 | Metadata supplement passed; encrypted-app workload unsupported | 10,000 records across five years measured with UTC/id ordering, pagination/person filters and random-old-record search. No10,000 encrypted-file wallet or multi-version migration proof. |
+| P25 | Metadata supplement passed; encrypted-app workload unsupported | Same metadata checks over ten years. Synthetic UTC dates do not simulate actual years of device storage, timezone/clock changes or app upgrades. |
+
+## Supplemental metadata history/index measurements
+
+These use only the separate unlocked in-memory metadata index. They check chronological pagination with equal-time ID ties, person filters, no-hit search and random old-record discovery. They do not store/decrypt original files or measure Android UI/persisted indexing.100 warm measured samples follow10 warmups per query mode.
+
+| Records | People | Synthetic years | Random old-record search p95 ms | Full oldest pagination p95 ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 10000 | 100 | 5 | 7.33 | 6.18 |
+| 10000 | 100 | 10 | 6.50 | 5.64 |
+| 100000 | 100 | 10 | 92.13 | 69.09 |
+
+Commands from `packages/vault_core`: `../../tools/dartw run tool/measure_metadata_index.dart --records=10000 --years=5 --people=100` and repeat with `--years=10`; the100k supplement uses `--records=100000 --years=10 --people=100`. Raw metrics are in ignored `amith-history-five.jsonl`, `amith-history-ten.jsonl`, `amith-index-100k.jsonl` under `.local/verification`.
+
+## Recovery, communication and unresolved admission
+
+| Area | Actual outcome | Remaining work |
+| --- | --- | --- |
+| Backup/recovery | Existing synthetic archive/key-envelope/fresh-process/isolated-target restore tests pass; wrong/missing secret, corrupt/truncated archive, missing references and selected publication failures are rejected. | Full retained-vault dependency archive, UI export/import, clean physical-device restore, last recoverable point, disaster/low-space and supported upgrade/downgrade matrix remain open. Source Git checkpoints are not document backups. |
+| User messages/a11y/language | App77 tests cover fictional preview, naming, large-text/reflow, custom/family/trip sample interactions plus encrypted profile/View states, unsaved Back consent, stale/locked/revoked content and native-adapter error handling. | Actual camera/provider permission/notification denial, novice studies, full native accessibility and reviewed Hindi/other translations are pending. Non-English choices remain unadmitted. |
+| Real accounts | Unconfigured choices are disabled; no fabricated login. Account clearing now notifies profile observers, clears fields/locks the active private scope and preserves encrypted data. | Registered Google/Apple configuration, trusted SDK/token validation, account/vault association and provider-supported persistent-session/revocation checks; see [provider boundary](../provider-login.md). |
+| Real documents | Generated JPEG Save and fresh-auth View candidate code is connected; private source/decoder components tested. | Hardware-backed fresh-auth View/channel, actual camera/picker grants/cancellation/cache inventory and production key/format admission must pass before enabling real intake. |
+
+## Defects and retests
+
+- Source packet: early cancellation could miss a provider input allocated later. Exact input ownership plus a post-IO close barrier now rejects/closes late inputs;100 controlled host races and native source proof pass.
+- Delayed UI consent previously lacked an unlock-generation binding; old save/delete/view/profile actions and forms now fail across lock/reunlock, including unchanged heads.
+- Initial bitmap options left sample size at0 and failed in the isolated renderer; explicit1 and bounded sampling fix it. Generated PNG/JPEG/PDF and all8 EXIF corner/rotation checks pass.
+- Viewer initialization initially notified other routes during build; deferred opening until the first frame fixes the Flutter assertion. An early test Back tap during route animation missed the disabled/offscreen button; waiting for transition completion resolves that harness issue. Neither failed run was counted as a pass.
+- Added explicit rewind in the **same captured-input helper** used by the native source bridge. Native proof forces an inherited EOF position, reads exact JPEG bytes from byte0 and checks descriptor closure. This avoids relying on wrapper-specific offset behavior.
+- Native renderer cleanup now drops the keeping-alive binding while retaining its death recipient; it still acknowledges success only after actual Binder death. Final native suite17 passes. Camera cancellation similarly waits for its outstanding callback; real camera lifecycle evidence is still required.
+- New household Chrome test initially lacked its sodium HTML loader and stalled setup. Stopped that owned runner, added the explicit fixture and reran: full135 Chrome crypto tests pass.
+- Separate-app harness initially expected EACCES only; Android's hidden namespace returned ENOENT. Verified target existence from its own UID, accepted both denial forms and reran successfully with temporary probe uninstall confirmed.
+- Final review found that account clearing needed to notify an already visible profile. Added portable notifications and immediate private-scope concealment/lock; domain57/app77 regressions pass and committed data reopens intact.
+- CameraX artifact POM review found Apache2.0 **and BSD3** notices in camera-core; recorded actual licenses/hashes for all six resolved CameraX1.6.2 AARs. Full transitive/supply-chain admission remains separate; CameraX is debug-only and excluded from the release candidate manifest.
+
+This is focused self-review and bounded verification, not an independent audit, exhaustive attack study, long-term durability proof or production release approval. Decoder output/input/time bounds do not prove a bound on every native codec internal allocation. No physical-memory erasure or universal screenshot-prevention guarantee is made.
+
+Latest review also moved account epoch capture before observer notification: a reentrant observer clearing the session cannot launch or accept a superseded provider result. New boundary test passes on VM/Chrome; domain57/app77 remain green. Current phone attempt did not execute a native result; no biometric/device credential or camera prompt was started.

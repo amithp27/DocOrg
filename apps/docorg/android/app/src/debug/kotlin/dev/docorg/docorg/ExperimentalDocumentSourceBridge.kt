@@ -5,6 +5,15 @@ import android.content.Intent
 import android.net.Uri
 import android.os.CancellationSignal
 import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.system.Os
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import dev.docorg.docorg.view.ExperimentalPrivateViewBuffer
+import dev.docorg.docorg.source.ExperimentalCaptureJpeg
+import dev.docorg.docorg.source.ExperimentalCapturedInput
 import android.content.res.AssetFileDescriptor
 import dev.docorg.docorg.source.ExperimentalGeneratedSource
 import dev.docorg.docorg.source.ExperimentalSourceInput
@@ -25,8 +34,9 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,private val channel: MethodChannel,
     private val roots: ExperimentalRootKeyBridge) {
-    companion object { const val REQUEST=0x5D31; private const val ADMITTED=false; private const val MAX=262144000L }
-    private class Source(val id:String,val uri:Uri,val generated:ExperimentalGeneratedSource?=null) {
+    companion object { const val REQUEST=0x5D31; const val CAPTURE_REQUEST=0x5D32; private const val ADMITTED=false; private const val MAX=262144000L }
+    private class Source(val id:String,val uri:Uri?,val generated:ExperimentalGeneratedSource?=null,
+        val capture:ParcelFileDescriptor?=null,val syntheticCapture:Boolean=false) {
         val cancelled=AtomicBoolean(false)
         val opened=AtomicBoolean(false)
         val signal=CancellationSignal()
@@ -43,6 +53,8 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
     private var picker:MethodChannel.Result?=null
     private var pickerSource:Source?=null
     private var awaitingSystemPicker=false
+    private var awaitingCapture=false
+    private var captureTicket:String?=null
     private var pickerEpoch=0L
     @Volatile private var destroyed=false
     init { channel.setMethodCallHandler(::handle) }
@@ -56,6 +68,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
         } catch(error:Exception) { if(failure==null)failure=error }
         if(source.input.get()==null) {
             try { source.generated?.close() } catch(error:Exception) { if(failure==null)failure=error }
+            try { source.capture?.close() } catch(error:Exception) { if(failure==null)failure=error }
         }
         if(failure!=null)throw failure
     }
@@ -91,6 +104,10 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             val selected=sources.values.toList();sources.clear();selected
         }
         pickerEpoch++
+        captureTicket?.let{ticket->
+            try{activity.finishActivity(CAPTURE_REQUEST)}catch(_:Exception){}
+            ExperimentalCaptureActivity.cancelPending(ticket){}
+        };awaitingCapture=false
         picker?.error("cancelled","Selection owner closed",null);picker=null
         for(source in owned)source.cancelled.set(true)
         channel.setMethodCallHandler(null)
@@ -102,13 +119,53 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             }
         }
     }
+    private fun createGeneratedImage(result:MethodChannel.Result) {
+        if(picker!=null || captureTicket!=null || sources.size>=2 || !busy.compareAndSet(false,true)){result.error("busy","Source admission occupied",null);return}
+        io.execute {
+            var buffer:ExperimentalPrivateViewBuffer?=null;var transfer:ParcelFileDescriptor?=null
+            var created:Source?=null;var failure:Exception?=null;var length=0L
+            try {
+                val bitmap=Bitmap.createBitmap(720,480,Bitmap.Config.ARGB_8888)
+                val bytes=java.io.ByteArrayOutputStream()
+                try {
+                    bitmap.eraseColor(Color.WHITE)
+                    Canvas(bitmap).apply {
+                        drawRect(24f,24f,696f,456f,Paint().apply{color=Color.rgb(241,203,127)})
+                        drawText("Fictional camera sample",60f,120f,Paint().apply{color=Color.BLACK;textSize=36f;isAntiAlias=true})
+                    }
+                    check(bitmap.compress(Bitmap.CompressFormat.JPEG,95,bytes))
+                } finally { bitmap.recycle() }
+                val jpeg=bytes.toByteArray();bytes.reset();bytes.close()
+                val stage=ExperimentalPrivateViewBuffer(-1);buffer=stage
+                try { ExperimentalCaptureJpeg.stage(java.nio.ByteBuffer.wrap(jpeg),0){chunk->check(!destroyed);stage.append(chunk)} }
+                finally { jpeg.fill(0) }
+                stage.seal();length=stage.size()
+                val loan=stage.duplicateForRender()
+                try{transfer=ParcelFileDescriptor.dup(loan.fileDescriptor)}finally{stage.releaseReader(loan)}
+                stage.close();buffer=null
+                val source=Source(UUID.randomUUID().toString().replace("-",""),null,capture=transfer,syntheticCapture=true)
+                synchronized(ownership){check(!destroyed && sources.size<2);sources[source.id]=source;created=source;transfer=null}
+            }catch(error:Exception){failure=error}
+            finally {
+                try{buffer?.close();transfer?.close()}catch(cleanup:Exception){failure=cleanup}
+            }
+            busy.set(false)
+            activity.runOnUiThread {
+                val source=created
+                if(failure!=null || source==null || destroyed || source.cancelled.get()) {
+                    if(source!=null)cancel(source)
+                    result.error("source_unavailable","Generated camera source unavailable",null)
+                } else result.success(mapOf("source" to source.id,"name" to "Generated camera image","sizeHint" to length))
+            }
+        }
+    }
     private fun createGenerated(call:MethodCall,result:MethodChannel.Result) {
         val raw=call.argument<Number>("bytes")
         val length=raw?.toLong()
         if(raw==null || length==null || raw.toDouble()!=length.toDouble() || length !in 1..ExperimentalGeneratedSource.MAX_BYTES) {
             result.error("invalid_request","Generated source length rejected",null);return
         }
-        if(sources.size>=2 || !busy.compareAndSet(false,true)) {
+        if(picker!=null || captureTicket!=null || sources.size>=2 || !busy.compareAndSet(false,true)) {
             result.error("busy","Source admission occupied",null);return
         }
         io.execute {
@@ -146,19 +203,45 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
         if(call.method=="cancelSelection") {
             pickerEpoch++;picker?.error("cancelled","Selection cancelled",null);picker=null
             val pendingSource=pickerSource
-            if(pendingSource==null){result.success(null);return}
-            cancel(pendingSource){error->
-                if(error==null){if(pickerSource===pendingSource)pickerSource=null;result.success(null)}
-                else result.error("source_cleanup_failed","Selection release failed",null)
+            val ticket=captureTicket
+            if(ticket!=null){try{activity.finishActivity(CAPTURE_REQUEST)}catch(_:Exception){}};awaitingCapture=false
+            fun afterCapture(cameraError:Exception?) {
+                if(cameraError!=null){result.error("source_cleanup_failed","Capture cleanup pending",null);return}
+                if(captureTicket==ticket)captureTicket=null
+                if(pendingSource==null){result.success(null);return}
+                cancel(pendingSource){error->
+                    if(error==null){if(pickerSource===pendingSource)pickerSource=null;result.success(null)}
+                    else result.error("source_cleanup_failed","Selection release failed",null)
+                }
             }
+            if(ticket==null)afterCapture(null)else ExperimentalCaptureActivity.cancelPending(ticket,::afterCapture)
             return
         }
         if(destroyed){result.error("cancelled","Source owner closed",null);return}
         if(Build.VERSION.SDK_INT<26){result.error("unsupported","Source candidate requires Android API26",null);return}
         if(call.method=="createGenerated") {createGenerated(call,result);return}
+        if(call.method=="createGeneratedImage") {createGeneratedImage(result);return}
+        if(call.method=="capture") {
+            if(!ADMITTED){result.error("not_admitted","Camera intake awaits device/security admission",null);return}
+            if(picker!=null || pickerSource!=null || awaitingSystemPicker || awaitingCapture || captureTicket!=null || sources.size>=2){result.error("busy","A source operation is active",null);return}
+            picker=result;pickerEpoch++;awaitingCapture=true
+            try {
+                val ticket=ExperimentalCaptureActivity.reserve();captureTicket=ticket
+                activity.startActivityForResult(Intent(activity,ExperimentalCaptureActivity::class.java).putExtra("docsafe.capture.ticket",ticket),CAPTURE_REQUEST)
+            }catch(_:Exception){
+                val ticket=captureTicket
+                picker=null;awaitingCapture=false
+                if(ticket==null)result.error("source_unavailable","Capture unavailable",null)
+                else ExperimentalCaptureActivity.cancelPending(ticket){error->
+                    if(error==null)captureTicket=null
+                    result.error("source_unavailable","Capture unavailable",null)
+                }
+            }
+            return
+        }
         if(call.method=="select") {
             if(!ADMITTED){result.error("not_admitted","Real document intake awaits device/security admission",null);return}
-            if(picker!=null || pickerSource!=null || awaitingSystemPicker || sources.size>=2){result.error("busy","A source operation is active",null);return}
+            if(picker!=null || pickerSource!=null || awaitingSystemPicker || awaitingCapture || captureTicket!=null || sources.size>=2){result.error("busy","A source operation is active",null);return}
             picker=result;pickerEpoch++;awaitingSystemPicker=true
             val intent=Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE);type="*/*"
@@ -170,7 +253,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             return
         }
         val source=try{sources[token(call)] ?: error("Unknown source")}catch(_:Exception){result.error("source_closed","Unknown source",null);return}
-        if(!ADMITTED && source.generated==null){result.error("not_admitted","Real source reader not admitted",null);return}
+        if(!ADMITTED && source.generated==null && !source.syntheticCapture){result.error("not_admitted","Real source reader not admitted",null);return}
         if(!busy.compareAndSet(false,true)){result.error("busy","Source IO active",null);return}
         io.execute {
             var value:Any?=null;var failure:Exception?=null
@@ -184,7 +267,9 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
                         val generation=roots.authorizeStore(enrollment,store,false)
                         source.enrollment=enrollment;source.store=store.copyOf();source.rootGeneration=generation
                         source.opened.set(true);active(source)
-                        val descriptor=activity.contentResolver.openAssetFileDescriptor(source.uri,"r",source.signal) ?: error("No document input")
+                        val descriptor=if(source.capture!=null) {
+                            ExperimentalCapturedInput.open(source.capture)
+                        } else activity.contentResolver.openAssetFileDescriptor(source.uri ?: error("Source missing"),"r",source.signal) ?: error("No document input")
                         var transferred=false
                         try{
                             val declared=descriptor.declaredLength
@@ -233,6 +318,30 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
         }
     }
     fun activityResult(request:Int,code:Int,data:Intent?):Boolean {
+        if(request==CAPTURE_REQUEST) {
+            awaitingCapture=false
+            @Suppress("DEPRECATION")
+            val descriptor=try{data?.getParcelableExtra<ParcelFileDescriptor>("docsafe.capture")}catch(_:Exception){null}
+            val result=picker;val epoch=pickerEpoch;val ticket=captureTicket
+            fun afterCapture(error:Exception?) {
+                if(destroyed || result==null || epoch!=pickerEpoch){descriptor?.close();return}
+                picker=null
+                if(error==null && captureTicket==ticket)captureTicket=null
+                if(error!=null){descriptor?.close();result.error("source_cleanup_failed","Capture cleanup pending",null);return}
+                if(code!=Activity.RESULT_OK){descriptor?.close();result.success(null);return}
+                try {
+                    check(descriptor!=null && ADMITTED && sources.size<2)
+                    val size=data!!.getLongExtra("docsafe.capture.bytes",-1)
+                    check(size in 1..ExperimentalPrivateViewBuffer.MAX_BYTES && descriptor.statSize==size)
+                    check((Os.fcntlInt(descriptor.fileDescriptor,1034,0) and 15)==15)
+                    val source=Source(UUID.randomUUID().toString().replace("-",""),null,capture=descriptor)
+                    synchronized(ownership){check(!destroyed && sources.size<2);sources[source.id]=source}
+                    result.success(mapOf("source" to source.id,"name" to "Captured photo","sizeHint" to size))
+                }catch(_:Exception){descriptor?.close();result.error("source_unavailable","Captured source unavailable",null)}
+            }
+            if(ticket==null)afterCapture(null)else ExperimentalCaptureActivity.cancelPending(ticket,::afterCapture)
+            return true
+        }
         if(request!=REQUEST)return false
         awaitingSystemPicker=false
         if(destroyed)return true

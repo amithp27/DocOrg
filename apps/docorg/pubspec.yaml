@@ -1,5 +1,5 @@
 name: docorg
-description: DocOrg Android-first local document wallet.
+description: DocSafe Android-first local document wallet.
 publish_to: none
 version: 0.0.1+1
 environment:

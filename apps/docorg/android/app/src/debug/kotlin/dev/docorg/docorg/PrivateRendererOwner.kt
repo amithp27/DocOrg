@@ -24,6 +24,7 @@ class PrivateRendererOwner(private val context: Context) {
     private var used = false
     private var revoked = false
     private var dead = false
+    private var awaitingDeath = false
     private var response: ((Frame?, Exception?) -> Unit)? = null
     private val closing = mutableListOf<(Exception?) -> Unit>()
     private var frame: Frame? = null
@@ -61,6 +62,7 @@ class PrivateRendererOwner(private val context: Context) {
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, service: IBinder) {
             binder = service; remote = Messenger(service)
+            awaitingDeath=true
             try {
                 service.linkToDeath(death,0)
                 if (revoked) cancelRemote()
@@ -92,7 +94,7 @@ class PrivateRendererOwner(private val context: Context) {
         complete: (Frame?, Exception?) -> Unit) {
         checkThread(); check(!used && !revoked); used = true
         require(bytes in 1..dev.docorg.docorg.view.ExperimentalPrivateViewBuffer.MAX_BYTES)
-        require(kind in setOf("image/png","image/jpeg","application/pdf") && page in 0..99)
+        require(kind in setOf("auto","image/png","image/jpeg","application/pdf") && page in 0..99)
         response = complete
         // Own a fresh reference; caller retains its source descriptor owner.
         input = ParcelFileDescriptor.dup(source.fileDescriptor)
@@ -117,17 +119,24 @@ class PrivateRendererOwner(private val context: Context) {
             try { context.unbindService(connection); bound = false }
             catch (error: Exception) { complete(error); return }
         }
-        if (!bound) { complete(null); return }
+        if (!bound && !awaitingDeath) { complete(null); return }
         closing.add(complete); main.removeCallbacks(closeTimeout); main.postDelayed(closeTimeout,5000)
         cancelRemote()
     }
     private fun cancelRemote() {
         try { remote?.send(Message.obtain(null,2)) }
         catch (_: Exception) { if (binder?.isBinderAlive == false) died() }
+        // Remove the keeping-alive binding as well as asking the service to
+        // terminate. Still retain the Binder/death recipient and await actual
+        // death; unbind alone is NEVER acknowledged as completed cleanup.
+        if(bound && binder!=null) {
+            try {context.unbindService(connection);bound=false}
+            catch (_: Exception) { /* Keep exact binding ownership for retry. */ }
+        }
     }
     private fun died() {
         checkThread(); if (dead) return
-        dead = true; revoked = true
+        dead = true; revoked = true; awaitingDeath=false
         main.removeCallbacks(renderTimeout); main.removeCallbacks(closeTimeout)
         try { binder?.unlinkToDeath(death,0) } catch (_: java.util.NoSuchElementException) { }
         binder = null; remote = null

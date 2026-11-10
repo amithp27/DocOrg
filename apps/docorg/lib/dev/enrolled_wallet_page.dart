@@ -3,12 +3,15 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
 
 import 'enrolled_account_page.dart';
+import 'experimental_android_private_view.dart';
+import 'private_document_page.dart';
 import '../main.dart' show accent, muted, panel, DocSafeMark, DocSafeIconAction;
 
 String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
@@ -37,8 +40,10 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
     this.authenticationOwnsFocus,
     this.importGenerated,
     this.accountAdapters = const {},
+    this.privateViewFactory,
   });
   final ExperimentalWalletController controller;
+  final ExperimentalAndroidPrivateView Function()? privateViewFactory;
   final Map<ExperimentalAccountProvider, ExperimentalAccountAdapter>
   accountAdapters;
   final bool Function()? authenticationOwnsFocus;
@@ -139,6 +144,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   Future<void> _open(ExperimentalStoredDocument document) async {
     if (wallet.phase != ExperimentalWalletPhase.ready) return;
     final scope = wallet.beginAction();
+    final head = wallet.reviewedListing!.head;
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -147,6 +153,8 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
           scope: scope,
           wallet: wallet,
           revision: _revision,
+          reviewedHead: head,
+          createView: widget.privateViewFactory,
         ),
       ),
     );
@@ -470,21 +478,79 @@ class _NameState extends State<_GeneratedNameSheet> {
   );
 }
 
-class _PersistedDetail extends StatelessWidget {
+class _PersistedDetail extends StatefulWidget {
   const _PersistedDetail({
     required this.document,
     required this.scope,
     required this.wallet,
     required this.revision,
+    required this.reviewedHead,
+    this.createView,
   });
   final ExperimentalStoredDocument document;
   final ExperimentalWalletAction scope;
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
+  final Uint8List reviewedHead;
+  final ExperimentalAndroidPrivateView Function()? createView;
+  @override
+  State<_PersistedDetail> createState() => _PersistedDetailState();
+}
+
+class _PersistedDetailState extends State<_PersistedDetail> {
+  late ExperimentalWalletAction scope = widget.scope;
+  ExperimentalStoredDocument get document => widget.document;
+  ExperimentalWalletController get wallet => widget.wallet;
+  ValueNotifier<int> get revision => widget.revision;
+  bool viewStarting = false;
+  bool get current =>
+      wallet.isCurrentAction(scope) &&
+      listEquals(wallet.reviewedListing?.head, widget.reviewedHead);
+  Future<void> _view() async {
+    if (!current ||
+        viewStarting ||
+        wallet.phase != ExperimentalWalletPhase.ready ||
+        widget.createView == null ||
+        document.fileCount != 1) {
+      return;
+    }
+    setState(() => viewStarting = true);
+    try {
+      // Re-enter existing root custody through actual platform authentication;
+      // account sign-in or a long-lived general wallet unlock is insufficient.
+      await wallet.lock();
+      await wallet.unlock();
+      if (!mounted ||
+          wallet.phase != ExperimentalWalletPhase.ready ||
+          !listEquals(wallet.reviewedListing?.head, widget.reviewedHead)) {
+        return;
+      }
+      setState(() => scope = wallet.beginAction());
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ExperimentalPrivateDocumentPage(
+            wallet: wallet,
+            revision: revision,
+            scope: scope,
+            documentId: document.documentId,
+            payloadId: document.payloadIds.single,
+            reviewedHead: widget.reviewedHead,
+            createView: widget.createView!,
+          ),
+        ),
+      );
+    } catch (_) {
+      /* No alternate viewer, authentication or plaintext fallback. */
+    } finally {
+      if (mounted) setState(() => viewStarting = false);
+    }
+  }
+
   Future<void> _delete(BuildContext context) async {
     final reviewed = wallet.reviewedListing;
     if (reviewed == null ||
-        !wallet.isCurrentAction(scope) ||
+        !current ||
         wallet.phase != ExperimentalWalletPhase.ready) {
       return;
     }
@@ -536,7 +602,7 @@ class _PersistedDetail extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: revision,
     builder: (context, _, child) {
-      final visible = wallet.isCurrentAction(scope);
+      final visible = current;
       return Scaffold(
         appBar: AppBar(title: const Text('Document')),
         body: SafeArea(
@@ -567,10 +633,20 @@ class _PersistedDetail extends StatelessWidget {
                       runSpacing: 16,
                       alignment: WrapAlignment.center,
                       children: [
-                        const DocSafeIconAction(
+                        DocSafeIconAction(
                           icon: Icons.visibility_outlined,
                           label: 'View',
-                          tooltip: 'Private viewer not connected',
+                          tooltip: widget.createView == null
+                              ? 'Private viewer not connected'
+                              : 'View document',
+                          onPressed:
+                              widget.createView == null ||
+                                  viewStarting ||
+                                  wallet.phase !=
+                                      ExperimentalWalletPhase.ready ||
+                                  document.fileCount != 1
+                              ? null
+                              : () => _view(),
                         ),
                         const DocSafeIconAction(
                           icon: Icons.share_outlined,

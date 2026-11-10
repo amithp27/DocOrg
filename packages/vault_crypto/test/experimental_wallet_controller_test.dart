@@ -9,6 +9,7 @@ import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
 import 'experimental_synthetic_enrollment_probe_test.dart' show MemoryPort;
+import 'experimental_enrolled_wallet_session_test.dart' show PrivateSink;
 
 final class GuardPort implements ExperimentalEnrollmentRootPort {
   GuardPort(this.memory);
@@ -179,7 +180,7 @@ void main() {
     controller.setQuery('Renamed fictional');
     expect(controller.documents.length, 1);
   });
-  test('old action cannot save or delete after lock/reunlock even if the head is unchanged', () async {
+  test('old action cannot save delete or view after lock/reunlock even if the head is unchanged', () async {
     await controller.unlock();
     await add('Keep this generated record');
     final reviewed = controller.reviewedListing!,
@@ -188,6 +189,21 @@ void main() {
     await controller.lock();
     await controller.unlock();
     final before = Uint8List.fromList(memory.data!.head!);
+    var createdView = false;
+    expect(
+      () => controller.stagePrivateDocument(
+        documentId: document.documentId,
+        payloadId: document.payloadIds.single,
+        reviewedHead: reviewed.head,
+        action: action,
+        createQuarantine: () {
+          createdView = true;
+          return PrivateSink();
+        },
+      ),
+      throwsStateError,
+    );
+    expect(createdView, isFalse);
     var consumed = false;
     Stream<Uint8List> input() async* {
       consumed = true;

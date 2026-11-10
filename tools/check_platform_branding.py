@@ -43,7 +43,8 @@ def launcher(path, expected, release=False):
                 active.append(node.get(NS+'name'))
     assert len(active) == 1 and active[0].endswith('.'+expected), (path, active)
     if release:
-        assert not any('Probe' in node.get(NS+'name', '') or 'GeneratedWalletLauncher' in node.get(NS+'name', '') for node in app)
+        assert not any(any(marker in node.get(NS+'name', '') for marker in ('Probe','GeneratedWalletLauncher','ExperimentalCaptureActivity','PrivateRendererService')) for node in app)
+        assert not any(node.get(NS+'name')=='android.permission.CAMERA' for node in ET.parse(path).getroot().findall('uses-permission'))
     print('PASS launcher:', path.name, expected)
 
 
@@ -57,6 +58,8 @@ def main():
     dart = (ROOT/'apps/docorg/lib/brand/brand_colors.dart').read_text()
     for name, value in colors.items():
         assert f'const {name} = Color(0xFF{value});' in dart
+    native={node.get('name'):node.text for node in ET.parse(ROOT/'apps/docorg/android/app/src/main/res/values/docsafe_brand_colors.xml').getroot()}
+    assert native=={'docsafe_accent':'#'+colors['accent'],'docsafe_ink':'#'+colors['ink']}
     for density, size in [('mdpi',48), ('hdpi',72), ('xhdpi',96), ('xxhdpi',144), ('xxxhdpi',192)]:
         for name in ('ic_launcher', 'ic_launcher_round'):
             png(ROOT/f'apps/docorg/android/app/src/main/res/mipmap-{density}/{name}.png', size)

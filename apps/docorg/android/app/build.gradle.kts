@@ -54,3 +54,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Native experimental capture only; not admitted into release yet.
+    debugImplementation("androidx.camera:camera-camera2:1.6.2")
+    debugImplementation("androidx.camera:camera-lifecycle:1.6.2")
+    debugImplementation("androidx.camera:camera-view:1.6.2")
+}

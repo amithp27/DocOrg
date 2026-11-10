@@ -49,7 +49,7 @@ final class ExperimentalAndroidPrivateView
   String? _id;
   Future<String>? _creating;
   Future<void>? _closing;
-  bool _revoked = false, _sealed = false, _rendered = false, _writing = false;
+  bool _revoked = false, _sealed = false, _rendering = false, _writing = false;
   int _written = 0;
   void _check() {
     if (_revoked) throw StateError('Private view revoked');
@@ -130,13 +130,18 @@ final class ExperimentalAndroidPrivateView
     _check();
     if (_writing ||
         !_sealed ||
-        _rendered ||
-        !{'image/png', 'image/jpeg', 'application/pdf'}.contains(kind) ||
+        _rendering ||
+        !{
+          'auto',
+          'image/png',
+          'image/jpeg',
+          'application/pdf',
+        }.contains(kind) ||
         page < 0 ||
         page > 99) {
       throw StateError('Private render unavailable');
     }
-    _rendered = true;
+    _rendering = true;
     final id = _id!;
     Uint8List? pixels;
     try {
@@ -202,6 +207,7 @@ final class ExperimentalAndroidPrivateView
       return frame;
     } finally {
       pixels?.fillRange(0, pixels.length, 0);
+      _rendering = false;
     }
   }
 

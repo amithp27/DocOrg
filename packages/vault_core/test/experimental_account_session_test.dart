@@ -3,6 +3,21 @@ import 'dart:async';
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_account_session.dart';
 
+final class _RecordingAdapter implements ExperimentalAccountAdapter {
+  bool called = false;
+  @override
+  ExperimentalAccountProvider get provider =>
+      ExperimentalAccountProvider.google;
+  @override
+  Future<ExperimentalAccountIdentity?> signIn() async {
+    called = true;
+    return ExperimentalAccountIdentity(
+      provider: provider,
+      subject: 'synthetic-subject',
+    );
+  }
+}
+
 final class _FakeAdapter implements ExperimentalAccountAdapter {
   _FakeAdapter(this.provider, this.result);
   @override
@@ -13,6 +28,51 @@ final class _FakeAdapter implements ExperimentalAccountAdapter {
 }
 
 void main() {
+  test('reentrant observer revocation cannot start or accept a superseded provider flow', () async {
+    for (final beforeProvider in [true, false]) {
+      final session = ExperimentalAccountSession();
+      var revoked = false;
+      session.addListener(() {
+        if (!revoked &&
+            (beforeProvider ? session.isPending : session.canAccessProfile)) {
+          revoked = true;
+          session.clearLocalSession();
+        }
+      });
+      final adapter = _RecordingAdapter();
+      expect(
+        await session.signIn(adapter),
+        ExperimentalSignInOutcome.superseded,
+      );
+      expect(adapter.called, !beforeProvider);
+      expect(session.canAccessProfile, isFalse);
+      expect(session.isPending, isFalse);
+    }
+  });
+  test('account clearing synchronously notifies observers even if another observer fails', () async {
+    final session = ExperimentalAccountSession();
+    var cleared = false;
+    session.addListener(() => throw StateError('Synthetic observer failure'));
+    session.addListener(() {
+      if (!session.canAccessProfile) cleared = true;
+    });
+    await session.signIn(
+      _FakeAdapter(
+        ExperimentalAccountProvider.google,
+        Future.value(
+          ExperimentalAccountIdentity(
+            provider: ExperimentalAccountProvider.google,
+            subject: 'synthetic-subject',
+          ),
+        ),
+      ),
+    );
+    cleared = false;
+    session.clearLocalSession();
+    expect(cleared, isTrue);
+    expect(session.canAccessProfile, isFalse);
+    expect(session.provider, isNull);
+  });
   test('late provider errors after session clear are superseded', () async {
     final session = ExperimentalAccountSession();
     final pending = Completer<ExperimentalAccountIdentity?>();

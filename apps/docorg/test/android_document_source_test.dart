@@ -15,6 +15,55 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  test('camera admission failure propagates without any picker or external fallback', () async {
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      throw PlatformException(code: 'not_admitted');
+    });
+    await expectLater(
+      ExperimentalAndroidDocumentSource.capture(),
+      throwsA(
+        isA<PlatformException>().having(
+          (error) => error.code,
+          'code',
+          'not_admitted',
+        ),
+      ),
+    );
+    expect(calls, ['capture']);
+  });
+  test(
+    'generated image factory returns only a bounded native opaque source',
+    () async {
+      var oversized = false;
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'createGeneratedImage') {
+          return metadata(
+            name: 'Generated camera image',
+            size: oversized ? 16 * 1024 * 1024 + 1 : 2048,
+          );
+        }
+        return null;
+      });
+      final source = await ExperimentalAndroidDocumentSource.generatedImage();
+      expect(source.sizeHint, 2048);
+      await source.close();
+      oversized = true;
+      await expectLater(
+        ExperimentalAndroidDocumentSource.generatedImage(),
+        throwsFormatException,
+      );
+      expect(calls, [
+        'createGeneratedImage',
+        'close',
+        'createGeneratedImage',
+        'close',
+      ]);
+    },
+  );
   test(
     'generated factory accepts only bounded counts and binds its returned size',
     () async {

@@ -26,6 +26,19 @@ abstract interface class ExperimentalAccountAdapter {
 }
 
 final class ExperimentalAccountSession {
+  final _listeners = <void Function()>{};
+  void addListener(void Function() listener) => _listeners.add(listener);
+  void removeListener(void Function() listener) => _listeners.remove(listener);
+  void _notify() {
+    for (final listener in _listeners.toList()) {
+      try {
+        listener();
+      } catch (_) {
+        /* Observers cannot prevent session revocation. */
+      }
+    }
+  }
+
   final _epoch = OperationEpoch();
   ExperimentalAccountIdentity? _identity;
   bool _pending = false;
@@ -41,7 +54,9 @@ final class ExperimentalAccountSession {
       throw StateError('Account flow unavailable');
     _pending = true;
     final ticket = _epoch.capture();
+    _notify();
     try {
+      if (!_epoch.accepts(ticket)) return ExperimentalSignInOutcome.superseded;
       ExperimentalAccountIdentity? identity;
       try {
         identity = await adapter.signIn();
@@ -55,9 +70,13 @@ final class ExperimentalAccountSession {
       if (identity.provider != adapter.provider)
         throw StateError('Provider mismatch');
       _identity = identity;
-      return ExperimentalSignInOutcome.signedIn;
+      _notify();
+      return _epoch.accepts(ticket)
+          ? ExperimentalSignInOutcome.signedIn
+          : ExperimentalSignInOutcome.superseded;
     } finally {
       _pending = false;
+      _notify();
     }
   }
 
@@ -65,5 +84,6 @@ final class ExperimentalAccountSession {
   void clearLocalSession() {
     _epoch.invalidate();
     _identity = null;
+    _notify();
   }
 }
