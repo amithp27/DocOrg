@@ -49,6 +49,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | failed disposal remains observable to every caller | Ensure a temporary-file cleanup error is not silently reported as success on a later call. |
 | lock while a source is paused aborts and cleans the partial spool | Reject a write after session invalidation and remove synthetic partial ciphertext once the source resumes. |
 | disposing during a read prevents subsequent chunks | Stop delivering ciphertext chunks after spool disposal. |
+| process exit leaves a synthetic spool orphan for explicit cleanup | Confirm an interrupted native spool can leave partial test data requiring recovery. |
 | fixed vector and arbitrary input chunk boundaries | Verify streaming framing and reject malformed inputs. |
 | rejects every truncated prefix and trailing, version and length faults | Verify streaming framing and reject malformed inputs. |
 | synthetic clean-session migration requires kit, authenticated inventory and complete ciphertext | Exercise synthetic recovery and migration in a clean session. |

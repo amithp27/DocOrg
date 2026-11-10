@@ -194,4 +194,33 @@ void main() {
     expect(chunks, 1);
     expect(await root.list().toList(), isEmpty);
   });
+
+  test(
+    'process exit leaves a synthetic spool orphan for explicit cleanup',
+    () async {
+      final worker = File('test/support/synthetic_spool_crash_worker.dart')
+          .absolute;
+      final result = await Process.run(Platform.resolvedExecutable, [
+        worker.path,
+        root.path,
+      ]);
+      expect(
+        result.exitCode,
+        73,
+        reason: 'Worker must stop after the first write',
+      );
+      final entries = await root.list(followLinks: false).toList();
+      expect(entries, hasLength(1));
+      final orphan = entries.single;
+      expect(orphan, isA<Directory>());
+      expect(
+        orphan.uri.pathSegments.where((s) => s.isNotEmpty).last,
+        startsWith('docsafe-cipher-proof-'),
+      );
+      final partial = File('${orphan.path}/ciphertext.bin');
+      expect(await partial.length(), 4096);
+      await (orphan as Directory).delete(recursive: true);
+      expect(await root.list().toList(), isEmpty);
+    },
+  );
 }
