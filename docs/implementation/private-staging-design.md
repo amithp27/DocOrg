@@ -18,6 +18,10 @@ The shared Dart layer owns encrypted format, identity, validation and state tran
 
 The journal/index encryption and integrity scheme, directory and database durability ordering, authenticated metadata format, quotas, file naming, operation lease and native transaction APIs are **not yet chosen**. Device lock and user authentication are not substitutes for checking operation identity and completion. Database and file updates are not automatically one transaction.
 
+### Native locking warning
+
+On the macOS host, a synthetic Dart `RandomAccessFile.lock` test confirmed that two descriptors in the same process can both acquire an exclusive advisory lock and closing either descriptor releases the process's locks on that file. Dart's bundled SDK documents these POSIX semantics. Therefore a file lock alone cannot provide same-process/isolate mutual exclusion, and an unrelated close can undermine it. The earlier Python probe uses `flock`; its result must not be generalized to Dart's lock implementation. A candidate design needs explicit process-wide admission, carefully owned native lock handles, cross-process tests, and Android/iOS-specific evidence. Noncooperating processes and lock-file replacement are separate risks. No production lock adapter is admitted.
+
 ## Recovery invariants
 
 | Condition after restart | Required outcome |

@@ -52,6 +52,7 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 - [ ] Run the synthetic private-storage probe on Pixel 6a and test interrupted writes, recovery, free-space handling and device lifecycle. The basic S24 I/O probe does not test these.
 - [ ] Add encrypted local save/retrieve with atomic publication, interrupted-write recovery and lifecycle locking; test on Android including process death and device/storage failure.
 - [ ] Review and implement the candidate [private staging and recovery design](private-staging-design.md), including a bounded operation journal and coordinated writers/cleanup.
+- [x] Verify on the macOS host that Dart advisory locks are process-scoped and can be released by closing another descriptor; Android/iOS semantics remain unverified.
 - [x] Test a portable in-memory synthetic import state model for transition order, lock and abandonment on Dart and Chrome; this is not a durable journal or transaction.
 - [x] Test a bounded synthetic operation-record parser on Dart and Chrome; it is unauthenticated and cannot authorize publication or cleanup.
 - [x] Test a synthetic authenticated operation envelope with expected vault/operation/payload identities, byte tampering and lock checks on Dart and Chrome; no freshness or durability guarantee.
