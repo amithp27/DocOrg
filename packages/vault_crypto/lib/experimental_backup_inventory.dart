@@ -423,6 +423,25 @@ final class ExperimentalBackupInventory {
     requireComplete(verified);
   }
 
+  /// Bind an untrusted transport frame to this authenticated inventory before
+  /// interpreting its kind/length/digest. This does not verify object bytes.
+  void requireMatchingEntry(ExperimentalBackupEntry candidate) {
+    _session._checkActive();
+    final matches = _entries.where(
+      (entry) => _hex(entry._id) == _hex(candidate._id),
+    );
+    if (matches.isEmpty)
+      throw const FormatException('Unexpected transport object');
+    final entry = matches.single;
+    if (entry.kind != candidate.kind ||
+        entry.length != candidate.length ||
+        !_sodium.memcmp(entry._digest, candidate._digest)) {
+      throw const FormatException(
+        'Transport differs from authenticated inventory',
+      );
+    }
+  }
+
   /// Hash only the object selected by ID; never buffers the entire object.
   Future<ExperimentalVerifiedObject> verifyObject({
     required Uint8List id,
@@ -500,6 +519,10 @@ final class ExperimentalBackupInventory {
     }
 
     try {
+      if (!_sodium.memcmp(context.vaultId, _vaultId) ||
+          !_sodium.memcmp(context.payloadId, id)) {
+        throw const FormatException('Payload context differs from inventory');
+      }
       await ExperimentalStreamPipeline.decryptToQuarantine(
         sodium: _sodium,
         key: contentKey,

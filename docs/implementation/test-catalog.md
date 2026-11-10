@@ -4,6 +4,17 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Host JVM coordinator/publication scenarios | Check process/thread exclusion, eight process-exit boundaries, stale writers, snapshot pins, cancellation, sync failures, multi-object commit and metadata-only edits. |
+| S24 Ultra separate-process coordinator probe | Check a second Android process is denied during ownership and admitted after release; verify synthetic publication and interrupted-state recovery. |
+| S24 Ultra controlled publication process-stop probe | Stop/restart the debug app at eight boundaries and verify the complete old/new state, repeated recovery and preservation of the original synthetic object. |
+| 100 MiB synthetic archive transport streams without collecting the archive | Check bounded transport streaming without whole-archive accumulation; this fixture does not authenticate a full backup. |
+| archive and separate synthetic kit recover names and bytes with fragmented input | Recover one synthetic document using an independently held recovery secret and authenticated inventory/catalog/payload. |
+| wrong secret, changed identities, metadata, payload and completion discard restore | Reject tampering and incomplete/trailing archives without accepting staged output. |
+| transport rejects huge fields, duplicate IDs and unconsumed streams | Bound parsing and prevent invalid record framing or silently skipped objects. |
+| export checks actual streamed source and never completes after failure or lock | Prevent source changes/errors/cancellation from producing a completion record. |
+| fresh process recovers synthetic archive with only separate kit and rejects truncation | Exercise recovery without surviving original root/content keys or source-device state. |
+| transport entry interpretation must match authenticated inventory | Bind object kind, length and digest to authenticated inventory metadata. |
+| valid payload ciphertext cannot cross inventory vault or payload identity | Reject a cryptographically valid object whose context disagrees with its enclosing inventory. |
 | payload context rejects vault, document and payload substitution | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
 | framed ciphertext requires complete authentication before release | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |
 | synthetic streaming encryption interoperates with complete decryption | Validate authenticated encryption, streaming, key handling, recovery or cross-runtime vectors. |

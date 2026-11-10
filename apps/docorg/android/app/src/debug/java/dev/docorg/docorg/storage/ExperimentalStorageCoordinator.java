@@ -1,0 +1,316 @@
+package dev.docorg.docorg.storage;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Debug-only opaque-byte storage candidate, Android API 26+. Synthetic data only.
+ * Owns one process-wide admission slot and one lock descriptor per directory.
+ * Does not authenticate ciphertext/catalogs, protect against hostile same-UID
+ * code, supply a durable anti-rollback anchor, or admit a production format.
+ */
+public final class ExperimentalStorageCoordinator {
+    private static final Map<Path, Boolean> BUSY = new HashMap<>();
+    public static final int MAX_HEAD_BYTES = 65536;
+    public static final long MAX_OBJECT_BYTES = 102L * 1024 * 1024;
+
+    public interface DirectorySync { void sync(Path directory) throws IOException; }
+    public interface Checkpoint { void reach(String step) throws IOException; }
+    public interface ActiveSession { void check() throws IOException; }
+
+    /** Root must already be an isolated application-owned, non-symlink directory. */
+    public static Lease acquire(Path requestedRoot, DirectorySync sync) throws IOException {
+        Path root = requestedRoot.toAbsolutePath().normalize();
+        if (!root.equals(root.toRealPath())) throw new IOException("Aliased storage root");
+        Object rootKey = identity(root, true);
+        synchronized (BUSY) {
+            if (Boolean.TRUE.equals(BUSY.get(root))) throw new IOException("Storage busy");
+            BUSY.put(root, true); // Reserve before opening ANY other lock descriptor.
+        }
+        FileChannel channel = null;
+        FileLock lock = null;
+        try {
+            Path path = root.resolve("coordinator.lock");
+            channel = FileChannel.open(path, StandardOpenOption.CREATE,
+                    StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+            Object lockKey = identity(path, false);
+            lock = channel.tryLock();
+            if (lock == null) throw new IOException("Another process owns storage");
+            if (!rootKey.equals(identity(root, true)) || !lockKey.equals(identity(path, false)))
+                throw new IOException("Storage identity changed");
+            sync.sync(root);
+            return new Lease(root, rootKey, lockKey, channel, lock, sync);
+        } catch (Throwable failure) {
+            boolean closed = false;
+            try {
+                if (lock != null) lock.release();
+                if (channel != null) channel.close();
+                closed = true;
+            } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
+            if (closed) synchronized (BUSY) { BUSY.put(root, false); }
+            if (failure instanceof IOException) throw (IOException) failure;
+            if (failure instanceof RuntimeException) throw (RuntimeException) failure;
+            if (failure instanceof Error) throw (Error) failure;
+            throw new IOException(failure);
+        }
+    }
+
+    private static Object identity(Path path, boolean directory) throws IOException {
+        BasicFileAttributes attrs = Files.readAttributes(path, BasicFileAttributes.class,
+                LinkOption.NOFOLLOW_LINKS);
+        if ((directory ? !attrs.isDirectory() : !attrs.isRegularFile()) || attrs.fileKey() == null)
+            throw new IOException("Unsupported storage identity");
+        return attrs.fileKey();
+    }
+
+    private static void id(String value) throws IOException {
+        if (value == null || !value.matches("[0-9a-f]{32}")) throw new IOException("Invalid object ID");
+    }
+
+    public static final class Lease implements AutoCloseable {
+        private final Path root;
+        private final Object rootKey, lockKey;
+        private final FileChannel channel;
+        private final FileLock lock;
+        private final DirectorySync sync;
+        private boolean closed;
+        private int readers;
+        private int snapshots;
+        private final java.util.concurrent.atomic.AtomicBoolean cancelled =
+                new java.util.concurrent.atomic.AtomicBoolean();
+
+        private Lease(Path root, Object rootKey, Object lockKey, FileChannel channel,
+                FileLock lock, DirectorySync sync) {
+            this.root = root; this.rootKey = rootKey; this.lockKey = lockKey;
+            this.channel = channel; this.lock = lock; this.sync = sync;
+        }
+
+        private void check() throws IOException {
+            if (closed || !lock.isValid() || !rootKey.equals(identity(root, true)) ||
+                    !lockKey.equals(identity(root.resolve("coordinator.lock"), false)))
+                throw new IOException("Storage lease invalid");
+        }
+
+        /** Requests interruption at the next I/O boundary; does not stop a stalled source. */
+        public void requestCancellation() { cancelled.set(true); }
+
+        /**
+         * Worker-thread barrier: after return, publication has either committed
+         * before this barrier or been rejected. Never call on the Android UI
+         * thread: an unresponsive input can delay it. Reopen/reconcile on error.
+         */
+        public void invalidateAndAwait() {
+            requestCancellation();
+            synchronized (this) { /* join an in-flight synchronized publication */ }
+        }
+
+        private void checkSession(ActiveSession session) throws IOException {
+            if (cancelled.get()) throw new IOException("Storage session revoked");
+            session.check();
+            if (cancelled.get()) throw new IOException("Storage session revoked");
+        }
+
+        /** Pins a cooperating snapshot across all its separately opened readers. */
+        public synchronized AutoCloseable pinSnapshot(byte[] expectedHead) throws IOException {
+            check();
+            if (!Arrays.equals(readHead(), expectedHead)) throw new IOException("Stale snapshot");
+            snapshots++;
+            return new AutoCloseable() {
+                private boolean released;
+                @Override public void close() {
+                    synchronized (Lease.this) {
+                        if (!released) { snapshots--; released = true; }
+                    }
+                }
+            };
+        }
+
+        /** Opaque bounded head; its authenticity and schema are the caller's responsibility. */
+        public synchronized byte[] readHead() throws IOException {
+            check();
+            Path head = root.resolve("head.enc");
+            if (!Files.exists(head, LinkOption.NOFOLLOW_LINKS)) return null;
+            identity(head, false);
+            try (FileChannel input = FileChannel.open(head, StandardOpenOption.READ,
+                    LinkOption.NOFOLLOW_LINKS)) {
+                long length = input.size();
+                if (length < 1 || length > MAX_HEAD_BYTES) throw new IOException("Invalid head size");
+                ByteBuffer bytes = ByteBuffer.allocate((int) length);
+                while (bytes.hasRemaining()) {
+                    if (input.read(bytes) < 0) throw new IOException("Truncated head");
+                }
+                if (input.read(ByteBuffer.allocate(1)) != -1) throw new IOException("Head grew");
+                return bytes.array();
+            }
+        }
+
+        /**
+         * Synthetic publication primitive: create/fsync an unreferenced object
+         * without overwrite, fsync directory, stage/fsync head, atomically replace head,
+         * fsync directory. Expected-head CAS prevents cooperating stale writers.
+         * Caller must authenticate/verify ALL proposed bytes and references.
+         * A failure after head rename is ambiguous: reopen/reconcile, never retry
+         * blindly. Checkpoint is fault injection, not a production callback.
+         */
+        public synchronized void publish(String objectId, InputStream ciphertext,
+                byte[] expectedHead, byte[] nextHead, ActiveSession session,
+                Checkpoint checkpoint) throws IOException {
+            check(); id(objectId);
+            if (readers != 0 || snapshots != 0) throw new IOException("Snapshot readers active");
+            if (nextHead == null || nextHead.length < 1 || nextHead.length > MAX_HEAD_BYTES)
+                throw new IOException("Invalid proposed head");
+            byte[] next = nextHead.clone();
+            byte[] expected = expectedHead == null ? null : expectedHead.clone();
+            if (!Arrays.equals(readHead(), expected)) throw new IOException("Stale head");
+            installObject(objectId, ciphertext, session, checkpoint);
+            commitHead(expected, next, session, () -> {}, checkpoint);
+        }
+
+        /** Installs immutable ciphertext without changing document visibility. */
+        public synchronized void installObject(String objectId, InputStream ciphertext,
+                ActiveSession session, Checkpoint checkpoint) throws IOException {
+            check(); id(objectId);
+            if (readers != 0 || snapshots != 0) throw new IOException("Snapshot readers active");
+            checkSession(session);
+            Path target = root.resolve(objectId + ".enc");
+            // Failures deliberately leave evidence for authenticated recovery.
+            try (FileChannel output = FileChannel.open(target, StandardOpenOption.CREATE_NEW,
+                    StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+                checkpoint.reach("object_created");
+                byte[] buffer = new byte[65536];
+                long total = 0;
+                for (int count; (count = ciphertext.read(buffer)) != -1;) {
+                    checkSession(session);
+                    if (count == 0) throw new IOException("Nonprogressing source");
+                    total += count;
+                    if (total > MAX_OBJECT_BYTES) throw new IOException("Object too large");
+                    ByteBuffer chunk = ByteBuffer.wrap(buffer, 0, count);
+                    while (chunk.hasRemaining()) output.write(chunk);
+                    checkpoint.reach("object_chunk");
+                }
+                if (total == 0) throw new IOException("Empty object");
+                output.force(true);
+                checkpoint.reach("object_synced");
+            }
+            check(); checkSession(session);
+            // A complete immutable object remains unreferenced until head commit.
+            // CREATE_NEW avoids overwrite without requiring Android hard links.
+            checkpoint.reach("object_closed");
+            sync.sync(root);
+            checkpoint.reach("object_directory_synced");
+        }
+
+        /**
+         * One head switch can publish a fully verified multi-object restore or
+         * metadata-only edit. Caller must authenticate the proposed catalog and
+         * verify every mandatory dependency under this lease. Callback failure
+         * preserves the old head; a callback is not a cryptographic proof.
+         */
+        public synchronized void commitHead(byte[] expectedHead, byte[] nextHead,
+                ActiveSession session, ActiveSession verifyDependencies,
+                Checkpoint checkpoint) throws IOException {
+            check(); checkSession(session);
+            if (readers != 0 || snapshots != 0) throw new IOException("Snapshot readers active");
+            if (nextHead == null || nextHead.length < 1 || nextHead.length > MAX_HEAD_BYTES)
+                throw new IOException("Invalid proposed head");
+            byte[] next = nextHead.clone();
+            byte[] expected = expectedHead == null ? null : expectedHead.clone();
+            if (!Arrays.equals(readHead(), expected)) throw new IOException("Stale head");
+            verifyDependencies.check();
+            check(); checkSession(session);
+            if (readers != 0 || snapshots != 0) throw new IOException("Unclosed dependency readers");
+            String temporary = UUID.randomUUID().toString().replace("-", "");
+            Path pending = root.resolve(temporary + ".pending");
+            try (FileChannel output = FileChannel.open(pending, StandardOpenOption.CREATE_NEW,
+                    StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+                ByteBuffer bytes = ByteBuffer.wrap(next);
+                while (bytes.hasRemaining()) output.write(bytes);
+                output.force(true);
+            }
+            checkpoint.reach("head_synced");
+            check(); checkSession(session);
+            if (!Arrays.equals(readHead(), expected)) throw new IOException("Stale head");
+            Files.move(pending, root.resolve("head.enc"), StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+            checkpoint.reach("head_renamed");
+            sync.sync(root);
+            checkpoint.reach("head_directory_synced");
+        }
+
+        /** No arbitrary filenames/paths. Returns an owned read handle, which caller must close. */
+        public synchronized InputStream readObject(String objectId) throws IOException {
+            check(); id(objectId);
+            Path path = root.resolve(objectId + ".enc");
+            identity(path, false);
+            FileChannel file = FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
+            if (file.size() < 1 || file.size() > MAX_OBJECT_BYTES) {
+                file.close();
+                throw new IOException("Object size out of bounds");
+            }
+            InputStream input = java.nio.channels.Channels.newInputStream(file);
+            readers++;
+            return new java.io.FilterInputStream(input) {
+                private boolean released;
+                @Override public void close() throws IOException {
+                    synchronized (Lease.this) {
+                        if (released) return;
+                        super.close();
+                        readers--;
+                        released = true;
+                    }
+                }
+            };
+        }
+
+        /**
+         * Only reclaim temporary files AFTER caller authenticates the current
+         * head and verifies every committed dependency under this same lease.
+         * Does not delete .enc or lock files. Bounds directory work; checks ALL
+         * candidate identities before deleting any. Proof callback can lie.
+         */
+        public synchronized int recoverTemporary(ActiveSession verifyCommitted) throws IOException {
+            check(); verifyCommitted.check(); check();
+            if (readers != 0 || snapshots != 0) throw new IOException("Snapshot readers active");
+            java.util.List<Path> candidates = new java.util.ArrayList<>();
+            int count = 0;
+            try (DirectoryStream<Path> entries = Files.newDirectoryStream(root)) {
+                for (Path entry : entries) {
+                    if (++count > 4096) throw new IOException("Recovery directory limit");
+                    String name = entry.getFileName().toString();
+                    if (name.matches("[0-9a-f]{32}\\.(stage|pending)")) {
+                        identity(entry, false);
+                        candidates.add(entry);
+                    }
+                }
+            }
+            for (Path entry : candidates) { check(); Files.delete(entry); }
+            sync.sync(root);
+            return candidates.size();
+        }
+
+        @Override public synchronized void close() throws IOException {
+            if (closed) return;
+            // Retain process admission if identity/close fails. Restart required.
+            check();
+            if (readers != 0 || snapshots != 0) throw new IOException("Snapshot readers active");
+            lock.release();
+            channel.close();
+            closed = true;
+            synchronized (BUSY) { BUSY.put(root, false); }
+        }
+    }
+}

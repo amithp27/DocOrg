@@ -147,6 +147,95 @@ void main() {
     },
   );
 
+  test('transport entry interpretation must match authenticated inventory', () {
+    final inventory = open(seal(entries));
+    inventory.requireMatchingEntry(entries[2]);
+    for (final candidate in [
+      ExperimentalBackupEntry(
+        id: entries[2].id,
+        kind: 2,
+        length: entries[2].length,
+        digest: entries[2].digest,
+      ),
+      ExperimentalBackupEntry(
+        id: entries[2].id,
+        kind: 3,
+        length: entries[2].length + 1,
+        digest: entries[2].digest,
+      ),
+      ExperimentalBackupEntry(
+        id: entries[2].id,
+        kind: 3,
+        length: entries[2].length,
+        digest: Uint8List(32),
+      ),
+      ExperimentalBackupEntry(
+        id: objectId(99),
+        kind: 3,
+        length: 1,
+        digest: Uint8List(32),
+      ),
+    ]) {
+      expect(
+        () => inventory.requireMatchingEntry(candidate),
+        throwsFormatException,
+      );
+    }
+    session.invalidate();
+    expect(() => inventory.requireMatchingEntry(entries[2]), throwsStateError);
+  });
+
+  test(
+    'valid payload ciphertext cannot cross inventory vault or payload identity',
+    () async {
+      final contentKey = sodium.secureRandom(32);
+      addTearDown(contentKey.dispose);
+      for (final context in [
+        ExperimentalPayloadContext(
+          vaultId: objectId(99),
+          documentId: objectId(8),
+          payloadId: objectId(3),
+        ),
+        ExperimentalPayloadContext(
+          vaultId: vault,
+          documentId: objectId(8),
+          payloadId: objectId(99),
+        ),
+      ]) {
+        final wire = await ExperimentalStreamPipeline.encrypt(
+          sodium: sodium,
+          key: contentKey,
+          context: context,
+          plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+          checkActive: () {},
+        ).toList();
+        final entry = ExperimentalBackupEntry(
+          id: objectId(3),
+          kind: 3,
+          length: wire.fold(0, (sum, bytes) => sum + bytes.length),
+          digest: await sodium.crypto.genericHash.stream(
+            messages: Stream.fromIterable(wire),
+            outLen: 32,
+          ),
+        );
+        final inventory = open(seal([entries[0], entries[1], entry]));
+        final quarantine = _Quarantine();
+        await expectLater(
+          inventory.verifyAndDecryptPayload(
+            id: objectId(3),
+            contentKey: contentKey,
+            context: context,
+            ciphertext: Stream.fromIterable(wire),
+            quarantine: quarantine,
+          ),
+          throwsFormatException,
+        );
+        expect(quarantine.discarded, isTrue);
+        expect(quarantine.bytes, isEmpty);
+      }
+    },
+  );
+
   test(
     'payload hash and authentication use the same bytes before acceptance',
     () async {

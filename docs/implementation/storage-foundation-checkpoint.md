@@ -1,0 +1,59 @@
+# Storage and recovery foundation checkpoint
+
+10 November 2026. Experimental, synthetic-data implementation; production admission remains open. This records the current implementation boundary, not a completed secure-wallet milestone.
+
+## Components
+
+| Component | Implemented behavior | Remaining boundary |
+| --- | --- | --- |
+| Android/JVM coordinator candidate | Shared process admission, one owned OS lock handle, bounded opaque-object I/O, expected-head comparison, snapshot pins and cancellation barrier. Android adapter is debug-only and API 26+. | Final native ownership/path policy, Android lifecycle/100 MB measurements, API 24–25 policy and production Dart bridge. |
+| Publication candidate | Install complete immutable ciphertext before switching a bounded opaque head. Separate installation and head commit support a multi-object batch and metadata-only changes. | Actual authenticated wallet catalog, reference closure and root/key custody must be integrated. Callback assertions are not cryptographic proofs. |
+| Recovery candidate | Reclaim bounded temporary files only after caller verifies committed dependencies; preserve committed evidence on failure. Keep `.enc` files rather than infer that they are safe to delete. | Reviewed orphan ownership/reclamation, disk-full/device process death and production recovery UX. |
+| Portable archive transport | Single-part path-free records, 1,023 transported objects plus recovery envelope, <=64 KiB input chunks/inventory, <=8 GiB object-byte aggregate and per-object candidate bounds; exact completion/EOF checks. | Not a frozen format, multipart export, durable destination finalization or a complete application backup. |
+| Recovery integration fixture | One synthetic document, encrypted name/content key, matching independent recovery envelope, authenticated inventory, same-stream payload digest and AEAD verification. Fresh-process test uses only archive and separate kit. | Family/trip/profile/history dependency schema, independently specified vectors, restored encrypted-state publication, phone-to-phone/clean-install evidence and independent review. |
+
+The 100 MiB archive test measures transport streaming only; its bootstrap/catalog are placeholders. Separate small authenticated archive tests and earlier 100 MiB encrypted-stream tests must not be combined into a claim of a tested 100 MiB complete phone backup.
+
+Immutable object installation uses `CREATE_NEW` directly at an opaque object ID and fsyncs the file and directory before any head switch. Atomic payload rename/hard links are unnecessary because the current head alone determines visibility. A crashed write may leave a partial, unreferenced `.enc`; it remains invisible and retained for future authenticated orphan handling. Android rejected the earlier hard-link approach, so it is not used.
+
+## Coordination and failure semantics
+
+All cooperating writers/readers/recovery clients must use one coordinator. Its static admission registry is per JVM class loader; it is not a mutex for arbitrary native code, another class loader, or code that opens/closes the lock independently. An OS lock additionally excludes cooperating processes. Root/lock file keys and `NOFOLLOW_LINKS` detect selected identity changes; they do not close every path-versus-descriptor race or protect against hostile same-UID code. Same-process descriptor ownership remains mandatory. A failed close retains process admission until explicit fixture repair or process restart.
+
+Snapshot pins span gaps between object readers and block publication/recovery/release. The adapter does not delete immutable `.enc` objects, so it cannot delete a snapshot dependency. A future garbage collector needs the same pin/ownership rules and authenticated reachability before any deletion.
+
+Cancellation requests take effect at I/O boundaries. `invalidateAndAwait()` is a worker-thread barrier: on return, an earlier publication has either committed or been rejected. It can wait on a stalled source and is unsuitable for the Android UI thread. Source cancellation and native lifecycle integration are still required.
+
+An error after atomic head replacement is an **ambiguous commit**, even if the directory flush reports failure. Reopen/reconcile the authenticated current state; do not blindly retry or delete the new object. Host process-exit tests establish observed old-or-new behavior on this filesystem, not power-loss durability or Android filesystem guarantees.
+
+## Verification commands
+
+From repository root:
+
+```sh
+python3 tools/probe_storage_coordinator.py
+```
+
+From `packages/vault_crypto`:
+
+```sh
+../../tools/dartw test
+../../tools/dartw test --platform chrome
+../../tools/dartw analyze
+```
+
+Build the normal debug app from `apps/docorg` with `../../tools/flutterw build apk --debug --no-pub`. Its debug-only `StorageCoordinatorProbeActivity` binds a non-exported service in `:storage_proof`, tests denial while another process owns storage and admission after release, then checks synthetic publication/interruption/recovery. No real files, keys or wallet state are used. Device results and diagnosed failures belong in the project log.
+
+On the explicitly connected S24 Ultra, the corrected separate-process probe passed. `python3 tools/probe_android_publication.py --serial <authorized-device-id>` then passed eight controlled force-stop/restart points with 128 KiB public generated bytes. All pre-head-switch exits retained the old complete state; post-switch exits retained the new complete state. Repeated temporary recovery and original-object preservation passed. The first restart harness run reached successful state verification but failed cleanup because its allowlist omitted `head.enc`; correcting that harness and recovering the retained fixture preceded the successful full run. No power-loss, 100 MB coordinated-device or encrypted production-catalog claim follows.
+
+Host coordinator: 15 scenarios passed. Full crypto regression: 67 native Dart tests and 55 Chrome tests passed; analyzer, source-boundary/provenance checks and Android debug build passed. Regenerated release manifest contains none of the debug probe activities/services.
+
+## Source review
+
+- [Android FileLock](https://developer.android.com/reference/java/nio/channels/FileLock): JVM-wide lock semantics and the warning that another channel close can release locks.
+- [Android Os](https://developer.android.com/reference/android/system/Os): native `open`, `fstat` and `fsync`; Android directory sync uses an owned descriptor and checks its type.
+- [Android AtomicFile](https://developer.android.com/reference/android/util/AtomicFile): atomic file helpers require callers to supply their own threading protection. They do not provide a multi-object transaction.
+
+## Exact next gate
+
+Integrate reviewed authenticated wallet catalog/reference proofs and key/session custody with the byte coordinator, then test full encrypted restore into an isolated destination. Cover Android background/authentication transitions, coordinated 100 MB memory/performance and Pixel 6a. The synthetic S24 process-stop checks above do not replace those gates. Retain real intake disabled until format/key/restore review and device gates pass.

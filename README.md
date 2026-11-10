@@ -11,7 +11,9 @@ A personal document wallet for keeping identity and travel documents close at ha
 - Pending: hardware-backed keys, authentication, canonical encrypted format, import/storage, recovery, physical-phone tests and independent security review. iOS has not been built or run.
 - Test phones available: Samsung S24 Ultra and Pixel 6a; S24 Ultra preview installed on Android 16 and visually confirmed by the user. Pixel 6a OS/version checks remain open. Supporting older phones depends on their updated OS and tested plugin support, not release year alone.
 
-Latest update: the fictional-data preview includes a searchable document-type picker, temporary named trips, traveler/ID samples and a person filter. Credit/debit cards are disabled placeholders for a later full-image milestone. The User icon opens Google/Apple sign-in options; they are disabled until real authentication is implemented, so the profile and real family-member editor are not yet accessible. Files cannot be selected or saved. [Project log](docs/project-log.md) records actual work and the exact next action.
+Latest update: the storage candidate now coordinates cooperating Android processes and separates immutable ciphertext installation from an atomic catalog-head switch. A bounded portable archive and separate synthetic recovery kit recover a document's name and bytes in a fresh host process; 100 MiB transport streaming also passes on native Dart and Chrome. These are experimental foundations, with production catalog/key integration and review still open. See the [storage checkpoint](docs/implementation/storage-foundation-checkpoint.md) and [project log](docs/project-log.md).
+
+The fictional-data preview includes searchable document types, temporary named trips, traveler/ID samples and family filtering. Credit/debit cards and Google/Apple sign-in remain disabled; files cannot yet be selected or saved.
 
 ## View the current app
 

@@ -2,6 +2,8 @@
 
 Status: design under evaluation, not an implemented or reviewed storage contract. No real documents may use the experimental spool. Device tests, independent review and a frozen encrypted format remain open.
 
+10 November candidate update: the debug-only coordinator now evaluates exclusively creating immutable object names, flushing their bytes/directory, and switching a bounded opaque head atomically only after dependency verification. Separate `installObject`/`commitHead` calls permit a multi-object restore or metadata-only changes. Partial/unreferenced `.enc` objects stay invisible and are retained; this candidate does not reclaim them. This is an alternative to the earlier file/database-journal proposal, not admission of its metadata/key contract. Android rejected the first hard-link variant with `AccessDeniedException`; the current path requires no hard links. See [implementation/evidence boundary](storage-foundation-checkpoint.md).
+
 ## Goals and boundaries
 
 Import a selected file or camera image in bounded chunks, authenticate-encrypt it before writing application-owned staging, and admit the result only after final authentication and an atomic metadata/index transition. A custom document follows the same flow; its user-entered name is encrypted metadata. Source providers, camera apps, share/export targets and the operating system may create their own plaintext copies outside the vault's control.

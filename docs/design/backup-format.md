@@ -1,7 +1,7 @@
 # Portable encrypted backup and recovery contract
 
 Scope: [Android/iOS first with browser-compatible core](../planning/platform-scope.md). Full browser vault behavior below is deferred T13; portable core/codec browser proof and support/account website remain current.
-Revised 15 October 2026. This owns backup snapshot/completeness/portability rules; [security](security.md) owns keys and recovery envelopes. Exact canonical container bytes and independent vectors are a T02/T04 gate before real document use. No backup/restore implementation has run.
+Revised 15 October 2026; implementation note added 10 November. This owns backup snapshot/completeness/portability rules; [security](security.md) owns keys and recovery envelopes. Exact canonical container bytes and independent vectors are a T02/T04 gate before real document use. A [synthetic single-part archive and fresh-process one-document restore](../implementation/storage-foundation-checkpoint.md) now run; the complete retained-vault product contract below remains unimplemented/unaccepted.
 
 ## Scope and authority
 
