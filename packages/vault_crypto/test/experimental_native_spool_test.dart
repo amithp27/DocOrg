@@ -1,6 +1,7 @@
 @TestOn('vm')
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -139,4 +140,58 @@ void main() {
       expect(restore.exitCode, 0);
     }
   }, skip: !(Platform.isMacOS || Platform.isLinux));
+
+  test(
+    'lock while a source is paused aborts and cleans the partial spool',
+    () async {
+      var active = true;
+      var sourceClosed = false;
+      final paused = Completer<void>();
+      final release = Completer<void>();
+      Stream<Uint8List> source() async* {
+        try {
+          yield Uint8List.fromList([1, 2, 3]);
+          paused.complete();
+          await release.future;
+          yield Uint8List.fromList([4, 5, 6]);
+        } finally {
+          sourceClosed = true;
+        }
+      }
+
+      final writing = ExperimentalCiphertextSpool.write(
+        parent: root,
+        ciphertext: source(),
+        checkActive: () {
+          if (!active) throw StateError('Session closed');
+        },
+      );
+      final failure = expectLater(writing, throwsStateError);
+      await paused.future;
+      active = false;
+      release.complete();
+      await failure;
+      expect(sourceClosed, isTrue);
+      expect(await root.list().toList(), isEmpty);
+    },
+  );
+
+  test('disposing during a read prevents subsequent chunks', () async {
+    final spool = await ExperimentalCiphertextSpool.write(
+      parent: root,
+      ciphertext: Stream.fromIterable(
+        List.generate(4, (_) => Uint8List(65536)),
+      ),
+      checkActive: () {},
+    );
+    var chunks = 0;
+    await expectLater(() async {
+      await for (final _ in spool.read()) {
+        chunks++;
+        if (chunks == 1) await spool.dispose();
+      }
+    }(), throwsStateError);
+    expect(chunks, 1);
+    expect(await root.list().toList(), isEmpty);
+  });
 }

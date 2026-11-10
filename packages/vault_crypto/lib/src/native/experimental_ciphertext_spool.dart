@@ -83,6 +83,7 @@ final class ExperimentalCiphertextSpool {
         offset < bytes.length;
         offset += ExperimentalStreamEncryption.maxChunkBytes
       ) {
+        if (_disposed) throw StateError('Spool disposed');
         final end = (offset + ExperimentalStreamEncryption.maxChunkBytes).clamp(
           0,
           bytes.length,
