@@ -6,9 +6,10 @@ Revised 16 October 2026. This owns logical item/field/asset/trip policy. [LLD](.
 
 | Aggregate/type | Required meaning and invariant |
 | --- | --- |
-| WalletItem | Random itemId; kind identity/travel_document/general_document/card_reference; template, encrypted title/tags/optional subject label, field set and ordered assets. Single vault owner; subject label does not create membership/permissions |
+| WalletItem | Random itemId; kind identity/travel_document/general_document/card_reference; template, encrypted title/tags/person reference, field set and ordered assets. Single vault owner; a person reference does not create account membership/permissions |
 | Custom document | A general_document with user-entered encrypted title and no required predefined template; intake and storage rules match other documents |
-| IdentityTemplate | driving_licence,passport,aadhaar,tax_pan,other. Template is user-selected; no citizenship/issuer authenticity inferred from an image or checksum |
+| IdentityTemplate | driving_licence, passport, aadhaar, tax_pan, voter ID, work/education ID and other. Template is user-selected; no citizenship/issuer authenticity inferred from an image or checksum |
+| Person | Opaque personId and encrypted display details for the owner or a family member under the profile. Distinct IDs may have the same name; deletion must not silently delete linked documents. This is not a shared user account. |
 | TravelTemplate | ticket,boarding_pass,visa,booking,other. Confirmation numbers, passenger details and machine-readable codes are sensitive too |
 | AssetRef | Random immutable assetId,role(front/back/page/attachment),logical ciphertext digest/length,key handle/context,source media facts. A metadata edit can reuse its exact origin context; a crop/replacement creates a new asset/context |
 | StructuredField | Stable fieldId/type,label,value,normalization/provenance/review state and sensitivity; all encrypted. Separate tax_pan_number from payment_card_pan; no overloaded PAN key |
@@ -26,7 +27,7 @@ A WalletItem is the canonical saved record. Trip membership links its itemId. Th
 
 ## Field types and review
 
-Template examples: document_number,display_name,birth_date,expiry_date,issuer,country; ticket_reference,carrier,departure_date/local_time/timezone; visa_reference,valid_from,valid_until,permitted_stay_duration,entry_count,optional_admitted_until; booking_reference,address/date. Optional/card_reference fields are issuer,nickname,last4,expiry; full payment_card_pan is gated and absent from baseline schema. Visa validity end,permitted stay,entry count and admitted-until are distinct;unknown/partial values remain unknown and never determine entry eligibility. No CVV/PIN/OTP field or generic secret-template route marketed as their replacement.
+Template examples: document_number,display_name,birth_date,expiry_date,issuer,country; ticket_reference,carrier,departure_date/local_time/timezone; visa_reference,valid_from,valid_until,permitted_stay_duration,entry_count,optional_admitted_until; booking_reference,address/date. Full payment card image/number support is requested for a later milestone and remains absent from the baseline schema pending dedicated review; no standalone PIN/OTP feature is planned. Visa validity end,permitted stay,entry count and admitted-until are distinct;unknown/partial values remain unknown and never determine entry eligibility.
 
 Field value is a string or explicit structured date/date-range with precision, not a floating-point number. Preserve leading zeros,letters,spaces and exact user text; store optional normalized comparison/copy form separately with visible confirmation. Tax PAN and government formats must not be guessed from a generic number parser. Raw OCR text is transient by default and is not a local/cloud search index. Source image remains immutable; changing a field doesn't alter its pixels.
 

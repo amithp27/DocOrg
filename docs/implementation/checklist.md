@@ -35,6 +35,11 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 
 - [x] Offer a custom-document name and optional template choices in the fictional add-document preview. No file selection or saving is implemented.
 - [ ] Save a user-named custom document without a predefined template through the same encrypted file/photo intake and recovery flow.
+- [x] Show requested document categories and disabled credit/debit card placeholders in the fictional preview.
+- [x] Test synthetic family-person references, multiple documents and person-filtered search on Dart and Chrome; no encrypted storage is connected.
+- [x] Measure an initial synthetic 1,000-item in-memory host search baseline; device and end-to-end performance remain unmeasured.
+- [ ] Add family members under the signed-in profile, link documents to stable person IDs, and dynamically search by document or person name with an optional restrictive person filter. Keep the flow intuitive, prevent accidental loss on reassignment/removal, and measure realistic-device latency.
+- [ ] After other milestones, separately design and review full credit/debit card images and numbers; keep placeholders disabled until approved and implemented.
 - [ ] Add both document import routes: select an existing file and capture a fresh photo. Bring both into the same bounded validation/encryption workflow; support cancellation and explicit permissions.
 - [ ] For camera captures, test orientation, focus/glare, image size, metadata and source/temporary copies; never silently save plaintext to a public gallery. Images use a shared image-processing path; PDFs may require separate extraction.
 - [x] Probe a synthetic host file/index update across eight forced process-exit points, detect a missing committed file and reject stale writers in five host two-process races.

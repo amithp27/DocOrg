@@ -72,6 +72,13 @@ Names and intent for the current automated test cases and completed manual/probe
 | sample wallet opens details and add flow | Check preview navigation, custom naming or accessibility-sized layout. |
 | wallet reflows on a small phone at 200% text | Check preview navigation, custom naming or accessibility-sized layout. |
 | custom document accepts a name without selecting a template | Check preview navigation, custom naming or accessibility-sized layout. |
+| person filter restricts fictional wallet search results | Check a selected person limits sample search and can be cleared. |
+| search matches a fictional family member name as you type | Check typing a person or document name updates the sample wallet results. |
+| document choices include requested types and defer card uploads | Check available sample categories and disabled card placeholders. |
+| document drafts allow separate family and multiple vehicle entries | Check synthetic documents can be linked to different people and multiple vehicles. |
+| payment card images stay deferred and invalid document names fail | Keep full card images deferred and reject invalid synthetic names. |
+| family search intersects selected person and document name | Check a person filter narrows name search even when people share display names. |
+| family removal cannot silently delete linked documents | Refuse to remove a person while documents remain linked and test reassignment. |
 | travel itinerary opens a folder of sample documents | Check a fictional itinerary opens a collection and its sample document detail. |
 | trip links multiple wallet items without copying or deleting them | Check a sample item can be linked to multiple trips and unlinked without deleting the wallet item. |
 | trip rejects invalid input and enforces a bounded membership count | Check invalid trip data and oversized sample memberships are rejected. |
@@ -95,5 +102,6 @@ Names and intent for the current automated test cases and completed manual/probe
 | Android release manifest check | Confirm debug-only test activities are absent and automatic backup is disabled. |
 | Android debug build and browser compilation | Check current preview and relevant targets compile. |
 | Planning metadata validation | Check documentation links and tracked planning metadata consistency. |
+| Synthetic 1,000-item host search benchmark | Measure an initial in-memory family/document search baseline; not device or encrypted-wallet performance. |
 
 The table groups intent where tests share a suite. For exact executable cases, see the linked [crypto tests](../../packages/vault_crypto/test/), [core tests](../../packages/vault_core/test/) and [widget tests](../../apps/docorg/test/).

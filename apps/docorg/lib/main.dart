@@ -36,11 +36,15 @@ class SampleDocument {
     this.icon,
     this.color, {
     this.isTrip = false,
+    this.comingLater = false,
+    this.sampleOwnerId = 'self',
   });
   final String title, subtitle;
   final IconData icon;
   final Color color;
   final bool isTrip;
+  final bool comingLater;
+  final String sampleOwnerId;
 }
 
 const samples = [
@@ -55,6 +59,7 @@ const samples = [
     'Identity · Sample document',
     Icons.badge_outlined,
     Color(0xFFFFC5AC),
+    sampleOwnerId: 'family',
   ),
   SampleDocument(
     'Travel itinerary',
@@ -72,6 +77,30 @@ const customDocument = SampleDocument(
   violet,
 );
 
+const additionalDocumentTemplates = [
+  SampleDocument('PAN card', '', Icons.badge_outlined, violet),
+  SampleDocument('Aadhaar card', '', Icons.badge_outlined, violet),
+  SampleDocument('Voter ID', '', Icons.how_to_vote_outlined, violet),
+  SampleDocument(
+    'Credit card',
+    '',
+    Icons.credit_card_rounded,
+    violet,
+    comingLater: true,
+  ),
+  SampleDocument(
+    'Debit card',
+    '',
+    Icons.credit_card_rounded,
+    violet,
+    comingLater: true,
+  ),
+  SampleDocument('Work or education ID', '', Icons.school_outlined, violet),
+  SampleDocument('Insurance', '', Icons.health_and_safety_outlined, violet),
+  SampleDocument('Property document', '', Icons.home_outlined, violet),
+  SampleDocument('Vehicle RC', '', Icons.directions_car_outlined, violet),
+];
+
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
   @override
@@ -80,11 +109,19 @@ class WalletPage extends StatefulWidget {
 
 class _WalletPageState extends State<WalletPage> {
   String search = '';
+  String ownerFilter = 'all';
   @override
   Widget build(BuildContext context) {
-    final shown = samples
-        .where((d) => d.title.toLowerCase().contains(search.toLowerCase()))
-        .toList();
+    final normalizedSearch = search.trim().toLowerCase();
+    final shown = samples.where((d) {
+      final person = d.sampleOwnerId == 'family' ? 'jordan' : 'myself';
+      final matches =
+          d.title.toLowerCase().contains(normalizedSearch) ||
+          (!d.isTrip && person.contains(normalizedSearch));
+      return matches &&
+          (ownerFilter == 'all' ||
+              (!d.isTrip && d.sampleOwnerId == ownerFilter));
+    }).toList();
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -170,8 +207,26 @@ class _WalletPageState extends State<WalletPage> {
                 TextField(
                   onChanged: (value) => setState(() => search = value),
                   decoration: InputDecoration(
-                    hintText: 'Search documents',
+                    hintText: 'Search documents or people',
                     prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: PopupMenuButton<String>(
+                      tooltip: 'Filter by person',
+                      icon: Icon(
+                        Icons.people_outline_rounded,
+                        color: ownerFilter == 'all' ? muted : violet,
+                      ),
+                      initialValue: ownerFilter,
+                      onSelected: (value) =>
+                          setState(() => ownerFilter = value),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'all', child: Text('Everyone')),
+                        PopupMenuItem(value: 'self', child: Text('Myself')),
+                        PopupMenuItem(
+                          value: 'family',
+                          child: Text('Jordan (sample)'),
+                        ),
+                      ],
+                    ),
                     filled: true,
                     fillColor: panel,
                     border: OutlineInputBorder(
@@ -180,6 +235,19 @@ class _WalletPageState extends State<WalletPage> {
                     ),
                   ),
                 ),
+                if (ownerFilter != 'all') ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: InputChip(
+                      label: Text(
+                        ownerFilter == 'self' ? 'Myself' : 'Jordan (sample)',
+                      ),
+                      onDeleted: () => setState(() => ownerFilter = 'all'),
+                      deleteButtonTooltipMessage: 'Clear person filter',
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 if (shown.isEmpty)
                   const Padding(
@@ -673,6 +741,17 @@ class ProfilePreviewPage extends StatelessWidget {
                 const SizedBox(height: 12),
               ],
               const SizedBox(height: 20),
+              const Text(
+                'Family members',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              const _IconAction(
+                icon: Icons.person_add_alt_1_outlined,
+                label: 'Add',
+                tooltip: 'Add family member coming later',
+              ),
+              const SizedBox(height: 20),
               const Wrap(
                 spacing: 16,
                 children: [
@@ -725,21 +804,24 @@ class AddPage extends StatelessWidget {
               for (final doc in [
                 customDocument,
                 ...samples.where((doc) => !doc.isTrip),
+                ...additionalDocumentTemplates,
               ]) ...[
                 Material(
                   color: panel,
                   borderRadius: BorderRadius.circular(18),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(18),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => AddDraftPage(
-                          doc: doc,
-                          isCustom: identical(doc, customDocument),
-                        ),
-                      ),
-                    ),
+                    onTap: doc.comingLater
+                        ? null
+                        : () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => AddDraftPage(
+                                doc: doc,
+                                isCustom: identical(doc, customDocument),
+                              ),
+                            ),
+                          ),
                     child: Padding(
                       padding: const EdgeInsets.all(18),
                       child: Row(
@@ -755,7 +837,16 @@ class AddPage extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const Icon(Icons.arrow_forward_rounded, color: muted),
+                          if (doc.comingLater)
+                            const Text(
+                              'Later',
+                              style: TextStyle(color: muted, fontSize: 11),
+                            )
+                          else
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              color: muted,
+                            ),
                         ],
                       ),
                     ),
@@ -819,6 +910,28 @@ class AddDraftPage extends StatelessWidget {
                   hintText: isCustom
                       ? 'e.g. Insurance policy'
                       : 'e.g. My ${doc.title.toLowerCase()}',
+                  filled: true,
+                  fillColor: panel,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: 'self',
+                isExpanded: true,
+                items: const [
+                  DropdownMenuItem(value: 'self', child: Text('Myself')),
+                  DropdownMenuItem(
+                    value: 'family',
+                    child: Text('Jordan (sample)'),
+                  ),
+                ],
+                onChanged: (_) {},
+                decoration: InputDecoration(
+                  labelText: 'Whose document?',
                   filled: true,
                   fillColor: panel,
                   border: OutlineInputBorder(

@@ -65,8 +65,9 @@ void main() {
     await tester.tap(find.text('Custom document'));
     await tester.pumpAndSettle();
     expect(find.text('Document name'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Insurance policy');
+    await tester.enterText(find.byType(TextField).first, 'Insurance policy');
     expect(find.text('Insurance policy'), findsOneWidget);
+    expect(find.text('Whose document?'), findsOneWidget);
     expect(find.text('Select'), findsOneWidget);
     expect(find.text('Capture'), findsOneWidget);
     expect(
@@ -94,6 +95,81 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Share available after upload'), findsOneWidget);
   });
+
+  testWidgets('person filter restricts fictional wallet search results', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const DocSafeApp());
+    await tester.tap(find.byTooltip('Filter by person'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jordan (sample)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Driving licence'), findsOneWidget);
+    expect(find.text('Passport'), findsNothing);
+    expect(find.byTooltip('Clear person filter'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'passport');
+    await tester.pumpAndSettle();
+    expect(find.text('No sample documents found.'), findsOneWidget);
+    expect(find.text('Passport'), findsNothing);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.tap(find.byTooltip('Clear person filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Passport'), findsOneWidget);
+  });
+
+  testWidgets('search matches a fictional family member name as you type', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const DocSafeApp());
+    await tester.enterText(find.byType(TextField), 'jord');
+    await tester.pump();
+    expect(find.text('Driving licence'), findsOneWidget);
+    expect(find.text('Passport'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'passport');
+    await tester.pump();
+    expect(find.text('Passport'), findsOneWidget);
+    expect(find.text('Driving licence'), findsNothing);
+  });
+
+  testWidgets(
+    'document choices include requested types and defer card uploads',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: AddPage()));
+      for (final title in [
+        'PAN card',
+        'Aadhaar card',
+        'Voter ID',
+        'Credit card',
+        'Debit card',
+        'Work or education ID',
+        'Insurance',
+        'Property document',
+        'Vehicle RC',
+      ]) {
+        await tester.scrollUntilVisible(
+          find.text(title),
+          180,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text(title), findsOneWidget);
+        if (title == 'Credit card' || title == 'Debit card') {
+          expect(
+            tester
+                .widget<InkWell>(
+                  find
+                      .ancestor(
+                        of: find.text(title),
+                        matching: find.byType(InkWell),
+                      )
+                      .first,
+                )
+                .onTap,
+            isNull,
+          );
+        }
+      }
+    },
+  );
 
   testWidgets(
     'user opens disabled provider sign-in without exposing profile fields',
