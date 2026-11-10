@@ -52,3 +52,10 @@ This resolves a same-stream verification gap in the proof only. It does not esta
 ## 10 November: linked recovery and inventory proof
 
 The synthetic single-document migration test now uses the experimental authenticated multi-object inventory end to end, including verification tokens for the recovery envelope and encrypted catalog plus same-stream digest/AEAD verification for the payload. It rejects a different snapshot identity, substituted catalog, incomplete payload, incomplete inventory and proof reuse after session invalidation. Native Dart and Chrome focused tests PASS. This is still one in-process synthetic scenario; the test itself constructs the catalog and does not establish a portable archive, full dependency closure, independent implementation, clean device, crash-safe staging or safe publication.
+
+
+## 10 November: synthetic catalog-reference closure
+
+The experimental inventory can now authenticate a synthetic catalog-reference object and require its sorted payload ID set to match the inventory exactly. The catalog hash is checked against the authenticated inventory, and vault/snapshot/catalog identity and catalog bytes are AEAD-authenticated before interpreting references. A session-scoped catalog proof must accompany object verification tokens for the explicit inventory-and-catalog check. Focused native Dart and Chrome tests PASS for exact set, missing/extra/duplicate references, altered catalog, wrong key/snapshot, foreign proof and lock/reopen.
+
+This candidate catalog contains only payload identifiers, not real document metadata, keys, revisions, derived assets or all backup dependencies. It is not a complete catalog, admitted format, durable archive or production restore. File pinning, per-object authentication, complete dependency graph and session-atomic publication remain required. Existing `requireComplete` checks object tokens alone; callers must not mistake it for full restore readiness.

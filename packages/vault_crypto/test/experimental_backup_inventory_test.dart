@@ -261,6 +261,131 @@ void main() {
     },
   );
 
+  test('authenticated catalog references must exactly close over inventory payloads', () async {
+    final catalogKey = sodium.secureRandom(32);
+    final contentKey = sodium.secureRandom(32);
+    final wrongKey = sodium.secureRandom(32);
+    addTearDown(catalogKey.dispose);
+    addTearDown(contentKey.dispose);
+    addTearDown(wrongKey.dispose);
+    final catalogId = objectId(2), payloadId = objectId(3);
+    final context = ExperimentalPayloadContext(
+      vaultId: vault,
+      documentId: objectId(8),
+      payloadId: payloadId,
+    );
+    final wire = await ExperimentalStreamPipeline.encrypt(
+      sodium: sodium,
+      key: contentKey,
+      context: context,
+      plaintext: Stream.value(Uint8List.fromList([4, 5, 6])),
+      checkActive: () {},
+    ).toList();
+    final payloadHash = await sodium.crypto.genericHash.stream(
+      messages: Stream.fromIterable(wire),
+      outLen: 32,
+    );
+    final payloadEntry = ExperimentalBackupEntry(
+      id: payloadId,
+      kind: 3,
+      length: wire.fold<int>(0, (n, chunk) => n + chunk.length),
+      digest: payloadHash,
+    );
+    Uint8List catalog(List<Uint8List> refs, {Uint8List? snapshotOverride}) =>
+        ExperimentalBackupInventory.sealReferenceCatalog(
+          sodium: sodium,
+          catalogKey: catalogKey,
+          vaultId: vault,
+          snapshotId: snapshotOverride ?? snapshot,
+          catalogId: catalogId,
+          payloadIds: refs,
+        );
+    ExperimentalBackupInventory inventoryFor(Uint8List bytes) => open(
+      seal([
+        entries[0],
+        ExperimentalBackupEntry(
+          id: catalogId,
+          kind: 2,
+          length: bytes.length,
+          digest: sodium.crypto.genericHash.call(message: bytes, outLen: 32),
+        ),
+        payloadEntry,
+      ]),
+    );
+    final encoded = catalog([payloadId]);
+    final inventory = inventoryFor(encoded);
+    final catalogProof = inventory.verifyCatalogClosure(
+      catalogId: catalogId,
+      catalogKey: catalogKey,
+      encoded: encoded,
+    );
+    final a = await inventory.verifyObject(
+      id: envelope,
+      ciphertext: Stream.value(data[0]),
+    );
+    final b = await inventory.verifyObject(
+      id: catalogId,
+      ciphertext: Stream.value(encoded),
+    );
+    final dest = _Quarantine();
+    final c = await inventory.verifyAndDecryptPayload(
+      id: payloadId,
+      contentKey: contentKey,
+      context: context,
+      ciphertext: Stream.fromIterable(wire),
+      quarantine: dest,
+    );
+    inventory.requireInventoryAndCatalog([a, b, c], catalogProof);
+    expect(
+      () => inventory.requireInventoryAndCatalog([a, b], catalogProof),
+      throwsFormatException,
+    );
+    final other = inventoryFor(encoded);
+    expect(
+      () => other.requireInventoryAndCatalog([a, b, c], catalogProof),
+      throwsFormatException,
+    );
+    expect(
+      () => inventory.verifyCatalogClosure(
+        catalogId: catalogId,
+        catalogKey: wrongKey,
+        encoded: encoded,
+      ),
+      throwsA(anything),
+    );
+    final changed = Uint8List.fromList(encoded)..[encoded.length - 1] ^= 1;
+    expect(
+      () => inventory.verifyCatalogClosure(
+        catalogId: catalogId,
+        catalogKey: catalogKey,
+        encoded: changed,
+      ),
+      throwsFormatException,
+    );
+    for (final invalid in [
+      catalog([]),
+      catalog([payloadId, objectId(4)]),
+      catalog([payloadId], snapshotOverride: objectId(99)),
+    ]) {
+      final badInventory = inventoryFor(invalid);
+      expect(
+        () => badInventory.verifyCatalogClosure(
+          catalogId: catalogId,
+          catalogKey: catalogKey,
+          encoded: invalid,
+        ),
+        throwsFormatException,
+      );
+    }
+    expect(() => catalog([payloadId, payloadId]), throwsFormatException);
+    session.invalidate();
+    session = ExperimentalInventorySession();
+    expect(
+      () => inventory.requireInventoryAndCatalog([a, b, c], catalogProof),
+      throwsStateError,
+    );
+  });
+
   test('lock during object hashing invalidates the in-flight proof', () async {
     final inventory = open(seal(entries));
     Stream<Uint8List> interrupted() async* {

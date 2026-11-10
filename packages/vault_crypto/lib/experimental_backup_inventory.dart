@@ -53,6 +53,12 @@ final class _TrackedQuarantine implements ExperimentalPlaintextQuarantine {
   }
 }
 
+/// Candidate catalog-reference proof; scoped to one inventory and session.
+final class ExperimentalCatalogProof {
+  ExperimentalCatalogProof._(this._owner);
+  final Object _owner;
+}
+
 /// A single irreversible synthetic unlock generation. A new unlock must create
 /// a new session; old inventory tokens can never be revived by a later unlock.
 final class ExperimentalInventorySession {
@@ -74,10 +80,17 @@ final class ExperimentalVerifiedObject {
 }
 
 final class ExperimentalBackupInventory {
-  ExperimentalBackupInventory._(this._sodium, this._entries, this._session);
+  ExperimentalBackupInventory._(
+    this._sodium,
+    this._entries,
+    this._session,
+    this._vaultId,
+    this._snapshotId,
+  );
   final SodiumSumo _sodium;
   final List<ExperimentalBackupEntry> _entries;
   final ExperimentalInventorySession _session;
+  final Uint8List _vaultId, _snapshotId;
   final Object _owner = Object();
   static const int maxEntries = 1024;
   static const int maxObjectBytes =
@@ -254,10 +267,146 @@ final class ExperimentalBackupInventory {
         sodium,
         List.unmodifiable(entries),
         session,
+        Uint8List.fromList(expectedVaultId),
+        Uint8List.fromList(expectedSnapshotId),
       );
     } finally {
       plain.fillRange(0, plain.length, 0);
     }
+  }
+
+  /// Test-only encrypted catalog of payload references, not a product catalog.
+  /// Every ID must be supplied by an authenticated higher-level model.
+  static Uint8List sealReferenceCatalog({
+    required SodiumSumo sodium,
+    required SecureKey catalogKey,
+    required Uint8List vaultId,
+    required Uint8List snapshotId,
+    required Uint8List catalogId,
+    required List<Uint8List> payloadIds,
+  }) {
+    _ids(vaultId, snapshotId, catalogId);
+    if (catalogKey.length != 32 || payloadIds.length > maxEntries - 2)
+      throw ArgumentError('Invalid catalog input');
+    final ids = <Uint8List>[];
+    for (final id in payloadIds) {
+      if (id.length != 16) throw ArgumentError('Invalid payload ID');
+      ids.add(Uint8List.fromList(id));
+    }
+    ids.sort((a, b) => _hex(a).compareTo(_hex(b)));
+    for (var i = 1; i < ids.length; i++) {
+      if (_hex(ids[i - 1]) == _hex(ids[i]))
+        throw const FormatException('Duplicate payload reference');
+    }
+    final header = Uint8List(_headerBytes);
+    header.setRange(0, 5, [0x44, 0x53, 0x43, 0x52, 1]); // DSCR v1
+    header.setRange(5, 21, vaultId);
+    header.setRange(21, 37, snapshotId);
+    header.setRange(37, 53, catalogId);
+    final nonce = sodium.randombytes.buf(24);
+    header.setRange(53, _headerBytes, nonce);
+    final plain = Uint8List(2 + ids.length * 16);
+    ByteData.sublistView(plain).setUint16(0, ids.length, Endian.big);
+    for (var i = 0; i < ids.length; i++) {
+      plain.setRange(2 + i * 16, 18 + i * 16, ids[i]);
+    }
+    try {
+      final encrypted = sodium.crypto.aeadXChaCha20Poly1305IETF.encrypt(
+        message: plain,
+        nonce: nonce,
+        key: catalogKey,
+        additionalData: header,
+      );
+      return Uint8List.fromList([...header, ...encrypted]);
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+  }
+
+  /// Verifies the actual catalog object digest, authenticates its references,
+  /// and requires the exact set of inventory payload IDs. This is a narrow
+  /// synthetic closure proof; content keys and full document dependencies are
+  /// outside this candidate and bytes still need pinning until publication.
+  ExperimentalCatalogProof verifyCatalogClosure({
+    required Uint8List catalogId,
+    required SecureKey catalogKey,
+    required Uint8List encoded,
+  }) {
+    _session._checkActive();
+    if (catalogId.length != 16 || catalogKey.length != 32)
+      throw ArgumentError('Invalid catalog identity or key');
+    if (encoded.length < _headerBytes + _tagBytes + 2 ||
+        encoded.length > _headerBytes + _tagBytes + 2 + (maxEntries - 2) * 16) {
+      throw const FormatException('Catalog size out of bounds');
+    }
+    final selected = _entries.where(
+      (entry) => entry.kind == 2 && _hex(entry._id) == _hex(catalogId),
+    );
+    if (selected.isEmpty)
+      throw const FormatException('Catalog not in inventory');
+    final entry = selected.single;
+    final digest = _sodium.crypto.genericHash.call(
+      message: encoded,
+      outLen: 32,
+    );
+    if (encoded.length != entry.length ||
+        !_sodium.memcmp(digest, entry._digest))
+      throw const FormatException('Catalog differs from inventory');
+    final domain = [0x44, 0x53, 0x43, 0x52, 1];
+    for (var i = 0; i < domain.length; i++) {
+      if (encoded[i] != domain[i])
+        throw const FormatException('Unsupported catalog');
+    }
+    if (!_sodium.memcmp(Uint8List.sublistView(encoded, 5, 21), _vaultId) ||
+        !_sodium.memcmp(Uint8List.sublistView(encoded, 21, 37), _snapshotId) ||
+        !_sodium.memcmp(Uint8List.sublistView(encoded, 37, 53), catalogId)) {
+      throw const FormatException('Catalog identity mismatch');
+    }
+    final header = Uint8List.sublistView(encoded, 0, _headerBytes);
+    final plain = _sodium.crypto.aeadXChaCha20Poly1305IETF.decrypt(
+      cipherText: Uint8List.sublistView(encoded, _headerBytes),
+      nonce: Uint8List.sublistView(encoded, 53, _headerBytes),
+      key: catalogKey,
+      additionalData: header,
+    );
+    try {
+      if (plain.length < 2) throw const FormatException('Truncated catalog');
+      final count = ByteData.sublistView(plain).getUint16(0, Endian.big);
+      if (count > maxEntries - 2 || plain.length != 2 + count * 16)
+        throw const FormatException('Invalid catalog count');
+      final actual = <String>[];
+      for (var i = 0; i < count; i++) {
+        final id = _hex(Uint8List.sublistView(plain, 2 + i * 16, 18 + i * 16));
+        if (actual.isNotEmpty && actual.last.compareTo(id) >= 0)
+          throw const FormatException('Duplicate or unordered references');
+        actual.add(id);
+      }
+      final expected = _entries
+          .where((entry) => entry.kind == 3)
+          .map((entry) => _hex(entry._id))
+          .toList();
+      if (actual.length != expected.length)
+        throw const FormatException('Catalog dependency count mismatch');
+      for (var i = 0; i < actual.length; i++) {
+        if (actual[i] != expected[i])
+          throw const FormatException('Catalog dependency mismatch');
+      }
+      _session._checkActive();
+      return ExperimentalCatalogProof._(_owner);
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+  }
+
+  /// Does not publish files or prove real application catalog closure.
+  void requireInventoryAndCatalog(
+    Iterable<ExperimentalVerifiedObject> verified,
+    ExperimentalCatalogProof catalog,
+  ) {
+    _session._checkActive();
+    if (!identical(catalog._owner, _owner))
+      throw const FormatException('Foreign catalog proof');
+    requireComplete(verified);
   }
 
   /// Hash only the object selected by ID; never buffers the entire object.
