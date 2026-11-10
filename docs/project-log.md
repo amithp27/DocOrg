@@ -233,3 +233,5 @@ Synthetic catalog-reference closure: experimental inventory now authenticates a 
 
 
 Host storage follow-up: extended the synthetic file/index probe to simulate two writers with the same base; a conditional update accepts the first and rejects the stale second. Eight process-exit checks, missing-object detection and simulated conflict PASS. This is a deterministic sequential interleaving, not real concurrent/process/power-loss or device evidence.
+
+Backup substitution follow-up: the focused inventory test now creates a second valid ciphertext using the same content key and authenticated context but different plaintext. Restore still rejects it because it does not match the authenticated inventory digest and discards the staged output. Six focused inventory tests PASS on both native Dart and Chrome. This is not a freshness or immutable-storage guarantee.

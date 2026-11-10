@@ -205,6 +205,35 @@ void main() {
       inventory.requireComplete([first, second, third]);
       expect(quarantine.bytes, payload);
       expect(quarantine.discarded, isFalse);
+      // A different, valid ciphertext encrypted with the same key and context
+      // still cannot replace the inventory-bound bytes.
+      final alternative = Uint8List.fromList(payload)..[0] ^= 1;
+      Stream<Uint8List> alternativeSource() async* {
+        yield Uint8List.fromList(alternative.sublist(0, 65536));
+        yield Uint8List.fromList(alternative.sublist(65536));
+      }
+
+      final substituted = await ExperimentalStreamPipeline.encrypt(
+        sodium: sodium,
+        key: contentKey,
+        context: context,
+        plaintext: alternativeSource(),
+        checkActive: () {},
+      ).toList();
+      expect(substituted.fold<int>(0, (n, chunk) => n + chunk.length), length);
+      final substitutedStage = _Quarantine();
+      await expectLater(
+        inventory.verifyAndDecryptPayload(
+          id: objectId(3),
+          contentKey: contentKey,
+          context: context,
+          ciphertext: Stream.fromIterable(substituted),
+          quarantine: substitutedStage,
+        ),
+        throwsFormatException,
+      );
+      expect(substitutedStage.discarded, isTrue);
+      expect(substitutedStage.bytes, isEmpty);
       final badDigest = ExperimentalBackupEntry(
         id: objectId(3),
         kind: 3,
