@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
@@ -411,6 +412,30 @@ void main() {
     await stage(cleanupFailure, faultyStage);
     await stage(cleanupFailure, remainingStage);
     await expectLater(cleanupFailure.abort(), throwsStateError);
+
+    final concurrent = ExperimentalRestoreBatch(inventory, catalogProof);
+    final concurrentStage = _Quarantine();
+    final started = Completer<void>(), release = Completer<void>();
+    Stream<Uint8List> pausedInput() async* {
+      started.complete();
+      await release.future;
+      yield* Stream.fromIterable(wire);
+    }
+
+    final staging = concurrent.stagePayload(
+      id: payloadId,
+      contentKey: contentKey,
+      context: context,
+      ciphertext: pausedInput(),
+      quarantine: concurrentStage,
+    );
+    await started.future;
+    await expectLater(concurrent.finish([a, b]), throwsStateError);
+    await expectLater(concurrent.abort(), throwsStateError);
+    release.complete();
+    await staging;
+    await concurrent.abort();
+    expect(concurrentStage.discarded, isTrue);
     expect(faultyStage.discarded, isTrue);
     expect(remainingStage.discarded, isTrue);
     await expectLater(cleanupFailure.abort(), throwsStateError);
@@ -467,6 +492,37 @@ void main() {
       () => inventory.requireInventoryAndCatalog([a, b, c], catalogProof),
       throwsStateError,
     );
+    final cancelInventory = inventoryFor(encoded);
+    final cancelProof = cancelInventory.verifyCatalogClosure(
+      catalogId: catalogId,
+      catalogKey: catalogKey,
+      encoded: encoded,
+    );
+    final cancelling = ExperimentalRestoreBatch(cancelInventory, cancelProof);
+    final cancelStage = _Quarantine();
+    final cancelStarted = Completer<void>(), cancelRelease = Completer<void>();
+    Stream<Uint8List> cancellableInput() async* {
+      cancelStarted.complete();
+      await cancelRelease.future;
+      yield* Stream.fromIterable(wire);
+    }
+
+    final inFlight = cancelling.stagePayload(
+      id: payloadId,
+      contentKey: contentKey,
+      context: context,
+      ciphertext: cancellableInput(),
+      quarantine: cancelStage,
+    );
+    final rejected = expectLater(inFlight, throwsStateError);
+    await cancelStarted.future;
+    final cancellation = cancelling.cancel();
+    await expectLater(cancelling.finish([]), throwsStateError);
+    cancelRelease.complete();
+    await rejected;
+    await cancellation;
+    expect(cancelStage.discarded, isTrue);
+    expect(cancelling.verified, isFalse);
   });
 
   test('lock during object hashing invalidates the in-flight proof', () async {

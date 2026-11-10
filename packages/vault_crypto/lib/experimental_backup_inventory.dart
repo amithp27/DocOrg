@@ -6,6 +6,7 @@
 /// dependency graph, filesystem durability or session-safe publication.
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
@@ -536,15 +537,25 @@ final class ExperimentalRestoreBatch {
   final _stages = <_TrackedQuarantine>[];
   final _payloads = <ExperimentalVerifiedObject>[];
   bool _busy = false, _closed = false, _verified = false;
+  bool _cancelling = false;
+  Completer<void>? _idle;
+  Future<void>? _cancellation;
   Object? _cleanupError;
   StackTrace? _cleanupTrace;
 
   bool get verified => _verified && !_closed && _inventory._session._active;
 
   void _enter() {
-    if (_busy || _closed || _verified)
+    if (_busy || _closed || _verified || _cancelling)
       throw StateError('Restore batch unavailable');
     _busy = true;
+    _idle = Completer<void>();
+  }
+
+  void _leave() {
+    _busy = false;
+    _idle!.complete();
+    _idle = null;
   }
 
   /// Verifies and stages one payload. Any failure aborts the entire batch.
@@ -572,7 +583,7 @@ final class ExperimentalRestoreBatch {
       await _discardAll();
       rethrow;
     } finally {
-      _busy = false;
+      _leave();
     }
   }
 
@@ -589,7 +600,7 @@ final class ExperimentalRestoreBatch {
       await _discardAll();
       rethrow;
     } finally {
-      _busy = false;
+      _leave();
     }
   }
 
@@ -602,11 +613,25 @@ final class ExperimentalRestoreBatch {
       return;
     }
     _busy = true;
+    _idle = Completer<void>();
     try {
       await _discardAll();
     } finally {
-      _busy = false;
+      _leave();
     }
+  }
+
+  /// Invalidates the whole inventory session immediately, then waits for an
+  /// in-flight operation to exit before cleanup. A stalled input can stall this
+  /// future; this does not interrupt I/O or replace OS lifecycle handling.
+  Future<void> cancel() => _cancellation ??= _cancel();
+
+  Future<void> _cancel() async {
+    _cancelling = true;
+    _inventory._session.invalidate();
+    final pending = _idle;
+    if (pending != null) await pending.future;
+    await abort();
   }
 
   Future<void> _discardAll() async {
