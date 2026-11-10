@@ -7,5 +7,7 @@ environment:
 resolution: workspace
 dependencies:
   sodium: 4.1.2+1
+  vault_core:
+    path: ../vault_core
 dev_dependencies:
   test: 1.31.1

@@ -1,0 +1,113 @@
+import 'dart:typed_data';
+
+import 'package:sodium/sodium_sumo.dart';
+import 'package:test/test.dart';
+import 'package:vault_core/experimental_import_operation.dart';
+import 'package:vault_core/experimental_operation_record.dart';
+import 'package:vault_crypto/experimental_operation_envelope.dart';
+
+Uint8List id(int value) => Uint8List(16)..[15] = value;
+
+void main() {
+  late SodiumSumo sodium;
+  late SecureKey key, wrongKey;
+  setUpAll(() async => sodium = await SodiumSumoInit.init());
+  setUp(() {
+    key = sodium.secureRandom(32);
+    wrongKey = sodium.secureRandom(32);
+  });
+  tearDown(() {
+    key.dispose();
+    wrongKey.dispose();
+  });
+
+  test('synthetic operation envelope authenticates all bytes and trusted identities', () {
+    final record = ExperimentalOperationRecord(
+      operationId: id(2),
+      payloadId: id(3),
+      state: ExperimentalImportState.verified,
+      ciphertextBytes: 123,
+    );
+    final encoded = ExperimentalOperationEnvelope.seal(
+      sodium: sodium,
+      journalKey: key,
+      vaultId: id(1),
+      record: record,
+      checkActive: () {},
+    );
+    ExperimentalOperationRecord open(
+      Uint8List bytes, {
+      SecureKey? usingKey,
+      int vault = 1,
+      int operation = 2,
+      int payload = 3,
+    }) => ExperimentalOperationEnvelope.open(
+      sodium: sodium,
+      journalKey: usingKey ?? key,
+      expectedVaultId: id(vault),
+      expectedOperationId: id(operation),
+      expectedPayloadId: id(payload),
+      encoded: bytes,
+      checkActive: () {},
+    );
+    expect(open(encoded).ciphertextBytes, 123);
+    for (var i = 0; i < encoded.length; i++) {
+      final changed = Uint8List.fromList(encoded)..[i] ^= 1;
+      expect(() => open(changed), throwsA(anything), reason: 'Changed byte $i');
+    }
+    expect(() => open(encoded, usingKey: wrongKey), throwsA(anything));
+    expect(() => open(encoded, vault: 4), throwsFormatException);
+    expect(() => open(encoded, operation: 4), throwsFormatException);
+    expect(() => open(encoded, payload: 4), throwsFormatException);
+    expect(
+      () => open(Uint8List.sublistView(encoded, 0, encoded.length - 1)),
+      throwsFormatException,
+    );
+  });
+
+  test('synthetic operation envelope rejects lock before or after crypto', () {
+    final record = ExperimentalOperationRecord(
+      operationId: id(2),
+      payloadId: id(3),
+      state: ExperimentalImportState.verified,
+      ciphertextBytes: 123,
+    );
+    final encoded = ExperimentalOperationEnvelope.seal(
+      sodium: sodium,
+      journalKey: key,
+      vaultId: id(1),
+      record: record,
+      checkActive: () {},
+    );
+    for (final failOn in [1, 2]) {
+      var checks = 0;
+      void check() {
+        if (++checks == failOn) throw StateError('Locked');
+      }
+
+      expect(
+        () => ExperimentalOperationEnvelope.open(
+          sodium: sodium,
+          journalKey: key,
+          expectedVaultId: id(1),
+          expectedOperationId: id(2),
+          expectedPayloadId: id(3),
+          encoded: encoded,
+          checkActive: check,
+        ),
+        throwsStateError,
+      );
+      checks = 0;
+      expect(
+        () => ExperimentalOperationEnvelope.seal(
+          sodium: sodium,
+          journalKey: key,
+          vaultId: id(1),
+          record: record,
+          checkActive: check,
+        ),
+        throwsStateError,
+      );
+    }
+  });
+}
