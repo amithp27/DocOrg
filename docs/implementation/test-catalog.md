@@ -366,3 +366,12 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Synthetic history/index supplements | Measure10k metadata records across five/ten years and100k metadata index, checking UTC/id pagination/person/random-old searches; no encrypted-app capacity claim. |
 
 [Per-ID scenario results, reproduction and unresolved gaps](evidence/2026-11-10-amith-tests.md). Actual provider/hardware/camera/full-app scale and retained recovery admission remain open.
+
+## S24 generated private-view follow-up
+
+| Test name | Intent |
+| --- | --- |
+| Immutable private-view platform replies | Reproduce read-only engine envelopes and verify successful pixel copying and cancellation without mutating borrowed IPC memory. |
+| S24 generated image View/expiry/background | Save/reopen fictional JPEG, require separate View authentication, conceal after30 seconds and relock on Home/reopen. |
+| S24 native source and isolated renderer | Verify generated source bytes/truncation/cleanup plus17 anonymous-buffer, EXIF/PDF and joined-decoder cases on Android16/API36. |
+| Focused owned test-driver preflight | Refuse hierarchy/action requests unless the generated DocSafe activity is resumed with window focus; never automate Android authentication. |

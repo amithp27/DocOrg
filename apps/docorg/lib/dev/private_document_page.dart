@@ -113,13 +113,17 @@ class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage> {
     ui.ImageDescriptor? descriptor;
     ui.Codec? codec;
     ui.Image? decoded;
+    var phase = 0;
     try {
       lease!.checkActive();
+      phase = 1;
       frame = await sink!.render(kind: 'auto', page: selected);
       if (!mounted || !current || ticket != request) {
         throw StateError('Late private frame');
       }
+      phase = 2;
       buffer = await ui.ImmutableBuffer.fromUint8List(frame.rgba);
+      phase = 3;
       descriptor = ui.ImageDescriptor.raw(
         buffer,
         width: frame.width,
@@ -127,11 +131,14 @@ class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage> {
         rowBytes: frame.width * 4,
         pixelFormat: ui.PixelFormat.rgba8888,
       );
+      phase = 4;
       codec = await descriptor.instantiateCodec();
+      phase = 5;
       decoded = (await codec.getNextFrame()).image;
       if (!mounted || !current || ticket != request) {
         throw StateError('Late private image');
       }
+      phase = 6;
       lease!.checkActive();
       setState(() {
         image = decoded;
@@ -141,7 +148,13 @@ class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage> {
         loading = false;
         error = null;
       });
-    } catch (_) {
+    } catch (failure) {
+      if (kDebugMode) {
+        // Fixed phase/type only: never document bytes, identifiers or messages.
+        debugPrint(
+          'DOCSAFE_PRIVATE_VIEW_FAILURE phase=$phase type=${failure.runtimeType}',
+        );
+      }
       if (mounted && current && ticket == request) {
         setState(() {
           loading = false;

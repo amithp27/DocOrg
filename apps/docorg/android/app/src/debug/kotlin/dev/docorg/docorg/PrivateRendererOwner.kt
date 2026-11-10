@@ -39,8 +39,10 @@ class PrivateRendererOwner(private val context: Context) {
             pixels = supplied
             if (revoked || response == null) supplied?.close()
             else {
-                if(message.what != 3 || supplied == null)
+                if(message.what != 3 || supplied == null) {
+                    android.util.Log.i("DocSafeViewDebug", "RENDER_REFUSED phase=${message.arg1}")
                     throw java.io.IOException("Private renderer refused stage ${message.arg1}")
+                }
                 val width = message.data.getInt("width"); val height = message.data.getInt("height")
                 val pages = message.data.getInt("pages"); val page = message.data.getInt("page")
                 val pid = message.data.getInt("pid"); val uid = message.data.getInt("uid")
@@ -108,6 +110,7 @@ class PrivateRendererOwner(private val context: Context) {
         } catch (error: Exception) { fail(error) }
     }
     private fun fail(error: Exception) {
+        android.util.Log.i("DocSafeViewDebug", "RENDER_FAILURE type=${error.javaClass.simpleName}")
         val callback = response; response = null
         close { cleanup -> callback?.invoke(null,cleanup ?: error) }
     }

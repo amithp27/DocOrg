@@ -16,10 +16,9 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ADB = ROOT / '.toolchains/android-sdk/platform-tools/adb'
 PACKAGE = 'dev.docorg.docorg'
-MARKER = 'DocSafe encrypted storage proof'
 TMP = '/data/local/tmp/docsafe-wallet-ui.xml'
 ACTIONS = {'Unlock', 'Document', 'Lock', 'Sort documents', 'Newest first',
-           'Oldest first', 'Save', 'Back', 'Delete', 'Cancel', 'User'}
+           'Oldest first', 'Save', 'Back', 'Delete', 'Cancel', 'User', 'View'}
 
 
 def main():
@@ -36,6 +35,24 @@ def main():
         return subprocess.check_output([str(ADB), '-s', args.serial, *command],
                                        text=True, timeout=25).strip()
 
+    # Check only this package's activity state BEFORE asking accessibility for
+    # a hierarchy. A resumed activity may still have lost focus to Android's
+    # authentication UI; never inspect or interact with that prompt.
+    report = adb('shell', 'dumpsys', 'activity', '-p', PACKAGE, 'activities')
+    if len(report) > 1048576:
+        raise RuntimeError('Owned activity report exceeds bound')
+    valid = False
+    for block in re.split(r'(?m)^\s*\* Hist ', report):
+        header = block.split('\n', 1)[0]
+        if any(component in header for component in (
+                PACKAGE+'/.CatalogBridgeProbeActivity', PACKAGE+'/.GeneratedWalletLauncher')):
+            valid = bool(re.search(r'(?:mState|state)=RESUMED\b', block)) and bool(
+                re.search(r'\bmHasWindowFocus=true\b', block))
+            if valid:
+                break
+    if not valid:
+        raise RuntimeError('Owned debug activity is not resumed and focused; no hierarchy requested')
+
     try:
         adb('shell', 'uiautomator', 'dump', '--compressed', TMP)
         raw = adb('exec-out', 'cat', TMP)
@@ -51,22 +68,6 @@ def main():
 
     if not owned:
         raise RuntimeError('Owned debug wallet is not foreground; no action sent')
-    if not any(label(node) == MARKER for node in owned):
-        # Launcher aliases may use the short app label instead of the target's
-        # title. Verify only this package's resumed debug activity in that case.
-        report = adb('shell', 'dumpsys', 'activity', '-p', PACKAGE, 'activities')
-        if len(report) > 1048576:
-            raise RuntimeError('Owned activity report exceeds bound')
-        valid = False
-        for block in re.split(r'(?m)^\s*\* Hist ', report):
-            header = block.split('\n', 1)[0]
-            if any(component in header for component in (
-                    PACKAGE+'/.CatalogBridgeProbeActivity', PACKAGE+'/.GeneratedWalletLauncher')):
-                valid = bool(re.search(r'(?:mState|state)=RESUMED\b', block))
-                if valid:
-                    break
-        if not valid:
-            raise RuntimeError('Owned debug activity is not resumed; no action sent')
 
     def tap(node):
         bounds = list(map(int, re.findall(r'\d+', node.get('bounds', ''))))

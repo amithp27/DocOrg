@@ -15,6 +15,58 @@ void main() {
     storeId: Uint8List(16),
   );
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  for (final revokedDuringRead in [false, true]) {
+    test(
+      'read-only platform pixels preserve ownership; revoked=$revokedDuringRead',
+      () async {
+        const codec = StandardMethodCodec();
+        var reads = 0;
+        final reading = Completer<void>();
+        final release = Completer<void>();
+        ByteData? borrowed;
+        messenger.setMockMessageHandler(channel.name, (data) async {
+          final call = codec.decodeMethodCall(data!);
+          Object? result;
+          switch (call.method) {
+            case 'create':
+              result = {'view': handle, 'remainingMillis': 30000};
+            case 'render':
+              result = {'width': 1, 'height': 1, 'pages': 1, 'page': 0};
+            case 'readFrame':
+              if (reads++ == 0) {
+                reading.complete();
+                if (revokedDuringRead) await release.future;
+                result = Uint8List.fromList([241, 203, 127, 255]);
+              }
+          }
+          final encoded = codec.encodeSuccessEnvelope(result);
+          final reply = ByteData.sublistView(
+            Uint8List.sublistView(encoded).asUnmodifiableView(),
+          );
+          if (result is Uint8List) borrowed = reply;
+          return reply;
+        });
+        final sink = view();
+        await sink.append(Uint8List.fromList([1]));
+        await sink.seal();
+        final rendering = sink.render(kind: 'image/png');
+        if (revokedDuringRead) {
+          final rejected = expectLater(rendering, throwsStateError);
+          await reading.future;
+          sink.revoke();
+          release.complete();
+          await rejected;
+        } else {
+          final frame = await rendering;
+          expect(frame.rgba, [241, 203, 127, 255]);
+          frame.dispose();
+          expect(frame.rgba, [0, 0, 0, 0]);
+        }
+        expect(codec.decodeEnvelope(borrowed!), [241, 203, 127, 255]);
+        await sink.discard();
+      },
+    );
+  }
   test(
     'private staging rejects concurrent append and seal while opening',
     () async {
@@ -64,7 +116,7 @@ void main() {
       expect(methods, ['create', 'close']);
     },
   );
-  test('exact sealed frame is bounded and returned native chunks are cleared', () async {
+  test('exact sealed frame is bounded and owned pixels are cleared', () async {
     final input = Uint8List.fromList([1, 2, 3]),
         native = Uint8List.fromList([241, 203, 127, 255]);
     Uint8List? appendCopy;

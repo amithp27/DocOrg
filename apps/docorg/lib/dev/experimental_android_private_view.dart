@@ -177,20 +177,18 @@ final class ExperimentalAndroidPrivateView
         final bytes = await _channel.invokeMethod<Object?>('readFrame', {
           'view': id,
         });
-        try {
-          _check();
-          if (bytes == null) break;
-          if (bytes is! Uint8List ||
-              bytes.isEmpty ||
-              bytes.length > 65536 ||
-              bytes.length > pixels.length - offset) {
-            throw const FormatException('Private frame chunk bounds');
-          }
-          pixels.setRange(offset, offset + bytes.length, bytes);
-          offset += bytes.length;
-        } finally {
-          if (bytes is Uint8List) bytes.fillRange(0, bytes.length, 0);
+        _check();
+        if (bytes == null) break;
+        if (bytes is! Uint8List ||
+            bytes.isEmpty ||
+            bytes.length > 65536 ||
+            bytes.length > pixels.length - offset) {
+          throw const FormatException('Private frame chunk bounds');
         }
+        // Engine/codec replies may be read-only and are framework-owned.
+        // Copy into our bounded mutable frame; only owned memory is wiped.
+        pixels.setRange(offset, offset + bytes.length, bytes);
+        offset += bytes.length;
       }
       if (offset != pixels.length) {
         throw const FormatException('Truncated private frame');
