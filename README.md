@@ -63,6 +63,12 @@ These choices are the implementation direction, **not a claim that the current a
 
 We will not routinely stack AES and XChaCha over every document. Extra cipher layers add key/nonce/format complexity and do not fix exposed keys, weak recovery or a compromised unlocked device. Purpose-separated keys, authenticated context, complete-file checks, hardware-backed access where available and a reviewed recovery design matter more. Platform-local key wrapping may use platform-supported primitives while keeping the portable document format consistent.
 
+### Planned key custody and recovery
+
+The proposed local vault uses random document keys protected by a vault root key. On Android, a device-bound Android Keystore key is intended to protect a stored encrypted copy of the vault root; access will require an appropriate device authentication policy. The wrapping key is intended to remain in Keystore, hardware-backed when supported and verified. The unwrapped vault and document keys must still be available to the app while it works, so a compromised unlocked app/device can potentially access them. Hardware backing and authentication behavior vary by device. On iOS, a separately reviewed Keychain/Data Protection adapter is planned; its behavior must not be assumed identical to Android.
+
+An optional, separate recovery secret and an encrypted vault backup are intended to permit offline transfer to a new device. Anyone with both a usable recovery secret and the corresponding backup can potentially recover the documents, so protect the secret separately. Losing the phone without a working backup and recovery route can mean permanent data loss. No certificate authority or DocSafe server is required for the local vault. The production key store, recovery process and backup do not exist yet; these are design goals, not current guarantees. See [Android Keystore](https://developer.android.com/privacy-and-security/keystore) and [Apple Keychain protection](https://support.apple.com/guide/security/keychain-data-protection-secb0694df1a/web).
+
 See [security authority](docs/design/security.md), [crypto adapter](docs/implementation/crypto-adapter.md) and [actual proof evidence](docs/implementation/evidence/2026-11-09-crypto.md). Source signatures, an independent browser artifact rebuild, production worker boundaries and independent security assessment remain open.
 
 ## Security guidelines

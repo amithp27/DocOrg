@@ -8,5 +8,6 @@
     <application>
         <!-- Debug-only, synthetic data; not part of release builds. -->
         <activity android:name=".KeystoreProbeActivity" android:exported="true" android:label="DocSafe security test" />
+        <activity android:name=".PrivateStorageProbeActivity" android:exported="true" android:label="DocSafe storage test" />
     </application>
 </manifest>

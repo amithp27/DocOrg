@@ -33,6 +33,8 @@ Last updated: 10 November 2026. This is the active local-first delivery checklis
 - [ ] Add both document import routes: select an existing file and capture a fresh photo. Bring both into the same bounded validation/encryption workflow; support cancellation and explicit permissions.
 - [ ] For camera captures, test orientation, focus/glare, image size, metadata and source/temporary copies; never silently save plaintext to a public gallery. Images use a shared image-processing path; PDFs may require separate extraction.
 - [x] Probe a synthetic host file/index update across eight forced process-exit points, detect a missing committed file and reject stale writers in five host two-process races.
+- [x] Build a debug-only Android private-storage probe using 4 MiB of generated data; verify the probe is absent from the release manifest. No phone was connected for this build.
+- [ ] Run the synthetic private-storage probe on S24 Ultra and Pixel 6a, and separately test 100 MiB, interrupted writes, cleanup, free-space handling and device lifecycle. The 4 MiB probe does not test these.
 - [ ] Add encrypted local save/retrieve with atomic publication, interrupted-write recovery and lifecycle locking; test on Android including process death and device/storage failure.
 - [x] Exercise a single-document synthetic recovery chain after disposing original in-process keys: recovery secret, authenticated inventory completeness and same-stream payload verification on Dart and Chrome; reject substituted catalog and incomplete payload.
 - [x] Exercise experimental authenticated multi-object inventory checks, including same-stream payload digest and AEAD verification, missing/duplicate/corrupt data and lock/reopen on Dart and Chrome.
