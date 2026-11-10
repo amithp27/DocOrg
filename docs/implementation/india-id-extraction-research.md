@@ -1,6 +1,6 @@
 # Indian document extraction — initial research
 
-Status: research and candidate design only. No OCR, document verification or automatic extraction is implemented. The sample wallet contains fictional data. Do not submit real identity documents to an AI, OCR service, telemetry or a backend.
+Status: research plus a narrow synthetic passport MRZ text parser. No OCR, document verification or automatic image extraction is implemented. The sample wallet contains fictional data. Do not submit real identity documents to an AI, OCR service, telemetry or a backend.
 
 ## What the evidence supports
 
@@ -20,3 +20,5 @@ Status: research and candidate design only. No OCR, document verification or aut
 3. Evaluate a maintained open-source on-device OCR engine, such as [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation), and language models separately for mobile/browser compatibility, licenses, footprint, memory and accuracy. No package has been admitted; recognize that multilingual layouts, blur, glare, skew, cropping, image quality and older formats can cause errors.
 4. Build a consented, synthetic/public, varied sample corpus and measure false positives and omissions per field, document generation, state, language and device. Research more representative public samples for PAN, voter cards, RC, licences and passports. No actual user identifiers should enter fixtures or logs.
 5. Parsing requires a secure intake, lifecycle-safe transient handling, encrypted metadata, privacy review and device testing first. Aadhaar OTP, government authentication and external service lookups remain separate future features.
+
+The experimental pure-Dart `experimentalParsePassportMrz` parses only two 44-character TD3 lines already supplied as text, checks the ICAO specimen's document/date/optional/composite check digits and returns reviewable candidate strings with raw YYMMDD dates. It rejects unsupported extended document numbers, malformed text and invalid checksums. It does not run OCR, decide dates' centuries, prove issuer authenticity, access files or persist data. Synthetic/specimen tests pass on Dart and Chrome; broader samples, alternate formats and independent review are still required before use.
