@@ -56,7 +56,17 @@ Future<void> runSyntheticCatalogStoreProbe({
   reopen,
   required Future<void> Function(String fixture) cleanup,
   void Function(void Function()? revoke)? registerKeyRevocation,
+  int plaintextBytes = 24 * 8192,
+  Future<void> Function()? waitForBackgroundAndResume,
+  Future<bool> Function(
+    ExperimentalSyntheticCiphertextStore store,
+    Uint8List expected,
+    Uint8List next,
+  )?
+  nativeRejectsStaleCommit,
 }) async {
+  if (plaintextBytes < 1 || plaintextBytes > 100 * 1024 * 1024)
+    throw ArgumentError('Synthetic size bounds');
   final sodium = await SodiumSumoInit.init();
   final root = sodium.secureRandom(32);
   SecureKey? content = sodium.secureRandom(32);
@@ -109,9 +119,13 @@ Future<void> runSyntheticCatalogStoreProbe({
     var hashClosed = false, ciphertextBytes = 0;
     Stream<Uint8List> source() async* {
       final chunk = Uint8List(8192)..fillRange(0, 8192, 7);
-      for (var i = 0; i < 24; i++) {
+      for (var remaining = plaintextBytes; remaining > 0;) {
         check();
-        yield chunk;
+        final count = remaining < chunk.length ? remaining : chunk.length;
+        yield count == chunk.length
+            ? chunk
+            : Uint8List.fromList(chunk.sublist(0, count));
+        remaining -= count;
       }
     }
 
@@ -177,7 +191,8 @@ Future<void> runSyntheticCatalogStoreProbe({
       readCiphertext: store.readObject,
       createQuarantine: () => firstSink,
     );
-    if (firstSink.seen != 24 * 8192) throw StateError('Generated size differs');
+    if (firstSink.seen != plaintextBytes)
+      throw StateError('Generated size differs');
     await store.commitHead(null, keys.headForCommit(proof, sealed.head));
     keys.close();
     keys = null;
@@ -205,17 +220,55 @@ Future<void> runSyntheticCatalogStoreProbe({
       readCiphertext: store.readObject,
       createQuarantine: () => reopenedSink,
     );
-    if (reopenedSink.seen != 24 * 8192)
+    if (reopenedSink.seen != plaintextBytes)
       throw StateError('Reopened size differs');
     keys.headForCommit(verified, savedHead);
     if (keys.documents(reopened).single.name != 'Synthetic save/reopen')
       throw StateError('Saved name differs');
+    if (waitForBackgroundAndResume != null) {
+      if (nativeRejectsStaleCommit == null)
+        throw ArgumentError('Native rejection check required');
+      final replacement = keys.seal(
+        snapshotId: _id(6),
+        catalogId: _id(7),
+        documents: keys.documents(reopened),
+      );
+      await store.installObject(_id(7), Stream.value(replacement.catalog));
+      final replacementHead = keys.openHead(replacement.head);
+      final candidate = keys.openCatalog(
+        replacementHead,
+        await catalogBytes(store, replacementHead.catalogId),
+      );
+      final candidateProof = await keys.verifyAll(
+        candidate,
+        readCiphertext: store.readObject,
+        createQuarantine: _DiscardSink.new,
+      );
+      final proposedHead = keys.headForCommit(candidateProof, replacement.head);
+      await waitForBackgroundAndResume();
+      if (!disposed)
+        throw StateError('Background did not revoke generated keys');
+      if (!await nativeRejectsStaleCommit(store, savedHead, proposedHead))
+        throw StateError('Native stale commit accepted');
+      await store.close();
+      store = null;
+      keys = null;
+      // Root is disposed: compare exact previously authenticated ciphertext,
+      // without unlocking/decrypting after return from background.
+      store = await reopen(fixture);
+      final actual = await store.readHead();
+      if (actual == null || !sodium.memcmp(actual, savedHead))
+        throw StateError('Background changed committed state');
+      return;
+    }
     keys.close();
     keys = null;
     final interrupted = store;
     var cancellationAcknowledged = false;
     Stream<Uint8List> cancelledWrite() async* {
-      yield Uint8List.fromList([1, 2, 3]);
+      yield Uint8List(
+        65536,
+      ); // Ensure an actual channel write before cancellation.
       await interrupted.cancel();
       cancellationAcknowledged = true;
       yield Uint8List.fromList([4]);

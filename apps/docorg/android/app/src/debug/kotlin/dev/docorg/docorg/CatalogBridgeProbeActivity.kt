@@ -21,6 +21,7 @@ import io.flutter.plugin.common.MethodChannel
 
 /** Debug-only, newly generated test stores. No arbitrary paths, real intake or keys. */
 class CatalogBridgeProbeActivity : FlutterActivity() {
+    private class SessionRevoked : IOException("Session revoked")
     private class Session(val token: String, val fixture: String, val epoch: Long, val lease: ExperimentalStorageCoordinator.Lease) {
         val cancelled = AtomicBoolean(false)
         var writer: ExperimentalStorageCoordinator.Lease.ObjectWrite? = null
@@ -87,7 +88,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
                 val response = value
                 main.post {
                     if (error == null) result.success(response)
-                    else result.error(if (call.method == "commit") "commit_uncertain" else "storage_failure", error.javaClass.simpleName, null)
+                    else result.error(if (error is SessionRevoked) "session_revoked" else if (call.method == "commit") "commit_uncertain" else "storage_failure", error.javaClass.simpleName, null)
                 }
             }
         }
@@ -99,9 +100,9 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         return value
     }
     private fun requireSession(call: MethodCall, allowCancelled: Boolean = false): Session {
-        val active = current.get() ?: throw IOException("No active session")
-        check(active.token == token(call)) { "Stale session" }
-        if (!allowCancelled) check(!active.cancelled.get() && foreground.get() && active.epoch == foregroundEpoch.get()) { "Session revoked" }
+        val active = current.get() ?: throw SessionRevoked()
+        if (active.token != token(call)) throw SessionRevoked()
+        if (!allowCancelled && (active.cancelled.get() || !foreground.get() || active.epoch != foregroundEpoch.get())) throw SessionRevoked()
         return active
     }
     private fun objectId(call: MethodCall): String {
@@ -157,6 +158,17 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         fixtures.remove(id)
     }
     private fun execute(call: MethodCall, epoch: Long): Any? {
+        if (call.method == "options") return mapOf("automatic" to intent.getBooleanExtra("runSynthetic", false),
+            "mode" to (intent.getStringExtra("mode") ?: "normal"))
+        if (call.method == "report") {
+            val stage = call.argument<String>("stage") ?: throw IOException("Missing stage")
+            check(stage.length <= 96 && stage.matches(Regex("[A-Za-z0-9_]+")))
+            val elapsed = call.argument<Number>("elapsed_ms")?.toLong() ?: 0L
+            val plainBytes = call.argument<Number>("plain_bytes")?.toLong() ?: 0L
+            check(elapsed in 0..3600000 && plainBytes in 0..104857600)
+            android.util.Log.i("DocSafeCatalogBridge", "$stage elapsed_ms=$elapsed plain_bytes=$plainBytes")
+            return null
+        }
         if (call.method == "create") {
             check(foreground.get() && epoch == foregroundEpoch.get() && fixtures.size < 4 && current.get() == null)
             val id = UUID.randomUUID().toString().replace("-", "")

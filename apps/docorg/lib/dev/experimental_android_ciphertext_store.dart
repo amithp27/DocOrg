@@ -19,6 +19,18 @@ final class ExperimentalAndroidCiphertextStore
     });
   }
   static const channelName = 'docsafe.synthetic.catalog_store';
+  static Future<Map<String, dynamic>?> probeOptions() =>
+      const MethodChannel(channelName)
+          .invokeMapMethod<String, dynamic>('options');
+  static Future<void> report(
+    String stage, {
+    int elapsedMs = 0,
+    int plainBytes = 0,
+  }) => const MethodChannel(channelName).invokeMethod<void>('report', {
+    'stage': stage,
+    'elapsed_ms': elapsedMs,
+    'plain_bytes': plainBytes,
+  });
   final MethodChannel _channel;
   @override
   final String fixtureId;
@@ -113,6 +125,40 @@ final class ExperimentalAndroidCiphertextStore
     _streaming = true;
   }
 
+  // Coalesce framing headers/tags and data before crossing the channel. This
+  // changes message boundaries only, never the stored ciphertext byte stream.
+  Stream<Uint8List> _ciphertextMessages(Stream<Uint8List> source) async* {
+    var buffer = Uint8List(65536), filled = 0, total = 0;
+    await for (final incoming in source) {
+      _check();
+      if (incoming.isEmpty || incoming.length > 65536 + 93) {
+        throw const FormatException('Ciphertext source chunk bounds');
+      }
+      total += incoming.length;
+      if (total > 102 * 1024 * 1024) {
+        throw const FormatException('Ciphertext object bounds');
+      }
+      final snapshot = Uint8List.fromList(incoming);
+      var offset = 0;
+      while (offset < snapshot.length) {
+        final remaining = snapshot.length - offset;
+        final space = buffer.length - filled;
+        final count = remaining < space ? remaining : space;
+        buffer.setRange(filled, filled + count, snapshot, offset);
+        filled += count;
+        offset += count;
+        if (filled == buffer.length) {
+          yield buffer;
+          _check();
+          buffer = Uint8List(65536);
+          filled = 0;
+        }
+      }
+    }
+    _check();
+    if (filled != 0) yield Uint8List.fromList(buffer.sublist(0, filled));
+  }
+
   @override
   Future<void> installObject(Uint8List id, Stream<Uint8List> ciphertext) async {
     final objectId = _id(id);
@@ -121,17 +167,8 @@ final class ExperimentalAndroidCiphertextStore
     try {
       await _call<void>('beginWrite', {'id': objectId});
       began = true;
-      await for (final chunk in ciphertext) {
-        _check();
-        if (chunk.isEmpty || chunk.length > 65553) {
-          throw const FormatException('Ciphertext chunk bounds');
-        }
-        for (var offset = 0; offset < chunk.length; offset += 65536) {
-          final end = (offset + 65536).clamp(0, chunk.length);
-          await _call<void>('write', {
-            'bytes': Uint8List.fromList(chunk.sublist(offset, end)),
-          });
-        }
+      await for (final message in _ciphertextMessages(ciphertext)) {
+        await _call<void>('write', {'bytes': message});
       }
       await _call<void>('finishWrite');
       finished = true;
@@ -204,6 +241,25 @@ final class ExperimentalAndroidCiphertextStore
     _revoke();
     // Out-of-band signal bypasses queued writes, then waits for native barrier.
     return _cancellation ??= _cancelNative();
+  }
+
+  /// Negative test only: deliberately bypass the Dart guard to test native
+  /// stale-token rejection. Never used by the normal wallet or production API.
+  Future<bool> nativeRejectsStaleCommitForProbe(
+    Uint8List expected,
+    Uint8List next,
+  ) async {
+    try {
+      await _channel.invokeMethod<void>('commit', {
+        'token': _token,
+        'expected': Uint8List.fromList(expected),
+        'next': Uint8List.fromList(next),
+      });
+      return false;
+    } on PlatformException catch (error) {
+      if (error.code == 'session_revoked') return true;
+      rethrow;
+    }
   }
 
   Future<void> _cancelNative() async {

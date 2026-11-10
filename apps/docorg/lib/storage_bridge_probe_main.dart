@@ -1,4 +1,6 @@
 // Separate development target. Normal main.dart never opens this storage port.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 
@@ -14,15 +16,48 @@ class _Probe extends StatefulWidget {
 
 class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
   void Function()? _revokeKeys;
+  Completer<void>? _backgrounded, _resumed;
+  final _initialResumed = Completer<void>();
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      _initialResumed.complete();
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final options = await ExperimentalAndroidCiphertextStore.probeOptions();
+      if (mounted && options?['automatic'] == true) {
+        try {
+          await _initialResumed.future.timeout(const Duration(seconds: 15));
+          await run(
+            background: options?['mode'] == 'background',
+            large: options?['mode'] == 'large',
+          );
+        } on TimeoutException {
+          await ExperimentalAndroidCiphertextStore.report('FAIL_NOT_RESUMED');
+        }
+      }
+    });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_initialResumed.isCompleted) {
+      _initialResumed.complete();
+    }
     if (state != AppLifecycleState.resumed) _revokeKeys?.call();
+    if (state == AppLifecycleState.paused &&
+        _backgrounded != null &&
+        !_backgrounded!.isCompleted) {
+      _backgrounded!.complete();
+    }
+    if (state == AppLifecycleState.resumed &&
+        _backgrounded?.isCompleted == true &&
+        _resumed != null &&
+        !_resumed!.isCompleted) {
+      _resumed!.complete();
+    }
   }
 
   @override
@@ -35,7 +70,9 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
   String status =
       'Generated-data encrypted save/reopen test. No real documents or persisted vault keys.';
   bool busy = false;
-  Future<void> run() async {
+  Future<void> run({bool background = false, bool large = false}) async {
+    final watch = Stopwatch()..start();
+    final bytes = large ? 100 * 1024 * 1024 : 24 * 8192;
     setState(() {
       busy = true;
       status =
@@ -43,6 +80,7 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
     });
     try {
       await runSyntheticCatalogStoreProbe(
+        plaintextBytes: bytes,
         create: () => ExperimentalAndroidCiphertextStore.open(),
         reopen: (fixture) =>
             ExperimentalAndroidCiphertextStore.open(fixture: fixture),
@@ -55,13 +93,51 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
             revoke?.call();
           }
         },
+        waitForBackgroundAndResume: !background
+            ? null
+            : () async {
+                _backgrounded = Completer<void>();
+                _resumed = Completer<void>();
+                if (mounted) {
+                  setState(
+                    () => status = 'READY: background test. The computer will press Home and return.',
+                  );
+                }
+                await ExperimentalAndroidCiphertextStore.report(
+                  'READY_BACKGROUND',
+                );
+                await _backgrounded!.future;
+                await _resumed!.future;
+              },
+        nativeRejectsStaleCommit: !background
+            ? null
+            : (store, expected, next) =>
+                  (store as ExperimentalAndroidCiphertextStore)
+                      .nativeRejectsStaleCommitForProbe(expected, next),
+      );
+      await ExperimentalAndroidCiphertextStore.report(
+        background
+            ? 'PASS_BACKGROUND'
+            : large
+            ? 'PASS_LARGE'
+            : 'PASS_NORMAL',
+        elapsedMs: watch.elapsedMilliseconds,
+        plainBytes: bytes,
       );
       if (mounted) {
         setState(
-          () => status = 'PASS: encrypted save, catalog commit, key-session reopen, authenticated read and cancellation. Synthetic data only.',
+          () => status = background
+              ? 'PASS: background revoked keys; native stale commit rejected; original encrypted state preserved.'
+              : 'PASS: encrypted save/reopen ${large ? "100 MiB" : "192 KiB"} in ${watch.elapsedMilliseconds} ms, including verification and cancellation. Synthetic data only.',
         );
       }
-    } catch (error) {
+    } catch (error, trace) {
+      debugPrint(
+        'Synthetic catalog probe failure: ${error is StateError ? error.message : error.runtimeType}\n$trace',
+      );
+      await ExperimentalAndroidCiphertextStore.report(
+        'FAIL_${error.runtimeType}',
+      );
       if (mounted) {
         setState(
           () => status =
@@ -85,8 +161,16 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
               Text(status),
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed: busy ? null : run,
+                onPressed: busy ? null : () => run(),
                 child: const Text('Start encrypted save/reopen'),
+              ),
+              ElevatedButton(
+                onPressed: busy ? null : () => run(background: true),
+                child: const Text('Start background test'),
+              ),
+              ElevatedButton(
+                onPressed: busy ? null : () => run(large: true),
+                child: const Text('Start 100 MiB save/reopen'),
               ),
             ],
           ),

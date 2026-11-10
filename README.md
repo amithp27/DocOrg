@@ -11,12 +11,12 @@ A personal document wallet for keeping identity and travel documents close at ha
 | Clickable UI | Working fictional-data preview: wallet/search, document details, custom types, family filters, named trips, traveler-linked sample IDs and sorting. Data is temporary. |
 | Portable encryption | Tested primitives, authenticated streaming, key envelopes and synthetic 100 MiB processing. Production format/key custody remain open. |
 | Android storage foundation | Synthetic process coordination and eight publication restart boundaries pass on S24 Ultra and Pixel 6a. Production wallet integration is in progress. |
-| Encrypted catalog/storage bridge | Candidate metadata/file verification and host publication integration pass. A bounded Android bridge and save/reopen/cancellation probe compile, with portable/mocked tests; new phone/lifecycle validation and production key custody remain. |
+| Encrypted catalog/storage bridge | Candidate metadata/file verification and host publication integration pass. S24 generated-data save/reopen, background stale-commit rejection and 100 MiB bridge checks pass; production key custody and further device coverage remain. |
 | Backup/recovery | Bounded archive prototype and fresh-process recovery of one synthetic document pass. Complete retained-vault backup and clean-device restore are pending. |
 | Real document wallet | File/camera intake, durable document/family/trip/profile data, production unlock and document actions are not yet enabled. |
 | Later platforms/services | iOS adapters, full browser vault, login, translations and OCR remain. Cloud and government integrations are future work; full payment-card images are deferred. |
 
-Latest update: the brighter-gold preview is live; both reference phones passed the preceding synthetic coordination/eight restart checks. The new [Android catalog bridge](docs/implementation/android-catalog-bridge.md) streams ciphertext, guards session/commit boundaries and supports generated-data save/reopen verification. It is built and tested with host/mocked ports; physical bridge tests and hardware root custody are next. See the [active checklist](docs/implementation/checklist.md), [storage checkpoint](docs/implementation/storage-foundation-checkpoint.md) and [project log](docs/project-log.md).
+Latest update: the brighter-gold preview is live; both reference phones passed the preceding synthetic coordination/eight restart checks. The new [Android catalog bridge](docs/implementation/android-catalog-bridge.md) streams ciphertext, guards session/commit boundaries and supports generated-data save/reopen verification. S24 save/reopen, background revocation and 100 MiB checks now pass. A session metadata index passes Dart/Chrome tests and host workloads up to 50,000 fictional records. Hardware root custody and isolated/full restore remain next. See the [active checklist](docs/implementation/checklist.md), [storage checkpoint](docs/implementation/storage-foundation-checkpoint.md) and [project log](docs/project-log.md).
 
 | Test device | Observed OS | Completed evidence |
 | --- | --- | --- |
@@ -112,7 +112,9 @@ The pipeline streams bounded chunks; it does not intentionally load an entire 10
 
 DocSafe must stay responsive as its collection grows. The design separates encrypted originals from protected metadata/indexes, uses paged/incremental loading and virtualized lists, and organizes results by document/type, family member, trip and time. Searching must not decrypt or parse original files. Changing a trip/person link should update metadata without re-encrypting the original document.
 
-Planned scale checks cover 1,000, 10,000 and 50,000 synthetic metadata records with five-plus-year timelines; these are test workloads, not promised capacity. The current small catalog prototype has 128-record/64 KiB bounds for security experiments; **that is not the intended wallet limit or final whole-wallet index design**. Protected persistent indexing, cache budgets, old-version migrations and full recovery must pass before that format is admitted. See the [performance and longevity plan](docs/implementation/performance-and-longevity.md).
+A session-only metadata index now passes 1,000/10,000/50,000-record host workloads over five-year timelines, with bounded pages and stable UTC/ID sorting. Rare/no-hit substring queries still scan the collection; protected persistence and mobile performance remain open. These are workloads, not promised capacity. The current small catalog prototype has 128-record/64 KiB bounds for security experiments; **that is not the intended wallet limit or final whole-wallet index design**. Protected persistent indexing, cache budgets, old-version migrations and full recovery must pass before that format is admitted. See the [performance and longevity plan](docs/implementation/performance-and-longevity.md).
+
+See [device and metadata measurements](docs/implementation/evidence/2026-11-10-bridge-and-index.md) for the 100 MiB debug run (about 9 seconds for the complete multi-pass probe), sampled memory and host search limitations.
 
 ## Security guidelines
 

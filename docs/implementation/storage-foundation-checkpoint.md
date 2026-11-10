@@ -2,6 +2,8 @@
 
 10 November 2026. Experimental, synthetic-data implementation; production admission remains open. This records the current implementation boundary, not a completed secure-wallet milestone.
 
+Latest bridge continuation: S24 generated normal/background/fresh retry and 100 MiB save/reopen/cancellation pass; keys revoke on Home and native rejects the old token without changing committed head. See [measurements/limits](evidence/2026-11-10-bridge-and-index.md). Session metadata paging/ordering is tested on Dart/Chrome and host 1k/10k/50k workloads; it is neither encrypted persistence nor a final database choice. Hardware root custody, isolated restored-state publication and complete retained dependency closure remain next.
+
 ## Components
 
 | Component | Implemented behavior | Remaining boundary |

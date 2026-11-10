@@ -83,6 +83,69 @@ final class _MemoryStore implements ExperimentalSyntheticCiphertextStore {
 }
 
 void main() {
+  test('probe supports a non-aligned source tail and rejects unsafe size requests', () async {
+    final fixture = _Fixture();
+    await runSyntheticCatalogStoreProbe(plaintextBytes: 65536 + 37,
+      create: () async => _MemoryStore(fixture), reopen: (_) async => _MemoryStore(fixture),
+      cleanup: (_) async { fixture.removed = true; });
+    expect(fixture.commits, 1); expect(fixture.removed, isTrue);
+    var opened = false;
+    for (final size in [0, 100 * 1024 * 1024 + 1]) {
+      await expectLater(runSyntheticCatalogStoreProbe(plaintextBytes: size,
+        create: () async { opened = true; return _MemoryStore(_Fixture()); },
+        reopen: (_) async => _MemoryStore(_Fixture()), cleanup: (_) async {}), throwsArgumentError);
+    }
+    expect(opened, isFalse);
+  });
+  test('background revokes keys rejects a stale commit and preserves authenticated head bytes', () async {
+    final fixture = _Fixture();
+    _MemoryStore? active;
+    void Function()? revoke;
+    await runSyntheticCatalogStoreProbe(
+      create: () async => active = _MemoryStore(fixture),
+      reopen: (_) async => active = _MemoryStore(fixture),
+      cleanup: (_) async {
+        fixture.removed = true;
+      },
+      registerKeyRevocation: (callback) => revoke = callback,
+      waitForBackgroundAndResume: () async {
+        revoke!();
+        await active!.cancel();
+      },
+      nativeRejectsStaleCommit: (store, expected, next) async {
+        try {
+          await store.commitHead(expected, next);
+          return false;
+        } on StateError {
+          return true;
+        }
+      },
+    );
+    expect(fixture.commits, 1);
+    expect(fixture.removed, isTrue);
+  });
+  test('background test cannot pass without observed key revocation', () async {
+    final fixture = _Fixture();
+    var nativeAttempted = false;
+    await expectLater(
+      runSyntheticCatalogStoreProbe(
+        create: () async => _MemoryStore(fixture),
+        reopen: (_) async => _MemoryStore(fixture),
+        cleanup: (_) async {
+          fixture.removed = true;
+        },
+        waitForBackgroundAndResume: () async {},
+        nativeRejectsStaleCommit: (_, _, _) async {
+          nativeAttempted = true;
+          return true;
+        },
+      ),
+      throwsStateError,
+    );
+    expect(nativeAttempted, isFalse);
+    expect(fixture.commits, 1);
+    expect(fixture.removed, isTrue);
+  });
   test('store probe saves verifies reopens and cancels with no original content-key handle', () async {
     final fixture = _Fixture();
     var opened = 0, cleared = false;

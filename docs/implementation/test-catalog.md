@@ -174,3 +174,16 @@ Names and intent for the current automated test cases and completed manual/probe
 | Synthetic 1,000-item host search benchmark | Measure an initial in-memory family/document search baseline; not device or encrypted-wallet performance. |
 
 The table groups intent where tests share a suite. For exact executable cases, see the linked [crypto tests](../../packages/vault_crypto/test/), [core tests](../../packages/vault_core/test/) and [widget tests](../../apps/docorg/test/).
+
+## Bridge and index continuation — 10 November 2026
+
+| Test name | Intent |
+| --- | --- |
+| S24 100 MiB encrypted catalog bridge | Save, verify, commit, reopen and verify generated large bytes with acknowledged cancellation. |
+| S24 Home/resume and native stale commit | Revoke keys, explicitly reject old native token and preserve committed head. |
+| Ciphertext message packing | Preserve framing bytes across full bounded messages, including large metadata. |
+| Portable background and non-aligned tail | Require observed key revocation, reject stale commit and enforce size bounds. |
+| Metadata cursor paging/order | Sort UTC/ID in both directions without duplicates or unbounded per-page scans. |
+| Metadata owner/type mutation | Preserve shared ownership and stable links through rename/reassignment/removal. |
+| Metadata session/cursor invalidation | Reject foreign, changed-filter, mutated or locked-session continuation. |
+| Metadata host scale workloads | Measure 1k/10k/50k synthetic records; distinguish fast pages from full substring scans. |

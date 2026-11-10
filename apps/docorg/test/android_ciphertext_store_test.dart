@@ -17,6 +17,38 @@ void main() {
     messenger.setMockMethodCallHandler(_channel, null);
     _channel.setMethodCallHandler(null);
   });
+  test('native stale-session probe bypasses local guard but requires an explicit native rejection', () async {
+    var result = 'session_revoked';
+    var attempts = 0;
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      if (call.method == 'create') {
+        return {'fixture': _fixture, 'token': _token};
+      }
+      if (call.method == 'commit') {
+        attempts++;
+        if (result != 'accepted') throw PlatformException(code: result);
+      }
+      return null;
+    });
+    final store = await ExperimentalAndroidCiphertextStore.open();
+    await store.cancel();
+    expect(
+      await store.nativeRejectsStaleCommitForProbe(Uint8List(1), Uint8List(1)),
+      isTrue,
+    );
+    result = 'accepted';
+    expect(
+      await store.nativeRejectsStaleCommitForProbe(Uint8List(1), Uint8List(1)),
+      isFalse,
+    );
+    result = 'storage_failure';
+    await expectLater(
+      store.nativeRejectsStaleCommitForProbe(Uint8List(1), Uint8List(1)),
+      throwsA(isA<PlatformException>()),
+    );
+    expect(attempts, 3);
+    await store.close();
+  });
   test(
     'commit transport failure is uncertain rather than assumed uncommitted',
     () async {
@@ -66,6 +98,35 @@ void main() {
         throwsStateError,
       );
       expect(calls.last, 'abortWrite');
+      await store.close();
+    },
+  );
+  test(
+    'ciphertext framing parts pack into full messages without changing bytes',
+    () async {
+      final output = <Uint8List>[];
+      messenger.setMockMethodCallHandler(_channel, (call) async {
+        if (call.method == 'create') {
+          return {'fixture': _fixture, 'token': _token};
+        }
+        if (call.method == 'write') {
+          output.add(
+            Uint8List.fromList((call.arguments as Map)['bytes'] as Uint8List),
+          );
+        }
+        return null;
+      });
+      final store = await ExperimentalAndroidCiphertextStore.open();
+      final input = [
+        for (final length in [5, 4, 24, 4, 65553, 4, 65553, 4])
+          Uint8List(length)..fillRange(0, length, length % 251),
+      ];
+      await store.installObject(_id(), Stream.fromIterable(input));
+      expect(output.map((x) => x.length), [65536, 65536, 79]);
+      expect(output.expand((x) => x), input.expand((x) => x));
+      output.clear();
+      await store.installObject(_id(), Stream.value(Uint8List(65536 + 93)));
+      expect(output.map((x) => x.length), [65536, 93]);
       await store.close();
     },
   );

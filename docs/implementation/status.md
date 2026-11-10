@@ -8,13 +8,13 @@ Owner: Codex. Android-first local implementation is active; no production/securi
 | --- | --- |
 | Delivered | Brighter-gold fictional wallet/trips/family-search preview; portable crypto/catalog/archive experiments; owned native coordination and streaming bridge. |
 | Device evidence | S24 Ultra Android 16: earlier synthetic auth/100 MiB/storage/restart proofs. Pixel 6a Android 17: preceding coordination/eight publication restart points and normal preview installed. |
-| New bridge | Debug developer target builds; 17 host coordinator cases, three portable orchestration tests, six channel tests and existing 19 preview tests pass. Physical bridge/lifecycle validation is pending. |
-| Active next device packet | Run encrypted save/reopen via `lib/storage_bridge_probe_main.dart` and `.CatalogBridgeProbeActivity`, then background/cancel/late-reply cases; real intake remains disabled. |
-| Next offline design/implementation | Hardware root/session custody and complete restore dependency schema; protected paged index before format admission. Do not treat the bounded catalog proof as a whole-wallet capacity limit. |
+| New bridge | Debug developer target builds; 17 host coordinator cases, six portable orchestration tests per runtime, eight channel tests and 19 preview tests pass. S24 normal/background/100 MiB bridge runs PASS. |
+| Active next device packet | Bind hardware-protected root/session custody, then protected-root process-death checks and isolated-destination restore; real intake remains disabled. |
+| Next offline design/implementation | Hardware root/session custody and complete restore dependency schema; protected persistent index before format admission. Session metadata paging passes seven tests per runtime and host 1k/10k/50k workloads. Do not treat the bounded catalog proof as a whole-wallet capacity limit. |
 | Checks | Full crypto checkpoint 78 native/65 Chrome before the additional store orchestration tests; analyzers, developer/normal Android builds, release manifest isolation and documentation/provenance checks pass. |
 | Runtime artifacts | Normal `app-debug.apk` restored; ignored developer probe copy under `.local/verification/`. Last observed local preview server: 127.0.0.1:8765, PID 30199, left running for review. No other owned tools remain running. |
-| Open gates | New code on phones, 100 MB memory/latency/KDF, hardware custody/authentication lifecycle, complete retained schema/indexing/backup/isolated restore, iOS tooling/device execution and independent format/security assessment. |
-| Local continuity | Authenticated catalog/intake/cost checkpoint `fad2f24`; later bridge checkpoint follows in Git/manifest. Other user color references remain untracked and untouched. Usage tracking stays disabled. No off-device protection configured. |
+| Open gates | Pixel bridge coverage, release-device 100 MiB memory/latency and KDF, hardware custody/authentication lifecycle, complete retained schema/indexing/backup/isolated restore, iOS tooling/device execution and independent format/security assessment. |
+| Local continuity | Authenticated catalog/intake/cost checkpoint `fad2f24`; current bridge/lifecycle/index checkpoint follows in Git/manifest. Other user color references remain untracked and untouched. Usage tracking stays disabled. No off-device protection configured. |
 
 ## Historical packets — 9 November 2026
 

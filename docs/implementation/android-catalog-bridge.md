@@ -1,6 +1,6 @@
 # Android encrypted catalog/store bridge
 
-10 November 2026. Implemented debug-only bridge and generated-data orchestration; **not production storage, durable key custody or approved real intake**. Runtime validation on phones remains open for this new code. Earlier S24/Pixel restart results refer to the preceding coordinator version, not this bridge.
+10 November 2026. Implemented debug-only bridge and generated-data orchestration; **not production storage, durable key custody or approved real intake**. S24 generated normal/background/100 MiB runs pass; see [measurements and limits](evidence/2026-11-10-bridge-and-index.md). Pixel bridge and production lifecycle acceptance remain open. Earlier S24/Pixel restart results refer to the preceding coordinator version, not this bridge.
 
 ## Implemented path
 
@@ -19,15 +19,15 @@ This is **same-process key-session/lease reopen**, not app reinstall/process-dea
 - One ordinary native call and one cancellation barrier may be pending. Writes/reads are <=64 KiB; the Dart adapter serializes normal calls and applies backpressure. Native IO runs on a worker, not the UI thread. Release admission before posting replies so a legitimate next call cannot race a stale busy flag.
 - Every request carries an opaque lease token. Create/reopen captures a foreground epoch before queueing/acquiring; background/resume cannot revive an older acquire. Native methods reject revoked tokens and an active writer blocks head commit, snapshot pins, reads and release.
 - Cancellation signals the native lease immediately, before queued work, then joins the operation and closes owned handles. Cleanup failure retains ownership for retry. Dart rejects late results and prevents a cancelled operation from submitting a later commit.
-- Native pause requests cancellation/closes its lease. The developer Dart screen separately revokes its generated keys on inactive/background/dispose, including before native create completes. Native event tokens cannot revoke a different/new Dart session. This has code/mocked evidence, not physical lifecycle acceptance.
+- Native pause requests cancellation/closes its lease. The developer Dart screen separately revokes its generated keys on inactive/background/dispose, including before native create completes. Native event tokens cannot revoke a different/new Dart session. S24 Home/resume also confirms key disposal and explicit native stale-token rejection; comprehensive lifecycle acceptance remains open.
 - Stalled external source cancellation is not solved by a bounded channel alone. The generated source is controlled; real picker/provider/camera cancellation and root-key lifecycle must be admitted before reuse.
 - Scope limits: API 26+, one current native session, at most four newly created fixtures and 100 files during owned cleanup. These are debug-test limits, not product/vault capacity. No adapter scans/deletes a general user folder. Debug activity destruction may remove its generated fixtures; this behavior must not be used for a real vault.
 
 ## Tests and artifacts
 
 - Host coordinator: 17 synthetic scenarios, including incremental finish/abort and commit/release exclusion during active writes.
-- Portable store orchestration: three VM and three Chrome tests cover save/verify/reopen/cancel, installed-byte corruption and key revocation before create. Host authenticated-catalog/native-publication integration rechecked.
-- Flutter adapter: six mocked tests cover bounded writes/source failure, early reader close, cancellation during pending write/late reply, retry after cleanup failure, stale lifecycle events and unknown commit outcomes. Existing 19 preview tests passed alongside the initial five adapter tests; the added unknown-outcome test passed separately.
+- Portable store orchestration: six VM and six Chrome tests cover save/verify/reopen/cancel, installed-byte corruption and key revocation before create. Host authenticated-catalog/native-publication integration rechecked.
+- Flutter adapter: eight mocked tests cover bounded writes/source failure, early reader close, cancellation during pending write/late reply, retry after cleanup failure, stale lifecycle events and unknown commit outcomes. All eight adapter tests passed together with the 19 existing preview tests.
 - Android developer target builds. An ignored copy is kept at `.local/verification/docsafe-catalog-bridge-probe.apk`; normal `app-debug.apk` is rebuilt from `lib/main.dart` afterward.
 
 Build from `apps/docorg`:
@@ -38,4 +38,4 @@ Build from `apps/docorg`:
 
 Install on an explicitly connected/authorized test phone, then launch **`dev.docorg.docorg/.CatalogBridgeProbeActivity`**, not the ordinary launcher. Tap **Start encrypted save/reopen**. Only this debug activity registers `docsafe.synthetic.catalog_store`; launching its Dart target under normal MainActivity does not provide the channel. Restore a normal `lib/main.dart` build after testing. Probe targets share the APK output path and application ID; no production credentials/signing are used.
 
-Next physical checks: successful encrypted save/reopen, Home/background mid-operation, cancellation/retry, stale handle/reader cleanup, missing/corrupt installed bytes, 100 MB device latency/memory and process death with a separately protected recovery root. The phone may be disconnected until these checks are requested. Release manifest must contain no probe activities/services; normal wallet intake remains disabled.
+S24 normal/background/fresh retry and 100 MiB generated runs pass. Next physical checks: Pixel coverage, release-device memory/latency, larger lifecycle interruption, missing/corrupt installed bytes and process death with a separately protected recovery root. The phone may be disconnected until these checks are requested. Release manifest must contain no probe activities/services; normal wallet intake remains disabled.
