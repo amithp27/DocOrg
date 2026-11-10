@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_crypto/experimental_context.dart';
 import 'package:vault_crypto/experimental_stream_decryption.dart';
 import 'package:vault_crypto/experimental_stream_pipeline.dart';
@@ -98,8 +99,9 @@ void main() {
       Stream.fromIterable(objects[hex(key)]!);
 
   ({Uint8List catalog, Uint8List head}) authenticatedMutation(
-    Uint8List Function(Uint8List) mutate,
-  ) {
+    Uint8List Function(Uint8List) mutate, {
+    int? catalogVersion,
+  }) {
     final catalogKey = sodium.crypto.kdf.deriveFromKey(
       masterKey: root,
       context: 'DSCATA01',
@@ -122,6 +124,7 @@ void main() {
         additionalData: header,
       );
       changed = mutate(original);
+      if (catalogVersion != null) header[4] = catalogVersion;
       final nonce = sodium.randombytes.buf(24);
       header.setRange(53, 77, nonce);
       final catalog = Uint8List.fromList([
@@ -166,6 +169,60 @@ void main() {
       headKey.dispose();
     }
   }
+
+  test('authenticated unknown catalog version is refused without rewriting legacy bytes', () {
+    final original = Uint8List.fromList(sealed.catalog);
+    final future = authenticatedMutation(Uint8List.fromList, catalogVersion: 3);
+    expect(
+      () => session.openCatalog(session.openHead(future.head), future.catalog),
+      throwsFormatException,
+    );
+    expect(sealed.catalog, original);
+    expect(session.documents(open()).length, 1);
+  });
+  test(
+    'V2 household schema is authenticated and cannot silently downgrade to V1',
+    () {
+      sealed = session.seal(
+        snapshotId: id(11),
+        catalogId: id(2),
+        documents: [document],
+        household: ExperimentalPrivateHousehold(
+          profile: ExperimentalPrivateProfile(preferredName: 'Fictional owner'),
+          members: [
+            ExperimentalFamilyMember(id: 'family-2', name: 'Fictional family'),
+          ],
+        ),
+      );
+      expect(sealed.catalog[4], 2);
+      expect(session.household(open())!.members.single.id, 'family-2');
+      final mismatch = authenticatedMutation(
+        Uint8List.fromList,
+        catalogVersion: 1,
+      );
+      expect(
+        () => session.openCatalog(
+          session.openHead(mismatch.head),
+          mismatch.catalog,
+        ),
+        throwsA(anything),
+      );
+      final unsupported = authenticatedMutation((plain) {
+        final copy = Uint8List.fromList(plain);
+        // Canonical household starts after its bounded u32 byte length.
+        expect(copy.sublist(4, 10), [123, 34, 118, 34, 58, 49]);
+        copy[9] = 50;
+        return copy;
+      });
+      expect(
+        () => session.openCatalog(
+          session.openHead(unsupported.head),
+          unsupported.catalog,
+        ),
+        throwsFormatException,
+      );
+    },
+  );
 
   test(
     'selected asset proof binds exact catalog, source and private quarantine',

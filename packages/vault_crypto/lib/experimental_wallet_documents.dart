@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_private_household.dart';
 
 import 'experimental_stream_decryption.dart';
 import 'experimental_synthetic_store_probe.dart';
@@ -38,10 +39,12 @@ final class ExperimentalDocumentList {
   ExperimentalDocumentList._(
     Uint8List head,
     List<ExperimentalStoredDocument> docs,
+    this.household,
   ) : _head = Uint8List.fromList(head),
       documents = List.unmodifiable(docs);
   final Uint8List _head;
   final List<ExperimentalStoredDocument> documents;
+  final ExperimentalPrivateHousehold? household;
 
   /// Bind a destructive action to the exact encrypted revision the UI reviewed.
   Uint8List get head => Uint8List.fromList(_head);
@@ -152,6 +155,14 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
       openedHead,
       await session.catalog(openedHead.catalogId),
     );
+    final household = session.keys!.household(opened);
+    if (household != null) {
+      labels
+        ..clear()
+        ..addAll(household.people);
+      if (personId != null && !labels.containsKey(personId))
+        throw StateError('Unknown family member');
+    }
     final selected = session.keys!
         .documents(opened)
         .where(
@@ -171,7 +182,7 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
       return newestFirst ? -order : order;
     });
     session.check();
-    return ExperimentalDocumentList._(head, selected);
+    return ExperimentalDocumentList._(head, selected, household);
   } finally {
     session.close();
   }
@@ -192,8 +203,70 @@ Future<void> deleteExperimentalDocument({
       documentId.every((b) => b == 0) ||
       expectedHead.length != ExperimentalWalletCatalogSession.headBytes)
     throw ArgumentError('Delete context bounds');
-  final selected = Uint8List.fromList(documentId),
-      expected = Uint8List.fromList(expectedHead);
+  final selected = Uint8List.fromList(documentId);
+  return _rewriteExperimentalWallet(
+    sodium: sodium,
+    rootKey: rootKey,
+    vaultId: vaultId,
+    store: store,
+    expectedHead: expectedHead,
+    registerKeyRevocation: registerKeyRevocation,
+    rewrite: (documents, household) {
+      final remaining = documents
+          .where((doc) => !sodium.memcmp(doc.documentId, selected))
+          .toList();
+      if (remaining.length != documents.length - 1)
+        throw StateError('Document missing; refresh before delete');
+      return (documents: remaining, household: household);
+    },
+  );
+}
+
+/// Atomically encrypt profile/family metadata in the same catalog head as all
+/// active references. This does not sign in a provider or delete retained history.
+Future<void> updateExperimentalPrivateHousehold({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Uint8List expectedHead,
+  required ExperimentalPrivateHousehold household,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+}) => _rewriteExperimentalWallet(
+  sodium: sodium,
+  rootKey: rootKey,
+  vaultId: vaultId,
+  store: store,
+  expectedHead: expectedHead,
+  registerKeyRevocation: registerKeyRevocation,
+  rewrite: (documents, previous) {
+    household.requireReferences(documents.map((doc) => doc.personIds));
+    return (documents: documents, household: household);
+  },
+);
+
+typedef _CatalogRewrite =
+    ({
+      List<ExperimentalCatalogDocument> documents,
+      ExperimentalPrivateHousehold? household,
+    })
+    Function(
+      List<ExperimentalCatalogDocument> documents,
+      ExperimentalPrivateHousehold? previous,
+    );
+
+Future<void> _rewriteExperimentalWallet({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Uint8List expectedHead,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+  required _CatalogRewrite rewrite,
+}) async {
+  if (expectedHead.length != ExperimentalWalletCatalogSession.headBytes)
+    throw ArgumentError('Metadata context bounds');
+  final expected = Uint8List.fromList(expectedHead);
   final session = _Session(store, registerKeyRevocation);
   var publicationAttempted = false;
   try {
@@ -206,18 +279,14 @@ Future<void> deleteExperimentalDocument({
     final current = await store.readHead();
     session.check();
     if (current == null || !sodium.memcmp(current, expected))
-      throw StateError('Wallet changed; refresh before delete');
+      throw StateError('Wallet changed; refresh before change');
     final head = session.keys!.openHead(current);
     final opened = session.keys!.openCatalog(
       head,
       await session.catalog(head.catalogId),
     );
     final original = session.keys!.documents(opened);
-    final remaining = original
-        .where((doc) => !sodium.memcmp(doc.documentId, selected))
-        .toList();
-    if (remaining.length != original.length - 1)
-      throw StateError('Document missing; refresh before delete');
+    final replacement = rewrite(original, session.keys!.household(opened));
     final occupied = <String>{
       _hex(head.catalogId),
       _hex(head.snapshotId),
@@ -241,9 +310,10 @@ Future<void> deleteExperimentalDocument({
     );
     final catalogId = fresh();
     final sealed = session.candidate!.seal(
+      household: replacement.household,
       snapshotId: fresh(),
       catalogId: catalogId,
-      documents: remaining,
+      documents: replacement.documents,
     );
     await store.installObject(catalogId, Stream.value(sealed.catalog));
     session.check();
@@ -264,7 +334,7 @@ Future<void> deleteExperimentalDocument({
     final actual = await store.readHead();
     session.check();
     if (actual == null || !sodium.memcmp(actual, next))
-      throw StateError('Delete requires reconciliation');
+      throw StateError('Metadata change requires reconciliation');
   } catch (error) {
     if (publicationAttempted && error is! ExperimentalCommitOutcomeUnknown)
       throw ExperimentalCommitOutcomeUnknown(error);

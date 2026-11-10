@@ -142,6 +142,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       await metadata(previousHead.catalogId),
     );
     final documents = oldKeys.documents(opened);
+    final household = oldKeys.household(opened);
     final assets = documents.fold<int>(0, (n, doc) => n + doc.assets.length);
     if (documents.length >= ExperimentalWalletCatalogSession.maxDocuments ||
         assets >= ExperimentalWalletCatalogSession.maxAssets) {
@@ -187,6 +188,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     // Fixed-size placeholder fields preflight exact metadata serialization before
     // reading a large source. This ciphertext is never published or persisted.
     candidateKeys.seal(
+      household: household,
       snapshotId: snapshotId,
       catalogId: catalogId,
       documents: [
@@ -251,6 +253,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     }
     final created = (now ?? DateTime.now)().toUtc();
     final sealed = candidateKeys.seal(
+      household: household,
       snapshotId: snapshotId,
       catalogId: catalogId,
       documents: [

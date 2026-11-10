@@ -1,5 +1,5 @@
 /// Synthetic document-catalog candidate. Not a frozen wallet/backup schema.
-/// Does not yet represent trips, profiles, history, extracted fields or trusted
+/// Does not yet represent trips, history, extracted fields or trusted
 /// rollback state. Real document intake remains disabled pending admission.
 library;
 
@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_private_household.dart';
 
 import 'experimental_backup_inventory.dart';
 import 'experimental_context.dart';
@@ -120,10 +121,12 @@ final class ExperimentalOpenedCatalog {
     this._owner,
     this._head,
     List<ExperimentalCatalogDocument> documents,
+    this._household,
   ) : _documents = List.unmodifiable(documents);
   final Object _owner;
   final ExperimentalCatalogHead _head;
   final List<ExperimentalCatalogDocument> _documents;
+  final ExperimentalPrivateHousehold? _household;
 }
 
 /// Scoped to one authenticated catalog and live key session. A native adapter
@@ -239,13 +242,24 @@ final class ExperimentalWalletCatalogSession {
     required Uint8List snapshotId,
     required Uint8List catalogId,
     required List<ExperimentalCatalogDocument> documents,
+    ExperimentalPrivateHousehold? household,
   }) {
     checkActive();
     final snapshot = _copyCatalogId(snapshotId),
         objectId = _copyCatalogId(catalogId);
     _unique(documents, objectId);
+    household?.requireReferences(documents.map((doc) => doc.personIds));
     final output = _Writer();
     try {
+      if (household != null) {
+        final metadata = household.encode();
+        try {
+          output.u32(metadata.length);
+          output.bytes(metadata);
+        } finally {
+          metadata.fillRange(0, metadata.length, 0);
+        }
+      }
       output.u16(documents.length);
       for (final doc in documents) {
         output.bytes(doc._id);
@@ -273,7 +287,7 @@ final class ExperimentalWalletCatalogSession {
           0x53,
           0x57,
           0x43,
-          1,
+          household == null ? 1 : 2,
           ..._vault,
           ...snapshot,
           ...objectId,
@@ -372,12 +386,17 @@ final class ExperimentalWalletCatalogSession {
         )) {
       throw const FormatException('Catalog differs from head');
     }
+    final version = encoded[4];
+    if (version != 1 && version != 2)
+      throw const FormatException(
+        'Unsupported catalog version; preserve wallet',
+      );
     final expected = [
       0x44,
       0x53,
       0x57,
       0x43,
-      1,
+      version,
       ..._vault,
       ...head._snapshot,
       ...head._catalogId,
@@ -396,6 +415,18 @@ final class ExperimentalWalletCatalogSession {
     final keys = <SecureKey>[];
     try {
       final reader = _Reader(plain);
+      ExperimentalPrivateHousehold? household;
+      if (version == 2) {
+        final length = reader.u32();
+        if (length < 1 || length > ExperimentalPrivateHousehold.maxEncodedBytes)
+          throw const FormatException('Private household bounds');
+        final metadata = reader.bytes(length);
+        try {
+          household = ExperimentalPrivateHousehold.decode(metadata);
+        } finally {
+          metadata.fillRange(0, metadata.length, 0);
+        }
+      }
       final count = reader.u16();
       if (count > maxDocuments)
         throw const FormatException('Catalog document limit');
@@ -457,10 +488,15 @@ final class ExperimentalWalletCatalogSession {
       }
       if (!reader.done) throw const FormatException('Trailing catalog fields');
       _unique(documents, head._catalogId);
+      try {
+        household?.requireReferences(documents.map((doc) => doc.personIds));
+      } on StateError {
+        throw const FormatException('Dangling family reference');
+      }
       checkActive();
       _openedKeys.addAll(keys);
       keys.clear();
-      return ExperimentalOpenedCatalog._(_owner, head, documents);
+      return ExperimentalOpenedCatalog._(_owner, head, documents, household);
     } on ArgumentError {
       throw const FormatException('Invalid catalog fields');
     } finally {
@@ -476,6 +512,11 @@ final class ExperimentalWalletCatalogSession {
   ) {
     _own(catalog._owner);
     return catalog._documents;
+  }
+
+  ExperimentalPrivateHousehold? household(ExperimentalOpenedCatalog catalog) {
+    _own(catalog._owner);
+    return catalog._household;
   }
 
   Future<void> _verifyAssetBytes(

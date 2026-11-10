@@ -4,17 +4,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
 
-import '../main.dart'
-    show
-        accent,
-        muted,
-        panel,
-        DocSafeMark,
-        DocSafeIconAction,
-        AccountSignInPage;
+import 'enrolled_account_page.dart';
+import '../main.dart' show accent, muted, panel, DocSafeMark, DocSafeIconAction;
 
 String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
   ExperimentalDocumentKind.passport => 'Passport',
@@ -41,8 +36,11 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
     required this.controller,
     this.authenticationOwnsFocus,
     this.importGenerated,
+    this.accountAdapters = const {},
   });
   final ExperimentalWalletController controller;
+  final Map<ExperimentalAccountProvider, ExperimentalAccountAdapter>
+  accountAdapters;
   final bool Function()? authenticationOwnsFocus;
   final Future<void> Function(
     String friendlyName,
@@ -56,6 +54,7 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
 class _WalletState extends State<ExperimentalEnrolledWalletPage>
     with WidgetsBindingObserver {
   final _revision = ValueNotifier<int>(0), _search = TextEditingController();
+  final _account = ExperimentalAccountSession();
   ExperimentalWalletController get wallet => widget.controller;
   bool get hasMetadata =>
       wallet.phase == ExperimentalWalletPhase.ready ||
@@ -194,7 +193,12 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                         onPressed: () => Navigator.push<void>(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const AccountSignInPage(),
+                            builder: (_) => ExperimentalEnrolledAccountPage(
+                              wallet: wallet,
+                              revision: _revision,
+                              account: _account,
+                              adapters: widget.accountAdapters,
+                            ),
                           ),
                         ),
                       ),

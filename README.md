@@ -13,10 +13,10 @@ A personal document wallet for keeping identity and travel documents close at ha
 | Android storage foundation | Synthetic process coordination and eight publication restart boundaries pass on S24 Ultra and Pixel 6a. Production wallet integration is in progress. |
 | Encrypted catalog/storage bridge | Candidate metadata/file verification and host publication integration pass. S24 generated save/reopen, background rejection, 250 MiB bridge and retained authenticated enrollment/document restart pass; broader device coverage remains. |
 | Backup/recovery | Bounded archive prototype and fresh-process recovery of one synthetic document pass. A new isolated restore candidate verifies installed multi-document ciphertext before publication; portable failure-path tests pass. Complete retained-vault backup and clean-device restore remain pending. |
-| Local document application services | Generated streamed import, authenticated list/search/sort and revision-bound logical delete pass native/browser checks; 250 MiB native-host import/reopen passes. A separate generated-data wallet UI connects unlock/import/list/search/delete and relocking. Actual file/camera/viewer admission and persistent family/profile/trip models remain open. |
+| Local document application services | Generated streamed import, authenticated list/search/sort and revision-bound logical delete pass native/browser checks; 250 MiB native-host import/reopen passes. A separate generated-data wallet UI connects unlock/import/list/search/delete and relocking. Encrypted profile/family persistence and account-gated UI now pass component tests. Actual file/camera/viewer admission, real providers and persistent trips remain open. |
 | Later platforms/services | iOS adapters, full browser vault, login, translations and OCR remain. Cloud and government integrations are future work; full payment-card images are deferred. |
 
-Latest update: S24 generated-wallet UI checks pass for manual unlock, named saves, search/sort, details, delete cancellation/confirmation, background detail/draft concealment, process restart and Back during unlock. Richer gold colors and matching document/shield/white-lock launcher/Recents icons are generated for Android/iOS/web. The new branded APK is rebuilt offline; its device visual review remains pending. Debug launcher routing now matches the selected Dart target; release excludes debug aliases/probes. Crypto141 VM/126 Chrome pass. Controlled native-source and private-view components are implemented; camera, private profile/provider accounts and full viewer integration remain in progress. See [checklist](docs/implementation/checklist.md).
+Latest update: S24 generated-wallet UI checks pass for manual unlock, named saves, search/sort, details, delete cancellation/confirmation, background detail/draft concealment, process restart and Back during unlock. Richer gold colors and matching document/shield/white-lock launcher/Recents icons are generated for Android/iOS/web. The new branded APK is rebuilt offline; its device visual review remains pending. Debug launcher routing now matches the selected Dart target; release excludes debug aliases/probes. Domain55 VM/55 Chrome, crypto150 VM/135 Chrome and app71 pass. Controlled native-source and private-view components are implemented; encrypted profile/family persistence now passes component/UI tests; real provider login, camera and full viewer integration remain in progress. See [checklist](docs/implementation/checklist.md).
 
 | Test device | Observed OS | Completed evidence |
 | --- | --- | --- |
@@ -140,11 +140,13 @@ A session-only metadata index now passes 1,000/10,000/50,000-record host workloa
 
 See [device and metadata measurements](docs/implementation/evidence/2026-11-10-bridge-and-index.md) for the 100 MiB debug run (about 9 seconds for the complete multi-pass probe), sampled memory and host search limitations.
 
-## Planned account and recovery experience
+## Account and recovery experience
 
 Optional Google/Apple sign-in should persist across regular use every few days/weeks, subject to provider expiry/revocation and explicit logout. Account login is separate from vault unlocking: background/inactivity still relocks private data. Family members, profile fields and links will be encrypted vault metadata; these durable workflows are not enabled yet. Tokens require separate protected credential storage.
 
 **User â†’ Backup & recovery** will contain encrypted backup export, restore and separate recovery-key setup/check. Local recovery must also remain accessible without provider login. Backup/recovery actions require vault authentication; keep the recovery secret separate from the backup file. This screen and final export workflow are planned. See [root/restore implementation evidence](docs/implementation/evidence/2026-11-10-root-and-isolated-restore.md).
+
+Private profile/family persistence is implemented in the generated-wallet candidate, with stable member links and authenticated schema checks. Actual Google/Apple login and persistent provider sessions still need configuration and trusted adapters; see [provider setup boundary](docs/implementation/provider-login.md). Provider tests use fictional identities and do not establish real login.
 
 ## Data preservation across app versions
 
@@ -174,6 +176,8 @@ Controlled-source follow-up now checks generated private files through Androidâ€
 | Device-local root envelope | Reject modified, swapped and malformed wraps; discard stale recovered roots. |
 | Fresh-process archive recovery | Recover one synthetic name and byte digest using only archive + separate kit; reject a wrong secret or incomplete archive. |
 | Private view buffers and isolated decoder | Check a 16 MiB anonymous sealed buffer, exact RGBA bounds, PNG/JPEG/PDF rejection paths, cancellation and joined decoder death; no plaintext disk fallback. |
+| Encrypted profile/family and V1/V2 compatibility | Preserve documents through profile changes, imports and deletes; reject orphaned member links, unsupported schemas, stale/cancelled writes and uncertain publication. |
+| Signed-in profile UI (fictional adapter tests) | Gate fields on identity plus vault unlock, save optional profile/family data encrypted, conceal on lock and confirm unsaved Back navigation. Real providers are unconfigured. |
 | Reviewed document view revision | Reject stale or changed wallet heads before plaintext activation and discard output after lock. |
 | Sessions and cancellation | Reject stale results after lock, join closing owners before replacement, retain failed reader cleanup for retry and reconcile uncertain publication. |
 | Private storage and process restart | Check synthetic file I/O, selected interrupted-write scenarios and host writer conflicts. |

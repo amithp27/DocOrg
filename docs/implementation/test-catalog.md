@@ -334,3 +334,17 @@ The table groups intent where tests share a suite. For exact executable cases, s
 | Private frame limits and cleanup retry | Reject excessive dimensions/truncated pixels, dispose owned frame bytes and retain failed native cleanup for retry. |
 
 Device-native renderer proof is API35 emulator/generated-only. Hardware auth channel/complete wallet viewer and real external sources are unverified. No screenshots, exports or real media were committed.
+
+
+## Encrypted household and profile flow
+
+| Test name | Intent |
+| --- | --- |
+| Portable private household | Round-trip canonical Unicode fields; reject invalid calendar/text/schema/size/count and duplicate stable IDs; refuse linked-member removal. |
+| V1/V2 encrypted household compatibility | Add a profile while preserving existing document payloads; reject authenticated unknown versions and silent downgrade parsing. |
+| Household import/delete preservation | Preserve private fields/stable members through later document import/delete; reject forged known-person lists before source consumption. |
+| Household publication faults | Preserve valid head on missing payload, stale head and revocation; report post-publication uncertainty and reopen exact committed metadata. |
+| Encrypted family search and lock | Search authenticated member names, preserve links on rename, clear metadata on lock and reject previous-session update consent. |
+| Account-gated encrypted profile UI | Require fictional authenticated fixture + vault unlock, save optional fields/family, refuse linked-member removal, clear stale drafts and confirm unsaved navigation. |
+
+The new profile tests do not exercise actual Google/Apple authentication, a hardware-backed root or long-lived provider session restoration.

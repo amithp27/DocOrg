@@ -1,0 +1,258 @@
+import 'dart:typed_data';
+
+import 'package:docorg/dev/enrolled_wallet_page.dart';
+import 'package:docorg/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_core/experimental_account_session.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
+import 'package:vault_crypto/experimental_wallet_controller.dart';
+
+import '../../../packages/vault_crypto/test/support/enrollment_memory_port.dart';
+
+// Test fixture only; app builds never receive fabricated provider adapters.
+final class FictionalProvider implements ExperimentalAccountAdapter {
+  @override
+  ExperimentalAccountProvider get provider =>
+      ExperimentalAccountProvider.google;
+  @override
+  Future<ExperimentalAccountIdentity?> signIn() async =>
+      ExperimentalAccountIdentity(
+        provider: provider,
+        subject: 'fictional-test-subject',
+      );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late MemoryPort memory;
+  late ExperimentalWalletController wallet;
+  setUp(() async {
+    memory = MemoryPort();
+    await prepareSyntheticDeviceEnrollment(
+      port: memory,
+      registerKeyRevocation: (_) {},
+    );
+    wallet = ExperimentalWalletController(
+      locator: memory.enrollmentId!,
+      createPort: () => memory,
+    );
+    await wallet.unlock();
+  });
+  tearDown(() async {
+    await wallet.dispose();
+    memory.dispose();
+  });
+  Future<void> open(WidgetTester tester, {bool configured = true}) async {
+    await tester.pumpWidget(
+      DocSafeApp(
+        home: ExperimentalEnrolledWalletPage(
+          controller: wallet,
+          accountAdapters: configured
+              ? {ExperimentalAccountProvider.google: FictionalProvider()}
+              : const {},
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('User'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> signIn(WidgetTester tester) async {
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> visible(
+    WidgetTester tester,
+    Finder target, {
+    double delta = 200,
+  }) async {
+    await tester.scrollUntilVisible(
+      target,
+      delta,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('unconfigured providers cannot expose private profile fields', (
+    tester,
+  ) async {
+    await open(tester, configured: false);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Continue with Apple'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Continue with Google'),
+          )
+          .onPressed,
+      isNull,
+    );
+  });
+  testWidgets(
+    'authenticated fixture saves encrypted profile and family without provider-prefill',
+    (tester) async {
+      await open(tester);
+      await signIn(tester);
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('Preferred name (optional)')),
+            )
+            .controller!
+            .text,
+        isEmpty,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('Preferred name (optional)')),
+        'Fictional preferred',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('Official name (optional)')),
+        'Fictional official',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('Birth date (YYYY-MM-DD)')),
+        '2000-02-29',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('Address (optional)')),
+        'Generated private address',
+      );
+      await visible(tester, find.byTooltip('Save encrypted profile'));
+      await tester.tap(find.byTooltip('Save encrypted profile'));
+      await tester.pumpAndSettle();
+      expect(
+        wallet.reviewedListing!.household!.profile.preferredName,
+        'Fictional preferred',
+      );
+      await visible(tester, find.byTooltip('Add family member'));
+      await tester.tap(find.byTooltip('Add family member'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name'),
+        'Fictional relative',
+      );
+      await tester.pump();
+      await tester.tap(find.byTooltip('Save family member'));
+      await tester.pumpAndSettle();
+      expect(
+        wallet.reviewedListing!.household!.members.single.name,
+        'Fictional relative',
+      );
+      expect(
+        wallet.reviewedListing!.household!.profile.address,
+        'Generated private address',
+      );
+      await wallet.lock();
+      await tester.pumpAndSettle();
+      expect(find.text('Fictional preferred'), findsNothing);
+      expect(find.text('Fictional relative'), findsNothing);
+      await tester.tap(find.byTooltip('Unlock private profile'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('Preferred name (optional)')),
+        findsOneWidget,
+      );
+      expect(
+        wallet.reviewedListing!.household!.members.single.name,
+        'Fictional relative',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'linked member removal is refused and document bytes stay available',
+    (tester) async {
+      final household = ExperimentalPrivateHousehold(
+        profile: ExperimentalPrivateProfile(),
+        members: [
+          ExperimentalFamilyMember(
+            id: 'family',
+            name: 'Linked fictional relative',
+          ),
+        ],
+      );
+      await wallet.updateHousehold(
+        household: household,
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      await wallet.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([7])),
+        sourceDisplayName: 'generated.bin',
+        kind: ExperimentalDocumentKind.insurance,
+        personIds: {'self', 'family'},
+        knownPeople: household.personIds,
+      );
+      await open(tester);
+      await signIn(tester);
+      await visible(tester, find.byTooltip('Remove family member'));
+      await tester.tap(find.byTooltip('Remove family member'));
+      await tester.pumpAndSettle();
+      expect(wallet.reviewedListing!.household!.members.single.id, 'family');
+      expect(wallet.reviewedListing!.documents.length, 1);
+      await visible(
+        tester,
+        find.textContaining('This member has linked documents'),
+        delta: -200,
+      );
+      expect(
+        find.textContaining('This member has linked documents'),
+        findsOneWidget,
+      );
+    },
+  );
+  testWidgets(
+    'unsaved family sheet is cleared and cannot revive after another unlock',
+    (tester) async {
+      await open(tester);
+      await signIn(tester);
+      await visible(tester, find.byTooltip('Add family member'));
+      await tester.tap(find.byTooltip('Add family member'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name'),
+        'Obsolete private draft',
+      );
+      await wallet.lock();
+      await tester.pumpAndSettle();
+      await wallet.unlock();
+      await tester.pumpAndSettle();
+      expect(find.text('Obsolete private draft'), findsNothing);
+      expect(find.byTooltip('Save family member'), findsNothing);
+      expect(wallet.reviewedListing!.household, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'Back requires consent before discarding unsaved profile changes',
+    (tester) async {
+      await open(tester);
+      await signIn(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('Preferred name (optional)')),
+        'Unsaved fictional profile',
+      );
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Discard unsaved changes?'), findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved fictional profile'), findsOneWidget);
+      expect(wallet.reviewedListing!.household, isNull);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved fictional profile'), findsNothing);
+      expect(wallet.reviewedListing!.household, isNull);
+    },
+  );
+}

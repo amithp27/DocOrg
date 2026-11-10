@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
@@ -120,6 +121,64 @@ void main() {
     personIds: {'self'},
     knownPeople: {'self'},
   );
+  test('encrypted household reopens and family-name search follows stable document links', () async {
+    await controller.unlock();
+    final private = ExperimentalPrivateHousehold(
+      profile: ExperimentalPrivateProfile(preferredName: 'Fictional owner'),
+      members: [
+        ExperimentalFamilyMember(id: 'family', name: 'Fictional family name'),
+      ],
+    );
+    await controller.updateHousehold(
+      household: private,
+      reviewedHead: controller.reviewedListing!.head,
+      action: controller.beginAction(),
+    );
+    await controller.importDocument(
+      plaintext: Stream.value(Uint8List.fromList([7])),
+      sourceDisplayName: 'generated.bin',
+      friendlyName: 'Generated policy',
+      kind: ExperimentalDocumentKind.insurance,
+      personIds: {'self', 'family'},
+      knownPeople: private.personIds,
+    );
+    controller.setQuery('family name');
+    expect(controller.documents.length, 1);
+    final oldAction = controller.beginAction(),
+        head = controller.reviewedListing!.head;
+    await controller.lock();
+    expect(controller.reviewedListing, isNull);
+    expect(controller.documents, isEmpty);
+    await controller.unlock();
+    expect(
+      controller.reviewedListing!.household!.profile.preferredName,
+      'Fictional owner',
+    );
+    expect(
+      () => controller.updateHousehold(
+        household: private,
+        reviewedHead: head,
+        action: oldAction,
+      ),
+      throwsStateError,
+    );
+    controller.setQuery('family name');
+    expect(controller.documents.single.name, 'Generated policy');
+    final changed = private.rename(
+      ExperimentalFamilyMember(
+        id: 'family',
+        name: 'Renamed fictional relative',
+      ),
+    );
+    await controller.updateHousehold(
+      household: changed,
+      reviewedHead: controller.reviewedListing!.head,
+      action: controller.beginAction(),
+    );
+    expect(controller.documents, isEmpty);
+    controller.setQuery('Renamed fictional');
+    expect(controller.documents.length, 1);
+  });
   test('old action cannot save or delete after lock/reunlock even if the head is unchanged', () async {
     await controller.unlock();
     await add('Keep this generated record');

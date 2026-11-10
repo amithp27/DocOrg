@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_private_household.dart';
 
 import 'experimental_device_enrollment.dart';
 import 'experimental_document_import.dart';
@@ -265,6 +266,25 @@ final class ExperimentalEnrolledWalletSession {
     ),
     mutating: true,
   );
+
+  Future<void> updateHousehold({
+    required ExperimentalPrivateHousehold household,
+    required Uint8List reviewedHead,
+  }) {
+    final head = Uint8List.fromList(reviewedHead);
+    return _run(
+      () => updateExperimentalPrivateHousehold(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+        store: _store,
+        expectedHead: head,
+        household: household,
+        registerKeyRevocation: _childRegistration,
+      ),
+      mutating: true,
+    );
+  }
 
   Future<ExperimentalDocumentViewLease> stageDocument({
     required Uint8List documentId,

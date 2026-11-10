@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_private_household.dart';
 
 import 'experimental_enrolled_wallet_session.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
@@ -100,9 +101,16 @@ final class ExperimentalWalletController {
 
   void _filter() {
     final query = _query.trim().toLowerCase();
+    final people = _listing?.household?.people ?? const <String, String>{};
     final selected =
         (_listing?.documents ?? const <ExperimentalStoredDocument>[])
-            .where((doc) => doc.name.toLowerCase().contains(query))
+            .where(
+              (doc) =>
+                  doc.name.toLowerCase().contains(query) ||
+                  doc.personIds.any(
+                    (id) => (people[id] ?? '').toLowerCase().contains(query),
+                  ),
+            )
             .toList();
     String id(ExperimentalStoredDocument doc) =>
         doc.documentId.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -275,6 +283,19 @@ final class ExperimentalWalletController {
         head = Uint8List.fromList(reviewedHead);
     return _operation(
       (session) => session.deleteDocument(documentId: id, reviewedHead: head),
+    );
+  }
+
+  Future<void> updateHousehold({
+    required ExperimentalPrivateHousehold household,
+    required Uint8List reviewedHead,
+    required ExperimentalWalletAction action,
+  }) {
+    requireAction(action);
+    final head = Uint8List.fromList(reviewedHead);
+    return _operation(
+      (session) =>
+          session.updateHousehold(household: household, reviewedHead: head),
     );
   }
 
