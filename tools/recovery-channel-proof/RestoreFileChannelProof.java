@@ -139,7 +139,20 @@ public final class RestoreFileChannelProof {
             Fixture single=new Fixture(directory,true);single.pair();single.bind();ok(single.keyRead());denied(single.keyRead());
             ok(single.open());denied(single.open());single.close();cases++;
 
-            require(Os.count()==0);require(cases==16);
+            Fixture keyOnly=new Fixture(directory,true);keyOnly.select(true);
+            require(((Map<?,?>)ok(keyOnly.channel.call("bindKey",Map.of("key",keyOnly.key)))).size()==1);
+            require(Arrays.equals((byte[])ok(keyOnly.keyRead()),KEY));denied(keyOnly.open());denied(keyOnly.choose(false));keyOnly.close();cases++;
+
+            Fixture paired=new Fixture(directory,true);paired.pair();denied(paired.channel.call("bindKey",Map.of("key",paired.key)));
+            paired.bind();require(Arrays.equals((byte[])ok(paired.keyRead()),KEY));paired.close();cases++;
+
+            Fixture singlePause=new Fixture(directory,true);singlePause.select(true);ok(singlePause.channel.call("bindKey",Map.of("key",singlePause.key)));
+            mainThread(singlePause.bridge::pause);mainThread(singlePause.bridge::resume);denied(singlePause.keyRead());singlePause.close();cases++;
+
+            Fixture beforeChoose=new Fixture(directory,true);ok(beforeChoose.channel.call("interrupt",beforeChoose.args(beforeChoose.key)));
+            denied(beforeChoose.choose(true));require(beforeChoose.activity.launched==null);beforeChoose.close();cases++;
+
+            require(Os.count()==0);require(cases==20);
             System.out.println("PASS_RESTORE_FILE_CHANNEL cases="+cases+" scope=actual-compiled-handler-host-shims");
             Looper.MAIN.shutdownNow();System.exit(0);
         }catch(Throwable failure){failure.printStackTrace();System.exit(1);}

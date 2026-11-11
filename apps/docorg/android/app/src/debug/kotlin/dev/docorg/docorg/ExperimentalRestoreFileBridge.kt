@@ -114,6 +114,13 @@ class ExperimentalRestoreFileBridge(private val activity:FlutterActivity,
     private fun handle(call:MethodCall,delegate:MethodChannel.Result) {
         val reply=Reply(delegate)
         try {
+            if(call.method=="bindKey") {
+                check(admitted&&!destroyed&&foreground&&Build.VERSION.SDK_INT>=30)
+                val key=jobs[token(call,"key")]
+                check(key!=null&&key.kind==Kind.KEY&&jobs.values.none{it.kind==Kind.ARCHIVE})
+                active(key,false);check(key.selected&&key.generation==null)
+                key.generation=epoch;reply.success(mapOf("key" to key.token));return
+            }
             if(call.method=="bindInputs") {
                 check(admitted&&!destroyed&&foreground&&Build.VERSION.SDK_INT>=30)
                 val key=jobs[token(call,"key")]
@@ -127,7 +134,10 @@ class ExperimentalRestoreFileBridge(private val activity:FlutterActivity,
             val token=token(call)
             if(call.method=="interrupt"||call.method=="close") {
                 val job=jobs[token]
-                if(job==null){reply.success(null);return}
+                if(job==null){
+                    check(used.contains(token)||used.size<4096);used.add(token)
+                    reply.success(null);return
+                }
                 val pending=if(call.method=="close")close(job)else interrupt(job)
                 pending.whenComplete{error,unexpected->main.post{
                     if(error==null&&unexpected==null)reply.success(null)
@@ -137,7 +147,7 @@ class ExperimentalRestoreFileBridge(private val activity:FlutterActivity,
             check(admitted&&!destroyed&&foreground&&Build.VERSION.SDK_INT>=30)
             if(call.method=="chooseKey"||call.method=="chooseArchive") {
                 val kind=if(call.method=="chooseKey")Kind.KEY else Kind.ARCHIVE
-                check(nextRequest<=0x4fff&&!used.contains(token)&&jobs.values.none{
+                check(nextRequest<=0x4fff&&used.size<4096&&!used.contains(token)&&jobs.values.none{
                     it.kind==kind||it.generation!=null||it.cancelled.get()})
                 val job=Job(token,kind,nextRequest++,reply);check(jobs.putIfAbsent(token,job)==null)
                 used.add(token);requests[job.request]=job

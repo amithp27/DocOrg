@@ -1,0 +1,24 @@
+# Generated local Recover UI
+
+11 November2026. Generated Android **User → Recovery → Recover** now selects the saved key, reads the exact selected wallet's local encrypted source without its old Keystore key, and reuses the owned restore coordinator to publish a separately verified fresh enrollment. It remains account-independent; locked User/Recovery is reachable without loading the old root. **Open** is explicit, validates exact native discovery and opens the new wallet locked. The original enrollment/store is never reset, overwritten or automatically adopted.
+
+The key-only native `bindKey` mode requires an actual selected local key, no archive role, current foreground epoch and one-use binding. It is neither old-root authentication nor a placeholder archive choice. Default paired external Restore behavior remains unchanged. Unknown interrupts/closes now tombstone tokens before acknowledgment, preventing late chooser allocation; the native lifetime bound is4096 used tokens. Dart key-only mode cannot choose an archive, validates the exact reply and clears only owned key copies. Missing/failed cleanup retains ownership.
+
+The Recover service reserves its read-only source before open and retains partial acquisition for cleanup. Local-source acquisition has **no external-picker lifecycle grace**; hidden/paused cancels it. Actual new-root authentication retains the existing inactive-focus grace, while hidden/paused clears transfer/root material and retains possible reservations. Full local/history proof precedes any archive byte, actual stream/EOF proof precedes publication, and source release joins before final root cancellation. Failed release prevents publication; uncertain cleanup/destinations never show success/Open or offer blind repeat.
+
+The page uses the shared small-caption icon action. Restore uses an external backup; Recover checks this phone's encrypted files. Cleanup waiting for Retry no longer animates as active work. Legacy untracked ancestry is a typed storage-update result, not a claim that the valid saved key is wrong; originals/key are kept and Recover is disabled until the storage issue is addressed. A possible new destination/reconciliation takes priority over format guidance.
+
+| Test name | Intent |
+| --- | --- |
+| Recover UI8 | Actual-crypto separate recovery, explicit Open, no old controller/provider, key clearing, wrong/cancelled key, failed source release/retry, local background cancellation, new-root focus/hidden wipe, large text and legacy guidance. |
+| Existing recovery21 / entry3 | Preserve Key/Check/Backup/Restore and prove locked selected-wallet User→Recovery→Recover access without an old-root load. |
+| Saved-key client36 | Existing pair32 plus key-only success, no archive selection, strict binding reply and lost binding cancellation. |
+| Actual native key/archive broker20 | Existing16 plus key-only proof, pair isolation, pause revocation and close-before-choose tombstone. Android/provider/codec are explicit host shims. |
+| Local source broker17 / source15 | Existing bounded read-only/process/head/cleanup scopes; final compiled broker regression passes. |
+| Owned input17 / coordinator24 | Existing input14 plus non-picker lifecycle selection, fresh-wrap cancellation and typed legacy-update result. |
+
+Final full crypto437VM/418Chrome, app247 and clean app/crypto analysis PASS. Generated/normal ARM64 builds pass; candidate is local and not installed. Six workflow roots transitively cover42 project files with only portable SDK imports and the pinned sodium primitive boundary; this is a source check, with browser runtime evidence separate. Branding/pinned195-source/core-boundary checks pass. Nine opt-in expensive workloads remain separately scoped; the current Amith ledger still distinguishes seven executed/two unsupported cases from application/device acceptance.
+
+Test-only corrections: explicit typed-data import, real-async retry/lifecycle events and both queue drains, waiting for observed cleanup completion, lazy-list scrolling for a200% text action, and moving generated Sodium setup into its crypto fixture instead of adding an app dependency. Earlier stalled/failed runs are not pass evidence. Exact owned runners were interrupted before reruns; diagnostics removed. The stopped progress animation is a product clarity fix. No cipher/schema/dependency/application-ID change.
+
+Generated native Recover admission is true only in the debug probe Activity after these checks; production, real intake, physical providers/authentication/durability and independent security review remain open. No phone/emulator/real documents/accounts/cloud/usage/subagent operations. The normal fictional browser/server and four user color images are unchanged. Continue after checkpoint with preservation/migration and scalable recovery/index work; phone validation last.

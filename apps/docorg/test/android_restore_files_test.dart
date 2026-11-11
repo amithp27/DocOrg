@@ -32,6 +32,14 @@ void main() {
   Future<Object?> native(MethodCall call) async {
     calls.add(call.method);
     final args = call.arguments as Map;
+    if (call.method == 'bindKey') {
+      expect(args.keys, ['key']);
+      expect(roles[args['key']], 'key');
+      if (!binding.isCompleted) binding.complete();
+      await bindWait?.future;
+      if (failBind) throw PlatformException(code: 'scope_unavailable');
+      return {'key': malformed ? 'wrong' : args['key']};
+    }
     if (call.method == 'bindInputs') {
       expect(args.keys, unorderedEquals(['key', 'archive']));
       expect(roles[args['key']], 'key');
@@ -140,8 +148,9 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     messenger.setMockMethodCallHandler(channel, null);
   });
-  ExperimentalAndroidRestoreFiles make() {
+  ExperimentalAndroidRestoreFiles make({bool keyOnly = false}) {
     final pair = ExperimentalAndroidRestoreFiles(
+      keyOnly: keyOnly,
       channel: channel,
       isCurrent: () => current,
     );
@@ -178,7 +187,7 @@ void main() {
   test('pair selects before binding and returns owned key plus bounded exact archive', () async {
     final (pair, key, archive) = await prepare();
     expect(calls, ['chooseKey', 'chooseArchive']);
-    expect(keyToken,isNot(archiveToken));
+    expect(keyToken, isNot(archiveToken));
     final copied = await key.read();
     expect(copied, keyBytes);
     expect(identical(copied, keyBytes), isFalse);
@@ -518,4 +527,47 @@ void main() {
       },
     );
   }
+  test(
+    'key-only binding reads a selected key without archive or old root',
+    () async {
+      final pair = make(keyOnly: true), key = (await pair.chooseKey())!;
+      final bytes = await key.read();
+      expect(bytes, keyBytes);
+      expect(calls, contains('bindKey'));
+      expect(calls, isNot(contains('bindInputs')));
+      expect(calls, isNot(contains('chooseArchive')));
+      await pair.close();
+      expect(bytes, everyElement(0));
+    },
+  );
+  test('key-only owner refuses archive selection but keeps its selected key usable', () async {
+    final pair = make(keyOnly: true), key = (await pair.chooseKey())!;
+    await expectLater(pair.chooseArchive(), throwsStateError);
+    expect(await key.read(), keyBytes);
+  });
+  test(
+    'key-only binding validates exact reply before reading secret',
+    () async {
+      final pair = make(keyOnly: true), key = (await pair.chooseKey())!;
+      malformed = true;
+      await expectLater(key.read(), throwsFormatException);
+      expect(calls, isNot(contains('readKey')));
+      await pair.close();
+    },
+  );
+  test(
+    'lost key-only bind cannot delay joined cancellation or expose late key',
+    () async {
+      final pair = make(keyOnly: true), key = (await pair.chooseKey())!;
+      bindWait = Completer<void>();
+      final pending = key.read(),
+          rejected = expectLater(pending, throwsStateError);
+      await binding.future;
+      await pair.close();
+      await rejected;
+      bindWait!.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, isNot(contains('readKey')));
+    },
+  );
 }

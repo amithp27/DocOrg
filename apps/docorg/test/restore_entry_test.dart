@@ -13,14 +13,20 @@ void main() {
       files = MethodChannel(ExperimentalAndroidRestoreFiles.channelName);
   late List<String> rootCalls, fileCalls;
   var malformed = false;
+  var oneEnrollment = false;
   setUp(() {
     rootCalls = [];
     fileCalls = [];
     malformed = false;
+    oneEnrollment = false;
     messenger.setMockMethodCallHandler(roots, (call) async {
       rootCalls.add(call.method);
       if (call.method == 'listEnrollments') {
-        return malformed ? ['../invalid'] : <String>[];
+        return malformed
+            ? ['../invalid']
+            : oneEnrollment
+            ? ['00000000000000000000000000000002']
+            : <String>[];
       }
       fail('No old root or new enrollment authentication expected');
     });
@@ -90,6 +96,40 @@ void main() {
       expect(find.byTooltip('Restore a separate wallet'), findsOneWidget);
       expect(rootCalls, ['listEnrollments']);
       expect(fileCalls, isEmpty);
+    },
+  );
+  testWidgets(
+    'locked selected wallet reaches Recover without loading its old root',
+    (tester) async {
+      oneEnrollment = true;
+      await tester.pumpWidget(
+        const DocSafeApp(home: ExperimentalExistingWalletEntry()),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('User'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Backup & recovery'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Recover files on this phone'), findsOneWidget);
+      await tester.runAsync(
+        () async => tester.tap(find.byTooltip('Recover files on this phone')),
+      );
+      for (
+        var n = 0;
+        n < 300 && find.text('Action cancelled.').evaluate().isEmpty;
+        n++
+      ) {
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 1)),
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Action cancelled.'), findsOneWidget);
+      expect(rootCalls, ['listEnrollments']);
+      expect(fileCalls, contains('chooseKey'));
+      expect(fileCalls, isNot(contains('chooseArchive')));
+      expect(fileCalls, isNot(contains('readKey')));
     },
   );
 }

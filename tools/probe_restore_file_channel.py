@@ -34,8 +34,8 @@ with tempfile.TemporaryDirectory(prefix='docsafe-restore-channel-') as temp:
     print(result.stdout.strip())
     if result.returncode:
         print(result.stderr[-6000:]);result.check_returncode()
-    assert 'PASS_RESTORE_FILE_CHANNEL cases=16' in result.stdout
-record={'host_cases':16,'scope':'Actual compiled broker/capability/helpers + real generated host files; Android/provider/auth/codec shims, no device admission',
+    assert 'PASS_RESTORE_FILE_CHANNEL cases=20' in result.stdout
+record={'host_cases':20,'scope':'Actual compiled broker/capability/helpers + real generated host files; Android/provider/auth/codec shims, no device admission',
         'source_sha256':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest()
                          for p in [native/(name+'.kt') for name in names]+sources},
         'class_sha256':{name:hashlib.sha256((kotlin/('dev/docorg/docorg/'+name+'.class')).read_bytes()).hexdigest() for name in names}}

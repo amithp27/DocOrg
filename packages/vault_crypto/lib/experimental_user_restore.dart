@@ -12,6 +12,7 @@ import 'experimental_recovery_check.dart';
 import 'experimental_recovery_kit.dart';
 import 'experimental_restore_archive_input.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
+import 'experimental_retained_history.dart';
 
 enum ExperimentalUserRestorePhase {
   idle,
@@ -32,14 +33,17 @@ final class ExperimentalUserRestoreFailure implements Exception {
     required this.newEnrollmentMayExist,
     required this.cleanupRequired,
     required this.enrollmentId,
+    this.sourceNeedsUpgrade = false,
   });
-  final bool newEnrollmentMayExist, cleanupRequired;
+  final bool newEnrollmentMayExist, cleanupRequired, sourceNeedsUpgrade;
   final String? enrollmentId;
   @override
   String toString() => cleanupRequired
       ? 'Restore cleanup must finish before replacement'
       : newEnrollmentMayExist
       ? 'Restored destination needs reconciliation'
+      : sourceNeedsUpgrade
+      ? 'Wallet storage needs an update; original files kept'
       : 'Restore did not finish; original files have been kept';
 }
 
@@ -60,6 +64,7 @@ final class ExperimentalUserRestore {
     required this.isCurrent,
     required this.createFreshPort,
     this.prepareArchive,
+    this.archiveSelectionIsExternal = true,
     this.onChanged,
   });
   final Future<void> Function() lockExistingWallet,
@@ -72,6 +77,9 @@ final class ExperimentalUserRestore {
   /// Synchronous, side-effect-free construction; no native IO before return.
   /// Returned port must reserve a NEW enrollment on wrap and refuse overwrite.
   final ExperimentalEnrollmentRootPort Function() createFreshPort;
+
+  /// Local source acquisition has no system picker lifecycle grace.
+  final bool archiveSelectionIsExternal;
 
   /// Optional synchronous setup for an already OWNED local repair input. No
   /// native IO/chooser here; it must own any copied key and join cleanup. The
@@ -106,6 +114,8 @@ final class ExperimentalUserRestore {
       _disposed = false,
       _uncertain = false,
       _destinationAttempted = false;
+  bool _sourceNeedsUpgrade = false;
+  bool get sourceNeedsUpgrade => _sourceNeedsUpgrade;
   ExperimentalUserRestorePhase _phase = ExperimentalUserRestorePhase.idle;
   ExperimentalUserRestorePhase get phase => _phase;
   bool get isBusy => _busy;
@@ -113,10 +123,9 @@ final class ExperimentalUserRestore {
   bool get awaitingExternalSelection =>
       _busy &&
       !_cancelled &&
-      {
-        ExperimentalUserRestorePhase.choosingKey,
-        ExperimentalUserRestorePhase.choosingArchive,
-      }.contains(_phase);
+      (_phase == ExperimentalUserRestorePhase.choosingKey ||
+          archiveSelectionIsExternal &&
+              _phase == ExperimentalUserRestorePhase.choosingArchive);
   void _state(ExperimentalUserRestorePhase phase) {
     _phase = phase;
     try {
@@ -132,6 +141,8 @@ final class ExperimentalUserRestore {
   }
 
   void _record(Object error) {
+    if (error is ExperimentalLegacyHistoryUnavailable)
+      _sourceNeedsUpgrade = true;
     if (error is ExperimentalRestoreNeedsReconciliation ||
         error is ExperimentalRestoreCleanupRequired)
       _uncertain = true;
@@ -144,6 +155,7 @@ final class ExperimentalUserRestore {
             _uncertain || _destinationAttempted || _locator != null,
         cleanupRequired: cleanup,
         enrollmentId: _locator,
+        sourceNeedsUpgrade: _sourceNeedsUpgrade,
       );
   void _wipe() {
     Object? failure;

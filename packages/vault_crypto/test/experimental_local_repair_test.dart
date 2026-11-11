@@ -12,6 +12,7 @@ import 'package:vault_crypto/experimental_enrollment_restore.dart';
 import 'package:vault_crypto/experimental_local_repair.dart';
 import 'package:vault_crypto/experimental_recovery_envelope.dart';
 import 'package:vault_crypto/experimental_recovery_registry.dart';
+import 'package:vault_crypto/experimental_recovery_kit.dart';
 import 'package:vault_crypto/experimental_retained_history.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
@@ -117,6 +118,27 @@ final class ReadOnly implements ExperimentalCiphertextSource {
 }
 
 final class Fixture {
+  static Future<(Fixture, Uint8List)> generatedWithKey({
+    bool legacy = false,
+  }) async {
+    final sodium = await SodiumSumoInit.init(), fixture = Fixture();
+    await fixture.build(sodium, legacy: legacy, registered: !legacy);
+    try {
+      return (
+        fixture,
+        ExperimentalRecoveryKitCodec.encode(
+          sodium: sodium,
+          recoveryKey: fixture.recovery,
+          vaultId: id(1),
+          envelopeId: id(9),
+        ),
+      );
+    } catch (_) {
+      fixture.recovery.dispose();
+      rethrow;
+    }
+  }
+
   final store = Store();
   late ReadOnly source;
   late SecureKey recovery;

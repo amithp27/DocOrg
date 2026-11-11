@@ -83,6 +83,8 @@ void main() {
   ExperimentalUserRestore workflow({
     bool throwPrepare = false,
     bool cancelPrepare = false,
+    Completer<void>? selectionWait,
+    Completer<void>? selectionEntered,
   }) => operation = ExperimentalUserRestore(
     lockExistingWallet: () async => locked = true,
     chooseKey: () async {
@@ -91,12 +93,18 @@ void main() {
     },
     chooseArchive: () async {
       expect(key.reads, 0);
+      selectionEntered?.complete();
+      await selectionWait?.future;
       return input;
     },
     cancelKeySelection: () async {},
-    cancelArchiveSelection: input.close,
+    cancelArchiveSelection: () async {
+      if (selectionWait?.isCompleted == false) selectionWait!.complete();
+      await input.close();
+    },
     waitForForeground: () async {},
     isCurrent: () => current,
+    archiveSelectionIsExternal: false,
     createFreshPort: () {
       creates++;
       return port;
@@ -328,4 +336,74 @@ void main() {
     // First copy is the owned kit; injected disposal failure cannot become EOF.
     expect(fixture.store.reads.where((value) => value != hex(id(9))), isEmpty);
   });
+  test('local acquisition has no external-picker lifecycle grace', () async {
+    final entered = Completer<void>(), release = Completer<void>();
+    final job = workflow(selectionWait: release, selectionEntered: entered);
+    final running = job.start();
+    await entered.future;
+    expect(job.phase, ExperimentalUserRestorePhase.choosingArchive);
+    expect(job.awaitingExternalSelection, isFalse);
+    await job.cancel();
+    await running;
+    expect(creates, 0);
+    expect(nativeClosed, isTrue);
+  });
+  test(
+    'cancellation during fresh wrapping joins local input and wipes transfer',
+    () async {
+      port.wrapEntered = Completer<void>();
+      port.wrapReply = Completer<Uint8List>();
+      port.hideReservation = true;
+      final job = workflow(), running = job.start();
+      final rejected = expectLater(
+        running,
+        throwsA(isA<ExperimentalUserRestoreFailure>()),
+      );
+      await port.wrapEntered!.future;
+      await job.cancel();
+      await rejected;
+      expect(port.received, everyElement(0));
+      expect(port.memory.record, isNull);
+      expect(nativeClosed, isTrue);
+      expect(job.phase, ExperimentalUserRestorePhase.reconciliationRequired);
+    },
+  );
+  test(
+    'legacy ancestry reports storage upgrade rather than a wrong key',
+    () async {
+      fixture.recovery.dispose();
+      fixture = Fixture();
+      await fixture.build(sodium, legacy: true, registered: false);
+      input = ExperimentalLocalRepairArchiveInput(
+        source: fixture.source,
+        selection: fixture.selection,
+        cancelSource: () async {},
+        closeSource: () async => nativeClosed = true,
+        isCurrent: () => true,
+      );
+      key = KitSource(
+        ExperimentalRecoveryKitCodec.encode(
+          sodium: sodium,
+          recoveryKey: fixture.recovery,
+          vaultId: id(1),
+          envelopeId: id(9),
+        ),
+      );
+      final before = Map.of(fixture.store.files), job = workflow();
+      await expectLater(
+        job.start(),
+        throwsA(
+          isA<ExperimentalUserRestoreFailure>().having(
+            (error) => error.sourceNeedsUpgrade,
+            'upgrade',
+            isTrue,
+          ),
+        ),
+      );
+      expect(job.sourceNeedsUpgrade, isTrue);
+      expect(creates, 0);
+      expect(nativeClosed, isTrue);
+      expect(fixture.store.files, before);
+    },
+  );
 }

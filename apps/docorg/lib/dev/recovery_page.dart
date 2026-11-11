@@ -18,6 +18,7 @@ final class ExperimentalRecoveryServices {
     this.createCheck,
     this.createBackup,
     this.createRestore,
+    this.createRepair,
     this.openRestoredWallet,
     this.checkKey,
     this.exportBackup,
@@ -39,6 +40,7 @@ final class ExperimentalRecoveryServices {
   final ExperimentalUserBackup Function(void Function() changed)? createBackup;
   final ExperimentalUserRestore Function(void Function() changed)?
   createRestore;
+  final ExperimentalUserRestore Function(void Function() changed)? createRepair;
   final Future<void> Function(String enrollmentId)? openRestoredWallet;
 
   /// true only after verified completion; false is cancellation, never success.
@@ -75,6 +77,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
   String? _restoredId;
   bool _pending = false;
   bool _openingRestored = false;
+  bool _repairing = false;
   bool _otherAction = false;
   String? _message;
   bool get busy =>
@@ -186,7 +189,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
       builder: (context) => AlertDialog(
         title: Text(
           _restore?.isBusy == true
-              ? 'Stop restore?'
+              ? (_repairing ? 'Stop recovery?' : 'Stop restore?')
               : _backup?.isBusy == true
               ? 'Stop backup?'
               : _check?.isBusy == true
@@ -369,14 +372,17 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     }
   }
 
-  Future<void> _restoreBackup() async {
+  Future<void> _restoreBackup({bool local = false}) async {
     if (busy) return;
-    final factory = widget.services?.createRestore;
+    final factory = local
+        ? widget.services?.createRepair
+        : widget.services?.createRestore;
     if (factory == null) return;
     setState(() {
       _pending = true;
       _message = null;
       _restoredId = null;
+      _repairing = local;
     });
     try {
       await _restore?.dispose();
@@ -387,20 +393,31 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
         _restoredId = locator;
         _message = locator == null
             ? 'Action cancelled.'
+            : local
+            ? 'Wallet recovered separately. Your existing files were kept.'
             : 'Backup restored into a separate wallet.';
       }
     } on ExperimentalUserRestoreFailure catch (error) {
       if (mounted) {
-        _message = error.cleanupRequired
-            ? 'Cleanup needs another try. Your files have been kept.'
-            : error.newEnrollmentMayExist
-            ? 'Restore needs a check. Your existing files have been kept.'
-            : 'Restore did not finish. Check your key and backup.';
+        if (error.cleanupRequired) {
+          _message = 'Cleanup needs another try. Your files have been kept.';
+        } else if (error.newEnrollmentMayExist) {
+          _message = local
+              ? 'Recovery needs a check. Your existing files have been kept.'
+              : 'Restore needs a check. Your existing files have been kept.';
+        } else if (error.sourceNeedsUpgrade) {
+          _message = 'This wallet needs a storage update. Keep your original files and recovery key.';
+        } else {
+          _message = local
+              ? 'Recovery did not finish. Check your saved key.'
+              : 'Restore did not finish. Check your key and backup.';
+        }
       }
     } catch (_) {
       if (mounted) {
-        _message =
-            'Restore did not finish. Your existing files have been kept.';
+        _message = local
+            ? 'Recovery did not finish. Your existing files have been kept.'
+            : 'Restore did not finish. Your existing files have been kept.';
       }
     } finally {
       if (mounted) setState(() => _pending = false);
@@ -437,13 +454,19 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
               ExperimentalUserRestorePhase.choosingKey =>
                 'Choose your saved recovery key.',
               ExperimentalUserRestorePhase.choosingArchive =>
-                'Choose your encrypted backup.',
+                _repairing
+                    ? 'Opening encrypted files on this phone…'
+                    : 'Choose your encrypted backup.',
               ExperimentalUserRestorePhase.readingKey =>
                 'Reading your recovery key…',
               ExperimentalUserRestorePhase.readingArchive =>
-                'Checking your encrypted backup…',
+                _repairing
+                    ? 'Checking this phone’s encrypted wallet…'
+                    : 'Checking your encrypted backup…',
               ExperimentalUserRestorePhase.restoring =>
-                'Restoring and checking your wallet…',
+                _repairing
+                    ? 'Recovering and checking a separate wallet…'
+                    : 'Restoring and checking your wallet…',
               ExperimentalUserRestorePhase.cleanupRequired =>
                 'Cleanup needs another try.',
               _ => null,
@@ -511,7 +534,10 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
             children: [
               Text(
                 widget.wallet == null
-                    ? 'Restore your wallet'
+                    ? (services?.createRepair != null &&
+                              services?.createRestore == null
+                          ? 'Recover your wallet'
+                          : 'Restore your wallet')
                     : unlocked
                     ? (keys > 0
                           ? 'Recovery key set up'
@@ -591,8 +617,30 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                             'Backup restored into a separate wallet.',
                           ),
                   ),
+                  if (services?.createRepair != null)
+                    DocSafeIconAction(
+                      icon: Icons.healing_outlined,
+                      label: 'Recover',
+                      tooltip: 'Recover files on this phone',
+                      onPressed:
+                          busy ||
+                              restoreNeedsReview ||
+                              _restoredId != null ||
+                              _repairing &&
+                                  (_restore?.sourceNeedsUpgrade ?? false)
+                          ? null
+                          : () => _restoreBackup(local: true),
+                    ),
                 ],
               ),
+              if (services?.createRepair != null)
+                const Padding(
+                  padding: EdgeInsets.only(top: 16),
+                  child: Text(
+                    'Restore uses a backup file. Recover checks encrypted files already on this phone.',
+                    style: TextStyle(fontSize: 12, color: muted),
+                  ),
+                ),
               const SizedBox(height: 24),
               if (services == null)
                 const Text(
@@ -622,7 +670,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                     child: const Text('Unlock'),
                   ),
                 ),
-              if (busy) ...[
+              if (busy && !cleanupRequired) ...[
                 const SizedBox(height: 12),
                 const LinearProgressIndicator(),
                 const SizedBox(height: 12),

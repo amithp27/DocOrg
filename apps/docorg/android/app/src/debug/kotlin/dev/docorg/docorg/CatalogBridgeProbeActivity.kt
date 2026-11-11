@@ -71,8 +71,8 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.restore_files"),
             admitted=true) // Generated-only reviewed restore; no production/physical admission.
         localRepair=ExperimentalLocalRepairBridge(this,
-            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.local_repair"))
-        // Admission remains false until owned repair coordinator/UI checks pass.
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.local_repair"),
+            admitted=true) // Generated-only owned Recover; no production/physical admission.
         documentSources = ExperimentalDocumentSourceBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)
         privateViews = ExperimentalPrivateViewBridge(this,

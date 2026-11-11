@@ -4,7 +4,9 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
-| Owned local repair input14 | Reuse restore with key-file close before preparation, early copied-key disposal, source release before EOF/publication/root close and retained cancellation/cleanup faults. |
+| Generated Recover UI8 / entry3 | Verify account-free local recovery, explicit separate-wallet Open, legacy guidance, background/new-root focus, cleanup retry and large text. |
+| Key-only recovery binding / client36/native20 | Read a genuinely selected saved key without a dummy archive or old root; reject pair mixing, stale/late/uncertain operations and close-before-choose allocation. |
+| Owned local repair input17 | Reuse restore with key-file close before preparation, early copied-key disposal, source release before EOF/publication/root close and retained cancellation/cleanup faults. |
 | Local repair broker17 / Dart20 | Enforce gated opaque-ID read capability, live head checks, process ownership, cancellation/tombstones/lost replies and retained key/IO cleanup. |
 | Native local repair source15 | Read only exact retained public/ciphertext state without old Keystore access; retain process leases, partial opens and failed cleanup. |
 | Portable local repair27 | Authenticate matching kit/root/enrollment/current and historical bytes after original-root destruction, with separate restore and revocation/opaque cleanup faults. |

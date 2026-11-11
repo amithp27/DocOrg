@@ -1,6 +1,6 @@
 # Gated local repair source channel
 
-11 November2026. `docsafe.experimental.local_repair` is registered only in the generated debug Activity; **native admission remains false**. The Dart client is implemented/tested but not wired to a user workflow. This continues the [repair foundation](local-repair.md). Native host shims and mock Dart transport are separate component evidence, not a composed Android/device proof.
+11 November2026. `docsafe.experimental.local_repair` is registered only in the generated debug Activity; **generated-only native admission is now enabled** after the [owned Recover UI checks](evidence/2026-11-11-local-recover-ui.md). Default constructor/production admission remains false; physical validation is pending. This continues the [repair foundation](local-repair.md). Native host shims and mock Dart transport are separate component evidence, not a composed Android/device proof.
 
 The caller constructs/retains one `ExperimentalAndroidLocalRepairSource` before open. It reserves one owner per channel/messenger and sends a fresh nonzero128-bit capability plus an exact enrollment locator. The native broker derives existing canonical directories from app-private no-backup storage, holds enrollment/store process leases and a head pin through its read-only helper. No URI, path, clock, root/recovery key, plaintext, account or old hardware-key authorization is accepted. Binding is a foreground epoch and byte-source capability, not OS authentication. Actual new-root wrapping must separately authenticate.
 
@@ -26,4 +26,4 @@ Dart validates exact selection fields, matching enrollment and bounded defensive
 
 Full app234, clean app analysis and generated/normal Android builds PASS. Crypto417VM/398Chrome and repair24 are unchanged prior packet evidence; no redundant rerun for an unimported Dart client/native broker. No phone/emulator/provider/auth/device/durability/security admission. Normal preview/browser/server and user color images are preserved; candidate is local and not installed.
 
-Next: owned saved-key/local-source repair orchestration, release source/archive before final root-port cleanup, explicit separate-wallet success/Open and account-free failure-entry access. Keep admission off until those checks pass. Preserve originals, legacy unknown history and uncertain destinations; physical validation last.
+Owned local input/Recover orchestration and explicit separate-wallet Open are now connected; local source release joins before EOF/publication/final root-port cleanup. Continue preservation/scale work and physical validation last. Preserve originals, legacy unknown history and uncertain destinations; physical validation last.

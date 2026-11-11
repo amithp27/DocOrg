@@ -10,6 +10,7 @@ import 'package:vault_crypto/experimental_recovery_setup.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_crypto/experimental_user_backup.dart';
 import 'package:vault_crypto/experimental_user_restore.dart';
+import 'package:vault_crypto/experimental_local_repair_input.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 
 import 'dev/experimental_android_document_source.dart';
@@ -18,6 +19,7 @@ import 'dev/experimental_android_recovery_files.dart';
 import 'dev/experimental_android_archive_destination.dart';
 import 'dev/experimental_android_archive_handoff.dart';
 import 'dev/experimental_android_restore_files.dart';
+import 'dev/experimental_android_local_repair.dart';
 import 'dev/recovery_page.dart';
 
 import 'dev/enrolled_wallet_page.dart';
@@ -276,6 +278,63 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     );
   }
 
+  ExperimentalUserRestore _createRepair(
+    ExperimentalWalletController controller,
+    void Function() changed,
+  ) {
+    bool current() => mounted && identical(_controller, controller);
+    final key = ExperimentalAndroidRestoreFiles(
+      isCurrent: current,
+      keyOnly: true,
+    );
+    ExperimentalAndroidLocalRepairSource? native;
+    ExperimentalLocalRepairArchiveInput? local;
+    return ExperimentalUserRestore(
+      lockExistingWallet: controller.lock,
+      chooseKey: key.chooseKey,
+      chooseArchive: () async {
+        final source = native = ExperimentalAndroidLocalRepairSource(
+          isCurrent: current,
+        );
+        await source.open(controller.locator);
+        return local = ExperimentalLocalRepairArchiveInput(
+          source: source,
+          selection: source.selection,
+          isCurrent: current,
+          cancelSource: source.interrupt,
+          closeSource: source.close,
+        );
+      },
+      cancelKeySelection: key.cancelKeySelection,
+      cancelArchiveSelection: () async {
+        if (local != null) {
+          await local!.close();
+        } else {
+          await native?.close();
+        }
+      },
+      waitForForeground: _foreground,
+      isCurrent: current,
+      archiveSelectionIsExternal: false,
+      prepareArchive: (selected, sodium, secret, vault, envelope) {
+        if (selected is! ExperimentalLocalRepairArchiveInput) {
+          throw StateError('Wrong local repair owner');
+        }
+        selected.prepare(
+          sodium: sodium,
+          recoveryKey: secret,
+          vaultId: vault,
+          envelopeId: envelope,
+        );
+      },
+      createFreshPort: () => _restoreCustody = ExperimentalAndroidRootCustody(
+        createEnrollment: true,
+        waitForForeground: _foreground,
+      ),
+      onChanged: changed,
+    );
+  }
+
   Future<void> _openRestored(String locator) async {
     if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator) ||
         locator == '00000000000000000000000000000000') {
@@ -346,6 +405,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
             _restoreCustody?.awaitingAuthentication == true,
         recoveryServices: ExperimentalRecoveryServices(
           createRestore: (changed) => _createRestore(controller, changed),
+          createRepair: (changed) => _createRepair(controller, changed),
           openRestoredWallet: _openRestored,
           createBackup: (changed) => _createBackup(controller, changed),
           createCheck: (changed) => ExperimentalRecoveryCheck(

@@ -42,11 +42,16 @@ final class _Broker {
 final class ExperimentalAndroidRestoreFiles {
   ExperimentalAndroidRestoreFiles({
     required this.isCurrent,
+    this.keyOnly = false,
     MethodChannel channel = const MethodChannel(channelName),
   }) : _broker = _Broker.get(channel);
   static const channelName = 'docsafe.experimental.restore_files';
   final _Broker _broker;
   final bool Function() isCurrent;
+
+  /// Local repair selects a saved key without choosing an external archive.
+  /// Native binding still verifies actual selection/foreground, not old-root auth.
+  final bool keyOnly;
   ExperimentalAndroidRestoreKey? _key;
   ExperimentalAndroidRestoreArchive? _archive;
   Future<void>? _binding;
@@ -77,7 +82,7 @@ final class ExperimentalAndroidRestoreFiles {
   }
 
   Future<ExperimentalAndroidRestoreArchive?> chooseArchive() async {
-    if (_archive != null || _key == null) {
+    if (keyOnly || _archive != null || _key == null) {
       throw StateError('Select restore key first');
     }
     _key!._fresh();
@@ -92,21 +97,21 @@ final class ExperimentalAndroidRestoreFiles {
     () async {
       try {
         final key = _key, archive = _archive;
-        if (key == null || archive == null) {
+        if (key == null || !keyOnly && archive == null) {
           throw StateError('Select both recovery files');
         }
         key._fresh();
-        archive._fresh();
+        if (!keyOnly) archive!._fresh();
         final reply = await _broker.channel.invokeMapMethod<String, dynamic>(
-          'bindInputs',
-          {'key': key._token, 'archive': archive._token},
+          keyOnly ? 'bindKey' : 'bindInputs',
+          {'key': key._token, if (!keyOnly) 'archive': archive!._token},
         );
         key._fresh();
-        archive._fresh();
+        if (!keyOnly) archive!._fresh();
         if (reply == null ||
-            reply.length != 2 ||
+            reply.length != (keyOnly ? 1 : 2) ||
             reply['key'] != key._token ||
-            reply['archive'] != archive._token) {
+            !keyOnly && reply['archive'] != archive!._token) {
           throw const FormatException('Invalid restore input binding');
         }
         result.complete();
