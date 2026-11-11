@@ -19,9 +19,9 @@ import dev.docorg.docorg.source.ExperimentalGeneratedSource
 import dev.docorg.docorg.source.ExperimentalSourceInput
 import dev.docorg.docorg.source.ExperimentalSourceLength
 import dev.docorg.docorg.source.ExperimentalDetachedSourceCleanup
+import dev.docorg.docorg.source.ExperimentalAndroidSourceMetadata
+import dev.docorg.docorg.source.ExperimentalSourceMetadata
 import dev.docorg.docorg.storage.ExperimentalJoinedInvalidation
-import android.provider.OpenableColumns
-import android.provider.DocumentsContract
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -46,6 +46,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
         val opened=AtomicBoolean(false)
         val signal=CancellationSignal()
         val input=ExperimentalSourceInput()
+        val metadata=ExperimentalSourceMetadata.Owner()
         val descriptor=AtomicReference<AssetFileDescriptor?>()
         var length:ExperimentalSourceLength?=null
         var enrollment:String?=null;var store:ByteArray?=null;var rootGeneration:Long?=null
@@ -71,6 +72,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             source.input.close() // Retain the owned reference if close fails.
             source.descriptor.set(null) // The input owns and closes its descriptor.
         } catch(error:Exception) { if(failure==null)failure=error }
+        try { source.metadata.close() } catch(error:Exception) { if(failure==null)failure=error }
         if(source.input.get()==null) {
             try { source.generated?.close() } catch(error:Exception) { if(failure==null)failure=error }
             try { source.capture?.close() } catch(error:Exception) { if(failure==null)failure=error }
@@ -93,7 +95,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             // Retry AFTER in-flight open/read returns: an input may have been
             // allocated after the early cancellation attempt saw null.
             io.execute {
-                try{closeSource(source)}catch(error:Exception){if(failure==null)failure=error}
+                try{closeSource(source);check(source.metadata.released())}catch(error:Exception){if(failure==null)failure=error}
                 if(failure==null)sources.remove(source.id,source)
                 val error=failure
                 activity.runOnUiThread {complete?.invoke(error)}
@@ -411,28 +413,15 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             var mediaType:String?=null
             var released=false
             try{
-                active(source)
                 // Do not add an uncancellable getType binder call to this
                 // joined IO queue. Unsupported provider projections fail closed.
-                activity.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE),null,null,null,source.signal)?.use{cursor->
-                    if(cursor.moveToFirst()){
-                        val mime=cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                        if(mime>=0 && !cursor.isNull(mime))mediaType=cursor.getString(mime)?.takeIf {
-                            it in setOf("application/pdf","image/jpeg","image/png")
-                        }
-                        val label=cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                        if(label>=0 && !cursor.isNull(label))name=cursor.getString(label)
-                        val length=cursor.getColumnIndex(OpenableColumns.SIZE)
-                        if(length>=0 && !cursor.isNull(length))size=cursor.getLong(length)
-                    }
+                val metadata=ExperimentalAndroidSourceMetadata.read(activity.contentResolver,uri,source.signal,source.metadata,MAX) {
+                    active(source)
                 }
-                active(source)
-                if(name.isBlank() || name.length>240 || name.toByteArray(Charsets.UTF_8).size>480 || name.any{it.code<32 || it.code==127})name="Document"
-                check(size==null || size!! in 0..MAX)
+                name=metadata.name;size=metadata.sizeHint;mediaType=metadata.mediaType
             }catch(error:Exception){
                 failure=error
-                try{closeSource(source);sources.remove(source.id,source);released=true}catch(cleanup:Exception){error.addSuppressed(cleanup)}
+                try{closeSource(source);check(source.metadata.released());sources.remove(source.id,source);released=true}catch(cleanup:Exception){error.addSuppressed(cleanup)}
             }
             activity.runOnUiThread {
                 if(destroyed)return@runOnUiThread // destroy already resolved picker and owns cleanup.

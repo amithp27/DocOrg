@@ -32,6 +32,8 @@ The owned C-only index reference now excludes the legacy entropy fallback and pa
 
 A separate generated Binder probe now passes three groups/56 assertions for joined close, blocked-work revocation, late-result rejection and exact client/worker death. Its package/processes are removed after testing. This is an application-owned simulation, not keyed JNI/SQLite or production UI-lifecycle admission. [Evidence](docs/implementation/evidence/2026-11-12-index-worker-binder.md).
 
+The Select metadata path now retains failed cursor cleanup and shares its actual query helper with provider tests. Ten host policy groups, four Android provider groups/138 assertions, both Android debug builds and18 focused source/intake widgets pass. Real intake remains disabled pending the remaining integration/physical gates. [Contract and evidence](docs/implementation/source-metadata-query.md).
+
 The generated wallet already supports trips/traveler-linked IDs and typed document metadata. Real Select/Capture and Google/Apple login remain gated; owned provider configuration is absent. Source admission, scalable encrypted indexing and broader migration/device validation remain open; the [Amith scenario ledger](docs/implementation/evidence/2026-11-10-amith-tests.md) records scoped results and gaps. Phone validation stays last. The isolated Android emulator passes entry/unsupported-format preservation checks, but refuses protected-root enrollment because its key authentication is not hardware-backed. The hardware requirement remains unchanged; emulator tests cannot replace physical key-custody validation.
 
 

@@ -710,3 +710,15 @@ Evidence: nine host stub groups;17 mock/preflight/marker tests (independent repl
 | Probe provenance and result gates | Refuse changed APK/source, stale/duplicate nonce, failed listings, pending owners and expired or mis-scoped results. |
 
 Three actual API35 groups/56 assertions and11 mock guards pass; independent QA replays mocks and observes saved runtime/teardown evidence. No JNI/SQLite/key/production-UI/forced-recreation acceptance. [Evidence](evidence/2026-11-12-index-worker-binder.md).
+
+## Selected-source metadata and cursor ownership
+
+| Test name | Intent |
+| --- | --- |
+| Metadata defaults and bounds | Preserve supported Unicode names and hints; fall back for missing/invalid names or MIME and reject out-of-range size hints. |
+| Single projection rejection | Refuse an unsupported projection without retry or uncancellable getType. |
+| Retained cursor cleanup | Keep an exact failed-close row, refuse replacement and release only after acknowledged retry; retain late acquisition after revocation. |
+| Cancellation-aware provider IPC | Verify a real signal reaches the separate provider and honored cancellation returns no metadata. |
+| Ignored cancellation and late cursor | Retain query ownership, refuse replacement, release the blocked fixture and close/discard late data before retirement. |
+
+Ten host fake-row groups and four API35 provider groups/138 assertions pass. Provider openFile/getType counters remain zero; source/helper and different-process controls are checked. Independent QA observes saved evidence and replays twelve mock guards. Full bridge/provider-close faults/real intake remain open. [Authority](source-metadata-query.md).

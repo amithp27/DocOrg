@@ -14,12 +14,10 @@ class ProbeGuards(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='docsafe-binder-input-') as name:
             root = Path(name).resolve()
             folder = root / '.local/verification/build'; folder.mkdir(parents=True)
-            source = root / 'tools/index-worker-proof'; source.mkdir(parents=True)
-            names = ['Wire.java', 'IndexWorkerService.java', 'ClientLifeService.java',
-                     'WorkerProbeActivity.java', 'AndroidManifest.xml']
+            files = probe.probe_sources(root)
             sources = {}
-            for filename in names:
-                path = source / filename; path.write_text('public fixture ' + filename)
+            for filename, path in files.items():
+                path.parent.mkdir(parents=True, exist_ok=True); path.write_text('public fixture ' + filename)
                 sources[filename] = hashlib.sha256(path.read_bytes()).hexdigest()
             apk = folder / 'probe.apk'; apk.write_bytes(b'public APK fixture')
             digest = hashlib.sha256(apk.read_bytes()).hexdigest()
@@ -28,7 +26,7 @@ class ProbeGuards(unittest.TestCase):
             if fault == 'status': value['status'] = 'PENDING'
             elif fault == 'package': value['package'] = 'not.our.probe'
             elif fault == 'hash': apk.write_bytes(b'changed fixture')
-            elif fault == 'source': (source / 'Wire.java').write_text('changed source')
+            elif fault == 'source': files['Wire.java'].write_text('changed source')
             report = folder / 'build.json'; report.write_text(json.dumps(value))
             with patch.object(probe, 'ROOT', root), patch.object(probe, 'APK_SHA', digest), \
                     patch.object(probe.subprocess, 'Popen') as spawn, \
@@ -53,6 +51,13 @@ class ProbeGuards(unittest.TestCase):
 
     def test_complete_scoped_result_is_accepted(self):
         probe.validate_result(self.result(), 'a' * 32)
+
+    def test_metadata_scope_is_separate_and_never_admits_real_intake(self):
+        value = self.result(); value.update(status='PASS_SOURCE_METADATA_QUERY', groups=4, pending_queries=0, real_intake_admitted=False)
+        probe.validate_result(value, 'a' * 32, True)
+        with self.assertRaises(RuntimeError): probe.validate_result(value, 'a' * 32)
+        value['real_intake_admitted'] = True
+        with self.assertRaises(RuntimeError): probe.validate_result(value, 'a' * 32, True)
 
     def test_stale_failed_partial_or_pending_results_refuse(self):
         for key, wrong in [('run_nonce', 'b' * 32), ('status', 'RUNNING'), ('groups', True),

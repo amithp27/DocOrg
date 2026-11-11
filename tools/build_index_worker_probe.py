@@ -16,12 +16,22 @@ from probe_sqlcipher_commoncrypto import run_leased_process, sha, terminated
 from probe_sqlcipher_owned_emulator import atomic_json, ROOT
 
 
+def probe_sources(root):
+    folder = root / 'tools/index-worker-proof'
+    files = {name: folder / name for name in ['Wire.java', 'IndexWorkerService.java', 'ClientLifeService.java',
+             'WorkerProbeActivity.java', 'AndroidManifest.xml']}
+    native = root / 'apps/docorg/android/app/src/debug/java/dev/docorg/docorg/source'
+    files.update({name: native / name for name in ['ExperimentalSourceMetadata.java', 'ExperimentalAndroidSourceMetadata.java']})
+    fixture = root / 'tools/source-metadata-proof'
+    files.update({name: fixture / name for name in ['MetadataFixtureProvider.java', 'MetadataProbeActivity.java']})
+    return files
+
+
 def main():
     lease = inherited_lease_fd()
     source = ROOT / 'tools/index-worker-proof'
-    names = ['Wire.java', 'IndexWorkerService.java', 'ClientLifeService.java',
-             'WorkerProbeActivity.java', 'AndroidManifest.xml']
-    hashes = {name: sha(source / name) for name in names}
+    files = probe_sources(ROOT)
+    hashes = {name: sha(path) for name, path in files.items()}
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     folder = ROOT / '.local/verification' / (f'index-worker-build-{stamp}-{os.getpid()}')
     folder.mkdir(mode=0o700)
@@ -63,7 +73,7 @@ def main():
         dex = folder / 'dex'; dex.mkdir(mode=0o700)
         command('javac', [java / 'bin/javac', '-source', '17', '-target', '17',
                 '-encoding', 'UTF-8', '-cp', android, '-d', classes,
-                *[source / name for name in names if name.endswith('.java')]])
+                *[path for name, path in files.items() if name.endswith('.java')]])
         command('dex', [build / 'd8', '--lib', android, '--min-api', '24',
                         '--output', dex, *sorted(classes.rglob('*.class'))])
         unsigned = folder / 'unsigned.apk'; aligned = folder / 'aligned.apk'; signed = folder / 'probe.apk'
@@ -86,7 +96,7 @@ def main():
         with zipfile.ZipFile(signed) as apk:
             if any(name.startswith('lib/') for name in apk.namelist()):
                 raise RuntimeError('Unexpected native library in Binder simulation')
-        if any(sha(source / name) != digest for name, digest in hashes.items()):
+        if any(sha(files[name]) != digest for name, digest in hashes.items()):
             raise RuntimeError('Probe source changed during build')
         state.update(status='BUILT_NOT_RUNTIME_ADMITTED', apk=str(signed.relative_to(ROOT)),
                      apk_bytes=signed.stat().st_size, apk_sha256=sha(signed))

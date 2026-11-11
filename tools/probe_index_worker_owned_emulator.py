@@ -20,9 +20,10 @@ import uuid
 from resource_job import inherited_lease_fd, LEASE_FD_ENV, LEASE_VERSION_ENV
 from probe_sqlcipher_commoncrypto import run_leased_process, sha, terminated
 from probe_sqlcipher_owned_emulator import atomic_json, ROOT, SERIAL, AVD, SDK, ADB
+from build_index_worker_probe import probe_sources
 
 PACKAGE = 'dev.docsafe.indexworkerprobe'
-APK_SHA = 'd2e64f9ef87c73e74ab23ee3630f3999154d7364da8b0a2e22774b95274e8adc'
+APK_SHA = 'd93d562a80823ced238eeb26ffb09737c7e141600f5ac340adc7b58d6f1240b4'
 
 
 def package_present(code, output):
@@ -80,32 +81,36 @@ def load_build(path):
             not 0 < apk.stat().st_size <= 1048576 or sha(apk) != APK_SHA or
             built.get('apk_sha256') != APK_SHA):
         raise RuntimeError('Probe APK scope/pin mismatch')
-    source = ROOT / 'tools/index-worker-proof'
-    names = {'Wire.java', 'IndexWorkerService.java', 'ClientLifeService.java',
-             'WorkerProbeActivity.java', 'AndroidManifest.xml'}
-    if set(built.get('sources', {})) != names or any(
-            sha(source / name) != built['sources'][name] for name in names):
+    files = probe_sources(ROOT)
+    if set(built.get('sources', {})) != set(files) or any(
+            sha(path) != built['sources'][name] for name, path in files.items()):
         raise RuntimeError('Probe source differs from reviewed build')
     return apk
 
 
-def validate_result(value, nonce):
-    if (value.get('run_nonce') != nonce or value.get('status') != 'PASS_BINDER_SIMULATION' or
-            type(value.get('groups')) is not int or value['groups'] != 3 or
-            type(value.get('assertions')) is not int or value['assertions'] < 50 or
+def validate_result(value, nonce, metadata=False):
+    expected_status = 'PASS_SOURCE_METADATA_QUERY' if metadata else 'PASS_BINDER_SIMULATION'
+    count = 4 if metadata else 3
+    pending = 'pending_queries' if metadata else 'pending_bindings'
+    if (value.get('run_nonce') != nonce or value.get('status') != expected_status or
+            type(value.get('groups')) is not int or value['groups'] != count or
+            type(value.get('assertions')) is not int or value['assertions'] < (30 if metadata else 50) or
             value.get('cleanup_pending') is not False or
-            type(value.get('pending_bindings')) is not int or value['pending_bindings'] != 0 or
+            type(value.get(pending)) is not int or value[pending] != 0 or
             value.get('actual_sqlite_jni_keys') != 'NOT_RUN' or value.get('deadline_expired') is not False or
             value.get('phase') != 'complete' or value.get('ownership_model') != 'application-owned' or
             value.get('production_ui_lifecycle') != 'NOT_RUN'):
         raise RuntimeError('Generated Binder result is stale, incomplete or failed')
+    if metadata and value.get('real_intake_admitted') is not False:
+        raise RuntimeError('Generated metadata result cannot admit real intake')
 
 
 def main():
     lease = inherited_lease_fd()
-    if len(sys.argv) != 2:
-        raise SystemExit('Pass the reviewed generated Binder APK build report')
-    built = Path(sys.argv[1]).resolve(strict=True)
+    metadata = len(sys.argv) == 3 and sys.argv[1] == '--metadata'
+    if not metadata and len(sys.argv) != 2:
+        raise SystemExit('Pass [--metadata] reviewed generated API APK build report')
+    built = Path(sys.argv[2] if metadata else sys.argv[1]).resolve(strict=True)
     apk = load_build(built)
     awake_path = ROOT / '.local/verification/docsafe-emulator-awake.json'
     awake = json.loads(awake_path.read_text())
@@ -117,7 +122,7 @@ def main():
     host.mkdir(mode=0o700)
     report = host / 'report.json'
     nonce = uuid.uuid4().hex
-    state = {'status': 'PENDING', 'scope': 'Generated Binder simulation only; no SQLite/JNI/app keys',
+    state = {'status': 'PENDING', 'scope': 'Generated metadata query only' if metadata else 'Generated Binder simulation only; no SQLite/JNI/app keys',
              'serial': SERIAL, 'avd': AVD, 'build_report': str(built.relative_to(ROOT)),
              'apk_sha256': APK_SHA, 'run_nonce': nonce, 'steps': [],
              'package_cleanup_required': False, 'awake_restore_required': False,
@@ -224,19 +229,21 @@ def main():
             raise RuntimeError('Device diagnostic time is unavailable')
         state['logcat_since'] = since
         atomic_json(report, state)
-        owned('am', 'start', '--user', '0', '-W', '-n', PACKAGE + '/.WorkerProbeActivity',
+        activity = '.MetadataProbeActivity' if metadata else '.WorkerProbeActivity'
+        tag = 'DocSafeMetadataProbeResult:I' if metadata else 'DocSafeWorkerProbeResult:I'
+        owned('am', 'start', '--user', '0', '-W', '-n', PACKAGE + '/' + activity,
               '--es', 'run_nonce', nonce)
         print('Owned AVD running generated Binder simulation', flush=True)
         deadline = time.monotonic() + 70
         while True:
             identity()
             code, text = adb('shell', shlex.join(['logcat', '-d', '-T', since, '-b', 'main', '-v', 'raw',
-                '--uid=' + str(uid), '-s', 'DocSafeWorkerProbeResult:I', '*:S']), allow_failure=True)
+                '--uid=' + str(uid), '-s', tag, '*:S']), allow_failure=True)
             value = logged_result(code, text, nonce)
             if value is not None:
                 atomic_json(host / 'public-result.json', value)
                 state['result'] = value
-                validate_result(value, nonce)
+                validate_result(value, nonce, metadata)
                 break
             if time.monotonic() >= deadline:
                 raise RuntimeError('Generated Binder result deadline')
@@ -289,12 +296,12 @@ def main():
         finally:
             if emulator_log is not None: emulator_log.close()
             if state['status'] == 'TEST_PASS_TEARDOWN_PENDING':
-                state['status'] = ('PASS_BINDER_SIMULATION_ONLY' if not state['package_cleanup_required']
+                state['status'] = (('PASS_SOURCE_METADATA_QUERY_ONLY' if metadata else 'PASS_BINDER_SIMULATION_ONLY') if not state['package_cleanup_required']
                     and not state['awake_restore_required'] and state.get('owned_emulator_stopped') else 'FAIL')
             atomic_json(report, state)
             signal.signal(signal.SIGTERM, previous)
             print(state['status'], str(report.relative_to(ROOT)), flush=True)
-        if state['status'] != 'PASS_BINDER_SIMULATION_ONLY' and sys.exc_info()[0] is None:
+        if state['status'] not in ('PASS_BINDER_SIMULATION_ONLY', 'PASS_SOURCE_METADATA_QUERY_ONLY') and sys.exc_info()[0] is None:
             raise RuntimeError('Owned Binder probe teardown incomplete')
 
 

@@ -9,5 +9,8 @@
         android:directBootAware="true" android:process=":indexworker"/>
     <service android:name=".ClientLifeService" android:exported="false"
         android:directBootAware="true" android:process=":client"/>
+    <activity android:name=".MetadataProbeActivity" android:exported="true" android:directBootAware="true"/>
+    <provider android:name=".MetadataFixtureProvider" android:authorities="dev.docsafe.indexworkerprobe.metadata"
+        android:exported="false" android:directBootAware="true" android:process=":metadata_provider"/>
   </application>
 </manifest>
