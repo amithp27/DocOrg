@@ -20,14 +20,17 @@ import 'experimental_restore_archive_input_test.dart' show Source;
 final class FreshPort implements ExperimentalEnrollmentRootPort {
   final memory = MemoryPort();
   bool reserved = false, failClose = false, failCancel = false;
+  bool hideReservation = false;
   Completer<void>? wrapEntered;
   Completer<Uint8List>? wrapReply;
   Uint8List? received;
   void Function()? onCancel;
   @override
-  String? get enrollmentId => reserved ? memory.enrollmentId : null;
+  String? get enrollmentId =>
+      reserved && !hideReservation ? memory.enrollmentId : null;
   @override
-  Uint8List? get storeId => reserved ? memory.storeId : null;
+  Uint8List? get storeId =>
+      reserved && !hideReservation ? memory.storeId : null;
   @override
   Future<Uint8List> wrap(Uint8List root, Uint8List vault) async {
     reserved = true;
@@ -450,6 +453,20 @@ void main() {
       expect(creates, 0);
     },
   );
+  test('failed authentication before locator reply retains possible native reservation', () async {
+    fresh.hideReservation = true;
+    fresh.wrapEntered = Completer<void>();
+    fresh.wrapReply = Completer<Uint8List>();
+    final job = create(), pending = job.start();
+    final rejected = expectLater(pending, throwsA(failure(destination: true)));
+    await fresh.wrapEntered!.future;
+    await job.cancel();
+    await rejected;
+    expect(job.recoveredEnrollmentId, isNull);
+    expect(job.phase, ExperimentalUserRestorePhase.reconciliationRequired);
+    expect(fresh.memory.record, isNull);
+    expect(original.data!.head, head);
+  });
   test('root revocation can reenter cancellation without recursion or a second owner', () async {
     fresh.wrapEntered = Completer<void>();
     fresh.wrapReply = Completer<Uint8List>();

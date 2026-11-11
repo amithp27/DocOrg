@@ -617,4 +617,17 @@ Seventeen Flutter cases and16 compiled-handler host cases PASS; full app135 and 
 | Read-only key codec frames | Copy framework-owned immutable replies, clear owned keys on close/revoke, and reject late frames without mutating borrowed storage. |
 | Missing plugin scope | Treat only the initial chooser MissingPlugin as unallocated; missing cleanup keeps the exact owner retained. |
 
-32 Flutter transport cases/full app204 pass; native gate stays off until UI/integration checks.
+32 Flutter transport cases pass; final app214 and generated-only native Restore/UI wiring now pass. Physical/production admission remains open.
+
+## Generated Restore UI
+
+| Test name | Intent |
+| --- | --- |
+| Verified separate Restore/Open | Restore actual generated ciphertext, preserve the original wallet, and open the new enrollment only on explicit choice after cleanup. |
+| Account-free new-device Restore | Recover without old controller, device key or provider account; reject malformed native discovery fallback. |
+| Restore UI faults | Keep source/destination state on invalid key or failed close; retry cleanup without another enrollment or false success/Open. |
+| New-port authentication focus | Allow actual pending authentication to own inactive focus while old wallet is locked; hidden/paused cancels and wipes transfer. |
+| Unknown native reservation | Treat failed wrap before a returned locator as possible new enrollment, preserving reconciliation. |
+| Restore accessibility | Keep tiny-caption actions usable on small screens at200% text. |
+
+Final recovery21/parent8/entry2 widgets, coordinator24 and full app214/crypto379VM/360Chrome pass; physical admission remains last. See [evidence](evidence/2026-11-11-restore-ui.md).

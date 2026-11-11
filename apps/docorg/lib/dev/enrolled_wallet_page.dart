@@ -118,7 +118,10 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final ownedAuth =
         state == AppLifecycleState.inactive &&
-        wallet.phase == ExperimentalWalletPhase.unlocking &&
+        {
+          ExperimentalWalletPhase.unlocking,
+          ExperimentalWalletPhase.locked,
+        }.contains(wallet.phase) &&
         widget.authenticationOwnsFocus?.call() == true;
     if (state != AppLifecycleState.resumed && !ownedAuth) {
       final input = _intake;

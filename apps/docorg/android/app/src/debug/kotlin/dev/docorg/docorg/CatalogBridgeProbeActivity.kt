@@ -67,7 +67,8 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             rootBridge,archives::authorizePublishedRead,
             admitted=true) // Generated-wallet debug target only; no production/source admission.
         restoreFiles=ExperimentalRestoreFileBridge(this,
-            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.restore_files")) // Admission off pending clients/UI checks.
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.restore_files"),
+            admitted=true) // Generated-only reviewed restore; no production/physical admission.
         documentSources = ExperimentalDocumentSourceBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)
         privateViews = ExperimentalPrivateViewBridge(this,

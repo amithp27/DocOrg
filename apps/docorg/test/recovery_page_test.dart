@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_crypto/experimental_user_backup.dart';
+import 'package:vault_crypto/experimental_user_restore.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
@@ -23,6 +24,11 @@ import '../../../packages/vault_crypto/test/experimental_archive_export_test.dar
     show Destination;
 import '../../../packages/vault_crypto/test/experimental_archive_handoff_test.dart'
     show ArchiveSource;
+import '../../../packages/vault_crypto/test/experimental_user_restore_test.dart'
+    show FreshPort;
+import '../../../packages/vault_crypto/test/experimental_restore_archive_input_test.dart'
+    as restore_input
+    show Source;
 
 void main() {
   late MemoryPort memory;
@@ -31,6 +37,12 @@ void main() {
   ExperimentalRecoverySetup? operation;
   ExperimentalRecoveryCheck? check;
   ExperimentalUserBackup? backup;
+  ExperimentalUserRestore? restore;
+  late FreshPort fresh;
+  late restore_input.Source restoreArchive;
+  void Function()? restoreProbe;
+  bool authOwnsFocus = false;
+  String? openedRestored;
   late UserTarget backupTarget;
   late Destination privateBackup;
   ArchiveSource? published;
@@ -42,9 +54,17 @@ void main() {
     operation = null;
     check = null;
     backup = null;
+    restore = null;
+    fresh = FreshPort();
+    restoreProbe = null;
+    authOwnsFocus = false;
+    openedRestored = null;
     backupTarget = UserTarget();
     privateBackup = Destination();
     published = null;
+    restoreArchive = restore_input.Source(
+      () => Stream.value(Uint8List.fromList(backupTarget.file.bytes)),
+    );
     backupProbe = null;
     source = null;
     await prepareSyntheticDeviceEnrollment(
@@ -65,18 +85,44 @@ void main() {
     backupTarget.file.failInterrupt = false;
     published?.failClose = false;
     published?.failInterrupt = false;
+    restoreArchive.failClose = false;
+    restoreArchive.failInterrupt = false;
+    fresh.failClose = false;
+    fresh.failCancel = false;
+    await restore?.dispose();
     await backup?.dispose();
     await check?.dispose();
     await operation?.dispose();
     await wallet.dispose();
     destination.file?.fillRange(0, destination.file!.length, 0);
     memory.dispose();
+    fresh.memory.dispose();
   });
+  ExperimentalUserRestore createRestore(
+    void Function() changed, {
+    bool withoutWallet = false,
+    Future<ExperimentalKitSource?> Function()? chooseKey,
+  }) => restore = ExperimentalUserRestore(
+    lockExistingWallet: withoutWallet ? () async {} : wallet.lock,
+    chooseKey: chooseKey ?? () async => source,
+    chooseArchive: () async => restoreArchive,
+    cancelKeySelection: () async {},
+    cancelArchiveSelection: () async {},
+    waitForForeground: () async {},
+    isCurrent: () => true,
+    createFreshPort: () => fresh,
+    onChanged: () {
+      changed();
+      restoreProbe?.call();
+    },
+  );
   Future<void> open(
     WidgetTester tester, {
     bool enabled = true,
     bool checkEnabled = false,
     bool backupEnabled = false,
+    bool restoreEnabled = false,
+    Future<ExperimentalKitSource?> Function()? restoreChooseKey,
     Future<ExperimentalKitSource?> Function()? chooseKey,
     Future<void> Function()? cancelKey,
   }) async {
@@ -84,8 +130,16 @@ void main() {
       DocSafeApp(
         home: ExperimentalEnrolledWalletPage(
           controller: wallet,
+          authenticationOwnsFocus: () => authOwnsFocus,
           recoveryServices: enabled
               ? ExperimentalRecoveryServices(
+                  createRestore: !restoreEnabled
+                      ? null
+                      : (changed) =>
+                            createRestore(changed, chooseKey: restoreChooseKey),
+                  openRestoredWallet: (locator) async {
+                    openedRestored = locator;
+                  },
                   createBackup: !backupEnabled
                       ? null
                       : (changed) => backup = ExperimentalUserBackup(
@@ -203,6 +257,40 @@ void main() {
     }
     backupProbe = null;
     if (wait && backup?.isBusy != true) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
+  }
+
+  Future<void> prepareRestore(WidgetTester tester) async {
+    await open(tester, backupEnabled: true, restoreEnabled: true);
+    await save(tester);
+    source = KitSource(Uint8List.fromList(destination.file!));
+    await startBackup(tester);
+    source = KitSource(Uint8List.fromList(destination.file!));
+  }
+
+  Future<void> startRestore(WidgetTester tester, {bool wait = true}) async {
+    final terminal = Completer<void>();
+    restoreProbe = () {
+      if ({
+            ExperimentalUserRestorePhase.complete,
+            ExperimentalUserRestorePhase.cancelled,
+            ExperimentalUserRestorePhase.failed,
+            ExperimentalUserRestorePhase.reconciliationRequired,
+            ExperimentalUserRestorePhase.cleanupRequired,
+          }.contains(restore?.phase) &&
+          !terminal.isCompleted) {
+        terminal.complete();
+      }
+    };
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('Restore encrypted backup'));
+    });
+    if (wait) await drainBackup(tester, () => terminal.isCompleted);
+    restoreProbe = null;
+    if (wait && restore?.isBusy != true) {
       await tester.pumpAndSettle();
     } else {
       await tester.pump();
@@ -533,4 +621,177 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+  testWidgets(
+    'Restore verifies a separate enrollment and opens only on explicit choice',
+    (tester) async {
+      await prepareRestore(tester);
+      final before = Uint8List.fromList(memory.data!.head!);
+      await startRestore(tester);
+      expect(
+        find.text('Backup restored into a separate wallet.'),
+        findsOneWidget,
+      );
+      expect(fresh.memory.data!.head, before);
+      expect(memory.data!.head, before);
+      expect(source!.reply, everyElement(0));
+      expect(openedRestored, isNull);
+      expect(find.byTooltip('Open restored wallet'), findsOneWidget);
+      await tester.tap(find.byTooltip('Open restored wallet'));
+      await tester.pumpAndSettle();
+      expect(openedRestored, fresh.memory.enrollmentId);
+      expect(find.textContaining('DOCSAFE-RECOVERY-1:'), findsNothing);
+    },
+  );
+  testWidgets(
+    'new-device recovery needs no old controller or provider account',
+    (tester) async {
+      await prepareRestore(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        DocSafeApp(
+          home: ExperimentalRecoveryPage(
+            services: ExperimentalRecoveryServices(
+              createRestore: (changed) =>
+                  createRestore(changed, withoutWallet: true),
+              openRestoredWallet: (locator) async {
+                openedRestored = locator;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Save recovery key'), findsNothing);
+      expect(find.text('Unlock'), findsNothing);
+      expect(find.text('Continue with Google'), findsNothing);
+      expect(find.byTooltip('Restore encrypted backup'), findsOneWidget);
+      memory.root?.fillRange(0, memory.root!.length, 0);
+      memory.root = null;
+      memory.record = null;
+      await startRestore(tester);
+      expect(
+        find.text('Backup restored into a separate wallet.'),
+        findsOneWidget,
+      );
+      expect(fresh.memory.record, isNotNull);
+      expect(restore!.phase, ExperimentalUserRestorePhase.complete);
+    },
+  );
+  testWidgets(
+    'cancelled Restore key selection does not allocate another wallet',
+    (tester) async {
+      await open(
+        tester,
+        restoreEnabled: true,
+        restoreChooseKey: () async => null,
+      );
+      final before = Uint8List.fromList(memory.data!.head!);
+      await startRestore(tester);
+      expect(find.text('Action cancelled.'), findsOneWidget);
+      expect(fresh.memory.wraps, 0);
+      expect(memory.data!.head, before);
+      expect(find.byTooltip('Open restored wallet'), findsNothing);
+    },
+  );
+  testWidgets('invalid Restore key cannot show success or Open', (
+    tester,
+  ) async {
+    await prepareRestore(tester);
+    source!.file[0] ^= 1;
+    final before = Uint8List.fromList(memory.data!.head!);
+    await startRestore(tester);
+    expect(
+      find.text('Restore did not finish. Check your key and backup.'),
+      findsOneWidget,
+    );
+    expect(fresh.memory.wraps, 0);
+    expect(memory.data!.head, before);
+    expect(find.byTooltip('Open restored wallet'), findsNothing);
+  });
+  testWidgets(
+    'Restore close failure retains retry without another enrollment or Open',
+    (tester) async {
+      await prepareRestore(tester);
+      restoreArchive.failClose = true;
+      await startRestore(tester);
+      expect(find.text('Retry cleanup'), findsOneWidget);
+      expect(
+        find.text('Cleanup needs another try. Your files have been kept.'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Open restored wallet'), findsNothing);
+      expect(fresh.memory.wraps, 1);
+      restoreArchive.failClose = false;
+      await tester.tap(find.text('Retry cleanup'));
+      await drainBackup(tester, () => !restore!.isBusy);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Cleanup finished. Keep your original files.'),
+        findsOneWidget,
+      );
+      expect(fresh.memory.wraps, 1);
+      expect(find.byTooltip('Open restored wallet'), findsNothing);
+    },
+  );
+  testWidgets(
+    'new-port authentication owns inactive focus but hidden always cancels Restore',
+    (tester) async {
+      await prepareRestore(tester);
+      fresh.wrapEntered = Completer<void>();
+      fresh.wrapReply = Completer<Uint8List>();
+      fresh.hideReservation = true;
+      authOwnsFocus = true;
+      await startRestore(tester, wait: false);
+      await drainBackup(tester, () => fresh.wrapEntered!.isCompleted);
+      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(restore!.isBusy, isTrue);
+      expect(fresh.received!.any((b) => b != 0), isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await drainBackup(tester, () => !restore!.isBusy);
+      await tester.pumpAndSettle();
+      expect(fresh.received, everyElement(0));
+      expect(fresh.memory.record, isNull);
+      expect(
+        restore!.phase,
+        ExperimentalUserRestorePhase.reconciliationRequired,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Restore needs a check. Your existing files have been kept.'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Open restored wallet'), findsNothing);
+    },
+  );
+  testWidgets('new-device Restore fits small screen with 200 percent text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      DocSafeApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: ExperimentalRecoveryPage(
+            services: ExperimentalRecoveryServices(
+              createRestore: (changed) =>
+                  createRestore(changed, withoutWallet: true),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Restore your wallet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

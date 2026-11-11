@@ -29,12 +29,16 @@ void main() {
     await wallet.dispose();
     memory.dispose();
   });
-  Future<void> show(WidgetTester tester) async {
+  Future<void> show(
+    WidgetTester tester, {
+    bool Function()? authenticationOwnsFocus,
+  }) async {
     await tester.pumpWidget(
       DocSafeApp(
         home: ExperimentalEnrolledWalletPage(
           key: ObjectKey(wallet),
           controller: wallet,
+          authenticationOwnsFocus: authenticationOwnsFocus,
         ),
       ),
     );
@@ -50,6 +54,31 @@ void main() {
     kind: ExperimentalDocumentKind.custom,
     personIds: {'self'},
     knownPeople: {'self'},
+  );
+  testWidgets(
+    'locked parent allows actual restore-auth inactive grace but hidden still locks',
+    (tester) async {
+      await show(tester, authenticationOwnsFocus: () => true);
+      await wallet.lock();
+      await tester.pumpAndSettle();
+      var changes = 0;
+      final changed = wallet.onChanged;
+      wallet.onChanged = () {
+        changes++;
+        changed?.call();
+      };
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(changes, 0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(changes, greaterThan(0));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    },
   );
   testWidgets('old detail scope cannot redisplay metadata after a new unlock', (
     tester,

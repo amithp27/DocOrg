@@ -24,6 +24,10 @@ Future<String> restoreExperimentalDeviceEnrollment({
   required Uint8List expectedEnvelopeId,
   required Stream<Uint8List> archive,
   void Function()? onRecoveryKeyConsumed,
+
+  /// Native wrap may reserve durable state before returning a locator. A failed
+  /// call after this point must not imply that no destination exists.
+  void Function()? onEnrollmentCreationAttempted,
   required void Function(void Function()? revoke) registerKeyRevocation,
 }) async {
   var active = true;
@@ -73,6 +77,8 @@ Future<String> restoreExperimentalDeviceEnrollment({
         pendingTransfer = transfer;
         late Uint8List wrapper;
         try {
+          onEnrollmentCreationAttempted?.call();
+          check();
           wrapper = await port.wrap(transfer, vault);
         } finally {
           transfer.fillRange(0, transfer.length, 0);

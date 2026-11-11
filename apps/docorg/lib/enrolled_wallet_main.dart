@@ -9,6 +9,7 @@ import 'package:vault_crypto/experimental_wallet_intake.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_crypto/experimental_user_backup.dart';
+import 'package:vault_crypto/experimental_user_restore.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 
 import 'dev/experimental_android_document_source.dart';
@@ -16,6 +17,7 @@ import 'dev/experimental_android_private_view.dart';
 import 'dev/experimental_android_recovery_files.dart';
 import 'dev/experimental_android_archive_destination.dart';
 import 'dev/experimental_android_archive_handoff.dart';
+import 'dev/experimental_android_restore_files.dart';
 import 'dev/recovery_page.dart';
 
 import 'dev/enrolled_wallet_page.dart';
@@ -40,6 +42,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   bool _failed = false;
   ExperimentalWalletController? _controller;
   ExperimentalAndroidRootCustody? _custody;
+  ExperimentalAndroidRootCustody? _restoreCustody;
   Completer<void>? _foregroundReady;
   final _accountAdapters = configuredGoogleAdapters();
   @override
@@ -251,6 +254,76 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     );
   }
 
+  ExperimentalUserRestore _createRestore(
+    ExperimentalWalletController? controller,
+    void Function() changed,
+  ) {
+    bool current() => mounted && identical(_controller, controller);
+    final inputs = ExperimentalAndroidRestoreFiles(isCurrent: current);
+    return ExperimentalUserRestore(
+      lockExistingWallet: () => controller?.lock() ?? Future.value(),
+      chooseKey: inputs.chooseKey,
+      chooseArchive: inputs.chooseArchive,
+      cancelKeySelection: inputs.cancelKeySelection,
+      cancelArchiveSelection: inputs.cancelArchiveSelection,
+      waitForForeground: _foreground,
+      isCurrent: current,
+      createFreshPort: () => _restoreCustody = ExperimentalAndroidRootCustody(
+        createEnrollment: true,
+        waitForForeground: _foreground,
+      ),
+      onChanged: changed,
+    );
+  }
+
+  Future<void> _openRestored(String locator) async {
+    if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator) ||
+        locator == '00000000000000000000000000000000') {
+      throw const FormatException('Invalid restored locator');
+    }
+    final entries = await ExperimentalAndroidRootCustody.listEnrollments();
+    if (!mounted ||
+        entries == null ||
+        entries.length > 16 ||
+        entries.toSet().length != entries.length ||
+        entries.any(
+          (entry) =>
+              !RegExp(r'^[0-9a-f]{32}$').hasMatch(entry) ||
+              entry == '00000000000000000000000000000000',
+        ) ||
+        !entries.contains(locator)) {
+      throw StateError('Restored enrollment unavailable');
+    }
+    await _controller?.dispose();
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() {
+      _controller = null;
+      _custody = null;
+      _enrollments = List.unmodifiable(entries);
+      _failed = false;
+    });
+    _select(
+      locator,
+    ); // Explicit user choice only; starts locked, no root fallback.
+  }
+
+  Future<void> _restoreWithoutWallet() async {
+    if (_controller != null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ExperimentalRecoveryPage(
+          authenticationOwnsFocus: () =>
+              _restoreCustody?.awaitingAuthentication == true,
+          services: ExperimentalRecoveryServices(
+            createRestore: (changed) => _createRestore(null, changed),
+            openRestoredWallet: _openRestored,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -268,8 +341,12 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         key: ObjectKey(controller),
         controller: controller,
         accountAdapters: _accountAdapters,
-        authenticationOwnsFocus: () => _custody?.awaitingAuthentication == true,
+        authenticationOwnsFocus: () =>
+            _custody?.awaitingAuthentication == true ||
+            _restoreCustody?.awaitingAuthentication == true,
         recoveryServices: ExperimentalRecoveryServices(
+          createRestore: (changed) => _createRestore(controller, changed),
+          openRestoredWallet: _openRestored,
           createBackup: (changed) => _createBackup(controller, changed),
           createCheck: (changed) => ExperimentalRecoveryCheck(
             wallet: controller,
@@ -367,6 +444,15 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
                         onPressed: () => _select(locator),
                       ),
                     ),
+                ],
+                if (_enrollments != null || _failed) ...[
+                  const SizedBox(height: 24),
+                  DocSafeIconAction(
+                    icon: Icons.restore_rounded,
+                    label: 'Restore',
+                    tooltip: 'Restore a separate wallet',
+                    onPressed: _restoreWithoutWallet,
+                  ),
                 ],
               ],
             ),

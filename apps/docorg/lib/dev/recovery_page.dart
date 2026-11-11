@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_crypto/experimental_user_backup.dart';
+import 'package:vault_crypto/experimental_user_restore.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
@@ -13,9 +14,11 @@ import '../main.dart' show DocSafeIconAction, muted;
 /// screen works without account login; it never renders or edits a key string.
 final class ExperimentalRecoveryServices {
   const ExperimentalRecoveryServices({
-    required this.createSetup,
+    this.createSetup,
     this.createCheck,
     this.createBackup,
+    this.createRestore,
+    this.openRestoredWallet,
     this.checkKey,
     this.exportBackup,
     this.restoreBackup,
@@ -29,10 +32,14 @@ final class ExperimentalRecoveryServices {
              cancelAction != null,
        ),
        assert(actionBusy == null || cancelAction != null);
-  final ExperimentalRecoverySetup Function(void Function() changed) createSetup;
+  final ExperimentalRecoverySetup Function(void Function() changed)?
+  createSetup;
   final ExperimentalRecoveryCheck Function(void Function() changed)?
   createCheck;
   final ExperimentalUserBackup Function(void Function() changed)? createBackup;
+  final ExperimentalUserRestore Function(void Function() changed)?
+  createRestore;
+  final Future<void> Function(String enrollmentId)? openRestoredWallet;
 
   /// true only after verified completion; false is cancellation, never success.
   final Future<bool> Function()? checkKey, exportBackup, restoreBackup;
@@ -46,13 +53,13 @@ final class ExperimentalRecoveryServices {
 class ExperimentalRecoveryPage extends StatefulWidget {
   const ExperimentalRecoveryPage({
     super.key,
-    required this.wallet,
-    required this.revision,
+    this.wallet,
+    this.revision,
     this.services,
     this.authenticationOwnsFocus,
   });
-  final ExperimentalWalletController wallet;
-  final ValueNotifier<int> revision;
+  final ExperimentalWalletController? wallet;
+  final ValueNotifier<int>? revision;
   final ExperimentalRecoveryServices? services;
   final bool Function()? authenticationOwnsFocus;
   @override
@@ -64,7 +71,10 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
   ExperimentalRecoverySetup? _setup;
   ExperimentalRecoveryCheck? _check;
   ExperimentalUserBackup? _backup;
+  ExperimentalUserRestore? _restore;
+  String? _restoredId;
   bool _pending = false;
+  bool _openingRestored = false;
   bool _otherAction = false;
   String? _message;
   bool get busy =>
@@ -72,18 +82,22 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
       (_setup?.isBusy ?? false) ||
       (_check?.isBusy ?? false) ||
       (_backup?.isBusy ?? false) ||
+      (_restore?.isBusy ?? false) ||
       (widget.services?.actionBusy?.call() ?? false);
   bool get cleanupRequired =>
       _setup?.phase == ExperimentalRecoverySetupPhase.cleanupRequired ||
       _check?.phase == ExperimentalRecoveryCheckPhase.cleanupRequired ||
       _backup?.phase == ExperimentalUserBackupPhase.cleanupRequired ||
+      _restore?.phase == ExperimentalUserRestorePhase.cleanupRequired ||
       (widget.services?.actionCleanupRequired?.call() ?? false);
-  bool get unlocked => widget.wallet.phase == ExperimentalWalletPhase.ready;
-  int get keys => widget.wallet.reviewedListing?.recovery?.entries.length ?? 0;
+  bool get unlocked => widget.wallet?.phase == ExperimentalWalletPhase.ready;
+  bool get restoreNeedsReview =>
+      _restore?.phase == ExperimentalUserRestorePhase.reconciliationRequired;
+  int get keys => widget.wallet?.reviewedListing?.recovery?.entries.length ?? 0;
   @override
   void initState() {
     super.initState();
-    widget.revision.addListener(changed);
+    widget.revision?.addListener(changed);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -95,13 +109,15 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final ownAuth =
         state == AppLifecycleState.inactive &&
-        widget.wallet.phase == ExperimentalWalletPhase.unlocking &&
+        (widget.wallet?.phase == ExperimentalWalletPhase.unlocking ||
+            _restore?.phase == ExperimentalUserRestorePhase.restoring) &&
         widget.authenticationOwnsFocus?.call() == true;
     if (state != AppLifecycleState.resumed &&
         !ownAuth &&
         !(_setup?.awaitingExternalSelection ?? false) &&
         !(_check?.awaitingExternalSelection ?? false) &&
         !(_backup?.awaitingExternalSelection ?? false) &&
+        !(_restore?.awaitingExternalSelection ?? false) &&
         !(widget.services?.awaitingExternalSelection?.call() ?? false)) {
       unawaited(_cancel());
     }
@@ -109,11 +125,12 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
 
   @override
   void dispose() {
-    widget.revision.removeListener(changed);
+    widget.revision?.removeListener(changed);
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_setup?.dispose().catchError((Object _) {}));
     unawaited(_check?.dispose().catchError((Object _) {}));
     unawaited(_backup?.dispose().catchError((Object _) {}));
+    unawaited(_restore?.dispose().catchError((Object _) {}));
     if (_otherAction) {
       unawaited(
         widget.services?.cancelAction?.call().catchError((Object _) {}),
@@ -126,18 +143,23 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     final wasCleanup = cleanupRequired;
     final backupCleanup =
         _backup?.phase == ExperimentalUserBackupPhase.cleanupRequired;
+    final restoreCleanup =
+        _restore?.phase == ExperimentalUserRestorePhase.cleanupRequired;
     try {
       await Future.wait([
         if (_setup != null) _setup!.cancel(),
         if (_check != null) _check!.cancel(),
         if (_backup != null) _backup!.cancel(),
+        if (_restore != null) _restore!.cancel(),
         if (_otherAction && widget.services?.cancelAction != null)
           widget.services!.cancelAction!(),
-        widget.wallet.lock(),
+        if (widget.wallet != null) widget.wallet!.lock(),
       ]);
       if (!(widget.services?.actionBusy?.call() ?? false)) _otherAction = false;
       if (wasCleanup && mounted && !busy) {
-        _message = backupCleanup
+        _message = restoreCleanup
+            ? 'Cleanup finished. Keep your original files.'
+            : backupCleanup
             ? 'Cleanup finished. Keep the selected backup file.'
             : 'Cleanup finished. Check your saved key.';
       }
@@ -152,6 +174,9 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
   }
 
   Future<void> _leave() async {
+    if (_openingRestored) {
+      return; // Verified, locked-wallet navigation owns this transition.
+    }
     if (!busy) {
       if (mounted) Navigator.pop(context);
       return;
@@ -160,7 +185,9 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
-          _backup?.isBusy == true
+          _restore?.isBusy == true
+              ? 'Stop restore?'
+              : _backup?.isBusy == true
               ? 'Stop backup?'
               : _check?.isBusy == true
               ? 'Stop key check?'
@@ -194,7 +221,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
       _message = null;
     });
     try {
-      await widget.wallet.unlock();
+      await widget.wallet?.unlock();
     } catch (_) {
       if (mounted) {
         _message =
@@ -207,7 +234,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
 
   Future<void> _saveKey() async {
     final services = widget.services;
-    if (services == null || busy) return;
+    if (services?.createSetup == null || widget.wallet == null || busy) return;
     final save = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -239,7 +266,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     try {
       await _setup?.dispose();
       if (!mounted) return;
-      final setup = services.createSetup(changed);
+      final setup = services!.createSetup!(changed);
       if (!identical(setup.wallet, widget.wallet)) {
         throw StateError('Recovery wallet scope mismatch');
       }
@@ -342,51 +369,132 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     }
   }
 
-  String? get progress =>
-      widget.services?.actionProgress?.call() ??
-      switch (_backup?.phase) {
-        ExperimentalUserBackupPhase.choosingTarget =>
-          'Choose where to save the encrypted backup.',
-        ExperimentalUserBackupPhase.choosingKey =>
-          'Choose your saved recovery key.',
-        ExperimentalUserBackupPhase.unlocking =>
-          'Unlock your wallet to continue.',
-        ExperimentalUserBackupPhase.checkingKey =>
-          'Checking your recovery key…',
-        ExperimentalUserBackupPhase.exporting =>
-          'Preparing your encrypted backup…',
-        ExperimentalUserBackupPhase.acquiringSource =>
-          'Opening the prepared backup…',
-        ExperimentalUserBackupPhase.copying =>
-          'Saving and checking your encrypted backup…',
-        ExperimentalUserBackupPhase.cleanupRequired =>
-          'Cleanup needs another try.',
-        _ => null,
-      } ??
-      switch (_check?.phase) {
-        ExperimentalRecoveryCheckPhase.choosing =>
-          'Choose your saved recovery key.',
-        ExperimentalRecoveryCheckPhase.unlocking =>
-          'Unlock your wallet to check this key.',
-        ExperimentalRecoveryCheckPhase.checking => 'Checking your saved key…',
-        ExperimentalRecoveryCheckPhase.cleanupRequired =>
-          'Cleanup needs another try.',
-        _ => null,
-      } ??
-      switch (_setup?.phase) {
-        ExperimentalRecoverySetupPhase.choosing =>
-          'Choose where to save your key.',
-        ExperimentalRecoverySetupPhase.unlocking =>
-          'Unlock your wallet to continue.',
-        ExperimentalRecoverySetupPhase.preparing =>
-          'Preparing your recovery key…',
-        ExperimentalRecoverySetupPhase.saving => 'Saving your recovery key…',
-        ExperimentalRecoverySetupPhase.checking => 'Checking the saved key…',
-        ExperimentalRecoverySetupPhase.registering => 'Finishing key setup…',
-        ExperimentalRecoverySetupPhase.cleanupRequired =>
-          'Cleanup needs another try.',
-        _ => null,
-      };
+  Future<void> _restoreBackup() async {
+    if (busy) return;
+    final factory = widget.services?.createRestore;
+    if (factory == null) return;
+    setState(() {
+      _pending = true;
+      _message = null;
+      _restoredId = null;
+    });
+    try {
+      await _restore?.dispose();
+      if (!mounted) return;
+      final restore = _restore = factory(changed);
+      final locator = await restore.start();
+      if (mounted) {
+        _restoredId = locator;
+        _message = locator == null
+            ? 'Action cancelled.'
+            : 'Backup restored into a separate wallet.';
+      }
+    } on ExperimentalUserRestoreFailure catch (error) {
+      if (mounted) {
+        _message = error.cleanupRequired
+            ? 'Cleanup needs another try. Your files have been kept.'
+            : error.newEnrollmentMayExist
+            ? 'Restore needs a check. Your existing files have been kept.'
+            : 'Restore did not finish. Check your key and backup.';
+      }
+    } catch (_) {
+      if (mounted) {
+        _message =
+            'Restore did not finish. Your existing files have been kept.';
+      }
+    } finally {
+      if (mounted) setState(() => _pending = false);
+    }
+  }
+
+  Future<void> _openRestored() async {
+    final locator = _restoredId, open = widget.services?.openRestoredWallet;
+    if (busy || locator == null || open == null) return;
+    setState(() {
+      _pending = true;
+      _openingRestored = true;
+    });
+    try {
+      await open(locator);
+    } catch (_) {
+      if (mounted) {
+        _message = 'Could not open it. Your restored wallet has been kept.';
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _pending = false;
+          _openingRestored = false;
+        });
+      }
+    }
+  }
+
+  String? get progress => _openingRestored
+      ? 'Opening your wallet…'
+      : widget.services?.actionProgress?.call() ??
+            switch (_restore?.phase) {
+              ExperimentalUserRestorePhase.choosingKey =>
+                'Choose your saved recovery key.',
+              ExperimentalUserRestorePhase.choosingArchive =>
+                'Choose your encrypted backup.',
+              ExperimentalUserRestorePhase.readingKey =>
+                'Reading your recovery key…',
+              ExperimentalUserRestorePhase.readingArchive =>
+                'Checking your encrypted backup…',
+              ExperimentalUserRestorePhase.restoring =>
+                'Restoring and checking your wallet…',
+              ExperimentalUserRestorePhase.cleanupRequired =>
+                'Cleanup needs another try.',
+              _ => null,
+            } ??
+            switch (_backup?.phase) {
+              ExperimentalUserBackupPhase.choosingTarget =>
+                'Choose where to save the encrypted backup.',
+              ExperimentalUserBackupPhase.choosingKey =>
+                'Choose your saved recovery key.',
+              ExperimentalUserBackupPhase.unlocking =>
+                'Unlock your wallet to continue.',
+              ExperimentalUserBackupPhase.checkingKey =>
+                'Checking your recovery key…',
+              ExperimentalUserBackupPhase.exporting =>
+                'Preparing your encrypted backup…',
+              ExperimentalUserBackupPhase.acquiringSource =>
+                'Opening the prepared backup…',
+              ExperimentalUserBackupPhase.copying =>
+                'Saving and checking your encrypted backup…',
+              ExperimentalUserBackupPhase.cleanupRequired =>
+                'Cleanup needs another try.',
+              _ => null,
+            } ??
+            switch (_check?.phase) {
+              ExperimentalRecoveryCheckPhase.choosing =>
+                'Choose your saved recovery key.',
+              ExperimentalRecoveryCheckPhase.unlocking =>
+                'Unlock your wallet to check this key.',
+              ExperimentalRecoveryCheckPhase.checking =>
+                'Checking your saved key…',
+              ExperimentalRecoveryCheckPhase.cleanupRequired =>
+                'Cleanup needs another try.',
+              _ => null,
+            } ??
+            switch (_setup?.phase) {
+              ExperimentalRecoverySetupPhase.choosing =>
+                'Choose where to save your key.',
+              ExperimentalRecoverySetupPhase.unlocking =>
+                'Unlock your wallet to continue.',
+              ExperimentalRecoverySetupPhase.preparing =>
+                'Preparing your recovery key…',
+              ExperimentalRecoverySetupPhase.saving =>
+                'Saving your recovery key…',
+              ExperimentalRecoverySetupPhase.checking =>
+                'Checking the saved key…',
+              ExperimentalRecoverySetupPhase.registering =>
+                'Finishing key setup…',
+              ExperimentalRecoverySetupPhase.cleanupRequired =>
+                'Cleanup needs another try.',
+              _ => null,
+            };
   @override
   Widget build(BuildContext context) {
     final services = widget.services;
@@ -402,11 +510,13 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
             padding: const EdgeInsets.all(24),
             children: [
               Text(
-                unlocked
+                widget.wallet == null
+                    ? 'Restore your wallet'
+                    : unlocked
                     ? (keys > 0
                           ? 'Recovery key set up'
                           : 'Set up your recovery key')
-                    : 'Unlock to manage recovery',
+                    : 'Backup & recovery',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
@@ -419,52 +529,63 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                 spacing: 20,
                 runSpacing: 16,
                 children: [
-                  DocSafeIconAction(
-                    icon: Icons.key_rounded,
-                    label: 'Key',
-                    tooltip: 'Save recovery key',
-                    onPressed: services == null || busy ? null : _saveKey,
-                  ),
-                  DocSafeIconAction(
-                    icon: Icons.fact_check_outlined,
-                    label: 'Check',
-                    tooltip: 'Check recovery key',
-                    onPressed:
-                        (services?.checkKey == null &&
-                                services?.createCheck == null) ||
-                            busy
-                        ? null
-                        : services?.createCheck != null
-                        ? _checkSavedKey
-                        : () => _action(
-                            services!.checkKey,
-                            'This key opens your wallet.',
-                          ),
-                  ),
-                  DocSafeIconAction(
-                    icon: Icons.save_alt_rounded,
-                    label: 'Backup',
-                    tooltip: 'Export encrypted backup',
-                    onPressed:
-                        (services?.exportBackup == null &&
-                                services?.createBackup == null) ||
-                            busy ||
-                            !unlocked ||
-                            keys == 0
-                        ? null
-                        : services?.createBackup != null
-                        ? _exportBackup
-                        : () => _action(
-                            services!.exportBackup,
-                            'Encrypted backup saved and checked.',
-                          ),
-                  ),
+                  if (widget.wallet != null) ...[
+                    DocSafeIconAction(
+                      icon: Icons.key_rounded,
+                      label: 'Key',
+                      tooltip: 'Save recovery key',
+                      onPressed: services?.createSetup == null || busy
+                          ? null
+                          : _saveKey,
+                    ),
+                    DocSafeIconAction(
+                      icon: Icons.fact_check_outlined,
+                      label: 'Check',
+                      tooltip: 'Check recovery key',
+                      onPressed:
+                          (services?.checkKey == null &&
+                                  services?.createCheck == null) ||
+                              busy
+                          ? null
+                          : services?.createCheck != null
+                          ? _checkSavedKey
+                          : () => _action(
+                              services!.checkKey,
+                              'This key opens your wallet.',
+                            ),
+                    ),
+                    DocSafeIconAction(
+                      icon: Icons.save_alt_rounded,
+                      label: 'Backup',
+                      tooltip: 'Export encrypted backup',
+                      onPressed:
+                          (services?.exportBackup == null &&
+                                  services?.createBackup == null) ||
+                              busy ||
+                              !unlocked ||
+                              keys == 0
+                          ? null
+                          : services?.createBackup != null
+                          ? _exportBackup
+                          : () => _action(
+                              services!.exportBackup,
+                              'Encrypted backup saved and checked.',
+                            ),
+                    ),
+                  ],
                   DocSafeIconAction(
                     icon: Icons.restore_rounded,
                     label: 'Restore',
                     tooltip: 'Restore encrypted backup',
-                    onPressed: services?.restoreBackup == null || busy
+                    onPressed:
+                        (services?.restoreBackup == null &&
+                                services?.createRestore == null) ||
+                            busy ||
+                            restoreNeedsReview ||
+                            _restoredId != null
                         ? null
+                        : services?.createRestore != null
+                        ? _restoreBackup
                         : () => _action(
                             services!.restoreBackup,
                             'Backup restored into a separate wallet.',
@@ -478,7 +599,22 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                   'Recovery file access is not enabled in this build.',
                   style: TextStyle(color: muted),
                 ),
-              if (!unlocked && !busy)
+              if (_restoredId != null &&
+                  !busy &&
+                  services?.openRestoredWallet != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: DocSafeIconAction(
+                      icon: Icons.folder_open_rounded,
+                      label: 'Open',
+                      tooltip: 'Open restored wallet',
+                      onPressed: _openRestored,
+                    ),
+                  ),
+                ),
+              if (widget.wallet != null && !unlocked && !busy)
                 Align(
                   alignment: Alignment.centerLeft,
                   child: FilledButton(
@@ -498,7 +634,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                   padding: const EdgeInsets.only(top: 16),
                   child: Text(_message!),
                 ),
-              if (busy)
+              if (busy && !_openingRestored)
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(

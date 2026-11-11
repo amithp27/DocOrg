@@ -88,7 +88,11 @@ final class ExperimentalUserRestore {
   Future<String>? _restoring;
   Future<void>? _interrupting, _cancelling;
   String? _locator;
-  bool _busy = false, _cancelled = false, _disposed = false, _uncertain = false;
+  bool _busy = false,
+      _cancelled = false,
+      _disposed = false,
+      _uncertain = false,
+      _destinationAttempted = false;
   ExperimentalUserRestorePhase _phase = ExperimentalUserRestorePhase.idle;
   ExperimentalUserRestorePhase get phase => _phase;
   bool get isBusy => _busy;
@@ -123,7 +127,8 @@ final class ExperimentalUserRestore {
 
   ExperimentalUserRestoreFailure _failure(bool cleanup) =>
       ExperimentalUserRestoreFailure(
-        newEnrollmentMayExist: _uncertain || _locator != null,
+        newEnrollmentMayExist:
+            _uncertain || _destinationAttempted || _locator != null,
         cleanupRequired: cleanup,
         enrollmentId: _locator,
       );
@@ -327,6 +332,7 @@ final class ExperimentalUserRestore {
               _secret?.dispose();
               _secret = null;
             },
+            onEnrollmentCreationAttempted: () => _destinationAttempted = true,
             registerKeyRevocation: (callback) {
               if (callback != null || _childFailure == null) _child = callback;
               if (_cancelled || _disposed) _revoke();
@@ -350,7 +356,8 @@ final class ExperimentalUserRestore {
       _state(ExperimentalUserRestorePhase.cleanupRequired);
       throw _failure(true);
     }
-    if (_uncertain || _locator != null && (failed || _cancelled)) {
+    if (_uncertain ||
+        (_destinationAttempted || _locator != null) && (failed || _cancelled)) {
       _state(ExperimentalUserRestorePhase.reconciliationRequired);
       throw _failure(false);
     }
@@ -393,7 +400,7 @@ final class ExperimentalUserRestore {
         await _cleanup(interrupt: true);
         _busy = false;
         _state(
-          _uncertain || _locator != null
+          _uncertain || _destinationAttempted || _locator != null
               ? ExperimentalUserRestorePhase.reconciliationRequired
               : ExperimentalUserRestorePhase.cancelled,
         );
