@@ -70,4 +70,33 @@ final class ExperimentalStreamPipeline {
     quarantine: quarantine,
     checkActive: checkActive,
   );
+
+  /// Primitive replay only: the key-owning catalog/session still must prove its
+  /// exact digest/review and explicitly authorize an external destination.
+  static Future<ExperimentalVerifiedStreamReplay> prepareReplay({
+    required SodiumSumo sodium,
+    required SecureKey key,
+    required ExperimentalPayloadContext context,
+    required Stream<Uint8List> ciphertext,
+    required void Function() checkActive,
+    required void Function(void Function()? revoke) registerKeyRevocation,
+  }) => ExperimentalVerifiedStreamReplay.prepare(
+    sodium: sodium,
+    key: key,
+    context: ExperimentalStreamFraming.bindContext(context.encode()),
+    frames: ExperimentalStreamFraming.decode(ciphertext),
+    checkActive: checkActive,
+    registerKeyRevocation: registerKeyRevocation,
+  );
+
+  static Future<void> replayTo({
+    required ExperimentalVerifiedStreamReplay prepared,
+    required Stream<Uint8List> ciphertext,
+    required Future<void> Function(Uint8List bytes) append,
+    required void Function() checkActive,
+  }) => prepared.replayTo(
+    frames: ExperimentalStreamFraming.decode(ciphertext),
+    append: append,
+    checkActive: checkActive,
+  );
 }

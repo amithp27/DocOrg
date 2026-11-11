@@ -4,6 +4,7 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Verified replay19 | Fully authenticate before one exact-frame replay; test changes/truncation/order, protected key ownership/revocation, failed-close retry, backpressure, output clearing and bounded fingerprints. Not export permission. [Evidence](verified-stream-replay.md). |
 | Reviewed replacement10 / intake18 / controller17 / widgets6 | Preserve stable identity/links/dates/other files and old ciphertext; reject stale/unknown source, cancelled/late review, failed cleanup and capacity overflow. Verify caller-array snapshots, uncertain publication and background concealment. [Evidence](document-replacement.md). |
 | Virtual CameraX capture/ticket ownership | Exercise actual in-memory capture and Android result delivery; reject descriptor-bearing results, verify one-use sealed-descriptor transfer, cancellation, bounds and retryable failed-close revocation. [Evidence](emulator-capture-intake.md). |
 | Shared media header12 / intake11 / guidance widget | Recognize supported headers across fragments, replay exact bytes, reject unsupported input and preserve committed data with actionable guidance. Not complete format validation. [Evidence](emulator-capture-intake.md). |
