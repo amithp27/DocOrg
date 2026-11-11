@@ -105,6 +105,7 @@ public final class ExperimentalStorageCoordinator {
         private int readers;
         private int snapshots;
         private ObjectWrite activeWriter;
+        private PreservationTarget preservationTarget;
         private final java.util.concurrent.atomic.AtomicBoolean cancelled =
                 new java.util.concurrent.atomic.AtomicBoolean();
 
@@ -145,7 +146,7 @@ public final class ExperimentalStorageCoordinator {
         /** Pins a cooperating snapshot across all its separately opened readers. */
         public synchronized AutoCloseable pinSnapshot(byte[] expectedHead) throws IOException {
             check();
-            if (activeWriter != null) throw new IOException("Object write active");
+            if (activeWriter != null || preservationTarget != null) throw new IOException("Object write/target active");
             if (!Arrays.equals(readHead(), expectedHead)) throw new IOException("Stale snapshot");
             snapshots++;
             return new AutoCloseable() {
@@ -189,7 +190,7 @@ public final class ExperimentalStorageCoordinator {
                 byte[] expectedHead, byte[] nextHead, ActiveSession session,
                 Checkpoint checkpoint) throws IOException {
             check(); id(objectId);
-            if (readers != 0 || snapshots != 0 || activeWriter != null) throw new IOException("Snapshot readers active");
+            if (readers != 0 || snapshots != 0 || activeWriter != null || preservationTarget != null) throw new IOException("Snapshot readers/target active");
             if (nextHead == null || nextHead.length < 1 || nextHead.length > MAX_HEAD_BYTES)
                 throw new IOException("Invalid proposed head");
             byte[] next = nextHead.clone();
@@ -215,12 +216,18 @@ public final class ExperimentalStorageCoordinator {
         /** Incremental channel API; one owned write, <=64 KiB per call. */
         public synchronized ObjectWrite beginObject(String objectId,
                 ActiveSession session, Checkpoint checkpoint) throws IOException {
+            if (preservationTarget != null) throw new IOException("Preservation target active");
+            return beginObjectInternal(objectId, session, checkpoint, null);
+        }
+
+        private ObjectWrite beginObjectInternal(String objectId, ActiveSession session,
+                Checkpoint checkpoint, PreservationTarget preservation) throws IOException {
             check(); id(objectId); checkSession(session);
             if (readers != 0 || snapshots != 0 || activeWriter != null)
                 throw new IOException("Storage readers/writer active");
             FileChannel output = FileChannel.open(root.resolve(objectId + ".enc"),
                     StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
-            ObjectWrite writer = new ObjectWrite(output, session, checkpoint);
+            ObjectWrite writer = new ObjectWrite(output, session, checkpoint, preservation);
             activeWriter = writer;
             try { checkpoint.reach("object_created"); return writer; }
             catch (IOException | RuntimeException failure) {
@@ -233,21 +240,30 @@ public final class ExperimentalStorageCoordinator {
             private final FileChannel output;
             private final ActiveSession session;
             private final Checkpoint checkpoint;
+            private final PreservationTarget preservation;
             private long bytes;
             private boolean closed, failed;
-            private ObjectWrite(FileChannel output, ActiveSession session, Checkpoint checkpoint) {
+            private ObjectWrite(FileChannel output, ActiveSession session, Checkpoint checkpoint,
+                    PreservationTarget preservation) {
                 this.output = output; this.session = session; this.checkpoint = checkpoint;
+                this.preservation = preservation;
             }
             private void checkWriting() throws IOException {
                 check(); checkSession(session);
                 if (closed || failed || activeWriter != this) throw new IOException("Object writer invalid");
+                if (preservation != null) {
+                    try { preservation.checkTarget(); }
+                    catch (IOException failure) { failed = true; throw failure; }
+                }
             }
             public void write(byte[] chunk) throws IOException {
                 synchronized (Lease.this) {
                     checkWriting();
                     try {
-                        if (chunk.length < 1 || chunk.length > 65536 || bytes + chunk.length > MAX_OBJECT_BYTES)
+                        if (chunk.length < 1 || chunk.length > 65536 || bytes + chunk.length >
+                                (preservation == null ? MAX_OBJECT_BYTES : MAX_PRESERVATION_OBJECT_BYTES))
                             throw new IOException("Object write bounds");
+                        if (preservation != null) preservation.reserveBytes(chunk.length);
                         bytes += chunk.length;
                         ByteBuffer buffer = ByteBuffer.wrap(chunk);
                         while (buffer.hasRemaining()) output.write(buffer);
@@ -259,15 +275,17 @@ public final class ExperimentalStorageCoordinator {
                 synchronized (Lease.this) {
                     checkWriting();
                     try {
-                        if (bytes == 0) throw new IOException("Empty object");
+                        if (bytes == 0 && preservation == null) throw new IOException("Empty object");
                         output.force(true);
                         checkpoint.reach("object_synced");
                         output.close(); closed = true; activeWriter = null;
                         check(); checkSession(session);
+                        if (preservation != null) preservation.checkTarget();
                         // Complete ciphertext is still invisible until the head switch.
                         checkpoint.reach("object_closed");
                         sync.sync(root);
                         checkpoint.reach("object_directory_synced");
+                        if (preservation != null) preservation.checkTarget();
                     } catch (IOException failure) { failed = true; throw failure; }
                 }
             }
@@ -291,7 +309,7 @@ public final class ExperimentalStorageCoordinator {
                 ActiveSession session, ActiveSession verifyDependencies,
                 Checkpoint checkpoint) throws IOException {
             check(); checkSession(session);
-            if (readers != 0 || snapshots != 0 || activeWriter != null) throw new IOException("Snapshot readers active");
+            if (readers != 0 || snapshots != 0 || activeWriter != null || preservationTarget != null) throw new IOException("Snapshot readers/target active");
             if (nextHead == null || nextHead.length < 1 || nextHead.length > MAX_HEAD_BYTES)
                 throw new IOException("Invalid proposed head");
             byte[] next = nextHead.clone();
@@ -299,7 +317,7 @@ public final class ExperimentalStorageCoordinator {
             if (!Arrays.equals(readHead(), expected)) throw new IOException("Stale head");
             verifyDependencies.check();
             check(); checkSession(session);
-            if (readers != 0 || snapshots != 0 || activeWriter != null) throw new IOException("Unclosed dependency readers");
+            if (readers != 0 || snapshots != 0 || activeWriter != null || preservationTarget != null) throw new IOException("Unclosed dependency readers/target");
             String temporary = UUID.randomUUID().toString().replace("-", "");
             Path pending = root.resolve(temporary + ".pending");
             try (FileChannel output = FileChannel.open(pending, StandardOpenOption.CREATE_NEW,
@@ -333,33 +351,114 @@ public final class ExperimentalStorageCoordinator {
             checkPreservation(expected, scope);
             if (objectId == null || objectId.matches("0{32}"))
                 throw new IOException("Preservation object identity");
-            InputStream input = readBoundedObject(objectId, true);
+            return guardedRead(readBoundedObject(objectId, true),
+                    () -> checkPreservation(expected, scope));
+        }
+
+        private InputStream guardedRead(InputStream input, ActiveSession guard) {
             return new java.io.FilterInputStream(input) {
                 @Override public int read() throws IOException {
                     synchronized (Lease.this) {
-                        checkPreservation(expected, scope);
+                        guard.check();
                         int value = in.read();
-                        checkPreservation(expected, scope);
+                        guard.check();
                         return value;
                     }
                 }
                 @Override public int read(byte[] buffer, int offset, int length) throws IOException {
                     synchronized (Lease.this) {
-                        checkPreservation(expected, scope);
+                        guard.check();
                         int count = in.read(buffer, offset, length);
-                        checkPreservation(expected, scope);
+                        guard.check();
                         return count;
                     }
                 }
                 @Override public long skip(long count) throws IOException {
                     synchronized (Lease.this) {
-                        checkPreservation(expected, scope);
+                        guard.check();
                         long skipped = in.skip(count);
-                        checkPreservation(expected, scope);
+                        guard.check();
                         return skipped;
                     }
                 }
             };
+        }
+
+        /** Reserve a genuinely fresh private namespace, without any head or
+         * pre-existing artifacts. This owner has no publication/reset/delete API.
+         * Native channel/UI admission and eventual version migration are separate.
+         */
+        public synchronized PreservationTarget createPreservationTarget(
+                ActiveSession scope, Checkpoint checkpoint) throws IOException {
+            check(); checkSession(scope);
+            if (preservationTarget != null || readers != 0 || snapshots != 0 ||
+                    activeWriter != null || readHead() != null)
+                throw new IOException("Fresh preservation destination required");
+            try (DirectoryStream<Path> entries = Files.newDirectoryStream(root)) {
+                for (Path entry : entries) {
+                    check(); checkSession(scope);
+                    if (!entry.getFileName().toString().equals("coordinator.lock"))
+                        throw new IOException("Existing preservation destination artifact");
+                    identity(entry, false);
+                }
+            }
+            check(); checkSession(scope);
+            PreservationTarget target = new PreservationTarget(scope, checkpoint);
+            preservationTarget = target;
+            return target;
+        }
+
+        public final class PreservationTarget implements AutoCloseable {
+            private final ActiveSession scope;
+            private final Checkpoint checkpoint;
+            private long reservedBytes;
+            private int createdObjects;
+            private boolean closed;
+            private PreservationTarget(ActiveSession scope, Checkpoint checkpoint) {
+                this.scope = java.util.Objects.requireNonNull(scope);
+                this.checkpoint = java.util.Objects.requireNonNull(checkpoint);
+            }
+            private void checkTarget() throws IOException {
+                check(); checkSession(scope);
+                if (closed || preservationTarget != this || snapshots != 0 || readHead() != null)
+                    throw new IOException("Preservation target unavailable");
+            }
+            private void reserveBytes(int bytes) throws IOException {
+                checkTarget();
+                if (reservedBytes + bytes > MAX_PRESERVATION_BYTES)
+                    throw new IOException("Preservation target byte budget");
+                reservedBytes += bytes; // Failed writes remain conservatively reserved.
+            }
+            public ObjectWrite beginObject(String objectId) throws IOException {
+                synchronized (Lease.this) {
+                    checkTarget(); id(objectId);
+                    if (objectId.matches("0{32}") || createdObjects >= MAX_PRESERVATION_OBJECTS)
+                        throw new IOException("Preservation target object budget");
+                    // CREATE_NEW below is the only creation authority. A failed
+                    // checkpoint retains both its file and lifetime reservation.
+                    ObjectWrite writer = beginObjectInternal(objectId, scope, step -> {
+                        if (step.equals("object_created")) createdObjects++;
+                        checkpoint.reach(step);
+                    }, this);
+                    return writer;
+                }
+            }
+            public InputStream readObject(String objectId) throws IOException {
+                synchronized (Lease.this) {
+                    checkTarget();
+                    return guardedRead(readBoundedObject(objectId, true), this::checkTarget);
+                }
+            }
+            @Override public void close() throws IOException {
+                synchronized (Lease.this) {
+                    if (closed) return;
+                    check(); // Cancellation does not prevent owned cleanup.
+                    if (preservationTarget != this || activeWriter != null || readers != 0)
+                        throw new IOException("Preservation target IO still owned");
+                    preservationTarget = null;
+                    closed = true;
+                }
+            }
         }
 
         private InputStream readBoundedObject(String objectId, boolean allowEmpty) throws IOException {
@@ -446,7 +545,7 @@ public final class ExperimentalStorageCoordinator {
          */
         public synchronized int recoverTemporary(ActiveSession verifyCommitted) throws IOException {
             check(); verifyCommitted.check(); check();
-            if (readers != 0 || snapshots != 0 || activeWriter != null) throw new IOException("Snapshot readers active");
+            if (readers != 0 || snapshots != 0 || activeWriter != null || preservationTarget != null) throw new IOException("Snapshot readers/target active");
             java.util.List<Path> candidates = new java.util.ArrayList<>();
             int count = 0;
             try (DirectoryStream<Path> entries = Files.newDirectoryStream(root)) {
@@ -468,7 +567,7 @@ public final class ExperimentalStorageCoordinator {
             if (closed) return;
             // Retain process admission if identity/close fails. Restart required.
             check();
-            if (readers != 0 || snapshots != 0 || activeWriter != null) throw new IOException("Snapshot readers active");
+            if (readers != 0 || snapshots != 0 || activeWriter != null || preservationTarget != null) throw new IOException("Snapshot readers/target active");
             lock.release();
             channel.close();
             closed = true;

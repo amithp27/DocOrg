@@ -6,6 +6,10 @@ Continue through tasks/milestones/checkpoints without waiting. Phone validation 
 
 ## Latest milestone
 
+Native preservation target implemented: genuinely fresh/headless namespace, lifetime reservation blocks normal writes/head commit/pin/recovery/lease release; opaque empty objects/readback supported, failed bytes/reservations retained.23 native target cases;12 composed actual native-process copy/AEAD cases across unchanged schemas1–5 plus5 exit checkpoints/IO failure/disk corruption. All originals retained, no destinationhead, nonfresh restart refused, legacy remains unknown. Full524VM/clean analysis/generated+normal builds PASS; prior493Chrome/app247 unchanged. Existing source21/coord17/repair15+17/durability8+5 PASS. APK .local/verification/docsafe-preservation-target.apk SHAf4e1a2e01dc7fd3a2333467dc855de48991e96bfd4da7e9b3e11dad47a428fa4 uninstalled; normal restored. [Authority](implementation/preservation-target.md). Initial host oversized-frame fixture failed, corrected to bounded input; no failed run credited. No channels/UI/migration publication admission.
+
+Prior milestone
+
 Preservation foundation: bounded all-object opaque-byte copier, no target head/enrollment publication/delete/export.27 VM/Chrome cases including4096 empty objects and corrupt/truncated readback; native coordinator pinned enumeration/readers21 actual host groups (sparse limits notactual8GiB). Unknown canonical .enc/empty objects retained; unknown names/staging/links/directories refuse intact. Full512VM/493Chrome/clean analysis, generated+normal ARM64 builds PASS; prior app247 unchanged Dart/UI. Existing coord17/source15/channel17/durability8+5/core20/pinned195 PASS. Candidate .local/verification/docsafe-preservation-source.apk SHA66847901411d748875d283ff92c22abdebb99f96a0adcdf61cad417b215c9176 uninstalled/normal output restored. No channel/UI wiring or migration/full-backup claim. [Authority](implementation/preservation-copy.md).
 
 Prior milestone
@@ -30,7 +34,7 @@ Earlier Recover UI candidate .local/verification/docsafe-local-recover-ui.apk SH
 
 ## Exact next action
 
-1. Add isolated native staging target for opaque preservation, including zero-byte interrupted objects, with no head/enrollment publication. Require missing destination head/new immutable identities; preserve originals/uncertain writes. Compose actual native inventory/readers + portable copy + destination readback in generated host tests, then cover crash/disk-full/restart and explicit version-migration integration. Do not infer complete legacy history or admit native channel/UI from these component proofs.
+1. Trace unsupported/newer-format and discovery failures through native registry/bridge, portable parser/controller and UI. Ensure unknown-version/unreadable existing wallets never appear as new/empty or trigger creation/reset, and offer honest compatible-version/recovery guidance. Add typed refusal/tests where needed; preserve original bytes. Then explicit preserved-store migration/adoption and crash/space/restart matrix, without invented legacy history or new cipher format.
 2. Continue legacy byte-preserving migration and scalable encrypted persistent paging/index. Never discard unknown old bytes or invent genesis/claim active-only recovery complete. Current128 docs/512 assets/64KiB,128 snapshots/8GiB,16 kits are prototype bounds, not product capacity. Retained walks now reuse exact proofs; remaining publication/transport and metadata-unwrapping costs still apply.
 3. Then real source/custom-type/MIME/re-upload/share/download admission, durable provider logout/session restoration and platforms/translations/OCR. Owned Google/Apple registrations are NOT set up; do not ask again or invent config/identity. Physical/security/platform validation LAST.
 
