@@ -21,3 +21,41 @@ Fresh authorization calls the existing actual native store-generation/presence c
 Next gate: isolated native selected-destination tests covering fresh presence, local-provider denial, pre-existing/changed files, chooser/background/root revocation, blocked opens/read/write/close and Activity recreation/detached retry. Then generated-data application wiring and physical validation last. No software-key fallback or bypass of hardware custody is authorized. Share needs a separate reviewed grant/recipient lifecycle.
 
 12 November filename-hint packet: full portable108, focused metadata/hints25 on Chrome, Download journey21 on VM/Chrome, focused Flutter32 and full Flutter297 PASS. Native token8/hint4 proof groups PASS; all three analyzers clean. Normal ARM64 Android build18.3s PASS, APK `.local/verification/docsafe-original-hints-normal.apk` SHA256 `239ca37a7f238d5c1547b523622c21639313a2619f8cee294207623a5737433b`. Bounded independent source review found no confirmed P1/P2. Logs use `.local/verification/original-hints-*.log`. The earlier generated native provider component save/cancel result is documented in [its evidence](evidence/2026-11-11-original-destination-probe.md); it does not cover the hint-bearing original bridge or its authentication gates. No real exports were enabled.
+
+## Compiled native bridge and buffer cleanup — 12 November
+
+The native handler now clears its decoded append array in `finally`, including refused admission, malformed tokens and oversized input. Asynchronous IO receives a separate owned copy; its existing cleanup remains. This reduces plaintext lifetime in app-owned arrays; codec, OS and physical memory erasure are not guaranteed.
+
+The exact compiled Kotlin bridge/capability and actual Java file owner pass the following generated-host cases. Android scheduling, chooser, provider, presence and codec are explicit shims, never packaged in an APK. Readback uses real generated regular files. Synthetic inode hashes exercise identity policy, not Android `fstat` behavior. Negative pending-future observations follow cleanup-entry signals but do not prove behavior under every scheduler; final refusal, close acknowledgement, descriptor and buffer assertions are also checked.
+
+| Test | Intent |
+| --- | --- |
+| Closed admission | Refuse selection/write without a chooser and clear refused decoded bytes. |
+| Original copy/readback | Check filename/MIME suggestions, actual bytes, independent readback/EOF and exact true acknowledgements. |
+| Unsafe filename/token | Refuse allocation and clear decoded bytes on token rejection. |
+| Missing authorization | Refuse destination open before presence binding. |
+| Expired presence | Refuse stale simulated presence without opening output. |
+| Wrong store binding | Refuse a mismatched store before IO. |
+| Existing destination | Preserve nonempty files without overwrite/truncation. |
+| Picker cancellation | Preserve ordinary cancellation and joined cleanup. |
+| Cleanup before selection | Prevent a retired token from allocating later. |
+| Untrusted provider | Refuse a nonallowlisted authority before opening. |
+| Nonsystem provider | Refuse a non-system fixture provider. |
+| Maximum output size | Reject a length above250MiB before opening. |
+| Oversized append | Clear refused decoded input and write no output. |
+| Changed output | Read actual changed bytes; leave content comparison to the portable copy workflow. |
+| Replaced output identity | Refuse a substituted inode and preserve both generated files. |
+| Blocked open interruption | Observe cancellation entry, join a late descriptor and refuse cancelled IO. |
+| Destroyed Activity replacement | Block replacement during detached IO; allow a fresh owner after cleanup joins. |
+| Revoked store generation | Refuse further readback after simulated root generation changes. |
+| Background after authorization | Revoke the bound job before later IO. |
+| Held read cleanup | Join cleanup and clear the revoked read scratch buffer. |
+| Uncertain close retention | In a separate JVM, retain failed cleanup, refuse repeated close/replacement and preserve output; release occurs only when the disposable process exits. |
+
+Final report `.local/verification/original-target-channel-20261111T234942049691Z-73146/report.json`:21 PASS within host-shim scope, exact original/staged bytecode and source hashes retained. The failed-close case intentionally leaves an unresolved owner; joined disposable-process exit is not a native close acknowledgement or production recovery proof. Earlier attempts remain:234722565077Z-73072 inspected shared decoded bytes before the main handler's `finally` returned; the fixture now fences that handler.234923789881Z-73123 passed the20 ordinary cases, then refused a filename collision between two JVM fixture directories; the directories are now separate. Neither failure was hidden or counted as native acceptance.
+
+Both current Android debug targets compile: generated21.297s and normal13.101s. Report `.local/verification/original-target-app-20261111T234602146835Z/report.json`; generated APK SHA256 `a51a7c30948cd15fd307d05813039a1f5fe91838db21caa3f5e93640b5d49107`, normal `e243437fa0437198bbd7d1a8bc46f35208c33254da7a023407e04e9c8f58728b`, each150412694 bytes **debug, not release size**. Normal launcher/output restored. No device install or real exports. The preceding Dart composition retains35 focused/307 full Flutter passes and clean analysis; native-only changes do not convert those into physical tests.
+
+Real original-bridge provider/codec/fresh-authentication, blocked writes, OS Activity recreation, process death and physical admission remain open. Both admission flags stay false. Share still requires its own limited grant/recipient lifecycle.
+
+Independent bounded QA observes all46 current input hashes,12 staged classes, all three successful process steps/exact result strings, both APK hashes, five app input hashes and copied/internal manifest flags. No confirmed P1/P2. This is separately authored source/saved-artifact review, not independent native execution, compiler attestation or physical/provider admission.

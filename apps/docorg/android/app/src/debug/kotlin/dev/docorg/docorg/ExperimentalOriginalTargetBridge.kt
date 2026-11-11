@@ -120,7 +120,11 @@ class ExperimentalOriginalTargetBridge(
     }
     private fun handle(call:MethodCall,result:MethodChannel.Result) {
         val reply=Reply(result)
+        var decoded:ByteArray?=null
         try {
+            // This decoded codec buffer is ours even when admission, token or
+            // bounds validation refuses. IO below receives a separate copy.
+            if(call.method=="append")decoded=call.argument<ByteArray>("bytes")
             val token=token(call)
             if(call.method=="interrupt"||call.method=="close") {
                 val job=jobs[token]
@@ -183,7 +187,7 @@ class ExperimentalOriginalTargetBridge(
             check(job.busy.compareAndSet(false,true))
             var bytes:ByteArray?=null
             try {
-                bytes=if(call.method=="append")call.argument<ByteArray>("bytes")?.also {
+                bytes=if(call.method=="append")decoded?.also {
                     check(it.isNotEmpty()&&it.size<=65536)
                 }?.copyOf()?:error("Original bytes required")else null
                 val owned=bytes
@@ -220,6 +224,7 @@ class ExperimentalOriginalTargetBridge(
                 }
             }catch(error:Exception){bytes?.fill(0);job.busy.set(false);revoke(job);throw error}
         }catch(_:Exception){reply.error("file_unavailable")}
+        finally{decoded?.fill(0)}
     }
     fun activityResult(request:Int,result:Int,data:Intent?):Boolean {
         if(request !in 0x8000 until nextRequest)return false
