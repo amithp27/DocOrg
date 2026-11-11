@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
+import 'package:vault_crypto/experimental_user_backup.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
@@ -14,6 +15,7 @@ final class ExperimentalRecoveryServices {
   const ExperimentalRecoveryServices({
     required this.createSetup,
     this.createCheck,
+    this.createBackup,
     this.checkKey,
     this.exportBackup,
     this.restoreBackup,
@@ -30,6 +32,7 @@ final class ExperimentalRecoveryServices {
   final ExperimentalRecoverySetup Function(void Function() changed) createSetup;
   final ExperimentalRecoveryCheck Function(void Function() changed)?
   createCheck;
+  final ExperimentalUserBackup Function(void Function() changed)? createBackup;
 
   /// true only after verified completion; false is cancellation, never success.
   final Future<bool> Function()? checkKey, exportBackup, restoreBackup;
@@ -60,6 +63,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     with WidgetsBindingObserver {
   ExperimentalRecoverySetup? _setup;
   ExperimentalRecoveryCheck? _check;
+  ExperimentalUserBackup? _backup;
   bool _pending = false;
   bool _otherAction = false;
   String? _message;
@@ -67,10 +71,12 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
       _pending ||
       (_setup?.isBusy ?? false) ||
       (_check?.isBusy ?? false) ||
+      (_backup?.isBusy ?? false) ||
       (widget.services?.actionBusy?.call() ?? false);
   bool get cleanupRequired =>
       _setup?.phase == ExperimentalRecoverySetupPhase.cleanupRequired ||
       _check?.phase == ExperimentalRecoveryCheckPhase.cleanupRequired ||
+      _backup?.phase == ExperimentalUserBackupPhase.cleanupRequired ||
       (widget.services?.actionCleanupRequired?.call() ?? false);
   bool get unlocked => widget.wallet.phase == ExperimentalWalletPhase.ready;
   int get keys => widget.wallet.reviewedListing?.recovery?.entries.length ?? 0;
@@ -95,6 +101,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
         !ownAuth &&
         !(_setup?.awaitingExternalSelection ?? false) &&
         !(_check?.awaitingExternalSelection ?? false) &&
+        !(_backup?.awaitingExternalSelection ?? false) &&
         !(widget.services?.awaitingExternalSelection?.call() ?? false)) {
       unawaited(_cancel());
     }
@@ -106,6 +113,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_setup?.dispose().catchError((Object _) {}));
     unawaited(_check?.dispose().catchError((Object _) {}));
+    unawaited(_backup?.dispose().catchError((Object _) {}));
     if (_otherAction) {
       unawaited(
         widget.services?.cancelAction?.call().catchError((Object _) {}),
@@ -116,17 +124,22 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
 
   Future<void> _cancel() async {
     final wasCleanup = cleanupRequired;
+    final backupCleanup =
+        _backup?.phase == ExperimentalUserBackupPhase.cleanupRequired;
     try {
       await Future.wait([
         if (_setup != null) _setup!.cancel(),
         if (_check != null) _check!.cancel(),
+        if (_backup != null) _backup!.cancel(),
         if (_otherAction && widget.services?.cancelAction != null)
           widget.services!.cancelAction!(),
         widget.wallet.lock(),
       ]);
       if (!(widget.services?.actionBusy?.call() ?? false)) _otherAction = false;
       if (wasCleanup && mounted && !busy) {
-        _message = 'Cleanup finished. Check your saved key.';
+        _message = backupCleanup
+            ? 'Cleanup finished. Keep the selected backup file.'
+            : 'Cleanup finished. Check your saved key.';
       }
     } catch (_) {
       if (mounted) {
@@ -146,7 +159,13 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     final stop = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Stop key setup?'),
+        title: Text(
+          _backup?.isBusy == true
+              ? 'Stop backup?'
+              : _check?.isBusy == true
+              ? 'Stop key check?'
+              : 'Stop key setup?',
+        ),
         content: const Text(
           'Your existing wallet will be kept. A file already created may remain.',
         ),
@@ -279,8 +298,71 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     await _action(check.start, 'This key opens your wallet.');
   }
 
+  Future<void> _exportBackup() async {
+    if (busy) return;
+    final factory = widget.services?.createBackup;
+    if (factory == null) return;
+    final backup = factory(changed);
+    if (!identical(backup.wallet, widget.wallet)) {
+      await backup.dispose();
+      throw StateError('Backup belongs to another wallet');
+    }
+    _backup = backup;
+    setState(() {
+      _pending = true;
+      _message = null;
+    });
+    try {
+      final saved = await backup.start();
+      if (mounted) {
+        _message = saved
+            ? 'Encrypted backup saved and checked.'
+            : backup.privateBackupPrepared
+            ? 'Saving cancelled. A prepared backup remains on this phone.'
+            : 'Action cancelled.';
+      }
+    } on ExperimentalUserBackupFailure catch (error) {
+      if (mounted) {
+        _message = error.cleanupRequired
+            ? (error.externalReadbackVerified
+                  ? 'The file was checked. Cleanup needs another try.'
+                  : 'Cleanup needs another try. Your wallet has been kept.')
+            : error.externalWriteAttempted
+            ? 'Saving did not finish. Keep the selected file until it is checked.'
+            : error.privatePublicationUncertain
+            ? 'Backup preparation needs review. Your wallet has been kept.'
+            : 'Backup did not finish. Your wallet has been kept.';
+      }
+    } catch (_) {
+      if (mounted) {
+        _message = 'Backup did not finish. Your wallet has been kept.';
+      }
+    } finally {
+      if (mounted) setState(() => _pending = false);
+    }
+  }
+
   String? get progress =>
       widget.services?.actionProgress?.call() ??
+      switch (_backup?.phase) {
+        ExperimentalUserBackupPhase.choosingTarget =>
+          'Choose where to save the encrypted backup.',
+        ExperimentalUserBackupPhase.choosingKey =>
+          'Choose your saved recovery key.',
+        ExperimentalUserBackupPhase.unlocking =>
+          'Unlock your wallet to continue.',
+        ExperimentalUserBackupPhase.checkingKey =>
+          'Checking your recovery key…',
+        ExperimentalUserBackupPhase.exporting =>
+          'Preparing your encrypted backup…',
+        ExperimentalUserBackupPhase.acquiringSource =>
+          'Opening the prepared backup…',
+        ExperimentalUserBackupPhase.copying =>
+          'Saving and checking your encrypted backup…',
+        ExperimentalUserBackupPhase.cleanupRequired =>
+          'Cleanup needs another try.',
+        _ => null,
+      } ??
       switch (_check?.phase) {
         ExperimentalRecoveryCheckPhase.choosing =>
           'Choose your saved recovery key.',
@@ -360,15 +442,18 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                           ),
                   ),
                   DocSafeIconAction(
-                    icon: Icons.cloud_download_outlined,
+                    icon: Icons.save_alt_rounded,
                     label: 'Backup',
                     tooltip: 'Export encrypted backup',
                     onPressed:
-                        services?.exportBackup == null ||
+                        (services?.exportBackup == null &&
+                                services?.createBackup == null) ||
                             busy ||
                             !unlocked ||
                             keys == 0
                         ? null
+                        : services?.createBackup != null
+                        ? _exportBackup
                         : () => _action(
                             services!.exportBackup,
                             'Encrypted backup saved and checked.',

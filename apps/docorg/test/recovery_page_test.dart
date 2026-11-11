@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
+import 'package:vault_crypto/experimental_user_backup.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
@@ -16,6 +17,12 @@ import '../../../packages/vault_crypto/test/experimental_recovery_setup_test.dar
     show KitDestination;
 import '../../../packages/vault_crypto/test/experimental_recovery_check_test.dart'
     show KitSource;
+import '../../../packages/vault_crypto/test/experimental_user_backup_test.dart'
+    show UserTarget;
+import '../../../packages/vault_crypto/test/experimental_archive_export_test.dart'
+    show Destination;
+import '../../../packages/vault_crypto/test/experimental_archive_handoff_test.dart'
+    show ArchiveSource;
 
 void main() {
   late MemoryPort memory;
@@ -23,12 +30,22 @@ void main() {
   late KitDestination destination;
   ExperimentalRecoverySetup? operation;
   ExperimentalRecoveryCheck? check;
+  ExperimentalUserBackup? backup;
+  late UserTarget backupTarget;
+  late Destination privateBackup;
+  ArchiveSource? published;
+  void Function()? backupProbe;
   KitSource? source;
   setUp(() async {
     memory = MemoryPort();
     destination = KitDestination();
     operation = null;
     check = null;
+    backup = null;
+    backupTarget = UserTarget();
+    privateBackup = Destination();
+    published = null;
+    backupProbe = null;
     source = null;
     await prepareSyntheticDeviceEnrollment(
       port: memory,
@@ -44,6 +61,11 @@ void main() {
     destination.fail = null;
     source?.failClose = false;
     source?.failInterrupt = false;
+    backupTarget.file.failClose = false;
+    backupTarget.file.failInterrupt = false;
+    published?.failClose = false;
+    published?.failInterrupt = false;
+    await backup?.dispose();
     await check?.dispose();
     await operation?.dispose();
     await wallet.dispose();
@@ -54,6 +76,7 @@ void main() {
     WidgetTester tester, {
     bool enabled = true,
     bool checkEnabled = false,
+    bool backupEnabled = false,
     Future<ExperimentalKitSource?> Function()? chooseKey,
     Future<void> Function()? cancelKey,
   }) async {
@@ -63,6 +86,40 @@ void main() {
           controller: wallet,
           recoveryServices: enabled
               ? ExperimentalRecoveryServices(
+                  createBackup: !backupEnabled
+                      ? null
+                      : (changed) => backup = ExperimentalUserBackup(
+                          wallet: wallet,
+                          chooseTarget: () async => backupTarget,
+                          chooseKey: chooseKey ?? () async => source,
+                          cancelTargetSelection: () async {},
+                          cancelKeySelection: cancelKey ?? () async {},
+                          waitForForeground: () async {},
+                          onChanged: () {
+                            changed();
+                            backupProbe?.call();
+                          },
+                          createPrivateDestination:
+                              ({
+                                required isCurrent,
+                                required registerOwner,
+                              }) async {
+                                registerOwner(privateBackup);
+                                return privateBackup;
+                              },
+                          createPublishedSource:
+                              ({
+                                required receipt,
+                                required isCurrent,
+                                required registerOwner,
+                              }) async {
+                                final owner = published = ArchiveSource(
+                                  privateBackup.bytes,
+                                );
+                                registerOwner(owner);
+                                return owner;
+                              },
+                        ),
                   createCheck: !checkEnabled
                       ? null
                       : (changed) => check = ExperimentalRecoveryCheck(
@@ -105,6 +162,47 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save to file'));
     if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
+  }
+
+  Future<void> drainBackup(WidgetTester tester, bool Function() settled) async {
+    for (var i = 0; i < 1000 && !settled(); i++) {
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1)),
+      );
+    }
+    expect(settled(), isTrue, reason: 'Backup must settle');
+    await tester.pump();
+  }
+
+  Future<void> startBackup(WidgetTester tester, {bool wait = true}) async {
+    final terminal = Completer<void>();
+    backupProbe = () {
+      if ({
+            ExperimentalUserBackupPhase.complete,
+            ExperimentalUserBackupPhase.cancelled,
+            ExperimentalUserBackupPhase.failed,
+            ExperimentalUserBackupPhase.reconciliationRequired,
+            ExperimentalUserBackupPhase.cleanupRequired,
+          }.contains(backup?.phase) &&
+          !terminal.isCompleted) {
+        terminal.complete();
+      }
+    };
+    // Drain both queues: native IO uses the real loop while the widget-owned
+    // wallet and its cancellation futures were created in the fake clock zone.
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('Export encrypted backup'));
+    });
+    if (wait) {
+      await drainBackup(tester, () => terminal.isCompleted);
+    }
+    backupProbe = null;
+    if (wait && backup?.isBusy != true) {
       await tester.pumpAndSettle();
     } else {
       await tester.pump();
@@ -315,6 +413,120 @@ void main() {
       expect(source!.closed, isTrue);
       expect(find.text('This key opens your wallet.'), findsNothing);
       expect(wallet.phase, ExperimentalWalletPhase.locked);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    },
+  );
+  testWidgets(
+    'Backup uses actual crypto and verifies selected ciphertext without secret UI',
+    (tester) async {
+      await open(tester, backupEnabled: true);
+      await save(tester);
+      source = KitSource(Uint8List.fromList(destination.file!));
+      final head = Uint8List.fromList(memory.data!.head!);
+      await startBackup(tester);
+      expect(find.text('Encrypted backup saved and checked.'), findsOneWidget);
+      expect(backup!.phase, ExperimentalUserBackupPhase.complete);
+      expect(backupTarget.file.bytes, privateBackup.bytes);
+      expect(published!.closed, isTrue);
+      expect(source!.reply, everyElement(0));
+      expect(memory.data!.head, head);
+      expect(find.textContaining('DOCSAFE-RECOVERY-1:'), findsNothing);
+    },
+  );
+  testWidgets(
+    'Backup close failure retains retry without creating another file',
+    (tester) async {
+      await open(tester, backupEnabled: true);
+      await save(tester);
+      source = KitSource(Uint8List.fromList(destination.file!));
+      backupTarget.file.failClose = true;
+      await startBackup(tester);
+      expect(backup!.isBusy, isTrue);
+      expect(find.text('Retry cleanup'), findsOneWidget);
+      expect(
+        find.text('The file was checked. Cleanup needs another try.'),
+        findsOneWidget,
+      );
+      final writes = backupTarget.file.appends;
+      backupTarget.file.failClose = false;
+      await tester.tap(find.text('Retry cleanup'));
+      await drainBackup(tester, () => !backup!.isBusy);
+      await tester.pumpAndSettle();
+      expect(backup!.isBusy, isFalse);
+      expect(backupTarget.file.appends, writes);
+      expect(
+        find.text('Cleanup finished. Keep the selected backup file.'),
+        findsOneWidget,
+      );
+      expect(find.text('Encrypted backup saved and checked.'), findsNothing);
+    },
+  );
+  testWidgets(
+    'changed backup readback retains uncertainty and existing wallet',
+    (tester) async {
+      await open(tester, backupEnabled: true);
+      await save(tester);
+      source = KitSource(Uint8List.fromList(destination.file!));
+      backupTarget.file.corrupt = 'changed';
+      final head = Uint8List.fromList(memory.data!.head!);
+      await startBackup(tester);
+      expect(backup!.phase, ExperimentalUserBackupPhase.reconciliationRequired);
+      expect(
+        find.text(
+          'Saving did not finish. Keep the selected file until it is checked.',
+        ),
+        findsOneWidget,
+      );
+      expect(memory.data!.head, head);
+      expect(find.text('Encrypted backup saved and checked.'), findsNothing);
+    },
+  );
+  testWidgets(
+    'owned Backup picker remains locked; background key read cancels',
+    (tester) async {
+      final selected = Completer<ExperimentalKitSource?>();
+      await open(
+        tester,
+        backupEnabled: true,
+        chooseKey: () => selected.future,
+        cancelKey: () async {
+          if (!selected.isCompleted) selected.complete(null);
+        },
+      );
+      await save(tester);
+      source = KitSource(Uint8List.fromList(destination.file!));
+      source!.entered = Completer<void>();
+      source!.allow = Completer<void>();
+      await startBackup(tester, wait: false);
+      await drainBackup(
+        tester,
+        () => backup!.phase == ExperimentalUserBackupPhase.choosingKey,
+      );
+      expect(backup!.awaitingExternalSelection, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      expect(backup!.awaitingExternalSelection, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      selected.complete(source);
+      await drainBackup(tester, () => source!.entered!.isCompleted);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await drainBackup(tester, () => !backup!.isBusy);
+      await tester.pumpAndSettle();
+      expect(source!.reply, everyElement(0));
+      expect(source!.closed, isTrue);
+      expect(privateBackup.publications, 0);
+      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      expect(find.text('Encrypted backup saved and checked.'), findsNothing);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);

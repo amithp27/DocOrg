@@ -8,11 +8,14 @@ import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
+import 'package:vault_crypto/experimental_user_backup.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 
 import 'dev/experimental_android_document_source.dart';
 import 'dev/experimental_android_private_view.dart';
 import 'dev/experimental_android_recovery_files.dart';
+import 'dev/experimental_android_archive_destination.dart';
+import 'dev/experimental_android_archive_handoff.dart';
 import 'dev/recovery_page.dart';
 
 import 'dev/enrolled_wallet_page.dart';
@@ -177,6 +180,77 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     }
   }
 
+  ExperimentalRecoveryFileScope? _recoveryScope(
+    ExperimentalWalletController controller,
+  ) {
+    final store = _custody?.storeId;
+    if (!mounted ||
+        !identical(_controller, controller) ||
+        store == null ||
+        !{
+          ExperimentalWalletPhase.ready,
+          ExperimentalWalletPhase.working,
+        }.contains(controller.phase)) {
+      return null;
+    }
+    return (enrollment: controller.locator, store: store);
+  }
+
+  ExperimentalUserBackup _createBackup(
+    ExperimentalWalletController controller,
+    void Function() changed,
+  ) {
+    ExperimentalAndroidArchiveDestination? prepared;
+    ExperimentalRecoveryFileScope scope() =>
+        _recoveryScope(controller) ??
+        (throw StateError('No authenticated backup store'));
+    bool current() => mounted && identical(_controller, controller);
+    return ExperimentalUserBackup(
+      wallet: controller,
+      chooseTarget: () async {
+        final target = await ExperimentalAndroidArchiveTarget.choose(
+          isCurrent: current,
+        );
+        return target == null ? null : _AndroidUserBackupTarget(target, scope);
+      },
+      chooseKey: () => ExperimentalAndroidRecoveryFile.chooseSource(
+        isCurrent: current,
+        scope: () => _recoveryScope(controller),
+      ),
+      cancelTargetSelection: ExperimentalAndroidArchiveTarget.cancelSelection,
+      cancelKeySelection: ExperimentalAndroidRecoveryFile.cancelSelection,
+      waitForForeground: _foreground,
+      createPrivateDestination: ({required isCurrent, required registerOwner}) {
+        final binding = scope();
+        return ExperimentalAndroidArchiveDestination.create(
+          enrollment: binding.enrollment,
+          storeId: binding.store,
+          isCurrent: isCurrent,
+          registerOwner: (owner) {
+            prepared = owner;
+            registerOwner(owner);
+          },
+        );
+      },
+      createPublishedSource:
+          ({required receipt, required isCurrent, required registerOwner}) {
+            final binding = scope(), archive = prepared?.archiveId;
+            if (archive == null) {
+              throw StateError('Exact prepared backup unavailable');
+            }
+            return ExperimentalAndroidPublishedArchiveSource.create(
+              enrollment: binding.enrollment,
+              storeId: binding.store,
+              archiveId: archive,
+              length: receipt.bytes,
+              isCurrent: isCurrent,
+              registerOwner: registerOwner,
+            );
+          },
+      onChanged: changed,
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -196,6 +270,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         accountAdapters: _accountAdapters,
         authenticationOwnsFocus: () => _custody?.awaitingAuthentication == true,
         recoveryServices: ExperimentalRecoveryServices(
+          createBackup: (changed) => _createBackup(controller, changed),
           createCheck: (changed) => ExperimentalRecoveryCheck(
             wallet: controller,
             chooseSource: () => ExperimentalAndroidRecoveryFile.chooseSource(
@@ -314,4 +389,29 @@ final class _AndroidIntakeSource implements ExperimentalIntakeSource {
   Stream<Uint8List> read() => _read();
   @override
   Future<void> close() => source.close();
+}
+
+final class _AndroidUserBackupTarget implements ExperimentalUserBackupTarget {
+  _AndroidUserBackupTarget(this.target, this.scope);
+  final ExperimentalAndroidArchiveTarget target;
+  final ExperimentalRecoveryFileScope Function() scope;
+  @override
+  Future<void> authorize() {
+    final binding = scope();
+    return target.authorize(
+      enrollment: binding.enrollment,
+      storeId: binding.store,
+    );
+  }
+
+  @override
+  Future<void> append(Uint8List ciphertext) => target.append(ciphertext);
+  @override
+  Future<void> finishWrites() => target.finishWrites();
+  @override
+  Stream<Uint8List> readback() => target.readback();
+  @override
+  Future<void> interrupt() => target.interrupt();
+  @override
+  Future<void> close() => target.close();
 }

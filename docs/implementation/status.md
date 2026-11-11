@@ -6,12 +6,12 @@ Owner: Codex. Continue through milestones/checkpoints; phone validation last; no
 
 | Field | Current state |
 | --- | --- |
-| Delivered | Gold fictional preview; separate encrypted generated wallet with documents/trips, profile/family persistence boundary, private viewing and account-independent recovery Key/Check. Real intake/login stay gated. |
+| Delivered | Gold fictional preview; separate encrypted generated wallet with documents/trips, profile/family persistence boundary, private viewing and account-independent recovery Key/Check/Backup. Real intake/login stay gated. |
 | Recovery core | Authenticated retained history, registered V5 wrappers, protected private export/isolated restore and fresh test-port enrollment; standalone restore retains selected wrapper. Legacy ancestry gaps refuse complete backup. |
-| Latest packet | External ciphertext handoff core and native external-file/private published-source helpers; gated native channels/clients now pass; complete export orchestration/UI remains next. See [authority](archive-handoff.md). |
-| Checks | Crypto307VM/288Chrome; app168; Key/Check native handler24, private publisher10 and composed handoff17 host groups; new handoff16 portable/14 real-file helper groups. Clean analyzers and Android builds; no physical admission implied. Nine expensive opt-in workloads/domain71+71 are separately scoped prior results. |
+| Latest packet | Owned chooser/key/private-export/verified-handoff workflow and generated-only Backup UI are connected; native restore/local repair is next. See [authority](user-backup-workflow.md). |
+| Checks | Crypto337VM/318Chrome; app172; Key/Check native handler24, private publisher10 and composed handoff17 host groups; new handoff16 portable/14 real-file helper groups. Clean analyzers and Android builds; no physical admission implied. Nine expensive opt-in workloads/domain71+71 are separately scoped prior results. |
 | Device evidence | Prior S24 generated image/fresh View/expiry/background and storage/root/restart/250MiB checks; Pixel coordination/restarts. No phone interaction during current offline continuation. |
-| Next action | Shared trusted local-document capability; opaque native external target/private source channels and Dart adapters; then chooser/key/export/handoff orchestration and native restore/local repair. |
+| Next action | Owned read-only archive input, bounded header inspection and isolated native restore/local enrollment repair; preserve originals and uncertain destinations. |
 | Open gates | Actual provider/auth/device/security admission, owned Google/Apple config (not set up), legacy migration, source/re-upload/share, scalable encrypted paging, iOS/full browser and independent review. |
 | Continuity | Checkpoints verified by source bundle/mirror HEAD/all refs/fsck/SHA; local only, no runtime key/data or off-device protection. Preserve four user color images/existing phone data. Normal output restored; fictional local web/server unchanged. |
 

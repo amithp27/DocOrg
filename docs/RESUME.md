@@ -1,3 +1,11 @@
+# Latest continuation — generated user Backup
+
+11 November2026: continue immediately through tasks/checkpoints; phone last, usage off, no subagents. Generated Android User → Backup & recovery → Backup now owns both selections while locked, fresh unlock/key proof, protected private export, exact published-source acquisition, external ciphertext copy/independent readback and joined cleanup. Native handoff admitted=true ONLY in debug generated target; normal preview and real intake/login remain unchanged/gated. Restore/local repair remains pending.
+
+Focused source/workflow30 VM+Chrome, recovery widgets14/full app172, full crypto337VM pass; final Chrome/build/native/checkpoint results are in the latest project log. Candidate .local/verification/docsafe-user-backup.apk SHAee04e4afb6d96df53a8e9000672e7cf6cce762b6ec311fdba03faa684fa47d4d, not installed. Native composed handoff17/recovery24 pass with host shims, not device proof. Fixture correction drains both real native-style and fake widget queues; no production streaming timeout was bypassed. No phone/real docs/accounts/cloud/quota interaction. Four user images untouched.
+
+Exact next: owned read-only archive selection and bounded public header, then account-independent isolated native enrollment restore/local repair. Require complete archive/object authentication before publication, no overwrite/reset of existing wallet, retain uncertain destinations and legacy-history refusal. Keep source/provider admission, custom type/MIME/re-upload/share, durable provider logout journal, scalable index/migrations and physical tests open. Check current Git HEAD and verified checkpoint manifest; source bundles are local only, not runtime/off-device backup.
+
 # Resume DocSafe
 
 **Current continuation — 11 November 2026:** user explicitly requested continuing pending implementation without stopping, keeping phone testing/validation until LAST. Usage tracking off; no subagents. Encrypted trips, retained recovery and typed/owned intake packets implemented/tested offline; continuing durable export/kit, provider and index work. Real Select/Capture remain ADMITTED=false; user confirms provider registrations are NOT set up; do not ask again or invent config. No secrets/accounts created.

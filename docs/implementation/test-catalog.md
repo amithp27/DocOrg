@@ -569,3 +569,15 @@ Seventeen Flutter cases and16 compiled-handler host cases PASS; full app135 and 
 | Published read continuation | Consume one native generation-bound grant, reject replay/root revocation and require fresh presence otherwise. |
 
 25 client cases, full app168, native handoff17/recovery24/private publisher10 host groups and clean analysis PASS. Native/UI backup admission remains off; see [ABI](archive-handoff-channel.md).
+
+## Owned user backup
+
+| Test name | Intent |
+| --- | --- |
+| Published-source acquisition | Reserve the exact owner before asynchronous IO, interrupt before joining late opens, and retain duplicate/unregistered/failed-cleanup ownership. |
+| User backup end to end | Select both files while locked, freshly authenticate, prove the kit, export retained history and verify selected ciphertext before success. |
+| New-device recovery from user backup | Remove the original generated wallet/root and restore all retained objects using only the saved archive and key. |
+| Backup failure and cancellation | Preserve originals through wrong keys, stale auth, corrupt readback, uncertain publication, held IO and cleanup retry without rewriting. |
+| Backup UI and lifecycle | Render no secret text, preserve locked picker ownership, cancel background key reads, and distinguish verified-file cleanup from success. |
+
+30 focused VM/Chrome and14 recovery-widget cases pass; full regression/build results are recorded in the latest project log. See [workflow](user-backup-workflow.md).

@@ -62,7 +62,8 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             generatedSaveAdmitted=true) // Generated-wallet debug target only; no production/source admission.
         archiveHandoff=ExperimentalArchiveHandoffBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.archive_handoff"),
-            rootBridge,archives::authorizePublishedRead) // Gated until clients/orchestration are checked.
+            rootBridge,archives::authorizePublishedRead,
+            admitted=true) // Generated-wallet debug target only; no production/source admission.
         documentSources = ExperimentalDocumentSourceBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)
         privateViews = ExperimentalPrivateViewBridge(this,
