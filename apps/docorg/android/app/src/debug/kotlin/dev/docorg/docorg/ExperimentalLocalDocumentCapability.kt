@@ -10,7 +10,7 @@ import android.system.OsConstants
 import dev.docorg.docorg.storage.ExperimentalRecoveryKitFile
 import dev.docorg.docorg.storage.ExperimentalRecoveryKitInput
 import dev.docorg.docorg.storage.ExperimentalPlaintextDocumentFile
-import io.flutter.embedding.android.FlutterActivity
+import android.app.Activity
 import java.io.Closeable
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -23,10 +23,10 @@ import java.util.concurrent.atomic.AtomicReference
  * No truncate/delete/persistable grant/provider-cloud durability claim.
  */
 class ExperimentalLocalDocumentCapability private constructor(
-    private val activity:FlutterActivity,private var uri:Uri?,
+    private val activity:Activity,private var uri:Uri?,
     private val checkScope:()->Unit):ExperimentalRecoveryKitFile.Opener,ExperimentalRecoveryKitInput.Opener {
     companion object {
-        fun validate(activity:FlutterActivity,uri:Uri) {
+        fun validate(activity:Activity,uri:Uri) {
             check(uri.scheme=="content"&&uri.authority in setOf(
                 "com.android.externalstorage.documents","com.android.providers.downloads.documents"))
             check(DocumentsContract.isDocumentUri(activity,uri))
@@ -34,7 +34,7 @@ class ExperimentalLocalDocumentCapability private constructor(
             val provider=activity.packageManager.resolveContentProvider(uri.authority!!,0)?:error("Provider unavailable")
             check(provider.applicationInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)!=0)
         }
-        fun selected(activity:FlutterActivity,uri:Uri,checkScope:()->Unit):ExperimentalLocalDocumentCapability {
+        fun selected(activity:Activity,uri:Uri,checkScope:()->Unit):ExperimentalLocalDocumentCapability {
             validate(activity,uri)
             return ExperimentalLocalDocumentCapability(activity,uri,checkScope)
         }
