@@ -4,6 +4,7 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Original copy29 / digest4 / catalog composition4 | Match independent content readback, reject partial/late/changed data and reentrant cancellation, clear buffers/digests, retain failed cleanup and unblock interrupt retry without repeating native hash finalization. [Evidence](original-document-copy.md). |
 | Plaintext destination21 | Preserve old/partial files, enforce length/identity/bounded buffers, clear plaintext copies, join late IO and retain uncertain closes; structural readback only. [Evidence](plaintext-document-target.md). |
 | Catalog-bound replay14 | Bind exact catalog/asset/digest, reject stale/changed sources, retain and retry failed key cleanup, block overlap and distinguish early refusal from late partial output. [Evidence](catalog-bound-replay.md). |
 | Detached native source ownership / emulator fault | Retain exact failed owners and worker queues across Activity destruction; block pre-destruction overlap/new intake, join100 callers and verify actual controlled directory fault/retry without resetting storage. [Evidence](detached-source-cleanup.md). |

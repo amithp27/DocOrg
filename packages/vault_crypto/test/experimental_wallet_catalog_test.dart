@@ -10,8 +10,11 @@ import 'package:vault_crypto/experimental_stream_decryption.dart';
 import 'package:vault_crypto/experimental_stream_pipeline.dart';
 import 'package:vault_crypto/experimental_stream_framing.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
+import 'package:vault_crypto/experimental_catalog_original_source.dart';
+import 'package:vault_crypto/experimental_original_document_copy.dart';
 
 import 'experimental_verified_stream_replay_test.dart' show FaultKey;
+import 'experimental_original_document_copy_test.dart' show Target;
 
 final class ReplayFaultSodium implements SodiumSumo {
   ReplayFaultSodium(this.delegate);
@@ -295,6 +298,224 @@ void main() {
     readCiphertext: input ?? read,
     append: (bytes) async => output.addAll(bytes),
     checkCurrent: current ?? () {},
+  );
+
+  test('catalog original source composes with verified external readback', () async {
+    final catalog = open();
+    final prepared = await prepareReplay(open());
+    // A preparation belongs to its exact opened object, even at the same head.
+    expect(
+      () => ExperimentalCatalogOriginalSource(
+        session: session,
+        catalog: catalog,
+        prepared: prepared,
+        documentId: id(1),
+        payloadId: id(3),
+        readCiphertext: read,
+        checkCurrent: () {},
+        interruptReads: () async {},
+        closeReads: () async {},
+      ),
+      throwsStateError,
+    );
+    prepared.close();
+    final exact = await session.prepareAssetReplay(
+      catalog,
+      documentId: id(1),
+      payloadId: id(3),
+      readCiphertext: read,
+      checkCurrent: () {},
+    );
+    var interrupts = 0, closes = 0;
+    final doc = id(1), payload = id(3);
+    final source = ExperimentalCatalogOriginalSource(
+      session: session,
+      catalog: catalog,
+      prepared: exact,
+      documentId: doc,
+      payloadId: payload,
+      readCiphertext: read,
+      checkCurrent: () {},
+      interruptReads: () async {
+        interrupts++;
+      },
+      closeReads: () async {
+        closes++;
+      },
+    );
+    doc[15] = 90;
+    payload[15] = 91;
+    final target = Target();
+    final copy = ExperimentalOriginalDocumentCopy(
+      sodium: sodium,
+      source: source,
+      target: target,
+      isCurrent: () => true,
+    );
+    final result = await copy.start();
+    expect(result.bytes, 103);
+    expect(target.bytes, Uint8List(103));
+    expect(interrupts, 1);
+    expect(closes, 1);
+    expect(() => source.plaintextBytes, throwsStateError);
+    final next = await session.prepareAssetReplay(
+      catalog,
+      documentId: id(1),
+      payloadId: id(4),
+      readCiphertext: read,
+      checkCurrent: () {},
+    );
+    next.close();
+  });
+
+  test('catalog copy retains failed reader lease cleanup after releasing the replay key', () async {
+    final catalog = open();
+    final prepared = await session.prepareAssetReplay(
+      catalog,
+      documentId: id(1),
+      payloadId: id(3),
+      readCiphertext: read,
+      checkCurrent: () {},
+    );
+    var failClose = true, closes = 0, interrupts = 0;
+    final source = ExperimentalCatalogOriginalSource(
+      session: session,
+      catalog: catalog,
+      prepared: prepared,
+      documentId: id(1),
+      payloadId: id(3),
+      readCiphertext: read,
+      checkCurrent: () {},
+      interruptReads: () async {
+        interrupts++;
+      },
+      closeReads: () async {
+        closes++;
+        if (failClose) throw StateError('Generated lease close');
+      },
+    );
+    final target = Target();
+    final copy = ExperimentalOriginalDocumentCopy(
+      sodium: sodium,
+      source: source,
+      target: target,
+      isCurrent: () => true,
+    );
+    await expectLater(
+      copy.start(),
+      throwsA(
+        isA<ExperimentalOriginalCopyFailure>().having(
+          (e) => e.cleanupRequired,
+          'retained cleanup',
+          true,
+        ),
+      ),
+    );
+    expect(target.closes, 1);
+    expect(closes, 1);
+    failClose = false;
+    await copy.retryCleanup();
+    expect(closes, 2);
+    expect(interrupts, 1);
+    expect(target.closes, 1);
+  });
+
+  test('catalog copy cancellation interrupts held ciphertext and joins the late reader', () async {
+    final catalog = open();
+    final prepared = await session.prepareAssetReplay(
+      catalog,
+      documentId: id(1),
+      payloadId: id(3),
+      readCiphertext: read,
+      checkCurrent: () {},
+    );
+    final entered = Completer<void>(), allow = Completer<void>();
+    var closes = 0;
+    Stream<Uint8List> held(Uint8List key) async* {
+      entered.complete();
+      await allow.future;
+      yield* read(key);
+    }
+
+    final source = ExperimentalCatalogOriginalSource(
+      session: session,
+      catalog: catalog,
+      prepared: prepared,
+      documentId: id(1),
+      payloadId: id(3),
+      readCiphertext: held,
+      checkCurrent: () {},
+      interruptReads: () async {
+        allow.complete();
+      },
+      closeReads: () async {
+        closes++;
+      },
+    );
+    final target = Target();
+    final copy = ExperimentalOriginalDocumentCopy(
+      sodium: sodium,
+      source: source,
+      target: target,
+      isCurrent: () => true,
+    );
+    final result = copy.start(),
+        rejected = expectLater(copy.start, throwsStateError);
+    final failed = expectLater(
+      result,
+      throwsA(isA<ExperimentalOriginalCopyFailure>()),
+    );
+    await entered.future;
+    await copy.cancel();
+    await failed;
+    await rejected;
+    expect(target.parts, isEmpty);
+    expect(closes, 1);
+    expect(copy.phase, ExperimentalOriginalCopyPhase.cancelled);
+  });
+
+  test(
+    'closed catalog source refuses before an external file is opened',
+    () async {
+      final catalog = open();
+      final prepared = await session.prepareAssetReplay(
+        catalog,
+        documentId: id(1),
+        payloadId: id(3),
+        readCiphertext: read,
+        checkCurrent: () {},
+      );
+      final source = ExperimentalCatalogOriginalSource(
+        session: session,
+        catalog: catalog,
+        prepared: prepared,
+        documentId: id(1),
+        payloadId: id(3),
+        readCiphertext: read,
+        checkCurrent: () {},
+        interruptReads: () async {},
+        closeReads: () async {},
+      );
+      await source.close();
+      final target = Target();
+      final copy = ExperimentalOriginalDocumentCopy(
+        sodium: sodium,
+        source: source,
+        target: target,
+        isCurrent: () => true,
+      );
+      await expectLater(
+        copy.start(),
+        throwsA(
+          isA<ExperimentalOriginalCopyFailure>().having(
+            (e) => e.writeAttempted,
+            'no open',
+            false,
+          ),
+        ),
+      );
+      expect(target.opens, 0);
+    },
   );
 
   test('prepared replay binds the exact catalog asset and releases its slot on close', () async {

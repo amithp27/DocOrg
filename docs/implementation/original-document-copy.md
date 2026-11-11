@@ -1,0 +1,21 @@
+# Verified original-document copy
+
+11 November 2026. Portable orchestration and catalog adapter; no native chooser/channel or user Download button is enabled yet.
+
+`ExperimentalOriginalDocumentCopy` owns an authenticated prepared source and a new-empty original-file target before starting. A target is opened only after valid source length and current-action checks. Copy uses bounded64KiB plaintext chunks with sequential backpressure, then flushes and independently reads the exact target. BLAKE2b256 digests and exact byte counts must match before a completion receipt. This does not add another document encryption algorithm. A receipt states bytes copied, not future protection or immutable storage.
+
+Both ports remain owned until acknowledged cleanup. Copied plaintext and transferred readback buffers are cleared; final digests are also cleared. SDK hash finalization is one-shot even on error, so the exact finalization Future is retained and never repeated on potentially freed native state. Failure cannot prevent independent source/key and target cleanup. Native/managed/OS copies and the intentional decrypted output are outside any absolute memory-erasure guarantee.
+
+Cancellation revokes before asynchronous interruption, joins late work, and retains failed releases. If interrupting blocked IO fails, cancellation returns cleanup-required ownership immediately so the same failed interrupt can be retried; it does not wait forever before allowing retry. A failed/partial operation is never restarted, overwritten, deleted or reported complete. Late current-action changes, including cancellation inside completion observers, refuse a successful receipt even after matching readback.
+
+`ExperimentalCatalogOriginalSource` takes an already prepared replay and input-reader lease synchronously. Construction rejects foreign catalog/IDs without consuming a preparation; IDs are copied. Replay uses the exact catalog fingerprint verifier. Interruption revokes the protected replay key synchronously, then signals input IO. Close joins replay/input cleanup, retaining failures. The originating catalog also retains failed key disposal. The caller must own the prepared source/reader before constructing this adapter and retain this owner afterward.
+
+The interfaces are trusted contracts, not a way to authenticate arbitrary adapters. The caller must supply pinned source readers and genuine current-head/action checks, lifecycle registration, explicit decrypted-copy confirmation, fresh presence and a purpose-specific native target. An output readback match only describes bytes at that instant; users/providers can change the downloaded file later. Physical/provider/durability admission is pending.
+
+## Checked scope
+
+Twenty-nine coordinator cases, four digest/reentrancy cases and twenty-nine catalog cases (including four new composed cases) pass on VM and Chrome:62 focused cases per runtime. Analysis is clean. The composed cases use actual catalog crypto and a synthetic external port; the separate Java helper has21 actual generated host-file cases. Coverage includes exact output, invalid length, early/late failures, modified/truncated/extra readback, partial originals, all held IO stages, failed interrupt retry, both failed closes, source lease retry, key disposal ordering, caller-ID mutation and reentrant cancellation. Hash fault injection simulates failed finalization acknowledgement; it is not a real native allocator fault.
+
+No whole-file plaintext buffer or disk quarantine is introduced in production code. Preparation reads/decrypts the complete source once; replay reads/decrypts it again and hashes plaintext; independent target readback adds one plaintext read/hash. Bounded runtime buffers, frame witnesses, SDK copies and filesystem IO remain additional costs. Tests here use small generated data; no new250MiB phone/release performance claim. Full suites and earlier physical scopes remain dated evidence in the project log.
+
+Next connect owned catalog preparation/current head to the application session/controller, native target chooser/channel and explicit confirmation/fresh unlock UI. Sharing requires a separate deliberate limited grant while the vault relocks. MIME/custom-type persistence, migration and scalable indexing remain open.

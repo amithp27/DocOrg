@@ -1214,18 +1214,13 @@ final class ExperimentalWalletCatalogSession {
     }
   }
 
-  /// Only matching authenticated frames can reach append. The caller still
-  /// owns explicit original-data consent/fresh presence/native target/readback,
-  /// partial-output uncertainty and joined IO/close. This does not publish a
-  /// wallet or delete/rewrite any source/destination. Close the preparation.
-  Future<void> replayAsset(
+  /// Non-consuming ownership/selection check before acquiring a destination.
+  /// This is not a current-head check, user consent or native export authority.
+  void checkPreparedAssetReplay(
     ExperimentalPreparedAssetReplay prepared,
     ExperimentalOpenedCatalog catalog, {
     required Uint8List documentId,
     required Uint8List payloadId,
-    required Stream<Uint8List> Function(Uint8List) readCiphertext,
-    required Future<void> Function(Uint8List) append,
-    required void Function() checkCurrent,
   }) {
     _own(prepared._owner);
     _own(catalog._owner);
@@ -1238,6 +1233,26 @@ final class ExperimentalWalletCatalogSession {
         !_sodium.memcmp(prepared._payload, payloadId)) {
       throw StateError('Foreign, stale or consumed document preparation');
     }
+  }
+
+  /// Only matching authenticated frames reach append. Caller owns current-head
+  /// checks, consent/fresh presence, native target/readback and joined cleanup.
+  /// No source/destination deletion or wallet publication. Close preparation.
+  Future<void> replayAsset(
+    ExperimentalPreparedAssetReplay prepared,
+    ExperimentalOpenedCatalog catalog, {
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Stream<Uint8List> Function(Uint8List) readCiphertext,
+    required Future<void> Function(Uint8List) append,
+    required void Function() checkCurrent,
+  }) {
+    checkPreparedAssetReplay(
+      prepared,
+      catalog,
+      documentId: documentId,
+      payloadId: payloadId,
+    );
     prepared._used =
         true; // Before a potentially reentrant current-scope check.
     void check() {
