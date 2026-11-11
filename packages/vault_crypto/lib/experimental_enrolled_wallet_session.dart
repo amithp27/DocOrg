@@ -14,6 +14,7 @@ import 'experimental_archive_acquisition.dart';
 import 'experimental_archive_export.dart';
 import 'experimental_document_import.dart';
 import 'experimental_history_budget.dart';
+import 'experimental_session_cleanup.dart';
 import 'experimental_retained_backup.dart';
 import 'experimental_recovery_envelope.dart';
 import 'experimental_recovery_candidate.dart';
@@ -36,13 +37,14 @@ String _hex(Uint8List id) =>
 final class ExperimentalEnrolledWalletSession {
   ExperimentalEnrolledWalletSession._(
     this._sodium,
-    this._root,
+    SecureKey root,
     this._vault,
     this._store,
     this._port,
     this._register,
     this._onLocked,
-  );
+  ) : _root = root,
+      _keyCleanup = ExperimentalSessionCleanup(disposeRoot: root.dispose);
   final SodiumSumo _sodium;
   final SecureKey _root;
   final Uint8List _vault;
@@ -50,7 +52,7 @@ final class ExperimentalEnrolledWalletSession {
   final ExperimentalEnrollmentRootPort _port;
   final void Function(void Function()? revoke) _register;
   final void Function()? _onLocked;
-  void Function()? _child;
+  final ExperimentalSessionCleanup _keyCleanup;
   ExperimentalArchiveExport? _archive;
   final _recoveryCandidates = <ExperimentalRecoveryKitCandidate>{};
   final _preparedRecovery =
@@ -64,6 +66,7 @@ final class ExperimentalEnrolledWalletSession {
   bool get isBusy => _busy || _archive != null;
   void _check() {
     if (_closed) throw StateError('Vault session locked');
+    _keyCleanup.checkActive();
   }
 
   void _revoke() {
@@ -81,16 +84,10 @@ final class ExperimentalEnrolledWalletSession {
       }
     }
     try {
-      _child?.call();
+      _keyCleanup.revoke();
     } catch (error, trace) {
       _revocationError = error;
       _revocationTrace = trace;
-    }
-    try {
-      _root.dispose();
-    } catch (error, trace) {
-      _revocationError ??= error;
-      _revocationTrace ??= trace;
     }
     try {
       _onLocked?.call();
@@ -101,8 +98,7 @@ final class ExperimentalEnrolledWalletSession {
   }
 
   void _childRegistration(void Function()? callback) {
-    _child = callback;
-    if (_closed) callback?.call();
+    _keyCleanup.register(callback);
   }
 
   Future<T> _run<T>(
@@ -112,7 +108,7 @@ final class ExperimentalEnrolledWalletSession {
     _check();
     if (isBusy) throw StateError('Another wallet operation is active');
     _busy = true;
-    var succeeded = false;
+    var succeeded = false, delivered = false;
     try {
       if (mutating) {
         // Recovery drafts are bound to the reviewed revision being replaced.
@@ -129,6 +125,7 @@ final class ExperimentalEnrolledWalletSession {
       final value = await action();
       succeeded = true;
       _check();
+      delivered = true;
       return value;
     } catch (error, trace) {
       final failure = mutating && succeeded
@@ -146,8 +143,21 @@ final class ExperimentalEnrolledWalletSession {
       }
       Error.throwWithStackTrace(failure, trace);
     } finally {
-      _child = null;
-      _busy = false;
+      try {
+        _keyCleanup.finishOperation(completed: delivered);
+      } catch (error, trace) {
+        _revocationError ??= error;
+        _revocationTrace ??= trace;
+        _revoke();
+        // Preserve the original operation/uncertain-publication error. Cleanup
+        // failure remains owned by this now-locked session for explicit close.
+        if (delivered) {
+          if (mutating) throw ExperimentalCommitOutcomeUnknown(error);
+          Error.throwWithStackTrace(error, trace);
+        }
+      } finally {
+        _busy = false;
+      }
     }
   }
 
@@ -532,7 +542,9 @@ final class ExperimentalEnrolledWalletSession {
     }
     final head = candidate.reviewedHead;
     return _run(() async {
-      _childRegistration(candidate.dispose);
+      // The session's persistent candidate set already owns lock/disposal.
+      // A failed/uncertain immutable write must keep this same kit available
+      // for readback reconciliation, rather than revoke it as a transient child.
       final current = await _store.readHead();
       _check();
       if (current == null || !_sodium.memcmp(current, head))
@@ -883,6 +895,12 @@ final class ExperimentalEnrolledWalletSession {
       StackTrace? trace = _revocationTrace;
       _revocationError = null;
       _revocationTrace = null;
+      try {
+        _keyCleanup.revoke();
+      } catch (error, stack) {
+        failure ??= error;
+        trace ??= stack;
+      }
       for (final candidate in _recoveryCandidates.toList()) {
         try {
           candidate.dispose();
@@ -937,7 +955,7 @@ final class ExperimentalEnrolledWalletSession {
         trace ??= stack;
       }
       try {
-        _register(null);
+        if (!_keyCleanup.cleanupRequired) _register(null);
       } catch (error, stack) {
         failure ??= error;
         trace ??= stack;

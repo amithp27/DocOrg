@@ -11,6 +11,7 @@ Names and intent for the current automated test cases and completed manual/probe
 | Local repair broker17 / Dart20 | Enforce gated opaque-ID read capability, live head checks, process ownership, cancellation/tombstones/lost replies and retained key/IO cleanup. |
 | Native local repair source15 | Read only exact retained public/ciphertext state without old Keystore access; retain process leases, partial opens and failed cleanup. |
 | Portable local repair27 | Authenticate matching kit/root/enrollment/current and historical bytes after original-root destruction, with separate restore and revocation/opaque cleanup faults. |
+| Session cleanup ownership11 | Retain failed child/root callbacks, retry only failed releases, reject overlap/late reuse and preserve persistent kit readback after uncertain writes. [Details](session-cleanup-ownership.md). |
 | Aggregate resource budget15 | Count exact retained ciphertext/bundle bytes and entries, preserve originals on overflow, prevent deletion bypass and reject conflicting/occupied IDs; authenticated metadata-only large-size descriptors. [Details](aggregate-mutation-budget.md). |
 | Authenticated mutation history guard14 | Enforce127→128/overflow, unchanged import/profile/delete/key setup, legacy/stale/corrupt/cyclic/bounded ancestry and revocation without keeping derived keys across IO. |
 | Current Amith host workloads7 executed/2 skipped | Measure462 generated files across feasible cases/history boundary and explicitly exclude150-document unsupported workloads. |

@@ -224,7 +224,7 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [ ] Add bounded preservation migration/compaction without erasing old history. Current128-snapshot export bound is separate from128-document capacity.
 - [x] Add bounded per-walk retained payload proof reuse with exact key/context/length/digest equivalence and no plaintext/publication authority;22 new cases/full459VM/440Chrome/app247 PASS. [Authority](retained-payload-verification.md).
 - [x] Guard retained payload/catalog aggregate and entry capacity before import publication; wrapper/framing have separate transport bounds. Fifteen boundary cases/full crypto474VM/455Chrome/app247 PASS; preserve originals/staging. [Authority](aggregate-mutation-budget.md).
-- [ ] Fix outer enrolled-session failed-child revoker retention/retry before further admission; lower-level cleanup owners must remain reachable.
+- [x] Retain/retry failed outer-session child/root cleanup, reject overlap/late reuse and preserve uncertain-envelope kit reconciliation. Eleven fault cases/full485VM/466Chrome/app247 PASS. [Authority](session-cleanup-ownership.md).
 - [ ] Continue scalable indexing and long-duration retained export/device benchmarks beyond component read-count gains.
 - [ ] Admit durable export destination/readback, kit/recovery UI, native enrollment repair and legacy-history reconciliation before enabling user backup. Active-snapshot or partial archives must never be labelled complete.
 - [x] Connect typed intake metadata, searchable supported types, optional name and owner rules to encrypted generated imports; refuse stale reviewed heads before reading input.

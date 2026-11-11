@@ -12,7 +12,7 @@ The authenticated metadata walk counts every known retained catalog and unique p
 - Import previews exact fixed-width metadata before reading plaintext. The ciphertext stream refuses the first frame that would exceed available space, before yielding it to storage. Final catalog size is checked again before staging/publication. Unknown input size needs no whole-file allocation.
 - Failed overflow preserves the committed head, all original objects and any encrypted unpublished staging. Deletion does not free history capacity. Nothing is trimmed/reset automatically.
 
-Every metadata session closes before the next provider read. The full parser validates catalog metadata and unwraps its content keys, but no historical payload bytes are read by this preflight. Revocation is checked around IO; failed derived-key cleanup retains its lower-level revoker. Review identified a separate outer enrolled-session failure path that can discard that child registration; fixing that owner is the immediate next packet, before further admission.
+Every metadata session closes before the next provider read. The full parser validates catalog metadata and unwraps its content keys, but no historical payload bytes are read by this preflight. Revocation is checked around IO; failed derived-key cleanup retains its lower-level revoker. The subsequent [session cleanup correction](session-cleanup-ownership.md) also retains failed children/root disposal through the outer operation owner.
 
 ## Checks
 
