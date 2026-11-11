@@ -698,3 +698,15 @@ Actual current evidence: full domain137 VM/Chrome; focused metadata/intake26 VM/
 | Independent cross-provider read | Read actual owned Android output with CommonCrypto, reject wrong keys/altered bytes and preserve input hashes. |
 
 Evidence: nine host stub groups;17 mock/preflight/marker tests (independent replay); six actual owned native SQL groups and two OS-denial phases; independent host three-group read. These are not app/JNI/worker/physical/SQL-publication-under-entropy-fault/scale acceptance. [Scope](evidence/2026-11-12-owned-index-source.md).
+
+## Generated Binder worker simulation
+
+| Test name | Intent |
+| --- | --- |
+| Normal/idempotent joined close | Admit only after explicit setup, join simulated IO and preserve a terminal reconciliation route. |
+| Delayed and unexpected callbacks | Reject unknown request/stage data, retain revision-bound queued results and drop actual delivery after revocation. |
+| Blocked IO revocation | Keep control available, reject queued work/replacement and retain cleanup until exact worker death. |
+| Client death | Observe a separate client Binder dying and the worker terminating without reauthorizing reconnection. |
+| Probe provenance and result gates | Refuse changed APK/source, stale/duplicate nonce, failed listings, pending owners and expired or mis-scoped results. |
+
+Three actual API35 groups/56 assertions and11 mock guards pass; independent QA replays mocks and observes saved runtime/teardown evidence. No JNI/SQLite/key/production-UI/forced-recreation acceptance. [Evidence](evidence/2026-11-12-index-worker-binder.md).
