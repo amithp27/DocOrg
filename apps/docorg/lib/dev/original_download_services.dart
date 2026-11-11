@@ -1,7 +1,7 @@
 import 'package:vault_crypto/experimental_user_original_download.dart';
 
-/// Explicitly injected admitted target services. Normal/generated launchers do
-/// not supply these yet. No path, plaintext cache or provider fallback.
+/// Explicitly injected target services. Android composition is default-off
+/// pending native admission. No path, plaintext cache or provider fallback.
 final class ExperimentalOriginalDownloadServices {
   const ExperimentalOriginalDownloadServices({
     required this.chooseTarget,

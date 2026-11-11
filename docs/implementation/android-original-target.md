@@ -1,6 +1,6 @@
 # Android original Download target candidate
 
-11 November 2026. Debug-only protocol/native candidate; default OFF. Normal/generated launchers still inject no original Download service. Nothing in this packet admits real exports, providers, hardware authentication, release builds or Share.
+12 November 2026. Debug-only protocol/native candidate; default OFF. The Android developer launcher has concrete service composition behind a false Dart admission flag; normal/generated launches still admit no original Download service. Nothing in this packet admits real exports, providers, hardware authentication, release builds or Share.
 
 The Dart target registers its exact owner before native selection. One slot per channel/messenger prevents replacement until acknowledged cleanup. It freezes enrollment/store identifiers, checks caller scope, requires one fresh authorization and one begin, limits each write/read reply to64KiB and expected length to1–250MiB, and rejects incomplete/duplicate/malformed IO. Independent readback transfers an owned buffer to the consumer and clears it afterward. Content comparison remains the portable copy workflow's job. Interruption precedes waiting for blocked selection/IO; native acknowledgements must join their work even if individual replies never arrive. Close waits for an outstanding consumer/read-close, retains failed cleanup and never repeats a write or deletes a partial output. Standard messenger/native codec copies are not a physical memory-erasure guarantee.
 

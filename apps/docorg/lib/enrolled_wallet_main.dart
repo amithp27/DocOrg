@@ -22,6 +22,7 @@ import 'dev/experimental_android_archive_destination.dart';
 import 'dev/experimental_android_archive_handoff.dart';
 import 'dev/experimental_android_restore_files.dart';
 import 'dev/experimental_android_local_repair.dart';
+import 'dev/android_original_download_services.dart';
 import 'dev/recovery_page.dart';
 
 import 'dev/enrolled_wallet_page.dart';
@@ -471,6 +472,25 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         cancelSourceSelection:
             ExperimentalAndroidDocumentSource.cancelSelection,
         waitForSourceForeground: _foreground,
+        originalDownloadServices:
+            ExperimentalAndroidOriginalDownloadServices.realDownloadAdmitted
+            ? ExperimentalAndroidOriginalDownloadServices.create(
+                scope: () {
+                  final custody = _custody;
+                  final store = custody?.storeId;
+                  if (!mounted ||
+                      !identical(_controller, controller) ||
+                      custody?.enrollmentId != controller.locator ||
+                      store == null) {
+                    return null;
+                  }
+                  // Locked selection and fresh unlock may replace custody.
+                  // The factory checks the exact enrollment/store throughout.
+                  return (enrollment: controller.locator, store: store);
+                },
+                waitForForeground: _foreground,
+              )
+            : null,
         privateViewFactory: () {
           final store = _custody?.storeId;
           if (store == null) {

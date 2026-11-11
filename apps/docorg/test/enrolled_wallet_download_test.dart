@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:docorg/dev/enrolled_wallet_page.dart';
+import 'package:docorg/dev/android_original_download_services.dart';
 import 'package:docorg/dev/original_download_services.dart';
 import 'package:docorg/main.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
@@ -88,14 +89,18 @@ void main() {
         },
         waitForForeground: () async {},
       );
-  Future<void> show(WidgetTester tester, {bool admitted = true}) async {
+  Future<void> show(
+    WidgetTester tester, {
+    bool admitted = true,
+    ExperimentalOriginalDownloadServices? supplied,
+  }) async {
     resume(tester);
     await tester.pumpWidget(
       DocSafeApp(
         home: ExperimentalEnrolledWalletPage(
           key: ObjectKey(wallet),
           controller: wallet,
-          originalDownloadServices: admitted ? services() : null,
+          originalDownloadServices: admitted ? supplied ?? services() : null,
         ),
       ),
     );
@@ -158,6 +163,70 @@ void main() {
       expect(wallet.phase, ExperimentalWalletPhase.locked);
       expect(find.text('Downloaded'), findsOneWidget);
       expect(find.byTooltip('Unlock wallet'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'concrete Android composition completes the consent-to-channel copy journey',
+    (tester) async {
+      const channel = MethodChannel('docsafe.test.download.widget.composition');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <String>[];
+      final bytes = <int>[];
+      var read = false;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'select') {
+          expect(wallet.phase, ExperimentalWalletPhase.locked);
+        } else if (call.method == 'authorize') {
+          expect(wallet.phase, ExperimentalWalletPhase.ready);
+          expect(unlocks, 1);
+          final args = call.arguments as Map;
+          expect(args['enrollment'], memory.enrollmentId);
+          expect(args['store'], memory.storeId);
+        } else if (call.method == 'append') {
+          bytes.addAll((call.arguments as Map)['bytes'] as Uint8List);
+        } else if (call.method == 'read') {
+          if (read) return null;
+          read = true;
+          return Uint8List.fromList(bytes);
+        }
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await show(
+        tester,
+        supplied: ExperimentalAndroidOriginalDownloadServices.create(
+          scope: () =>
+              (enrollment: memory.enrollmentId!, store: memory.storeId!),
+          waitForForeground: () async {},
+          channel: channel,
+        ),
+      );
+      await confirm(tester);
+      expect(bytes, [1, 2, 3]);
+      expect(
+        calls,
+        containsAllInOrder([
+          'select',
+          'authorize',
+          'begin',
+          'append',
+          'seal',
+          'openRead',
+          'read',
+          'read',
+          'closeRead',
+          'interrupt',
+          'close',
+        ]),
+      );
+      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      expect(find.text('Downloaded'), findsOneWidget);
+      expect(
+        ExperimentalAndroidOriginalDownloadServices.realDownloadAdmitted,
+        false,
+      );
     },
   );
   testWidgets(
