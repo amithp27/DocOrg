@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
+import 'package:vault_core/experimental_original_file_hint.dart';
 import 'package:vault_crypto/experimental_user_original_download.dart';
 
 final class _OriginalTargetBroker {
@@ -69,6 +70,7 @@ final class ExperimentalAndroidOriginalTarget
   static Future<ExperimentalAndroidOriginalTarget?> select({
     required String enrollment,
     required Uint8List storeId,
+    required ExperimentalOriginalFileHint hint,
     required bool Function() isCurrent,
     required void Function(ExperimentalAndroidOriginalTarget) registerOwner,
     MethodChannel channel = const MethodChannel(channelName),
@@ -101,7 +103,11 @@ final class ExperimentalAndroidOriginalTarget
       owner._fresh(selected: false);
       owner._requested = true;
       final reply = await Future.any<Object?>([
-        channel.invokeMethod<Object?>('select', owner._args),
+        channel.invokeMethod<Object?>('select', {
+          ...owner._args,
+          'displayName': hint.displayName,
+          'mediaType': hint.mediaType,
+        }),
         owner._interrupted.future.then<Object?>(
           (_) => throw StateError('Original selection cancelled'),
         ),

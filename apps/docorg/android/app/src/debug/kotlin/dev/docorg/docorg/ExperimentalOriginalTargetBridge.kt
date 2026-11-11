@@ -9,6 +9,7 @@ import dev.docorg.docorg.source.ExperimentalDetachedSourceCleanup
 import dev.docorg.docorg.storage.ExperimentalJoinedInvalidation
 import dev.docorg.docorg.storage.ExperimentalPlaintextDocumentFile
 import dev.docorg.docorg.storage.ExperimentalOriginalTargetTokens
+import dev.docorg.docorg.storage.ExperimentalOriginalFileHint
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -144,6 +145,9 @@ class ExperimentalOriginalTargetBridge(
             check(!destroyed&&foreground&&Build.VERSION.SDK_INT>=30)
             if(!admitted){reply.error("not_admitted");return}
             if(call.method=="select") {
+                val displayName=call.argument<String>("displayName")?:error("Display name required")
+                val mediaType=call.argument<String>("mediaType")?:error("Media type required")
+                check(ExperimentalOriginalFileHint.accepts(displayName,mediaType))
                 check(jobs.isEmpty()&&nextRequest<=0x8fff)
                 if(!detached.admit(this)) {
                     detached.retry{};reply.error("cleanup_required");return
@@ -153,8 +157,8 @@ class ExperimentalOriginalTargetBridge(
                 jobs[token]=job;requests[job.request]=job
                 val intent=Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    type="application/octet-stream"
-                    putExtra(Intent.EXTRA_TITLE,"DocSafe-document")
+                    type=mediaType
+                    putExtra(Intent.EXTRA_TITLE,displayName)
                     putExtra(Intent.EXTRA_LOCAL_ONLY,true)
                 }
                 try{activity.startActivityForResult(intent,job.request)}

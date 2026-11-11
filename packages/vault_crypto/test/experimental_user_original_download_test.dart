@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
+import 'package:vault_core/experimental_original_file_hint.dart';
 import 'package:vault_crypto/experimental_original_document_copy.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_user_original_download.dart';
@@ -83,6 +85,7 @@ void main() {
   late UserTarget target;
   late ExperimentalUserOriginalDownload flow;
   late Uint8List reviewedDocument, reviewedPayload, reviewedHead;
+  ExperimentalOriginalFileHint? pickedHint;
   UserTarget? otherTarget;
   void Function()? observer;
   var registerChosen = true, failConfirmationCancel = false;
@@ -98,6 +101,7 @@ void main() {
     memory = MemoryPort();
     ports = 0;
     picks = 0;
+    pickedHint = null;
     confirmationsCancelled = 0;
     selectionsCancelled = 0;
     confirm = true;
@@ -129,6 +133,11 @@ void main() {
     await wallet.importDocument(
       plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
       sourceDisplayName: 'Fictional original.bin',
+      fileMetadata: ExperimentalDocumentFileMetadata(
+        sourceName: '/private/Fictional policy.pdf',
+        declaredMediaType: 'application/pdf',
+        importedAtUtc: DateTime.utc(2026),
+      ),
       kind: ExperimentalDocumentKind.custom,
       personIds: {'self'},
       knownPeople: {'self'},
@@ -152,7 +161,8 @@ void main() {
           throw StateError('Generated confirmation cleanup failure');
         if (confirmation?.isCompleted == false) confirmation!.complete(false);
       },
-      chooseTarget: (register) async {
+      chooseTarget: (hint, register) async {
+        pickedHint = hint;
         expect(wallet.phase, ExperimentalWalletPhase.locked);
         picks++;
         if (registerChosen) register(target);
@@ -210,6 +220,40 @@ void main() {
       reviewedHead.fillRange(0, reviewedHead.length, 0);
       expect(await flow.start(), isTrue);
       expect(target.data.bytes, [1, 2, 3]);
+      expect(pickedHint!.displayName, 'Fictional policy.pdf');
+      expect(pickedHint!.mediaType, 'application/pdf');
+    },
+  );
+  test(
+    'wrong reviewed head or file refuses before confirmation and selection',
+    () async {
+      for (final wrongHead in [true, false]) {
+        var confirmed = false;
+        final rejected = ExperimentalUserOriginalDownload(
+          wallet: wallet,
+          reviewedAction: wallet.beginAction(),
+          documentId: reviewedDocument,
+          payloadId: wrongHead ? reviewedPayload : (Uint8List(16)..[0] = 253),
+          reviewedHead: wrongHead
+              ? Uint8List(reviewedHead.length)
+              : reviewedHead,
+          confirmOriginal: () async {
+            confirmed = true;
+            return true;
+          },
+          cancelConfirmation: () async {},
+          chooseTarget: (hint, register) async {
+            picks++;
+            return null;
+          },
+          cancelSelection: () async {},
+          waitForForeground: () async {},
+        );
+        expect(rejected.start, throwsStateError);
+        expect(confirmed, isFalse);
+        expect(picks, 0);
+        expect(wallet.phase, ExperimentalWalletPhase.ready);
+      }
     },
   );
   test(
@@ -227,7 +271,7 @@ void main() {
         reviewedHead: reviewedHead,
         confirmOriginal: () async => true,
         cancelConfirmation: () async {},
-        chooseTarget: (register) async {
+        chooseTarget: (hint, register) async {
           register(first);
           return second;
         },

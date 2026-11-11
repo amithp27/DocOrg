@@ -8,6 +8,7 @@ import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
+import 'package:vault_core/experimental_original_file_hint.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_user_original_download.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
@@ -224,14 +225,15 @@ class _UiReviewHostState extends State<UiReviewHost> {
   }
 
   Future<ExperimentalUserOriginalTarget?> _chooseTarget(
+    ExperimentalOriginalFileHint hint,
     void Function(ExperimentalUserOriginalTarget) register,
   ) async {
     final target = UiReviewOriginalTarget(wallet!);
     register(target);
     final chosen = await _dialog(
       'Preview destination',
-      const Text(
-        'Simulate saving to Downloads. This review does not create a file on your computer.',
+      Text(
+        'Save ${hint.displayName} to the preview folder. This review does not create a file on your computer.',
       ),
       'Use preview folder',
       (route, result) {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:docorg/dev/experimental_android_original_target.dart';
 import 'package:flutter/services.dart';
+import 'package:vault_core/experimental_original_file_hint.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -43,6 +44,14 @@ void main() {
       calls.add(call.method);
       switch (call.method) {
         case 'select':
+          expect(
+            (call.arguments as Map)['displayName'],
+            'DocSafe-document.bin',
+          );
+          expect(
+            (call.arguments as Map)['mediaType'],
+            'application/octet-stream',
+          );
           expect(
             owner,
             isNotNull,
@@ -89,6 +98,7 @@ void main() {
   });
   Future<ExperimentalAndroidOriginalTarget?> select() =>
       ExperimentalAndroidOriginalTarget.select(
+        hint: ExperimentalOriginalFileHint.fromMetadata(null),
         enrollment: '11111111111111111111111111111111',
         storeId: Uint8List(16)..[0] = 1,
         isCurrent: () => current,
@@ -294,6 +304,7 @@ void main() {
     () async {
       await expectLater(
         ExperimentalAndroidOriginalTarget.select(
+          hint: ExperimentalOriginalFileHint.fromMetadata(null),
           enrollment: '11111111111111111111111111111111',
           storeId: Uint8List(16)..[0] = 1,
           isCurrent: () => true,

@@ -75,7 +75,7 @@ void main() {
 
   ExperimentalOriginalDownloadServices services() =>
       ExperimentalOriginalDownloadServices(
-        chooseTarget: (register) async {
+        chooseTarget: (hint, register) async {
           expect(wallet.phase, ExperimentalWalletPhase.locked);
           picks++;
           register(target);

@@ -1,4 +1,5 @@
 import dev.docorg.docorg.storage.ExperimentalOriginalTargetTokens;
+import dev.docorg.docorg.storage.ExperimentalOriginalFileHint;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -10,6 +11,17 @@ public final class OriginalTargetTokensProof {
         catch (IllegalArgumentException expected) { }
     }
     public static void main(String[] args) throws Exception {
+        for (String name:new String[]{"Family policy.pdf","परिवार दस्तावेज़.pdf","DocSafe_CON.pdf"})
+            check(ExperimentalOriginalFileHint.accepts(name,"application/pdf"));
+        for (String name:new String[]{"../policy.pdf","C:\\policy.pdf","policy.exe.pdf","CON.pdf",
+            "policy\u202E.pdf"," policy.pdf","policy .pdf","policy\u0000.pdf","policy\uD800.pdf",
+            "😀".repeat(50)+".pdf",".pdf"})
+            check(!ExperimentalOriginalFileHint.accepts(name,"application/pdf"));
+        check(!ExperimentalOriginalFileHint.accepts("page.html","text/html"));
+        check(!ExperimentalOriginalFileHint.accepts("photo.png","application/pdf"));
+        check(ExperimentalOriginalFileHint.accepts("DocSafe-document.bin","application/octet-stream"));
+        check(ExperimentalOriginalFileHint.accepts("photo.jpg","image/jpeg"));
+        check(ExperimentalOriginalFileHint.accepts("photo.png","image/png"));
         invalid(() -> new ExperimentalOriginalTargetTokens(0));
         invalid(() -> new ExperimentalOriginalTargetTokens(4097));
         var tokens = new ExperimentalOriginalTargetTokens(3);
@@ -51,5 +63,6 @@ public final class OriginalTargetTokensProof {
         ready.await();go.countDown();done.await();
         check(admitted.get()==1);
         System.out.println("PASS_ORIGINAL_TARGET_TOKENS groups=8 runtime_provider_and_auth=false");
+        System.out.println("PASS_ORIGINAL_FILE_HINTS groups=4 runtime_provider_and_auth=false");
     }
 }

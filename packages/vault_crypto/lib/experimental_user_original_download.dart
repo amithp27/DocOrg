@@ -5,6 +5,8 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:typed_data';
 
+import 'package:vault_core/experimental_original_file_hint.dart';
+
 import 'experimental_original_document_copy.dart';
 import 'experimental_wallet_catalog.dart';
 import 'experimental_wallet_controller.dart';
@@ -20,6 +22,7 @@ abstract interface class ExperimentalUserOriginalTarget
 /// registered for joined cleanup even if selection throws or is cancelled.
 typedef ExperimentalOriginalTargetChooser =
     Future<ExperimentalUserOriginalTarget?> Function(
+      ExperimentalOriginalFileHint hint,
       void Function(ExperimentalUserOriginalTarget) registerOwner,
     );
 
@@ -144,12 +147,29 @@ final class ExperimentalUserOriginalDownload {
     if (_running != null || _cancelled || _busy)
       throw StateError('Download already used');
     wallet.requireAction(reviewedAction);
+    final listing = wallet.reviewedListing;
+    bool same(Uint8List a, Uint8List b) =>
+        a.length == b.length &&
+        Iterable<int>.generate(a.length).every((i) => a[i] == b[i]);
+    if (listing == null || !same(listing.head, _head)) {
+      throw StateError('Original Download requires the reviewed revision');
+    }
+    final matches = listing.documents.where(
+      (doc) => same(doc.documentId, _document),
+    );
+    if (matches.length != 1 ||
+        !matches.single.payloadIds.any((id) => same(id, _payload))) {
+      throw StateError('Original Download requires the reviewed document file');
+    }
+    final hint = ExperimentalOriginalFileHint.fromMetadata(
+      matches.single.metadataFor(_payload),
+    );
     final result = Completer<bool>();
     _running = result.future;
     _busy = true;
     () async {
       try {
-        result.complete(await _perform());
+        result.complete(await _perform(hint));
       } catch (error, trace) {
         result.completeError(error, trace);
       } finally {
@@ -245,7 +265,7 @@ final class ExperimentalUserOriginalDownload {
     return result.future;
   }
 
-  Future<bool> _perform() async {
+  Future<bool> _perform(ExperimentalOriginalFileHint hint) async {
     Object? failure;
     var copied = false;
     try {
@@ -274,7 +294,7 @@ final class ExperimentalUserOriginalDownload {
         _selectionStarted = true;
         ExperimentalUserOriginalTarget? selected;
         try {
-          selected = await chooseTarget(_register);
+          selected = await chooseTarget(hint, _register);
         } finally {
           _selectionFinished = true;
         }

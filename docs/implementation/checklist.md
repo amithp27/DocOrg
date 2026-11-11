@@ -1,6 +1,6 @@
 # DocSafe implementation checklist
 
-Last updated: 11 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
+Last updated: 12 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
 
 User-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Covers adversarial access, corruption/recovery, family/trip scale, multi-year history and user messages; per-case executed, partial, unsupported and pending outcomes are recorded in the [execution ledger](evidence/2026-11-10-amith-tests.md).
 
@@ -284,3 +284,8 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Preserve unique per-attempt evidence, block uncertain reruns, retain private generated credential and restore owned emulator settings; five host helper regressions PASS. Emulator stopped/no heavy overlap.
 - [ ] Admit actual original bridge fresh hardware presence, opened-provider/blocked-IO/recreation/engine-process/large-file combinations and user naming/MIME; no real export enabled.
 - [x] Research and record generated-only persistent index candidate/portable contract direction; no dependency or authoritative migration admitted. [Decision](persistent-index-projection.md).
+
+## Reviewed original-file suggestions — 12 November
+
+- [x] Derive immutable safe filename/type suggestions synchronously from exact action/head/document/payload before confirmation/locking; bound Unicode, strip paths/controls and neutralize conflicting/unsupported suffixes. Independently reviewed with no confirmed P1/P2; domain108, journey21VM/Chrome, hints25Chrome, focused32/full297Flutter, native token8/hint4 groups and ARM64 build pass. [Authority](android-original-target.md).
+- [ ] Validate hint-bearing native bridge/provider/fresh-auth/lifecycle on actual destinations before enabling user Download. Current intake MIME remains conservative; real intake, Share and hardware admission remain open.
