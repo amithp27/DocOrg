@@ -36,15 +36,52 @@ typedef ExperimentalArchiveConsumer = Future<void> Function(
   Stream<Uint8List> ciphertext,
 );
 
+/// Public routing hints only. Authentication still requires the complete
+/// recovery envelope, inventory, object AEADs, completion record and exact EOF.
+final class ExperimentalArchiveHeader {
+  ExperimentalArchiveHeader._(
+    this._bytes,
+    this.inventoryBytes,
+    this.objectCount,
+  );
+  final Uint8List _bytes;
+  final int inventoryBytes, objectCount;
+  Uint8List get vaultId => Uint8List.fromList(_bytes.sublist(5, 21));
+  Uint8List get snapshotId => Uint8List.fromList(_bytes.sublist(21, 37));
+  Uint8List get envelopeId => Uint8List.fromList(_bytes.sublist(37, 53));
+}
+
 final class ExperimentalBackupArchive {
   ExperimentalBackupArchive._();
   static const maxInputChunk = 65536;
   static const maxInventoryBytes = 65536;
   static const maxAggregateBytes = 8 * 1024 * 1024 * 1024;
-  static const _headerBytes = 5 + 48 + 4 + 2;
+  static const headerBytes = 5 + 48 + 4 + 2;
   static const _entryBytes = 16 + 1 + 4 + 32;
   static const _magic = [0x44, 0x53, 0x42, 0x41, 1]; // DSBA candidate v1
   static const _end = [0x44, 0x53, 0x45, 0x4e, 0x44, 1];
+
+  static ExperimentalArchiveHeader inspectHeader(Uint8List bytes) {
+    if (bytes.length != headerBytes)
+      throw const FormatException('Archive header bounds');
+    for (var i = 0; i < _magic.length; i++) {
+      if (bytes[i] != _magic[i])
+        throw const FormatException('Unsupported archive');
+    }
+    final view = ByteData.sublistView(bytes),
+        inventory = view.getUint32(53, Endian.big),
+        count = view.getUint16(57, Endian.big);
+    if (inventory < 1 ||
+        inventory > maxInventoryBytes ||
+        count < 1 ||
+        count > ExperimentalBackupInventory.maxEntries - 1)
+      throw const FormatException('Archive header bounds');
+    return ExperimentalArchiveHeader._(
+      Uint8List.fromList(bytes),
+      inventory,
+      count,
+    );
+  }
 
   static String _hex(Uint8List bytes) =>
       bytes.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
@@ -106,7 +143,7 @@ final class ExperimentalBackupArchive {
         throw const FormatException('Archive aggregate limit');
     }
     if (catalogs != 1) throw const FormatException('Archive needs one catalog');
-    final header = Uint8List(_headerBytes)
+    final header = Uint8List(headerBytes)
       ..setRange(0, 5, _magic)
       ..setRange(5, 21, vaultId)
       ..setRange(21, 37, snapshotId)
@@ -172,29 +209,17 @@ final class ExperimentalBackupArchive {
   }) async {
     final reader = _ArchiveInput(archive, checkActive);
     try {
-      final header = await reader.exact(_headerBytes);
-      for (var i = 0; i < _magic.length; i++) {
-        if (header[i] != _magic[i])
-          throw const FormatException('Unsupported archive');
-      }
-      final view = ByteData.sublistView(header);
-      final inventoryBytes = view.getUint32(53, Endian.big);
-      final count = view.getUint16(57, Endian.big);
-      if (inventoryBytes < 1 ||
-          inventoryBytes > maxInventoryBytes ||
-          count < 1 ||
-          count > ExperimentalBackupInventory.maxEntries - 1) {
-        throw const FormatException('Archive header bounds');
-      }
-      final snapshot = Uint8List.fromList(header.sublist(21, 37));
-      final envelopeId = Uint8List.fromList(header.sublist(37, 53));
+      final header = inspectHeader(await reader.exact(headerBytes));
+      final count = header.objectCount;
+      final snapshot = header.snapshotId;
+      final envelopeId = header.envelopeId;
       final envelope = await reader.exact(
         ExperimentalRecoveryEnvelope.encodedBytes,
       );
-      final inventory = await reader.exact(inventoryBytes);
+      final inventory = await reader.exact(header.inventoryBytes);
       final consume = await bootstrap(
         ExperimentalArchiveBootstrap._(
-          Uint8List.fromList(header.sublist(5, 21)),
+          header.vaultId,
           Uint8List.fromList(snapshot),
           Uint8List.fromList(envelopeId),
           envelope,

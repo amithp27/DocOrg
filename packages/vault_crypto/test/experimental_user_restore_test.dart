@@ -1,0 +1,585 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:sodium/sodium_sumo.dart';
+import 'package:test/test.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_crypto/experimental_enrolled_wallet_session.dart';
+import 'package:vault_crypto/experimental_recovery_check.dart';
+import 'package:vault_crypto/experimental_recovery_kit.dart';
+import 'package:vault_crypto/experimental_restore_archive_input.dart';
+import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
+import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
+import 'package:vault_crypto/experimental_user_restore.dart';
+
+import 'support/enrollment_memory_port.dart';
+import 'experimental_archive_export_test.dart' show Destination;
+import 'experimental_recovery_check_test.dart' show KitSource;
+import 'experimental_restore_archive_input_test.dart' show Source;
+
+final class FreshPort implements ExperimentalEnrollmentRootPort {
+  final memory = MemoryPort();
+  bool reserved = false, failClose = false, failCancel = false;
+  Completer<void>? wrapEntered;
+  Completer<Uint8List>? wrapReply;
+  Uint8List? received;
+  void Function()? onCancel;
+  @override
+  String? get enrollmentId => reserved ? memory.enrollmentId : null;
+  @override
+  Uint8List? get storeId => reserved ? memory.storeId : null;
+  @override
+  Future<Uint8List> wrap(Uint8List root, Uint8List vault) async {
+    reserved = true;
+    received = root;
+    wrapEntered?.complete();
+    if (wrapReply != null) return wrapReply!.future;
+    return memory.wrap(root, vault);
+  }
+
+  @override
+  Future<Uint8List> unwrap(Uint8List bytes, Uint8List vault) =>
+      memory.unwrap(bytes, vault);
+  @override
+  Future<Uint8List> loadEnrollment(String locator) =>
+      memory.loadEnrollment(locator);
+  @override
+  Future<void> publishEnrollment(Uint8List bytes) =>
+      memory.publishEnrollment(bytes);
+  @override
+  Future<ExperimentalSyntheticCiphertextStore> openStore({
+    required bool create,
+  }) => memory.openStore(create: create);
+  @override
+  Future<void> cancel() async {
+    onCancel?.call();
+    if (wrapReply?.isCompleted == false)
+      wrapReply!.completeError(
+        StateError('Generated cancelled authentication'),
+      );
+    if (failCancel) throw StateError('Generated cancel failure');
+    await memory.cancel();
+  }
+
+  @override
+  Future<void> close() async {
+    if (failClose) throw StateError('Generated close failure');
+    await memory.close();
+  }
+}
+
+void main() {
+  late SodiumSumo sodium;
+  late MemoryPort original;
+  late FreshPort fresh;
+  late KitSource key;
+  late Source archive;
+  late Uint8List saved, wire, head;
+  ExperimentalUserRestore? operation;
+  var locked = false, current = true, creates = 0, archiveChoices = 0;
+  setUpAll(() async => sodium = await SodiumSumoInit.init());
+  setUp(() async {
+    original = MemoryPort();
+    await prepareSyntheticDeviceEnrollment(
+      port: original,
+      registerKeyRevocation: (_) {},
+    );
+    final session = await ExperimentalEnrolledWalletSession.unlock(
+      port: original,
+      locator: original.enrollmentId!,
+      registerKeyRevocation: (_) {},
+    );
+    await session.importDocument(
+      plaintext: Stream.value(Uint8List.fromList([7, 8, 9])),
+      sourceDisplayName: 'Generated.bin',
+      kind: ExperimentalDocumentKind.custom,
+      personIds: {'self'},
+      knownPeople: {'self'},
+    );
+    final candidate = await session.createRecoveryKitCandidate(
+      reviewedHead: (await session.documents()).head,
+    );
+    saved = candidate.encodeForSave();
+    candidate.checkSavedCopy(saved);
+    await session.registerRecoveryKitCandidate(candidate);
+    final listing = await session.documents(),
+        entry = listing.recovery!.entries.single;
+    head = Uint8List.fromList(listing.head);
+    final material = ExperimentalRecoveryKitCodec.decode(
+          sodium: sodium,
+          encoded: saved,
+        ),
+        secret = material.takeSecret(),
+        destination = Destination();
+    material.dispose();
+    try {
+      await session.exportRetainedArchive(
+        reviewedHead: head,
+        recoveryKey: secret,
+        envelopeId: entry.envelopeId,
+        recoveryEnvelope: entry.recoveryEnvelope,
+        requireRegisteredEnvelope: true,
+        createDestination:
+            ({required isCurrent, required registerOwner}) async {
+              registerOwner(destination);
+              return destination;
+            },
+      );
+      wire = destination.bytes;
+    } finally {
+      secret.dispose();
+      await session.close();
+    }
+    fresh = FreshPort();
+    key = KitSource(Uint8List.fromList(saved));
+    archive = Source(() => Stream.value(Uint8List.fromList(wire)));
+    operation = null;
+    locked = false;
+    current = true;
+    creates = 0;
+    archiveChoices = 0;
+  });
+  tearDown(() async {
+    key.failClose = false;
+    key.failInterrupt = false;
+    archive.failClose = false;
+    archive.failInterrupt = false;
+    fresh.failClose = false;
+    fresh.failCancel = false;
+    await operation?.dispose();
+    original.dispose();
+    fresh.memory.dispose();
+    saved.fillRange(0, saved.length, 0);
+    key.file.fillRange(0, key.file.length, 0);
+  });
+  ExperimentalUserRestore create({
+    Future<ExperimentalKitSource?> Function()? chooseKey,
+    Future<ExperimentalRestoreArchiveSource?> Function()? chooseArchive,
+    Future<void> Function()? cancelKey,
+    Future<void> Function()? cancelArchive,
+    Future<void> Function()? foreground,
+    void Function()? changed,
+  }) => operation = ExperimentalUserRestore(
+    lockExistingWallet: () async {
+      locked = true;
+    },
+    chooseKey:
+        chooseKey ??
+        () async {
+          expect(locked, isTrue);
+          expect(key.reads, 0);
+          return key;
+        },
+    chooseArchive:
+        chooseArchive ??
+        () async {
+          archiveChoices++;
+          expect(locked, isTrue);
+          expect(key.reads, 0);
+          return archive;
+        },
+    cancelKeySelection: cancelKey ?? () async {},
+    cancelArchiveSelection: cancelArchive ?? () async {},
+    waitForForeground: foreground ?? () async {},
+    isCurrent: () => current,
+    onChanged: changed,
+    createFreshPort: () {
+      creates++;
+      expect(key.closed, isTrue);
+      expect(key.reply, everyElement(0));
+      return fresh;
+    },
+  );
+  Matcher failure({bool cleanup = false, bool? destination}) =>
+      isA<ExperimentalUserRestoreFailure>()
+          .having((e) => e.cleanupRequired, 'cleanup', cleanup)
+          .having(
+            (e) => e.newEnrollmentMayExist,
+            'new destination',
+            destination ?? anything,
+          );
+
+  test('saved kit and single-pass archive restore a new enrollment without original root', () async {
+    original.root!.fillRange(0, 32, 0);
+    original.root = null;
+    original.record = null;
+    original.data!.files.clear();
+    original.data = null;
+    final job = create();
+    final locator = await job.start();
+    expect(locator, fresh.memory.enrollmentId);
+    expect(job.phase, ExperimentalUserRestorePhase.complete);
+    expect(fresh.memory.data!.head, head);
+    expect(fresh.received, everyElement(0));
+    expect(archive.opens, 1);
+    expect(archive.closes, 1);
+    expect(key.file, saved);
+    expect(job.isBusy, isFalse);
+    expect(fresh.memory.wraps, 1);
+    final reopened = MemoryPort()
+      ..root = Uint8List.fromList(fresh.memory.root!)
+      ..record = Uint8List.fromList(fresh.memory.record!)
+      ..data = fresh.memory.data;
+    try {
+      final session = await ExperimentalEnrolledWalletSession.unlock(
+        port: reopened,
+        locator: locator!,
+        registerKeyRevocation: (_) {},
+      );
+      try {
+        expect(
+          (await session.documents()).documents.single.name,
+          'Generated.bin',
+        );
+      } finally {
+        await session.close();
+      }
+    } finally {
+      reopened.dispose();
+    }
+  });
+  test(
+    'key picker cancellation never chooses archive or reads a key',
+    () async {
+      final job = create(chooseKey: () async => null);
+      expect(await job.start(), isNull);
+      expect(archiveChoices, 0);
+      expect(creates, 0);
+      expect(key.reads, 0);
+      expect(original.data!.head, head);
+    },
+  );
+  test('archive picker cancellation closes selected unread key and preserves originals', () async {
+    final job = create(chooseArchive: () async => null);
+    expect(await job.start(), isNull);
+    expect(key.closed, isTrue);
+    expect(key.reads, 0);
+    expect(creates, 0);
+    expect(original.data!.head, head);
+    expect(key.file, saved);
+  });
+  test(
+    'both picker returns wait for foreground before the next step',
+    () async {
+      final first = Completer<void>(),
+          second = Completer<void>(),
+          enteredFirst = Completer<void>(),
+          enteredSecond = Completer<void>();
+      var calls = 0;
+      final job = create(
+        foreground: () {
+          calls++;
+          if (calls == 1) {
+            enteredFirst.complete();
+            return first.future;
+          }
+          enteredSecond.complete();
+          return second.future;
+        },
+      );
+      final pending = job.start();
+      await enteredFirst.future;
+      expect(archiveChoices, 0);
+      expect(key.reads, 0);
+      first.complete();
+      await enteredSecond.future;
+      expect(archiveChoices, 1);
+      expect(key.reads, 0);
+      expect(creates, 0);
+      second.complete();
+      expect(await pending, isNotNull);
+      expect(calls, 2);
+    },
+  );
+  test('malformed key is secret-safe and refuses before archive read or allocation', () async {
+    key.file[0] ^= 1;
+    final job = create();
+    await expectLater(job.start(), throwsA(failure(destination: false)));
+    expect(key.reply, everyElement(0));
+    expect(archive.opens, 0);
+    expect(creates, 0);
+    expect(original.data!.head, head);
+    expect(job.phase, ExperimentalUserRestorePhase.failed);
+  });
+  test(
+    'mismatched public vault refuses before destination construction',
+    () async {
+      wire[20] ^= 1;
+      final job = create();
+      await expectLater(job.start(), throwsA(failure(destination: false)));
+      expect(creates, 0);
+      expect(fresh.memory.wraps, 0);
+      expect(archive.closes, 1);
+    },
+  );
+  test('changed snapshot hint never authorizes root wrapping', () async {
+    wire[36] ^= 1;
+    final job = create();
+    await expectLater(job.start(), throwsA(failure(destination: false)));
+    expect(creates, 1);
+    expect(fresh.memory.wraps, 0);
+    expect(fresh.memory.data, isNull);
+  });
+  test('truncated complete archive retains partial new destination without publication', () async {
+    wire = Uint8List.fromList(wire.sublist(0, wire.length - 1));
+    final job = create();
+    await expectLater(job.start(), throwsA(failure(destination: true)));
+    expect(job.phase, ExperimentalUserRestorePhase.reconciliationRequired);
+    expect(fresh.memory.record, isNull);
+    expect(fresh.memory.data!.head, isNull);
+    expect(original.data!.head, head);
+    expect(archive.closes, 1);
+  });
+  test(
+    'failed key close blocks archive inspection and new root allocation',
+    () async {
+      key.failClose = true;
+      final job = create();
+      await expectLater(
+        job.start(),
+        throwsA(failure(cleanup: true, destination: false)),
+      );
+      expect(job.isBusy, isTrue);
+      expect(creates, 0);
+      expect(archive.opens, 0);
+      expect(key.reply, everyElement(0));
+      key.failClose = false;
+      await job.cancel();
+      expect(job.isBusy, isFalse);
+      expect(archive.closes, 1);
+    },
+  );
+  test('failed source close after publication retains cleanup and never restores twice', () async {
+    archive.failClose = true;
+    final job = create();
+    await expectLater(
+      job.start(),
+      throwsA(failure(cleanup: true, destination: true)),
+    );
+    expect(job.isBusy, isTrue);
+    expect(fresh.memory.record, isNotNull);
+    expect(fresh.memory.wraps, 1);
+    archive.failClose = false;
+    await job.cancel();
+    expect(job.isBusy, isFalse);
+    expect(job.phase, ExperimentalUserRestorePhase.reconciliationRequired);
+    expect(fresh.memory.wraps, 1);
+    expect(creates, 1);
+    expect(original.data!.head, head);
+  });
+  test('uncertain enrollment publication preserves committed store for reconciliation', () async {
+    fresh.memory.failPublish = true;
+    final job = create();
+    await expectLater(job.start(), throwsA(failure(destination: true)));
+    expect(fresh.memory.data!.head, head);
+    expect(fresh.memory.record, isNull);
+    expect(job.recoveredEnrollmentId, fresh.memory.enrollmentId);
+    expect(original.data!.head, head);
+  });
+  test('failed native port close retains exact cleanup owner', () async {
+    fresh.failClose = true;
+    final job = create();
+    await expectLater(
+      job.start(),
+      throwsA(failure(cleanup: true, destination: true)),
+    );
+    expect(job.isBusy, isTrue);
+    fresh.failClose = false;
+    await job.cancel();
+    expect(job.isBusy, isFalse);
+    expect(fresh.memory.wraps, 1);
+    expect(creates, 1);
+  });
+  test(
+    'cancelling held key read clears buffers and creates no new destination',
+    () async {
+      key.entered = Completer<void>();
+      key.allow = Completer<void>();
+      final job = create();
+      final pending = job.start();
+      await key.entered!.future;
+      await job.cancel();
+      expect(await pending, isNull);
+      expect(key.reply, everyElement(0));
+      expect(creates, 0);
+      expect(archive.opens, 0);
+    },
+  );
+  test(
+    'cancelling held authentication clears pending root transfer immediately',
+    () async {
+      fresh.wrapEntered = Completer<void>();
+      fresh.wrapReply = Completer<Uint8List>();
+      final job = create();
+      final pending = job.start();
+      final rejected = expectLater(
+        pending,
+        throwsA(failure(destination: true)),
+      );
+      await fresh.wrapEntered!.future;
+      expect(fresh.received, hasLength(32));
+      final stopped = job.cancel();
+      expect(fresh.received, everyElement(0));
+      await stopped;
+      await rejected;
+      expect(fresh.memory.record, isNull);
+      expect(fresh.memory.storeOpens, isEmpty);
+      expect(original.data!.head, head);
+    },
+  );
+  test(
+    'late archive picker result is still owned and closed after cancellation',
+    () async {
+      final entered = Completer<void>(),
+          selected = Completer<ExperimentalRestoreArchiveSource?>();
+      final job = create(
+        chooseArchive: () {
+          entered.complete();
+          return selected.future;
+        },
+        cancelArchive: () async {
+          if (!selected.isCompleted) selected.complete(archive);
+        },
+      );
+      final pending = job.start();
+      await entered.future;
+      await job.cancel();
+      expect(await pending, isNull);
+      expect(key.reads, 0);
+      expect(archive.closes, 1);
+      expect(creates, 0);
+    },
+  );
+  test('root revocation can reenter cancellation without recursion or a second owner', () async {
+    fresh.wrapEntered = Completer<void>();
+    fresh.wrapReply = Completer<Uint8List>();
+    final job = create();
+    final pending = job.start();
+    final rejected = expectLater(pending, throwsA(failure(destination: true)));
+    await fresh.wrapEntered!.future;
+    Future<void>? nested;
+    fresh.onCancel = () {
+      nested = job.cancel();
+    };
+    final stopped = job.cancel();
+    expect(identical(stopped, nested), isTrue);
+    await stopped;
+    await rejected;
+    expect(fresh.received, everyElement(0));
+    expect(creates, 1);
+    expect(job.isBusy, isFalse);
+  });
+  test('late complete observer cancellation preserves recovered destination without success', () async {
+    late ExperimentalUserRestore job;
+    Future<void>? stopped;
+    job = create(
+      changed: () {
+        if (job.phase == ExperimentalUserRestorePhase.complete)
+          stopped = job.cancel();
+      },
+    );
+    await expectLater(job.start(), throwsA(failure(destination: true)));
+    await stopped;
+    expect(job.phase, ExperimentalUserRestorePhase.reconciliationRequired);
+    expect(fresh.memory.data!.head, head);
+    expect(fresh.memory.record, isNotNull);
+    expect(creates, 1);
+  });
+  test(
+    'observer failure cannot defeat cleanup or turn valid restore into failure',
+    () async {
+      final job = create(
+        changed: () => throw StateError('Generated observer error'),
+      );
+      expect(await job.start(), isNotNull);
+      expect(archive.closes, 1);
+      expect(key.reply, everyElement(0));
+    },
+  );
+  test(
+    'correct-checksum wrong secret fails before native root wrapping',
+    () async {
+      final material = ExperimentalRecoveryKitCodec.decode(
+            sodium: sodium,
+            encoded: saved,
+          ),
+          wrong = sodium.secureRandom(32);
+      try {
+        final encoded = ExperimentalRecoveryKitCodec.encode(
+          sodium: sodium,
+          vaultId: material.vaultId,
+          envelopeId: material.envelopeId,
+          recoveryKey: wrong,
+        );
+        key.file.setAll(0, encoded);
+        encoded.fillRange(0, encoded.length, 0);
+      } finally {
+        material.dispose();
+        wrong.dispose();
+      }
+      final job = create();
+      await expectLater(job.start(), throwsA(failure(destination: false)));
+      expect(fresh.memory.wraps, 0);
+      expect(fresh.memory.record, isNull);
+      expect(key.reply, everyElement(0));
+      expect(original.data!.head, head);
+    },
+  );
+  test(
+    'corrupt final payload cannot publish an otherwise complete archive',
+    () async {
+      wire[wire.length - 23] ^= 1;
+      final job = create();
+      await expectLater(job.start(), throwsA(failure(destination: true)));
+      expect(fresh.memory.data!.head, isNull);
+      expect(fresh.memory.record, isNull);
+      expect(original.data!.head, head);
+    },
+  );
+  test(
+    'existing enrollment returned by bad factory is refused without overwrite',
+    () async {
+      fresh.reserved = true;
+      fresh.memory.record = Uint8List(223)..fillRange(0, 223, 7);
+      final before = Uint8List.fromList(fresh.memory.record!), job = create();
+      await expectLater(job.start(), throwsA(failure(destination: true)));
+      expect(fresh.memory.wraps, 0);
+      expect(fresh.memory.record, before);
+      expect(original.data!.head, head);
+    },
+  );
+  test('foreground cancellation finishes without waiting for a never-returning resume', () async {
+    final entered = Completer<void>(), resume = Completer<void>();
+    final job = create(
+      foreground: () {
+        entered.complete();
+        return resume.future;
+      },
+    );
+    final pending = job.start();
+    await entered.future;
+    await job.cancel();
+    expect(await pending, isNull);
+    expect(archiveChoices, 0);
+    expect(key.reads, 0);
+    expect(creates, 0);
+    expect(key.closed, isTrue);
+    resume.complete();
+  });
+  test(
+    'stale lifecycle scope refuses before reading selected archive',
+    () async {
+      late ExperimentalUserRestore job;
+      job = create(
+        changed: () {
+          if (job.phase == ExperimentalUserRestorePhase.readingArchive)
+            current = false;
+        },
+      );
+      await expectLater(job.start(), throwsA(failure(destination: false)));
+      expect(archive.opens, 0);
+      expect(creates, 0);
+      expect(key.reply, everyElement(0));
+    },
+  );
+}

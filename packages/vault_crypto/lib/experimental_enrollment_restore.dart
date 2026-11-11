@@ -23,6 +23,7 @@ Future<String> restoreExperimentalDeviceEnrollment({
   required Uint8List expectedSnapshotId,
   required Uint8List expectedEnvelopeId,
   required Stream<Uint8List> archive,
+  void Function()? onRecoveryKeyConsumed,
   required void Function(void Function()? revoke) registerKeyRevocation,
 }) async {
   var active = true;
@@ -62,6 +63,7 @@ Future<String> restoreExperimentalDeviceEnrollment({
       expectedSnapshotId: expectedSnapshotId,
       expectedEnvelopeId: expectedEnvelopeId,
       archive: archive,
+      onRecoveryKeyConsumed: onRecoveryKeyConsumed,
       requireRetainedHistory: true,
       registerKeyRevocation: (callback) => child = callback,
       checkActive: check,

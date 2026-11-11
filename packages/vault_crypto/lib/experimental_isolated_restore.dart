@@ -176,6 +176,11 @@ Future<String> restoreExperimentalCatalogArchive({
   required Uint8List expectedSnapshotId,
   required Uint8List expectedEnvelopeId,
   required Stream<Uint8List> archive,
+
+  /// Called once after envelope unwrap, before async destination work. The
+  /// caller may dispose its borrowed recovery key here; this is NOT proof of a
+  /// complete/authenticated archive or permission to publish restored state.
+  void Function()? onRecoveryKeyConsumed,
   Future<ExperimentalSyntheticCiphertextStore> Function()? createIsolated,
   Future<ExperimentalSyntheticCiphertextStore> Function(
     SecureKey root,
@@ -259,6 +264,8 @@ Future<String> restoreExperimentalCatalogArchive({
           expectedEnvelopeId: envelopeId,
           encoded: bootstrap.envelope,
         );
+        onRecoveryKeyConsumed?.call();
+        check();
         final outerEnvelope = Uint8List.fromList(bootstrap.envelope);
         inventoryKey = sodium.crypto.kdf.deriveFromKey(
           masterKey: root!,

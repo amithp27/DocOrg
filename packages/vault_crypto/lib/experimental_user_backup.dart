@@ -311,6 +311,10 @@ final class ExperimentalUserBackup {
       if (_target == null)
         skipped = true;
       else {
+        // Activity results can precede onResume. Keep the wallet locked and
+        // wait before launching the second foreground-only system picker.
+        await Future.any<void>([waitForForeground(), _revoked.future]);
+        _check();
         _state(ExperimentalUserBackupPhase.choosingKey);
         _check();
         _keySource = await chooseKey();

@@ -581,3 +581,17 @@ Seventeen Flutter cases and16 compiled-handler host cases PASS; full app135 and 
 | Backup UI and lifecycle | Render no secret text, preserve locked picker ownership, cancel background key reads, and distinguish verified-file cleanup from success. |
 
 30 focused VM/Chrome and14 recovery-widget cases pass; full regression/build results are recorded in the latest project log. See [workflow](user-backup-workflow.md).
+
+## Owned restore and read-only input
+
+| Test name | Intent |
+| --- | --- |
+| Single-pass archive routing | Read a bounded public header, retain exact bytes and continue the same stream; reject malformed frames without claiming authentication. |
+| Restore input cancellation | Join held prefix/body reads, retain failed cleanup and refuse late frames after revocation. |
+| Recovery key lifetime | Complete actual restore after disposing its recovery key; refuse callback failure/revocation before destination work. |
+| New enrollment restore | Recover with only saved key/archive after original-root removal, preserving all original sources. |
+| Restore corruption and publication | Reject correct-checksum wrong key, altered hints/payload/footer and existing destinations; retain partial/uncertain enrollment state. |
+| Restore ownership | Join late picker/authentication/cancel results, wipe pending root transfer and retry exact cleanup without a second restore. |
+| Native selected archive | Exercise actual read-only Java owner with generated host files,64KiB bounds/exact EOF/identity, held IO and uncertain raw-close retention. |
+
+17 input/key-lifetime +23 workflow cases, native16 host groups; final browser/full results and limitations are in the log/[authority](restore-workflow.md).

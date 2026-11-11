@@ -543,12 +543,44 @@ void main() {
     expect(published!.source.closed, isTrue);
     expect(target.file.appends, count);
   });
+  test(
+    'each picker return waits for foreground before the next picker or unlock',
+    () async {
+      final first = Completer<void>(), second = Completer<void>();
+      final firstEntered = Completer<void>(), secondEntered = Completer<void>();
+      var calls = 0;
+      final job = create(
+        foreground: () {
+          calls++;
+          if (calls == 1) {
+            firstEntered.complete();
+            return first.future;
+          }
+          secondEntered.complete();
+          return second.future;
+        },
+      );
+      final pending = job.start();
+      await firstEntered.future;
+      expect(keyChoosers, 0);
+      expect(key.reads, 0);
+      expect(unlocks, 0);
+      first.complete();
+      await secondEntered.future;
+      expect(keyChoosers, 1);
+      expect(key.reads, 0);
+      expect(unlocks, 0);
+      second.complete();
+      expect(await pending, isTrue);
+      expect(calls, 2);
+    },
+  );
   test('untracked legacy ancestry never becomes a complete backup or resets originals', () async {
     await wallet.lock();
     final root = sodium.secureCopy(memory.root!),
         keys = ExperimentalWalletCatalogSession.open(
           sodium: sodium,
-          rootKey: sodium.secureCopy(memory.root!),
+          rootKey: root,
           vaultId: vault,
         );
     try {
