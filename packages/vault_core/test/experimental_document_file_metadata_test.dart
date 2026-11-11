@@ -5,6 +5,20 @@ import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_file_metadata.dart';
 
 void main() {
+  test(
+    'malformed metadata never exposes source names through parser diagnostics',
+    () {
+      const marker = 'private-generated-source-name';
+      final bytes = Uint8List.fromList(utf8.encode('{"sourceName":"$marker"'));
+      try {
+        ExperimentalDocumentFileMetadata.decode(bytes);
+        fail('Malformed metadata accepted');
+      } on FormatException catch (error) {
+        expect(error.source, isNull);
+        expect(error.toString(), isNot(contains(marker)));
+      }
+    },
+  );
   ExperimentalDocumentFileMetadata make({
     String name = 'Fictional policy.pdf',
     String mime = 'application/pdf',

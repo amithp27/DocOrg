@@ -671,3 +671,16 @@ Seventeen Flutter cases and16 compiled-handler host cases PASS; full app135 and 
 | Restore accessibility | Keep tiny-caption actions usable on small screens at200% text. |
 
 Final recovery21/parent8/entry2 widgets, coordinator24 and full app214/crypto379VM/360Chrome pass; physical admission remains last. See [evidence](evidence/2026-11-11-restore-ui.md).
+
+## Portable encrypted-index projection records
+
+| Test name | Intent |
+| --- | --- |
+| Unicode logical record round trip | Preserve literal family/document names, non-BMP custom type labels, owner IDs and UTC timestamps across native/browser encoding. |
+| Explicit document-kind tokens | Keep projection schema independent from enum/catalog ordinals and refuse deferred card assets. |
+| Canonical schema and owner validation | Refuse unknown versions/fields, duplicate owners, malformed/noncanonical bytes and missing references. |
+| Exact timestamp limits | Preserve deterministic ordering within the JavaScript exact-integer range; refuse values outside it. |
+| Private decoder failures | Avoid echoing input metadata in parse errors; leave caller-owned read-only input untouched. |
+| Android reference / independent provider read | Verify generated native encryption, key/tamper rejection, joined cleanup and CommonCrypto reading Android-produced ciphertext. |
+
+Actual current evidence: full domain137 VM/Chrome; focused metadata/intake26 VM/Chrome; analyzers clean. Android standalone six groups and independent host cross-provider three groups. These are not persistent-app/physical-device/scale acceptance.

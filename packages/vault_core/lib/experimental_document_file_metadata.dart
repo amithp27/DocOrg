@@ -11,13 +11,22 @@ String experimentalDocumentTypeName(String value) {
   return name;
 }
 
-bool _text(String value, int runes, int bytes) =>
-    value.isNotEmpty &&
-    value == value.trim() &&
-    value.runes.length <= runes &&
-    utf8.encode(value).length <= bytes &&
-    utf8.decode(utf8.encode(value), allowMalformed: false) == value &&
-    !value.runes.any((r) => r < 32 || r == 127);
+bool _text(String value, int runes, int bytes) {
+  if (value.isEmpty ||
+      value.length > runes * 2 ||
+      value != value.trim() ||
+      value.runes.length > runes ||
+      value.runes.any((r) => r < 32 || r == 127)) {
+    return false;
+  }
+  final encoded = utf8.encode(value);
+  try {
+    return encoded.length <= bytes &&
+        utf8.decode(encoded, allowMalformed: false) == value;
+  } finally {
+    encoded.fillRange(0, encoded.length, 0);
+  }
+}
 
 final class ExperimentalDocumentFileMetadata {
   ExperimentalDocumentFileMetadata({
@@ -42,18 +51,18 @@ final class ExperimentalDocumentFileMetadata {
   final String sourceName, declaredMediaType;
   final DateTime importedAtUtc;
   Uint8List encode() {
-    final bytes = Uint8List.fromList(
-      utf8.encode(
-        jsonEncode({
-          'version': 1,
-          'sourceName': sourceName,
-          'declaredMediaType': declaredMediaType,
-          'importedAtUtc': importedAtUtc.millisecondsSinceEpoch,
-        }),
-      ),
+    final bytes = utf8.encode(
+      jsonEncode({
+        'version': 1,
+        'sourceName': sourceName,
+        'declaredMediaType': declaredMediaType,
+        'importedAtUtc': importedAtUtc.millisecondsSinceEpoch,
+      }),
     );
-    if (bytes.length > maxEncodedBytes)
+    if (bytes.length > maxEncodedBytes) {
+      bytes.fillRange(0, bytes.length, 0);
       throw StateError('File metadata encoding bound');
+    }
     return bytes;
   }
 
@@ -96,9 +105,9 @@ final class ExperimentalDocumentFileMetadata {
         canonical.fillRange(0, canonical.length, 0);
       }
       return metadata;
-    } on FormatException {
-      rethrow;
     } catch (_) {
+      // Parser diagnostics can retain snippets of the plaintext source name.
+      // Keep this public error independent of all input bytes/field values.
       throw const FormatException('File metadata fields');
     }
   }

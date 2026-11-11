@@ -15,8 +15,9 @@ final class ExperimentalMetadataRecord {
   }) {
     if (!createdAtUtc.isUtc ||
         createdAtUtc.millisecondsSinceEpoch < 0 ||
-        typeLabel.trim().isEmpty ||
-        typeLabel.length > 128) {
+        typeLabel.length > 256 ||
+        typeLabel.runes.length > 128 ||
+        typeLabel.trim().isEmpty) {
       throw ArgumentError('Invalid metadata');
     }
   }
@@ -112,8 +113,9 @@ final class ExperimentalMetadataIndex {
     _check();
     if (id.trim().isEmpty ||
         id.length > 128 ||
-        name.trim().isEmpty ||
-        name.length > 128) {
+        name.length > 256 ||
+        name.runes.length > 128 ||
+        name.trim().isEmpty) {
       throw ArgumentError('Invalid person');
     }
     _people[id] = name.toLowerCase();

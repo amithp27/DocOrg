@@ -18,7 +18,15 @@ Live server58029: http://127.0.0.1:8765/ serves latest checked build/web-ui-revi
 
 No emulator or phone job active. Owned AVD docsafe-api35/emulator-5580 stopped; awake restored to recorded1, guest cleanup synced, shared lifetime lock released. SDK made guest RAM2560MiB despite2048 request. Strict generated-fixture credential helper exists; never print/read credentials into logs, reset PIN/device or use on another device. Four untracked user PNGs under color_options untouched: two10Nov screenshots, forest-green.png, violet-dusk.png. Never stage/delete them.
 
-Resolve actual HEAD/dirty state with git status/rev-parse. Latest verified prior source checkpoint4fc7416eac1771d5bbaa9d523ad449b06d52c0bf, bundle docs/checkpoints/20261111T193810Z-source-media-query, SHAb358159ea8baabb547d508a41281c18547399c1be0f44f558f993f6a343ff30c. Current tested CommonCrypto/resource-lease packet needs its checkpoint immediately; after creation use newest docs/checkpoints/*/manifest.txt. Bundles verify clone HEAD/allrefs/fsck; local source only, not runtime-key/data or off-device backup. Earlier checkpoints/history remain in project log/Git/evidence; don't reread historical handoffs as current instructions.
+Resolve actual HEAD/dirty state with git status/rev-parse. Latest prior checkpoint42bf37324491c2876f3049fa8cbd3c119ecb242e, verified bundle20261111T203646Z-android-sqlcipher-reference SHAb365545e3b1b63be2c9d04671c71a4e8b9fee4909a496af8b00d7363125a005b. Current portable-record packet verified and ready for explicit owned-path checkpoint; use newest docs/checkpoints manifest afterward. Local source only, not runtime/off-device backup.
+
+## Current continuation — 21:20 UTC11Nov
+
+Portable logical projection records implemented and independently source-reviewed:137coreVM/Chrome,26focusedcryptoVM/Chrome, core/crypto/app analyzers clean. Actual Android standalone6 groups and independent CommonCrypto read3 groups pass; exact cleanup/awake restoration/emulator join complete. See latest project log and Android evidence. No current emulator/heavy job; preview58029 still8765. Current packet source files are new experimental_metadata_projection_record.dart/test, index Unicode bounds, file-metadata private errors/scratch and relevant docs. Do not infer source-head/native/application admission.
+
+NEXT: validate boundary/plan/diff and explicit source checkpoint+verified bundle; continue owned native entropy/key/connection prototype. Pinned LTC reference ignoredcache .toolchains/libtomcrypt-reference/476a9579ae94f32b9ea9e2747bfb04b302370259, archiveSHAd4c18f3ad1acb4c13ebde0f0956e792465f0c9cbd5d4862a327e5f0926f523fb,533files. Exclude rng_get_bytes.c clock fallback entirely; owned adapter to default initialized libsodium1.0.22 with no implementation setter, not LTC mutable hook. Exact local sodium archive SHA5d829f95ea7be72eedf373b197f01df765171da80619b1291692d3f854e10e46. Worker-only nonreturning misuse handler may reduce aborts but can be skipped on internal-lock failure; no universal no-tombstone claim. Mock adapter/fork tests are not actual OS fault evidence. Native private :index worker lifecycle/source binding/paging not implemented. Preserve current guards and default-off real data controls.
+
+The following packet descriptions are historical scoped evidence, not newer next-action instructions.
 
 ## Latest verified packet
 
