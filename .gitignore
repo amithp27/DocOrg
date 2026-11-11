@@ -8,6 +8,7 @@
 **/.flutter-plugins*
 **/android/local.properties
 **/android/.gradle/
+**/android/.kotlin/
 **/ios/Pods/
 **/ios/.symlinks/
 **/ios/Flutter/ephemeral/

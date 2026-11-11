@@ -45,6 +45,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var privateViews: ExperimentalPrivateViewBridge
     private lateinit var archives: ExperimentalArchiveDestinationBridge
     private lateinit var recoveryFiles:ExperimentalRecoveryFileBridge
+    private lateinit var originalTargets:ExperimentalOriginalTargetBridge
     private lateinit var archiveHandoff:ExperimentalArchiveHandoffBridge
     private lateinit var restoreFiles:ExperimentalRestoreFileBridge
     private lateinit var localRepair:ExperimentalLocalRepairBridge
@@ -67,6 +68,9 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.archive_handoff"),
             rootBridge,archives::authorizePublishedRead,
             admitted=true) // Generated-wallet debug target only; no production/source admission.
+        originalTargets=ExperimentalOriginalTargetBridge(this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.original_target"),
+            rootBridge) // Default off: destination/provider/device admission pending.
         restoreFiles=ExperimentalRestoreFileBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.restore_files"),
             admitted=true) // Generated-only reviewed restore; no production/physical admission.
@@ -138,6 +142,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         if(::localRepair.isInitialized)groups.add { done ->localRepair.revokeAll{done.complete(it)} }
         if(::archives.isInitialized)groups.add { done ->archives.revokeAll{done.complete(it)} }
         if(::archiveHandoff.isInitialized)groups.add { done ->archiveHandoff.revokeAll{done.complete(it)} }
+        if(::originalTargets.isInitialized)groups.add { done ->originalTargets.revokeAll{done.complete(it)} }
         if(::privateViews.isInitialized)groups.add { done ->privateViews.revokeAll{done.complete(it)} }
         ExperimentalJoinedInvalidation.join(groups){groupError->main.post {
             invalidateStorageAfterViews{storeError->complete(groupError?:storeError)}
@@ -298,8 +303,9 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
         return null
     }
-    override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume();if(::recoveryFiles.isInitialized)recoveryFiles.resume();if(::archiveHandoff.isInitialized)archiveHandoff.resume();if(::restoreFiles.isInitialized)restoreFiles.resume();if(::localRepair.isInitialized)localRepair.resume() }
+    override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume();if(::recoveryFiles.isInitialized)recoveryFiles.resume();if(::archiveHandoff.isInitialized)archiveHandoff.resume();if(::restoreFiles.isInitialized)restoreFiles.resume();if(::localRepair.isInitialized)localRepair.resume();if(::originalTargets.isInitialized)originalTargets.resume() }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if(::originalTargets.isInitialized&&originalTargets.activityResult(requestCode,resultCode,data))return
         if(::restoreFiles.isInitialized&&restoreFiles.activityResult(requestCode,resultCode,data))return
         if(::archiveHandoff.isInitialized&&archiveHandoff.activityResult(requestCode,resultCode,data))return
         if(::recoveryFiles.isInitialized&&recoveryFiles.activityResult(requestCode,resultCode,data))return
@@ -307,6 +313,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onActivityResult(requestCode,resultCode,data)
     }
     override fun onPause() {
+        if(::originalTargets.isInitialized)originalTargets.pause()
         if(::localRepair.isInitialized)localRepair.pause()
         if(::restoreFiles.isInitialized)restoreFiles.pause()
         if(::archiveHandoff.isInitialized)archiveHandoff.pause()
@@ -325,6 +332,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        if(::originalTargets.isInitialized)originalTargets.destroy()
         if(::localRepair.isInitialized)localRepair.destroy()
         if(::restoreFiles.isInitialized)restoreFiles.destroy()
         if(::archiveHandoff.isInitialized)archiveHandoff.destroy()

@@ -9,6 +9,7 @@ import android.system.Os
 import android.system.OsConstants
 import dev.docorg.docorg.storage.ExperimentalRecoveryKitFile
 import dev.docorg.docorg.storage.ExperimentalRecoveryKitInput
+import dev.docorg.docorg.storage.ExperimentalPlaintextDocumentFile
 import io.flutter.embedding.android.FlutterActivity
 import java.io.Closeable
 import java.io.IOException
@@ -104,6 +105,33 @@ class ExperimentalLocalDocumentCapability private constructor(
             override fun close(){held.close()}
         }
     }
+    /** Purpose adapter only: same selected local URI, nontruncating opens and
+     * exact retained descriptor owners. Original helper enforces new/empty,
+     * length/identity, bounded IO and independent structural readback. No
+     * chooser, permission grant, overwrite or successful-copy receipt here. */
+    fun originalOpener():ExperimentalPlaintextDocumentFile.Opener =
+        object:ExperimentalPlaintextDocumentFile.Opener {
+            override fun openWriter():ExperimentalPlaintextDocumentFile.Writer {
+                val held=this@ExperimentalLocalDocumentCapability.openWriter()
+                return object:ExperimentalPlaintextDocumentFile.Writer {
+                    override fun identity()=held.identity()
+                    override fun size()=held.size()
+                    override fun write(bytes:ByteArray)=held.write(bytes)
+                    override fun sync()=held.sync()
+                    override fun close()=held.close()
+                }
+            }
+            override fun openReader():ExperimentalPlaintextDocumentFile.Reader {
+                val held=this@ExperimentalLocalDocumentCapability.openReader()
+                return object:ExperimentalPlaintextDocumentFile.Reader {
+                    override fun identity()=held.identity()
+                    override fun size()=held.size()
+                    override fun read(bytes:ByteArray,offset:Int,length:Int)=held.read(bytes,offset,length)
+                    override fun close()=held.close()
+                }
+            }
+            override fun interrupt()=this@ExperimentalLocalDocumentCapability.interrupt()
+        }
     /** Signal before joining worker IO; helper closes/wipes its transferred IO. */
     override fun interrupt(){revoked.set(true);opening.get()?.cancel();failure.get()?.let{throw it}}
     fun release() {
