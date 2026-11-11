@@ -90,6 +90,66 @@ void main() {
     },
   );
   testWidgets(
+    'new custom type is explicit and persists across relock and type search',
+    (tester) async {
+      await show(tester);
+      final menu = find.byKey(const ValueKey('storedDocumentType'));
+      final field = find.descendant(of: menu, matching: find.byType(TextField));
+      await tester.enterText(field, 'Rental agreement');
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Add document type'), findsOneWidget);
+      await tester.tap(find.byTooltip('Add document type'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(InputChip, 'Rental agreement'),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('generatedFriendlyName')),
+        'Our agreement',
+      );
+      await tester.ensureVisible(save());
+      await tester.pumpAndSettle();
+      await tester.tap(save());
+      await tester.pumpAndSettle();
+      await wallet.lock();
+      await wallet.unlock();
+      expect(wallet.documents.single.customTypeName, 'Rental agreement');
+      wallet.setQuery('rental');
+      expect(wallet.documents.single.name, 'Our agreement');
+      wallet.setQuery('');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add generated document'));
+      await tester.pumpAndSettle();
+      final nextMenu = find.byKey(const ValueKey('storedDocumentType'));
+      await tester.enterText(
+        find.descendant(of: nextMenu, matching: find.byType(TextField)),
+        'rental AGREEMENT',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Add document type'), findsNothing);
+      await tester.tap(find.widgetWithText(ActionChip, 'Rental agreement'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(InputChip, 'Rental agreement'),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('generatedFriendlyName')),
+        'Next agreement',
+      );
+      await tester.ensureVisible(save());
+      await tester.pumpAndSettle();
+      await tester.tap(save());
+      await tester.pumpAndSettle();
+      expect(wallet.documents.map((doc) => doc.customTypeName).toSet(), {
+        'Rental agreement',
+      });
+      expect(wallet.documents.length, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'changing a shared type to an ID requires explicit single-owner selection',
     (tester) async {
       await show(tester);

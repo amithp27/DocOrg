@@ -9,6 +9,7 @@ import 'experimental_storage_compatibility.dart';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 
@@ -150,6 +151,8 @@ final class ExperimentalWalletController {
                   (_personFilter == null ||
                       doc.personIds.contains(_personFilter)) &&
                   (doc.name.toLowerCase().contains(query) ||
+                      (doc.customTypeName?.toLowerCase().contains(query) ??
+                          false) ||
                       doc.personIds.any(
                         (id) =>
                             (people[id] ?? '').toLowerCase().contains(query),
@@ -482,6 +485,8 @@ final class ExperimentalWalletController {
     required Stream<Uint8List> plaintext,
     required String sourceDisplayName,
     String? friendlyName,
+    String? customTypeName,
+    ExperimentalDocumentFileMetadata? fileMetadata,
     required ExperimentalDocumentKind kind,
     required Set<String> personIds,
     required Set<String> knownPeople,
@@ -502,6 +507,8 @@ final class ExperimentalWalletController {
         plaintext: plaintext,
         sourceDisplayName: sourceDisplayName,
         friendlyName: friendlyName,
+        customTypeName: customTypeName,
+        fileMetadata: fileMetadata,
         kind: kind,
         personIds: people,
         knownPeople: known,
@@ -515,6 +522,7 @@ final class ExperimentalWalletController {
     required Uint8List documentId,
     required Uint8List payloadId,
     required Uint8List reviewedHead,
+    ExperimentalDocumentFileMetadata? fileMetadata,
     required ExperimentalWalletAction action,
     Future<void> Function()? cancelSource,
   }) {
@@ -525,6 +533,7 @@ final class ExperimentalWalletController {
     return _operation((session) async {
       await session.replaceDocumentAsset(
         plaintext: plaintext,
+        fileMetadata: fileMetadata,
         documentId: document,
         payloadId: payload,
         reviewedHead: head,

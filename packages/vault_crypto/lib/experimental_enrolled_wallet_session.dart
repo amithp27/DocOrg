@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 
@@ -377,6 +378,8 @@ final class ExperimentalEnrolledWalletSession {
     required Stream<Uint8List> plaintext,
     required String sourceDisplayName,
     String? friendlyName,
+    String? customTypeName,
+    ExperimentalDocumentFileMetadata? fileMetadata,
     required ExperimentalDocumentKind kind,
     required Set<String> personIds,
     required Set<String> knownPeople,
@@ -392,6 +395,8 @@ final class ExperimentalEnrolledWalletSession {
         plaintext: plaintext,
         sourceDisplayName: sourceDisplayName,
         friendlyName: friendlyName,
+        customTypeName: customTypeName,
+        fileMetadata: fileMetadata,
         kind: kind,
         personIds: personIds,
         knownPeople: knownPeople,
@@ -407,6 +412,7 @@ final class ExperimentalEnrolledWalletSession {
     required Uint8List documentId,
     required Uint8List payloadId,
     required Uint8List reviewedHead,
+    ExperimentalDocumentFileMetadata? fileMetadata,
   }) {
     final document = Uint8List.fromList(documentId),
         payload = Uint8List.fromList(payloadId),
@@ -418,6 +424,7 @@ final class ExperimentalEnrolledWalletSession {
         vaultId: _vault,
         store: _store,
         plaintext: plaintext,
+        fileMetadata: fileMetadata,
         documentId: document,
         payloadId: payload,
         reviewedHead: head,

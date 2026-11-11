@@ -4,16 +4,24 @@ library;
 
 import 'dart:convert';
 
+import 'experimental_document_file_metadata.dart';
+
 /// Reviewed intake metadata only; no source path/bytes, account identity or key.
 final class ExperimentalDocumentIntakeMetadata {
   ExperimentalDocumentIntakeMetadata({
     required this.kind,
     required Set<String> personIds,
     String? friendlyName,
-  }) : personIds = Set.unmodifiable(personIds),
+    String? customTypeName,
+  }) : customTypeName = customTypeName == null
+           ? null
+           : experimentalDocumentTypeName(customTypeName),
+       personIds = Set.unmodifiable(personIds),
        friendlyName = friendlyName == null || friendlyName.trim().isEmpty
            ? null
            : friendlyName.trim() {
+    if (this.customTypeName != null && kind != ExperimentalDocumentKind.custom)
+      throw ArgumentError('Custom type requires custom document');
     final name = this.friendlyName;
     if (name != null &&
         (name.runes.length > 120 ||
@@ -32,7 +40,7 @@ final class ExperimentalDocumentIntakeMetadata {
   }
   final ExperimentalDocumentKind kind;
   final Set<String> personIds;
-  final String? friendlyName;
+  final String? friendlyName, customTypeName;
 }
 
 enum ExperimentalDocumentKind {

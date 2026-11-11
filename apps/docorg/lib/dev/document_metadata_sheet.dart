@@ -2,7 +2,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
 import '../main.dart' show DocSafeIconAction, muted;
@@ -39,7 +41,8 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
   final name = TextEditingController(), typeSearch = TextEditingController();
   final people = <String>{'self'};
   var kind = ExperimentalDocumentKind.custom, revoked = false;
-  String? error;
+  String? error, customTypeName;
+  bool typeRefreshScheduled = false;
   bool get current =>
       !revoked &&
       widget.wallet.phase == ExperimentalWalletPhase.ready &&
@@ -49,6 +52,43 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
   void initState() {
     super.initState();
     widget.revision.addListener(changed);
+    typeSearch.addListener(typeChanged);
+  }
+
+  void typeChanged() {
+    if (!mounted || !current) return;
+    if (WidgetsBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      if (typeRefreshScheduled) return;
+      typeRefreshScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        typeRefreshScheduled = false;
+        if (mounted && current) setState(() {});
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
+  void selectCustomType(String value) {
+    try {
+      var name = experimentalDocumentTypeName(value);
+      for (final doc in widget.wallet.reviewedListing!.documents) {
+        final saved = doc.customTypeName;
+        if (saved != null && saved.toLowerCase() == name.toLowerCase()) {
+          name = saved;
+          break;
+        }
+      }
+      setState(() {
+        kind = ExperimentalDocumentKind.custom;
+        customTypeName = name;
+        error = null;
+        typeSearch.text = tripDocumentKindLabel(kind);
+      });
+    } catch (_) {
+      setState(() => error = 'Use a type name of up to 80 characters.');
+    }
   }
 
   void changed() {
@@ -57,6 +97,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
       name.clear();
       typeSearch.clear();
       people.clear();
+      customTypeName = null;
       if (widget.onRevoked != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) widget.onRevoked?.call();
@@ -69,6 +110,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
   void dispose() {
     widget.revision.removeListener(changed);
     name.dispose();
+    typeSearch.removeListener(typeChanged);
     typeSearch.dispose();
     super.dispose();
   }
@@ -84,6 +126,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
         kind: kind,
         personIds: people,
         friendlyName: name.text,
+        customTypeName: customTypeName,
       );
       if (value.friendlyName == null && widget.sourceName != null) {
         ExperimentalDocumentIntakeMetadata(
@@ -197,12 +240,90 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                           if (value == null) return;
                           setState(() {
                             kind = value;
+                            customTypeName = null;
                             if (kind.isPersonalIdentity && people.length != 1) {
                               people.clear();
                             }
                           });
                         },
                       ),
+                      if (customTypeName != null) ...[
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: InputChip(
+                            label: Text(customTypeName!),
+                            onDeleted: () =>
+                                setState(() => customTypeName = null),
+                            deleteButtonTooltipMessage:
+                                'Clear custom document type',
+                          ),
+                        ),
+                      ],
+                      if (typeSearch.text.trim().isNotEmpty &&
+                          !choices.any(
+                            (choice) => tripDocumentKindLabel(choice)
+                                .toLowerCase()
+                                .contains(typeSearch.text.trim().toLowerCase()),
+                          )) ...[
+                        const SizedBox(height: 12),
+                        for (final label
+                            in ({
+                                      for (final doc
+                                          in widget
+                                              .wallet
+                                              .reviewedListing!
+                                              .documents)
+                                        if (doc.customTypeName != null)
+                                          doc.customTypeName!,
+                                    }
+                                    .where(
+                                      (name) => name.toLowerCase().contains(
+                                        typeSearch.text.trim().toLowerCase(),
+                                      ),
+                                    )
+                                    .toList()
+                                  ..sort())
+                                .take(5))
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: ActionChip(
+                              avatar: const Icon(
+                                Icons.label_outline_rounded,
+                                size: 18,
+                              ),
+                              label: Text(label),
+                              onPressed: () => selectCustomType(label),
+                            ),
+                          ),
+                        if (!widget.wallet.reviewedListing!.documents.any(
+                          (doc) =>
+                              doc.customTypeName?.toLowerCase() ==
+                              typeSearch.text.trim().toLowerCase(),
+                        ))
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'New type: ${typeSearch.text.trim()}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: muted,
+                                  ),
+                                ),
+                              ),
+                              DocSafeIconAction(
+                                icon: Icons.add_rounded,
+                                label: 'Type',
+                                tooltip: 'Add document type',
+                                onPressed: () =>
+                                    selectCustomType(typeSearch.text),
+                              ),
+                            ],
+                          ),
+                      ],
                       const SizedBox(height: 20),
                       TextField(
                         key: const ValueKey('generatedFriendlyName'),

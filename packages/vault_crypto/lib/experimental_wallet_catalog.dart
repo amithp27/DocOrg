@@ -12,6 +12,7 @@ import 'package:sodium/sodium_sumo.dart';
 import 'experimental_storage_compatibility.dart';
 
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 
@@ -61,6 +62,7 @@ final class ExperimentalCatalogAsset {
     required this.ciphertextBytes,
     required Uint8List digest,
     required SecureKey contentKey,
+    this.fileMetadata,
   }) : _id = _copyCatalogId(payloadId),
        _digest = Uint8List.fromList(digest),
        _key = contentKey {
@@ -73,6 +75,7 @@ final class ExperimentalCatalogAsset {
   final Uint8List _id, _digest;
   final SecureKey _key;
   final int ciphertextBytes;
+  final ExperimentalDocumentFileMetadata? fileMetadata;
   Uint8List get payloadId => Uint8List.fromList(_id);
   Uint8List get digest => Uint8List.fromList(_digest);
 }
@@ -85,10 +88,16 @@ final class ExperimentalCatalogDocument {
     required this.createdAtUtc,
     required Set<String> personIds,
     required List<ExperimentalCatalogAsset> assets,
+    String? customTypeName,
   }) : _id = _copyCatalogId(documentId),
        personIds = Set.unmodifiable(personIds),
+       customTypeName = customTypeName == null
+           ? null
+           : experimentalDocumentTypeName(customTypeName),
        assets = List.unmodifiable(assets) {
-    if (!_kinds.contains(kind) ||
+    if ((this.customTypeName != null &&
+            kind != ExperimentalDocumentKind.custom) ||
+        !_kinds.contains(kind) ||
         name.runes.length > 120 ||
         !_validText(name, 480) ||
         !createdAtUtc.isUtc ||
@@ -106,6 +115,7 @@ final class ExperimentalCatalogDocument {
   final String name;
   final ExperimentalDocumentKind kind;
   final DateTime createdAtUtc;
+  final String? customTypeName;
   final Set<String> personIds;
   final List<ExperimentalCatalogAsset> assets;
   Uint8List get documentId => Uint8List.fromList(_id);
@@ -574,8 +584,23 @@ final class ExperimentalWalletCatalogSession {
       people: household?.people.keys.toSet() ?? {'self'},
       documents: {for (final doc in documents) _hex(doc._id)},
     );
+    final baseVersion = recovery != null
+        ? 5
+        : tracked
+        ? 4
+        : tripMetadata != null
+        ? 3
+        : household == null
+        ? 1
+        : 2;
+    final extended = documents.any(
+      (doc) =>
+          doc.customTypeName != null ||
+          doc.assets.any((asset) => asset.fileMetadata != null),
+    );
     final output = _Writer();
     try {
+      if (extended) output.u8(baseVersion);
       if (household != null || tripMetadata != null) {
         final metadata = household?.encode() ?? Uint8List(0);
         try {
@@ -609,6 +634,7 @@ final class ExperimentalWalletCatalogSession {
         output.u64(doc.createdAtUtc.millisecondsSinceEpoch);
         output.u8(_kinds.indexOf(doc.kind) + 1);
         output.text(doc.name);
+        if (extended) output.text(doc.customTypeName ?? '');
         final people = doc.personIds.toList()..sort();
         output.u8(people.length);
         for (final person in people) {
@@ -620,6 +646,15 @@ final class ExperimentalWalletCatalogSession {
           output.u32(asset.ciphertextBytes);
           output.bytes(asset._digest);
           asset._key.runUnlockedSync(output.bytes);
+          if (extended) {
+            final metadata = asset.fileMetadata?.encode() ?? Uint8List(0);
+            try {
+              output.u32(metadata.length);
+              output.bytes(metadata);
+            } finally {
+              metadata.fillRange(0, metadata.length, 0);
+            }
+          }
         }
       }
       final plain = output.take();
@@ -630,15 +665,7 @@ final class ExperimentalWalletCatalogSession {
           0x53,
           0x57,
           0x43,
-          recovery != null
-              ? 5
-              : tracked
-              ? 4
-              : tripMetadata != null
-              ? 3
-              : household == null
-              ? 1
-              : 2,
+          extended ? 6 : baseVersion,
           ..._vault,
           ...snapshot,
           ...objectId,
@@ -747,10 +774,10 @@ final class ExperimentalWalletCatalogSession {
     rejectExperimentalFutureStorageHeader(
       bytes: encoded,
       magic: const [0x44, 0x53, 0x57, 0x43],
-      maximumVersion: 5,
+      maximumVersion: 6,
       component: ExperimentalStorageComponent.catalog,
     );
-    if (version < 1 || version > 5)
+    if (version < 1 || version > 6)
       throw const FormatException(
         'Unsupported catalog version; preserve wallet',
       );
@@ -788,14 +815,17 @@ final class ExperimentalWalletCatalogSession {
   ) {
     final (version, plain) = _openCatalogPlain(head, encoded);
     try {
-      if (version < 4) {
+      final reader = _Reader(plain);
+      final baseVersion = version == 6 ? reader.u8() : version;
+      if (baseVersion < 1 || baseVersion > 5)
+        throw const FormatException('Catalog base version');
+      if (baseVersion < 4) {
         final opened = openCatalog(head, encoded);
         return ExperimentalCatalogAncestry._(
           tracksHistory(opened),
           parentHead(opened),
         );
       }
-      final reader = _Reader(plain);
       final household = reader.u32();
       if (household > ExperimentalPrivateHousehold.maxEncodedBytes)
         throw const FormatException('Private household bounds');
@@ -804,7 +834,7 @@ final class ExperimentalWalletCatalogSession {
       if (trips < 1 || trips > ExperimentalPrivateTrips.maxEncodedBytes)
         throw const FormatException('Private trip bounds');
       reader.skip(trips);
-      if (version >= 5) {
+      if (baseVersion >= 5) {
         final recovery = reader.u32();
         if (recovery < 22 ||
             recovery > ExperimentalRecoveryRegistry.maxEncodedBytes)
@@ -846,13 +876,16 @@ final class ExperimentalWalletCatalogSession {
     final keys = <SecureKey>[];
     try {
       final reader = _Reader(plain);
+      final baseVersion = version == 6 ? reader.u8() : version;
+      if (baseVersion < 1 || baseVersion > 5)
+        throw const FormatException('Catalog base version');
       ExperimentalPrivateHousehold? household;
       ExperimentalPrivateTrips? trips;
       ExperimentalRecoveryRegistry? recovery;
-      if (version >= 2) {
+      if (baseVersion >= 2) {
         final length = reader.u32();
         if (length > ExperimentalPrivateHousehold.maxEncodedBytes ||
-            (version == 2 && length < 1))
+            (baseVersion == 2 && length < 1))
           throw const FormatException('Private household bounds');
         if (length > 0) {
           final metadata = reader.bytes(length);
@@ -863,7 +896,7 @@ final class ExperimentalWalletCatalogSession {
           }
         }
       }
-      if (version >= 3) {
+      if (baseVersion >= 3) {
         final length = reader.u32();
         if (length < 1 || length > ExperimentalPrivateTrips.maxEncodedBytes)
           throw const FormatException('Private trip bounds');
@@ -874,7 +907,7 @@ final class ExperimentalWalletCatalogSession {
           metadata.fillRange(0, metadata.length, 0);
         }
       }
-      if (version >= 5) {
+      if (baseVersion >= 5) {
         final length = reader.u32();
         if (length < 22 ||
             length > ExperimentalRecoveryRegistry.maxEncodedBytes) {
@@ -887,7 +920,7 @@ final class ExperimentalWalletCatalogSession {
         );
       }
       Uint8List? parent;
-      if (version >= 4) {
+      if (baseVersion >= 4) {
         final marker = reader.u8();
         if (marker != 0 && marker != 1)
           throw const FormatException('History marker');
@@ -907,9 +940,14 @@ final class ExperimentalWalletCatalogSession {
         final docId = reader.bytes(16), time = reader.u64(), kind = reader.u8();
         if (kind < 1 || kind > _kinds.length)
           throw const FormatException('Unknown document kind');
-        if (version < 3 && kind > 12)
+        if (baseVersion < 3 && kind > 12)
           throw const FormatException('Travel type requires new schema');
-        final name = reader.text(480), peopleCount = reader.u8();
+        final name = reader.text(480);
+        final customTypeName = version == 6 ? reader.optionalText(320) : '';
+        if (customTypeName.isNotEmpty &&
+            customTypeName != experimentalDocumentTypeName(customTypeName))
+          throw const FormatException('Noncanonical custom type');
+        final peopleCount = reader.u8();
         if (peopleCount < 1 || peopleCount > 32)
           throw const FormatException('Person limit');
         final people = <String>{};
@@ -937,12 +975,27 @@ final class ExperimentalWalletCatalogSession {
           } finally {
             secret.fillRange(0, secret.length, 0);
           }
+          ExperimentalDocumentFileMetadata? fileMetadata;
+          if (version == 6) {
+            final length = reader.u32();
+            if (length > ExperimentalDocumentFileMetadata.maxEncodedBytes)
+              throw const FormatException('File metadata bounds');
+            if (length > 0) {
+              final bytes = reader.bytes(length);
+              try {
+                fileMetadata = ExperimentalDocumentFileMetadata.decode(bytes);
+              } finally {
+                bytes.fillRange(0, bytes.length, 0);
+              }
+            }
+          }
           assets.add(
             ExperimentalCatalogAsset(
               payloadId: id,
               ciphertextBytes: size,
               digest: digest,
               contentKey: key,
+              fileMetadata: fileMetadata,
             ),
           );
         }
@@ -950,6 +1003,7 @@ final class ExperimentalWalletCatalogSession {
           ExperimentalCatalogDocument(
             documentId: docId,
             name: name,
+            customTypeName: customTypeName.isEmpty ? null : customTypeName,
             kind: _kinds[kind - 1],
             createdAtUtc: DateTime.fromMillisecondsSinceEpoch(
               time,
@@ -961,7 +1015,7 @@ final class ExperimentalWalletCatalogSession {
         );
       }
       if (!reader.done) throw const FormatException('Trailing catalog fields');
-      if (version >= 4 &&
+      if (baseVersion >= 4 &&
           parent == null &&
           (documents.isNotEmpty ||
               household != null ||
@@ -988,7 +1042,7 @@ final class ExperimentalWalletCatalogSession {
         documents,
         household,
         trips,
-        version >= 4,
+        baseVersion >= 4,
         parent,
         recovery,
       );
@@ -1478,6 +1532,12 @@ final class _Reader {
     if (value > 253402300799999)
       throw const FormatException('Timestamp bounds');
     return value;
+  }
+
+  String optionalText(int maximum) {
+    final size = u16();
+    if (size > maximum) throw const FormatException('Optional text bounds');
+    return utf8.decode(bytes(size), allowMalformed: false);
   }
 
   String text(int maximum) {

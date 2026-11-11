@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 import 'package:vault_crypto/experimental_context.dart';
@@ -336,14 +337,17 @@ void main() {
         previousHead: parent,
         household: household,
         trips: trips,
-        recovery: version == 5
+        recovery: version >= 5
             ? ExperimentalRecoveryRegistry(vaultId: id(1), registrations: [])
             : null,
         documents: [
           ExperimentalCatalogDocument(
             documentId: id(5),
             name: 'Generated shared policy',
-            kind: ExperimentalDocumentKind.insurance,
+            kind: version == 6
+                ? ExperimentalDocumentKind.custom
+                : ExperimentalDocumentKind.insurance,
+            customTypeName: version == 6 ? 'Shared policy' : null,
             createdAtUtc: DateTime.utc(2026, 1, 1),
             personIds: version >= 2 ? {'self', 'family'} : {'self'},
             assets: [
@@ -352,6 +356,13 @@ void main() {
                 ciphertextBytes: payload.length,
                 digest: sodium.crypto.genericHash(message: payload, outLen: 32),
                 contentKey: content,
+                fileMetadata: version == 6
+                    ? ExperimentalDocumentFileMetadata(
+                        sourceName: 'Generated policy.pdf',
+                        declaredMediaType: 'application/pdf',
+                        importedAtUtc: DateTime.utc(2026, 11, 11),
+                      )
+                    : null,
               ),
             ],
           ),
@@ -397,6 +408,13 @@ void main() {
       final opened = keys.openCatalog(selected, bytes.takeBytes());
       final doc = keys.documents(opened).single;
       expect(doc.name, 'Generated shared policy');
+      if (version == 6) {
+        expect(doc.customTypeName, 'Shared policy');
+        expect(
+          doc.assets.single.fileMetadata!.sourceName,
+          'Generated policy.pdf',
+        );
+      }
       expect(doc.createdAtUtc, DateTime.utc(2026, 1, 1));
       expect(doc.personIds, version >= 2 ? {'self', 'family'} : {'self'});
       if (version >= 2) {
@@ -424,7 +442,7 @@ void main() {
     }
   }
 
-  for (var version = 1; version <= 5; version++) {
+  for (var version = 1; version <= 6; version++) {
     test(
       'schema $version native pinned copy preserves actual ciphertext and metadata without publishing a head',
       () async {

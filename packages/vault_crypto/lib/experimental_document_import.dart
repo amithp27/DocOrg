@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
 
 import 'experimental_context.dart';
 import 'experimental_stream_decryption.dart';
@@ -53,6 +54,8 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
   required Stream<Uint8List> plaintext,
   required String sourceDisplayName,
   String? friendlyName,
+  String? customTypeName,
+  ExperimentalDocumentFileMetadata? fileMetadata,
   required ExperimentalDocumentKind kind,
   required Set<String> personIds,
   required Set<String> knownPeople,
@@ -77,6 +80,11 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       name.runes.any((r) => r < 32 || r == 127)) {
     throw ArgumentError('Document name bounds');
   }
+  final custom = customTypeName == null
+      ? null
+      : experimentalDocumentTypeName(customTypeName);
+  if (custom != null && kind != ExperimentalDocumentKind.custom)
+    throw ArgumentError('Custom type requires custom document');
   final people = Set<String>.unmodifiable(personIds),
       known = Set<String>.of(knownPeople);
   // Reuse classification/one-owner policy before consuming any source bytes.
@@ -94,7 +102,13 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     vaultId: vaultId,
     store: store,
     plaintext: plaintext,
-    newMetadata: (name: name, kind: kind, people: people),
+    newMetadata: (
+      name: name,
+      kind: kind,
+      people: people,
+      customTypeName: custom,
+    ),
+    fileMetadata: fileMetadata,
     registerKeyRevocation: registerKeyRevocation,
     now: now,
     reviewedHead: expected,
@@ -113,6 +127,7 @@ Future<ExperimentalImportedDocument> replaceExperimentalDocumentAsset({
   required Uint8List documentId,
   required Uint8List payloadId,
   required Uint8List reviewedHead,
+  ExperimentalDocumentFileMetadata? fileMetadata,
   required void Function(void Function()? revoke) registerKeyRevocation,
 }) async {
   final document = Uint8List.fromList(documentId),
@@ -132,6 +147,7 @@ Future<ExperimentalImportedDocument> replaceExperimentalDocumentAsset({
     store: store,
     plaintext: plaintext,
     newMetadata: null,
+    fileMetadata: fileMetadata,
     reviewedHead: head,
     replacementDocument: document,
     replacementPayload: payload,
@@ -145,10 +161,16 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
   required Uint8List vaultId,
   required ExperimentalSyntheticCiphertextStore store,
   required Stream<Uint8List> plaintext,
-  required ({String name, ExperimentalDocumentKind kind, Set<String> people})?
+  required ({
+    String name,
+    ExperimentalDocumentKind kind,
+    Set<String> people,
+    String? customTypeName,
+  })?
   newMetadata,
   required void Function(void Function()? revoke) registerKeyRevocation,
   required Uint8List? reviewedHead,
+  ExperimentalDocumentFileMetadata? fileMetadata,
   Uint8List? replacementDocument,
   Uint8List? replacementPayload,
   DateTime Function()? now,
@@ -317,6 +339,9 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
       documentId: documentId,
       name: name,
       kind: kind,
+      customTypeName: replacing != null
+          ? replacing.customTypeName
+          : newMetadata!.customTypeName,
       createdAtUtc: created,
       personIds: people,
       assets: replacing == null
@@ -355,6 +380,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
             ciphertextBytes: 1,
             digest: Uint8List(32),
             contentKey: content!,
+            fileMetadata: fileMetadata,
           ),
           replacing?.createdAtUtc ?? DateTime.utc(2026),
         ),
@@ -429,6 +455,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
             ciphertextBytes: ciphertextBytes,
             digest: digest,
             contentKey: content!,
+            fileMetadata: fileMetadata,
           ),
           created,
         ),

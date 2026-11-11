@@ -23,6 +23,7 @@ import 'original_download_services.dart';
 
 import 'package:vault_core/experimental_private_trips.dart';
 
+import '../widgets/compact_timestamp.dart';
 import '../main.dart' show accent, muted, panel, DocSafeMark, DocSafeIconAction;
 
 String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
@@ -243,6 +244,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         ),
         sourceDisplayName: 'Generated document',
         friendlyName: metadata.friendlyName,
+        customTypeName: metadata.customTypeName,
         kind: metadata.kind,
         personIds: metadata.personIds,
         knownPeople: people.keys.toSet(),
@@ -733,7 +735,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                             ),
                             title: Text(doc.name),
                             subtitle: Text(
-                              '${_kindLabel(doc.kind)} · ${doc.fileCount} file${doc.fileCount == 1 ? "" : "s"}',
+                              '${doc.customTypeName ?? _kindLabel(doc.kind)} · ${doc.fileCount} file${doc.fileCount == 1 ? "" : "s"}',
                             ),
                             trailing: const Icon(Icons.chevron_right_rounded),
                             onTap: ready ? () => _open(doc) : null,
@@ -1272,9 +1274,9 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                       ],
                     ),
                     const SizedBox(height: 32),
-                    Text(
-                      'Added ${document.createdAtUtc.toLocal()}',
-                      style: const TextStyle(color: muted),
+                    DocSafeTimestamp(
+                      label: 'Added',
+                      date: document.createdAtUtc,
                     ),
                     const SizedBox(height: 12),
                     Text('${document.fileCount} encrypted file'),

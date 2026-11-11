@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 
@@ -21,6 +22,10 @@ final class ExperimentalStoredDocument {
   ExperimentalStoredDocument._(ExperimentalCatalogDocument doc)
     : _id = doc.documentId,
       name = doc.name,
+      customTypeName = doc.customTypeName,
+      _fileMetadata = List.unmodifiable([
+        for (final asset in doc.assets) asset.fileMetadata,
+      ]),
       kind = doc.kind,
       createdAtUtc = doc.createdAtUtc,
       personIds = Set.unmodifiable(doc.personIds),
@@ -29,6 +34,14 @@ final class ExperimentalStoredDocument {
   final Uint8List _id;
   final List<Uint8List> _payloads;
   final String name;
+  final String? customTypeName;
+  final List<ExperimentalDocumentFileMetadata?> _fileMetadata;
+  ExperimentalDocumentFileMetadata? metadataFor(Uint8List payloadId) {
+    final index = _payloads.indexWhere((id) => _hex(id) == _hex(payloadId));
+    if (index < 0) throw ArgumentError('Unknown document file');
+    return _fileMetadata[index];
+  }
+
   final ExperimentalDocumentKind kind;
   final DateTime createdAtUtc;
   final Set<String> personIds;
@@ -199,6 +212,8 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
           (doc) =>
               (personId == null || doc.personIds.contains(personId)) &&
               (doc.name.toLowerCase().contains(normalized) ||
+                  (doc.customTypeName?.toLowerCase().contains(normalized) ??
+                      false) ||
                   doc.personIds.any(
                     (id) =>
                         (labels[id] ?? '').toLowerCase().contains(normalized),

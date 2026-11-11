@@ -10,42 +10,10 @@ import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
 
 import '../main.dart' show DocSafeIconAction, accent, muted, panel;
+import '../widgets/compact_timestamp.dart';
 
 String _hex(Uint8List bytes) =>
     bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-
-class _TripDate extends StatelessWidget {
-  const _TripDate({required this.label, required this.date});
-  final String label;
-  final DateTime date;
-  @override
-  Widget build(BuildContext context) {
-    final local = date.toLocal();
-    final localizations = MaterialLocalizations.of(context);
-    final time = localizations.formatTimeOfDay(
-      TimeOfDay.fromDateTime(local),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
-    final short =
-        '${localizations.formatShortMonthDay(local)} ${local.year} · $time';
-    return Tooltip(
-      message: '$label ${local.toIso8601String()} (${local.timeZoneName})',
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.calendar_today_outlined, size: 13, color: muted),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              '$label $short',
-              style: const TextStyle(color: muted, fontSize: 12),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 String tripDocumentKindLabel(ExperimentalDocumentKind kind) => switch (kind) {
   ExperimentalDocumentKind.passport => 'Passport',
@@ -263,6 +231,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
               (editing || documents.contains(_hex(doc.documentId))) &&
               (kind == null || doc.kind == kind) &&
               (doc.name.toLowerCase().contains(query) ||
+                  (doc.customTypeName?.toLowerCase().contains(query) ??
+                      false) ||
                   doc.personIds.any(
                     (id) => (people[id] ?? '').toLowerCase().contains(query),
                   )),
@@ -376,8 +346,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                           spacing: 18,
                           runSpacing: 8,
                           children: [
-                            _TripDate(label: 'Created', date: created),
-                            _TripDate(
+                            DocSafeTimestamp(label: 'Created', date: created),
+                            DocSafeTimestamp(
                               label: 'Updated',
                               date: widget.trip!.updatedAtUtc,
                             ),
@@ -438,7 +408,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                 ListTile(
                                   title: Text(doc.name),
                                   subtitle: Text(
-                                    tripDocumentKindLabel(doc.kind),
+                                    (doc.customTypeName ??
+                                        tripDocumentKindLabel(doc.kind)),
                                   ),
                                   onTap: () => widget.openDocument(doc),
                                 ),
@@ -517,7 +488,10 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                           CheckboxListTile(
                             value: documents.contains(_hex(doc.documentId)),
                             title: Text(doc.name),
-                            subtitle: Text(tripDocumentKindLabel(doc.kind)),
+                            subtitle: Text(
+                              (doc.customTypeName ??
+                                  tripDocumentKindLabel(doc.kind)),
+                            ),
                             onChanged: pending
                                 ? null
                                 : (value) => setState(() {
@@ -573,7 +547,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                         textAlign: TextAlign.center,
                                       ),
                                       Text(
-                                        tripDocumentKindLabel(doc.kind),
+                                        (doc.customTypeName ??
+                                            tripDocumentKindLabel(doc.kind)),
                                         style: const TextStyle(
                                           fontSize: 11,
                                           color: muted,

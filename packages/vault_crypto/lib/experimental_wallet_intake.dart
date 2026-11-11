@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_document_media.dart';
 
 import 'experimental_stream_encryption.dart';
@@ -239,10 +240,16 @@ final class ExperimentalWalletIntake {
         yield* ExperimentalDocumentMediaPreflight.check(source.read());
       }
 
+      final sourceFacts = ExperimentalDocumentFileMetadata(
+        sourceName: sourceName,
+        declaredMediaType: 'application/octet-stream',
+        importedAtUtc: DateTime.now().toUtc(),
+      );
       _importStarted = true;
       if (replacement != null) {
         await wallet.replaceDocumentAsset(
           plaintext: input(),
+          fileMetadata: sourceFacts,
           documentId: replacement.document,
           payloadId: replacement.payload,
           reviewedHead: replacement.head,
@@ -252,8 +259,10 @@ final class ExperimentalWalletIntake {
       } else {
         await wallet.importDocument(
           plaintext: input(),
+          fileMetadata: sourceFacts,
           sourceDisplayName: sourceName,
           friendlyName: metadata!.friendlyName,
+          customTypeName: metadata.customTypeName,
           kind: metadata.kind,
           personIds: metadata.personIds,
           knownPeople: people.keys.toSet(),

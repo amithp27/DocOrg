@@ -1,0 +1,201 @@
+import 'dart:typed_data';
+
+import 'package:sodium/sodium_sumo.dart';
+import 'package:test/test.dart';
+import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
+import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_core/experimental_private_trips.dart';
+import 'package:vault_crypto/experimental_recovery_registry.dart';
+import 'package:vault_crypto/experimental_wallet_catalog.dart';
+
+Uint8List id(int n) => Uint8List(16)..[15] = n;
+void main() {
+  late SodiumSumo sodium;
+  late SecureKey root, content;
+  late ExperimentalWalletCatalogSession session;
+  setUpAll(() async {
+    sodium = await SodiumSumoInit.init();
+  });
+  setUp(() {
+    root = sodium.secureRandom(32);
+    content = sodium.secureRandom(32);
+    session = ExperimentalWalletCatalogSession.open(
+      sodium: sodium,
+      rootKey: root,
+      vaultId: id(1),
+    );
+  });
+  tearDown(() {
+    session.close();
+    content.dispose();
+    root.dispose();
+  });
+  ExperimentalCatalogDocument document({
+    bool metadata = true,
+    bool custom = true,
+  }) => ExperimentalCatalogDocument(
+    documentId: id(4),
+    name: 'Fictional agreement',
+    kind: ExperimentalDocumentKind.custom,
+    createdAtUtc: DateTime.utc(2026),
+    personIds: {'self'},
+    customTypeName: custom ? 'Rental agreement' : null,
+    assets: [
+      ExperimentalCatalogAsset(
+        payloadId: id(5),
+        ciphertextBytes: 100,
+        digest: Uint8List(32),
+        contentKey: content,
+        fileMetadata: metadata
+            ? ExperimentalDocumentFileMetadata(
+                sourceName: 'Fictional agreement.pdf',
+                declaredMediaType: 'application/pdf',
+                importedAtUtc: DateTime.utc(2026, 11, 11),
+              )
+            : null,
+      ),
+    ],
+  );
+  for (var base = 1; base <= 5; base++) {
+    test(
+      'V6 source facts and custom type preserve base$base and reseal unchanged facts',
+      () {
+        final genesis = session.seal(
+          snapshotId: id(10),
+          catalogId: id(11),
+          documents: [],
+          historyGenesis: true,
+        );
+        final encoded = session.seal(
+          snapshotId: id(12),
+          catalogId: id(13),
+          documents: [document()],
+          household: base == 2
+              ? ExperimentalPrivateHousehold(
+                  profile: ExperimentalPrivateProfile(),
+                )
+              : null,
+          trips: base == 3 ? ExperimentalPrivateTrips([]) : null,
+          previousHead: base >= 4 ? genesis.head : null,
+          recovery: base == 5
+              ? ExperimentalRecoveryRegistry(vaultId: id(1), registrations: [])
+              : null,
+        );
+        expect(encoded.catalog[4], 6);
+        final opened = session.openCatalog(
+          session.openHead(encoded.head),
+          encoded.catalog,
+        );
+        final decoded = session.documents(opened).single;
+        expect(decoded.customTypeName, 'Rental agreement');
+        expect(
+          decoded.assets.single.fileMetadata!.sourceName,
+          'Fictional agreement.pdf',
+        );
+        expect(
+          decoded.assets.single.fileMetadata!.importedAtUtc,
+          DateTime.utc(2026, 11, 11),
+        );
+        expect(session.tracksHistory(opened), base >= 4);
+        final ancestry = session.inspectAuthenticatedAncestry(
+          session.openHead(encoded.head),
+          encoded.catalog,
+        );
+        expect(ancestry.tracksHistory, base >= 4);
+        final resealed = session.seal(
+          snapshotId: id(14),
+          catalogId: id(15),
+          documents: session.documents(opened),
+          previousHead: encoded.head,
+          household: session.household(opened),
+          trips: session.trips(opened),
+          recovery: session.recovery(opened),
+        );
+        final again = session.openCatalog(
+          session.openHead(resealed.head),
+          resealed.catalog,
+        );
+        expect(
+          session.documents(again).single.customTypeName,
+          decoded.customTypeName,
+        );
+        expect(
+          session.documents(again).single.assets.single.fileMetadata!.encode(),
+          decoded.assets.single.fileMetadata!.encode(),
+        );
+      },
+    );
+  }
+  test('no optional metadata retains old wire version and absent facts remain unknown', () {
+    final encoded = session.seal(
+      snapshotId: id(10),
+      catalogId: id(11),
+      documents: [document(metadata: false, custom: false)],
+    );
+    expect(encoded.catalog[4], 1);
+    final decoded = session
+        .documents(
+          session.openCatalog(session.openHead(encoded.head), encoded.catalog),
+        )
+        .single;
+    expect(decoded.customTypeName, isNull);
+    expect(decoded.assets.single.fileMetadata, isNull);
+  });
+  test(
+    'a custom label alone selects extended schema with absent asset facts',
+    () {
+      final encoded = session.seal(
+        snapshotId: id(10),
+        catalogId: id(11),
+        documents: [document(metadata: false)],
+      );
+      final decoded = session
+          .documents(
+            session.openCatalog(
+              session.openHead(encoded.head),
+              encoded.catalog,
+            ),
+          )
+          .single;
+      expect(encoded.catalog[4], 6);
+      expect(decoded.customTypeName, 'Rental agreement');
+      expect(decoded.assets.single.fileMetadata, isNull);
+    },
+  );
+  test(
+    'source facts alone select extended schema with absent custom label',
+    () {
+      final encoded = session.seal(
+        snapshotId: id(10),
+        catalogId: id(11),
+        documents: [document(custom: false)],
+      );
+      final decoded = session
+          .documents(
+            session.openCatalog(
+              session.openHead(encoded.head),
+              encoded.catalog,
+            ),
+          )
+          .single;
+      expect(encoded.catalog[4], 6);
+      expect(decoded.customTypeName, isNull);
+      expect(decoded.assets.single.fileMetadata, isNotNull);
+    },
+  );
+  test('predefined IDs cannot carry a custom type label', () {
+    expect(
+      () => ExperimentalCatalogDocument(
+        documentId: id(8),
+        name: 'Passport',
+        kind: ExperimentalDocumentKind.passport,
+        createdAtUtc: DateTime.utc(2026),
+        personIds: {'self'},
+        assets: document().assets,
+        customTypeName: 'Custom passport',
+      ),
+      throwsArgumentError,
+    );
+  });
+}

@@ -2,6 +2,8 @@
 
 11 November 2026. A future storage migration must preserve unknown and unreferenced originals as well as the current catalog. This packet implements a bounded opaque-byte copier and native pinned enumeration/read capability. It does **not** implement/admit a complete migration, complete legacy backup, new schema or usable new enrollment.
 
+Extension: the native pinned-copy matrix now includes [catalog6 source facts/custom types](document-file-metadata.md), with exact source/destination bytes and decoded values preserved. Thirteen focused host cases pass. Headless copy remains separate from migration adoption/publication and physical upgrade acceptance.
+
 ## Portable copy boundary
 
 `copyExperimentalPreservationObjects` borrows an immutable private source and isolated immutable-create target. The target interface has no head/enrollment publication, deletion, overwrite or external export. Caller owns both process leases and must already authenticate the reviewed source head; this component checks exact byte equality/freshness, not wallet authenticity.

@@ -13,7 +13,7 @@ final class FutureCatalogFixture {
     required SecureKey root,
     required Uint8List head,
     required Uint8List catalog,
-    int version = 6,
+    int version = 7,
   }) {
     final key = sodium.crypto.kdf.deriveFromKey(
       masterKey: root,

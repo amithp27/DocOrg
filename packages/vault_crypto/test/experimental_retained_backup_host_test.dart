@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 import 'package:vault_crypto/experimental_document_import.dart';
@@ -133,6 +134,12 @@ void main() {
         store: source,
         plaintext: Stream.value(Uint8List.fromList([7, 8, 9])),
         sourceDisplayName: 'Generated current record',
+        customTypeName: 'Rental agreement',
+        fileMetadata: ExperimentalDocumentFileMetadata(
+          sourceName: 'Generated agreement.pdf',
+          declaredMediaType: 'application/pdf',
+          importedAtUtc: DateTime.utc(2026, 11, 11),
+        ),
         kind: ExperimentalDocumentKind.custom,
         personIds: {'self'},
         knownPeople: {'self'},
@@ -270,6 +277,13 @@ void main() {
               registerKeyRevocation: (_) {},
             );
             expect(listing.documents.single.name, 'Generated current record');
+            expect(listing.documents.single.customTypeName, 'Rental agreement');
+            expect(
+              listing.documents.single
+                  .metadataFor(listing.documents.single.payloadIds.single)!
+                  .sourceName,
+              'Generated agreement.pdf',
+            );
             expect(
               listing.household!.profile.preferredName,
               'Generated native owner',

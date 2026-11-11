@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_crypto/experimental_context.dart';
 import 'package:vault_crypto/experimental_stream_decryption.dart';
@@ -919,9 +921,95 @@ void main() {
     }
   }
 
+  test('authenticated V6 malformed facts, base version, downgrade and trailing fields fail closed', () {
+    sealed = session.seal(
+      snapshotId: id(11),
+      catalogId: id(2),
+      documents: [
+        ExperimentalCatalogDocument(
+          documentId: document.documentId,
+          name: document.name,
+          kind: ExperimentalDocumentKind.custom,
+          customTypeName: 'Rental agreement',
+          createdAtUtc: document.createdAtUtc,
+          personIds: document.personIds,
+          assets: [
+            for (final asset in document.assets)
+              ExperimentalCatalogAsset(
+                payloadId: asset.payloadId,
+                ciphertextBytes: asset.ciphertextBytes,
+                digest: asset.digest,
+                contentKey: content,
+                fileMetadata: ExperimentalDocumentFileMetadata(
+                  sourceName: 'Fictional source.pdf',
+                  declaredMediaType: 'application/pdf',
+                  importedAtUtc: DateTime.utc(2026),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+    final before = Uint8List.fromList(sealed.catalog);
+    int locate(Uint8List bytes, String value) {
+      final needle = utf8.encode(value);
+      for (var i = 0; i <= bytes.length - needle.length; i++) {
+        if (List.generate(
+          needle.length,
+          (j) => bytes[i + j] == needle[j],
+        ).every((b) => b))
+          return i;
+      }
+      throw StateError('Missing generated fixture marker');
+    }
+
+    final mutations = <Uint8List Function(Uint8List)>[
+      (bytes) => Uint8List.fromList(bytes)..[0] = 0,
+      (bytes) => Uint8List.fromList(bytes)..[0] = 6,
+      (bytes) => Uint8List.fromList([...bytes, 0]),
+      (bytes) {
+        final out = Uint8List.fromList(bytes);
+        out[locate(out, 'Fictional source.pdf')] = 0;
+        return out;
+      },
+      (bytes) {
+        final out = Uint8List.fromList(bytes);
+        ByteData.sublistView(out)
+            .setUint32(locate(out, '{"version":1') - 4, 2049, Endian.big);
+        return out;
+      },
+    ];
+    for (final mutate in mutations) {
+      final malformed = authenticatedMutation(mutate);
+      expect(
+        () => session.openCatalog(
+          session.openHead(malformed.head),
+          malformed.catalog,
+        ),
+        throwsFormatException,
+      );
+      expect(
+        session.documents(open()).single.customTypeName,
+        'Rental agreement',
+      );
+    }
+    final downgraded = authenticatedMutation(
+      Uint8List.fromList,
+      catalogVersion: 1,
+    );
+    expect(
+      () => session.openCatalog(
+        session.openHead(downgraded.head),
+        downgraded.catalog,
+      ),
+      throwsFormatException,
+    );
+    expect(sealed.catalog, before);
+  });
+
   test('authenticated unknown catalog version is refused without rewriting legacy bytes', () {
     final original = Uint8List.fromList(sealed.catalog);
-    final future = authenticatedMutation(Uint8List.fromList, catalogVersion: 6);
+    final future = authenticatedMutation(Uint8List.fromList, catalogVersion: 7);
     expect(
       () => session.openCatalog(session.openHead(future.head), future.catalog),
       throwsFormatException,
