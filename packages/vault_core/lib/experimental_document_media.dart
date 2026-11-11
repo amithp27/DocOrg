@@ -76,12 +76,13 @@ final class ExperimentalDocumentMediaPreflight {
         prefixLength += take;
         if (prefixLength != _prefixBytes) continue;
         final media = _identify(prefix);
+        // A synchronous hint-policy refusal must precede any body snapshot.
+        onIdentified?.call(media);
         // Freeze the rest before yielding the prefix: the upstream array may
         // be reused/mutated while this asynchronous generator is suspended.
         final tail = take < chunk.length
             ? Uint8List.fromList(Uint8List.sublistView(chunk, take))
             : null;
-        onIdentified?.call(media);
         identified = true;
         yield Uint8List.fromList(prefix);
         if (tail != null) yield tail;

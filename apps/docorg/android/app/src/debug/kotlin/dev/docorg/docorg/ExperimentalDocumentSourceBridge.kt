@@ -21,6 +21,7 @@ import dev.docorg.docorg.source.ExperimentalSourceLength
 import dev.docorg.docorg.source.ExperimentalDetachedSourceCleanup
 import dev.docorg.docorg.storage.ExperimentalJoinedInvalidation
 import android.provider.OpenableColumns
+import android.provider.DocumentsContract
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -181,7 +182,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
                 if(failure!=null || source==null || destroyed || source.cancelled.get()) {
                     if(source!=null)cancel(source)
                     result.error("source_unavailable","Generated camera source unavailable",null)
-                } else result.success(mapOf("source" to source.id,"name" to "Generated camera image","sizeHint" to length))
+                } else result.success(mapOf("source" to source.id,"name" to "Generated camera image.jpg","sizeHint" to length,"mediaType" to "image/jpeg"))
             }
         }
     }
@@ -379,7 +380,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
                     synchronized(ownership){check(!destroyed && sources.size<2);sources[owned.id]=owned}
                     check(size in 1..ExperimentalPrivateViewBuffer.MAX_BYTES && descriptor.statSize==size)
                     check((Os.fcntlInt(descriptor.fileDescriptor,1034,0) and 15)==15)
-                    result.success(mapOf("source" to owned.id,"name" to "Captured photo","sizeHint" to size))
+                    result.success(mapOf("source" to owned.id,"name" to "Captured photo.jpg","sizeHint" to size,"mediaType" to "image/jpeg"))
                 }catch(_:Exception){
                     val retained=source
                     if(retained!=null)cancel(retained){cleanup->
@@ -407,17 +408,26 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
         sources[source.id]=source;pickerSource=source
         io.execute {
             var name="Document";var size:Long?=null;var failure:Exception?=null
+            var mediaType:String?=null
             var released=false
             try{
                 active(source)
-                activity.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE),null,null,null,source.signal)?.use{cursor->
+                // Do not add an uncancellable getType binder call to this
+                // joined IO queue. Unsupported provider projections fail closed.
+                activity.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE),null,null,null,source.signal)?.use{cursor->
                     if(cursor.moveToFirst()){
+                        val mime=cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                        if(mime>=0 && !cursor.isNull(mime))mediaType=cursor.getString(mime)?.takeIf {
+                            it in setOf("application/pdf","image/jpeg","image/png")
+                        }
                         val label=cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                         if(label>=0 && !cursor.isNull(label))name=cursor.getString(label)
                         val length=cursor.getColumnIndex(OpenableColumns.SIZE)
                         if(length>=0 && !cursor.isNull(length))size=cursor.getLong(length)
                     }
                 }
+                active(source)
                 if(name.isBlank() || name.length>240 || name.toByteArray(Charsets.UTF_8).size>480 || name.any{it.code<32 || it.code==127})name="Document"
                 check(size==null || size!! in 0..MAX)
             }catch(error:Exception){
@@ -432,7 +442,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
                 picker=null
                 if(pickerSource===source && (failure==null || released))pickerSource=null
                 if(failure!=null)result.error("source_unavailable","Source metadata unavailable",null)
-                else result.success(mapOf("source" to source.id,"name" to name,"sizeHint" to size))
+                else result.success(mapOf("source" to source.id,"name" to name,"sizeHint" to size,"mediaType" to mediaType))
             }
         }
         return true

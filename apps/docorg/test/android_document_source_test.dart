@@ -3,18 +3,45 @@ import 'dart:async';
 import 'package:docorg/dev/experimental_android_document_source.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_core/experimental_document_media.dart';
 
 const channel = MethodChannel(ExperimentalAndroidDocumentSource.channelName);
 const sourceId = '00000000000000000000000000000001';
 const enrollment = '00000000000000000000000000000002';
 Uint8List store() => Uint8List(16)..[15] = 3;
-Map<String, Object?> metadata({Object? name = 'Synthetic.pdf', Object? size}) =>
-    {'source': sourceId, 'name': name, 'sizeHint': size};
+Map<String, Object?> metadata({
+  Object? name = 'Synthetic.pdf',
+  Object? size,
+  Object? media,
+}) => {'source': sourceId, 'name': name, 'sizeHint': size, 'mediaType': media};
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  test(
+    'source media hints are optional allowlisted immutable facts only',
+    () async {
+      Object? media;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'select') return metadata(media: media);
+        return null;
+      });
+      for (final entry in <Object?, ExperimentalDocumentMedia?>{
+        null: null,
+        'image/png': ExperimentalDocumentMedia.png,
+        'image/jpeg': ExperimentalDocumentMedia.jpeg,
+        'application/pdf': ExperimentalDocumentMedia.pdf,
+        'text/html': null,
+        'image/png;extra': null,
+      }.entries) {
+        media = entry.key;
+        final source = (await ExperimentalAndroidDocumentSource.select())!;
+        expect(source.declaredMedia, entry.value);
+        await source.close();
+      }
+    },
+  );
   test('camera admission failure propagates without any picker or external fallback', () async {
     final calls = <String>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -44,12 +71,14 @@ void main() {
           return metadata(
             name: 'Generated camera image',
             size: oversized ? 16 * 1024 * 1024 + 1 : 2048,
+            media: 'image/jpeg',
           );
         }
         return null;
       });
       final source = await ExperimentalAndroidDocumentSource.generatedImage();
       expect(source.sizeHint, 2048);
+      expect(source.declaredMedia, ExperimentalDocumentMedia.jpeg);
       await source.close();
       oversized = true;
       await expectLater(
@@ -166,6 +195,8 @@ void main() {
       metadata(size: -1),
       metadata(size: ExperimentalAndroidDocumentSource.maxBytes + 1),
       metadata(size: 1.5),
+      metadata(media: true),
+      metadata(media: List.filled(128, 'x').join()),
     ]) {
       reply = bad;
       await expectLater(
@@ -173,7 +204,7 @@ void main() {
         throwsFormatException,
       );
     }
-    expect(closes, 6);
+    expect(closes, 8);
   });
   test('single-use stream freezes store binding and closes at EOF', () async {
     final calls = <String>[];

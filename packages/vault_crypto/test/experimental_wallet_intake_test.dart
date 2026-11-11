@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_media.dart';
+import 'package:vault_core/experimental_original_file_hint.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
@@ -11,7 +13,9 @@ import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 
 import 'support/enrollment_memory_port.dart';
 
-final class Source implements ExperimentalIntakeSource {
+final class Source implements ExperimentalIntakeMediaSource {
+  @override
+  ExperimentalDocumentMedia? declaredMedia;
   @override
   String displayName = 'Generated selected image';
   @override
@@ -137,6 +141,78 @@ void main() {
     expect(after.name, before.name);
     expect(after.kind, before.kind);
     expect(after.createdAtUtc, before.createdAtUtc);
+    expect(source.closed, isTrue);
+  });
+  test(
+    'matching source hint persists encrypted facts and useful original suffix',
+    () async {
+      source.displayName = 'परिवार photo.png';
+      source.declaredMedia = ExperimentalDocumentMedia.png;
+      expect(
+        await intake.start(ExperimentalIntakeRoute.select),
+        ExperimentalIntakeOutcome.saved,
+      );
+      await wallet.lock();
+      await wallet.unlock();
+      final doc = wallet.documents.single;
+      final facts = doc.metadataFor(doc.payloadIds.single)!;
+      expect(doc.name, 'Generated reviewed file');
+      expect(facts.sourceName, source.displayName);
+      expect(facts.declaredMediaType, 'image/png');
+      expect(
+        ExperimentalOriginalFileHint.fromMetadata(facts).displayName,
+        'परिवार photo.png',
+      );
+      expect(source.reads, 1);
+      expect(source.closed, isTrue);
+    },
+  );
+  test('conflicting declared type refuses import before publication', () async {
+    final before = wallet.reviewedListing!.head;
+    source.declaredMedia = ExperimentalDocumentMedia.pdf;
+    await expectLater(
+      intake.start(ExperimentalIntakeRoute.select),
+      throwsA(isA<ExperimentalDocumentMediaRejected>()),
+    );
+    await wallet.unlock();
+    expect(wallet.reviewedListing!.head, before);
+    expect(wallet.documents, isEmpty);
+    expect(source.closed, isTrue);
+    expect(intake.isBusy, isFalse);
+  });
+  test(
+    'hint is frozen before review rather than reread after user interaction',
+    () async {
+      source.declaredMedia = ExperimentalDocumentMedia.png;
+      review = (_, __, ___, ____) async {
+        source.declaredMedia = ExperimentalDocumentMedia.pdf;
+        return metadata();
+      };
+      expect(
+        await intake.start(ExperimentalIntakeRoute.capture),
+        ExperimentalIntakeOutcome.saved,
+      );
+      final doc = wallet.documents.single;
+      expect(
+        doc.metadataFor(doc.payloadIds.single)!.declaredMediaType,
+        'image/png',
+      );
+    },
+  );
+  test('replacement type conflict preserves original identity bytes and source facts', () async {
+    await seed();
+    final before = wallet.documents.single, head = wallet.reviewedListing!.head;
+    source.declaredMedia = ExperimentalDocumentMedia.jpeg;
+    await expectLater(
+      replace(),
+      throwsA(isA<ExperimentalDocumentMediaRejected>()),
+    );
+    await wallet.unlock();
+    final after = wallet.documents.single;
+    expect(wallet.reviewedListing!.head, head);
+    expect(after.documentId, before.documentId);
+    expect(after.payloadIds.single, before.payloadIds.single);
+    expect(after.metadataFor(after.payloadIds.single), isNull);
     expect(source.closed, isTrue);
   });
   test('declining replacement closes selected input without reading or changing the head', () async {

@@ -20,7 +20,7 @@ Keep DocSafe light and responsive as documents accumulate over months and years.
 
 ## Prototype boundary and scale work
 
-The new document-catalog candidate is bounded to 128 records / 64 KiB plaintext per catalog and 512 assets, with bounded opened-key handles. It is an authentication/publication proof, **not a final single-file index or 128-document wallet cap**. It omits full family/trip/profile/history schemas. Do not admit it as the production whole-wallet format without resolving paged metadata, dependency closure, incremental updates and complete backup semantics.
+The document-catalog candidate is bounded to 128 records / 64 KiB plaintext per catalog and 512 assets, with bounded opened-key handles. It is an authentication/publication proof, **not a final single-file index or 128-document wallet cap**. Experimental family/trip/profile/recovery and retained-history schemas are now connected within those bounds; scalable metadata/history adoption remains open. Do not admit it as the production whole-wallet format without resolving paged metadata, dependency closure, incremental updates and complete backup semantics.
 
 Before production format admission:
 

@@ -4,6 +4,7 @@ library;
 import 'dart:collection';
 
 import 'experimental_document_draft.dart';
+import 'experimental_metadata_query.dart';
 import 'vault_core.dart';
 
 final class ExperimentalMetadataRecord {
@@ -183,17 +184,33 @@ final class ExperimentalMetadataIndex {
     ExperimentalMetadataCursor? cursor,
   }) {
     _check();
-    if (query.length > 256 ||
-        limit < 1 ||
-        limit > 200 ||
-        scanBudget < 1 ||
-        scanBudget > 4096) {
-      throw ArgumentError('Invalid search bounds');
-    }
+    return searchQuery(
+      ExperimentalMetadataQuery(
+        text: query,
+        personId: personId,
+        kind: kind,
+        newestFirst: newestFirst,
+        limit: limit,
+        scanBudget: scanBudget,
+      ),
+      cursor: cursor,
+    );
+  }
+
+  ExperimentalMetadataPage searchQuery(
+    ExperimentalMetadataQuery request, {
+    ExperimentalMetadataCursor? cursor,
+  }) {
+    _check();
+    final personId = request.personId,
+        kind = request.kind,
+        newestFirst = request.newestFirst,
+        limit = request.limit,
+        scanBudget = request.scanBudget;
     if (personId != null && !_people.containsKey(personId)) {
       throw StateError('Unknown person');
     }
-    final normalized = query.trim().toLowerCase();
+    final normalized = request.text;
     if (cursor != null &&
         (!identical(cursor._owner, _identity) ||
             cursor._revision != _revision ||

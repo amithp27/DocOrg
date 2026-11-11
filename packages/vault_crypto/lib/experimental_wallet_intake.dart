@@ -29,6 +29,13 @@ abstract interface class ExperimentalIntakeSource {
   Future<void> close();
 }
 
+/// Optional untrusted provider/capture hint, frozen before review. Unknown
+/// sources remain compatible and use octet-stream; no filename inference.
+abstract interface class ExperimentalIntakeMediaSource
+    implements ExperimentalIntakeSource {
+  ExperimentalDocumentMedia? get declaredMedia;
+}
+
 typedef ExperimentalIntakeReview =
     Future<ExperimentalDocumentIntakeMetadata?> Function(
       String sourceName,
@@ -180,6 +187,9 @@ final class ExperimentalWalletIntake {
       final source = _source;
       if (source == null) return ExperimentalIntakeOutcome.cancelled;
       final sourceName = source.displayName, hint = source.sizeHint;
+      final declaredMedia = source is ExperimentalIntakeMediaSource
+          ? source.declaredMedia
+          : null;
       if (sourceName.trim().isEmpty ||
           sourceName.length > 240 ||
           utf8.encode(sourceName).length > 480 ||
@@ -237,12 +247,20 @@ final class ExperimentalWalletIntake {
       Stream<Uint8List> input() async* {
         _check(generation);
         wallet.requireAction(action);
-        yield* ExperimentalDocumentMediaPreflight.check(source.read());
+        yield* ExperimentalDocumentMediaPreflight.check(
+          source.read(),
+          onIdentified: (actual) {
+            if (declaredMedia != null && actual != declaredMedia) {
+              throw const ExperimentalDocumentMediaRejected();
+            }
+          },
+        );
       }
 
       final sourceFacts = ExperimentalDocumentFileMetadata(
         sourceName: sourceName,
-        declaredMediaType: 'application/octet-stream',
+        declaredMediaType:
+            declaredMedia?.mimeType ?? 'application/octet-stream',
         importedAtUtc: DateTime.now().toUtc(),
       );
       _importStarted = true;

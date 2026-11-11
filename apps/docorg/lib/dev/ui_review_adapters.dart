@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:vault_core/experimental_account_session.dart';
+import 'package:vault_core/experimental_document_media.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_user_original_download.dart';
@@ -214,7 +215,7 @@ final class UiReviewAccountAdapter implements ExperimentalAccountAdapter {
       : null;
 }
 
-final class UiReviewIntakeSource implements ExperimentalIntakeSource {
+final class UiReviewIntakeSource implements ExperimentalIntakeMediaSource {
   UiReviewIntakeSource(this.displayName, Uint8List bytes)
     : _bytes = Uint8List.fromList(bytes);
   @override
@@ -223,6 +224,8 @@ final class UiReviewIntakeSource implements ExperimentalIntakeSource {
   bool _closed = false, _used = false;
   @override
   int get sizeHint => _bytes.length;
+  @override
+  ExperimentalDocumentMedia get declaredMedia => ExperimentalDocumentMedia.png;
   @override
   Stream<Uint8List> read() async* {
     if (_closed || _used) throw StateError('Preview sample unavailable');

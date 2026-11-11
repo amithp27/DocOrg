@@ -220,7 +220,12 @@ void main() {
     var outputs = 0;
     await expectLater(() async {
       await for (final _ in ExperimentalDocumentMediaPreflight.check(
-        Stream.value(Uint8List.fromList(headers.values.first)),
+        Stream.value(
+          Uint8List.fromList([
+            ...headers.values.first,
+            ...List.filled(65528, 17),
+          ]),
+        ),
         onIdentified: (_) => throw StateError('Controlled review rejection'),
       )) {
         outputs++;

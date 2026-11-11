@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:vault_core/experimental_document_media.dart';
 import 'package:vault_crypto/experimental_stream_encryption.dart';
 
 /// Owns a system-selected content handle, never a caller-supplied URI/path.
@@ -14,6 +15,7 @@ final class ExperimentalAndroidDocumentSource {
     this._token,
     this.displayName,
     this.sizeHint,
+    this.declaredMedia,
   );
   static const channelName = 'docsafe.experimental.document_source';
   // Must stay false until physical picker/camera, lifecycle and cleanup gates
@@ -25,6 +27,9 @@ final class ExperimentalAndroidDocumentSource {
   final String _token;
   final String displayName;
   final int? sizeHint;
+
+  /// A provider hint, never decoder permission or complete content validation.
+  final ExperimentalDocumentMedia? declaredMedia;
   bool _closed = false, _started = false;
   Future<void>? _closing;
   int _generation = 0;
@@ -95,7 +100,8 @@ final class ExperimentalAndroidDocumentSource {
     if (reply == null) return null;
     final token = reply['source'],
         name = reply['name'],
-        size = reply['sizeHint'];
+        size = reply['sizeHint'],
+        media = reply['mediaType'];
     try {
       if (token is! String ||
           !_id.hasMatch(token) ||
@@ -104,6 +110,7 @@ final class ExperimentalAndroidDocumentSource {
           name.length > 240 ||
           utf8.encode(name).length > 480 ||
           name.runes.any((c) => c < 32 || c == 127) ||
+          (media != null && (media is! String || media.length > 127)) ||
           (size != null && (size is! int || size < 0 || size > maxBytes))) {
         throw const FormatException('Invalid selected document metadata');
       }
@@ -112,6 +119,12 @@ final class ExperimentalAndroidDocumentSource {
         token,
         name,
         size as int?,
+        switch (media) {
+          'application/pdf' => ExperimentalDocumentMedia.pdf,
+          'image/jpeg' => ExperimentalDocumentMedia.jpeg,
+          'image/png' => ExperimentalDocumentMedia.png,
+          _ => null,
+        },
       );
     } catch (_) {
       // Only the native-returned opaque token can be closed. No source deletion.

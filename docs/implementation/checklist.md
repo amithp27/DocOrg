@@ -289,3 +289,10 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 
 - [x] Derive immutable safe filename/type suggestions synchronously from exact action/head/document/payload before confirmation/locking; bound Unicode, strip paths/controls and neutralize conflicting/unsupported suffixes. Independently reviewed with no confirmed P1/P2; domain108, journey21VM/Chrome, hints25Chrome, focused32/full297Flutter, native token8/hint4 groups and ARM64 build pass. [Authority](android-original-target.md).
 - [ ] Validate hint-bearing native bridge/provider/fresh-auth/lifecycle on actual destinations before enabling user Download. Current intake MIME remains conservative; real intake, Share and hardware admission remain open.
+
+## Source type and portable query integration — 12 November
+
+- [x] Freeze optional PDF/JPEG/PNG source hints before review, persist matching hints encrypted, reject header conflicts before publication/re-upload and retain unknown-source compatibility. Native metadata uses the existing cancellable query; two independent review findings corrected/re-reviewed. [Authority](document-file-metadata.md).
+- [x] Extract immutable portable query contract with literal normalized substrings and existing bounded reference-index pagination/cursor semantics.111 domain tests pass VM/Chrome; no persistent database or capacity admission. [Candidate decision](persistent-index-projection.md).
+- [x] Integrate source-type/query changes: crypto702VM (9 opt-in skipped), focused26VM/Chrome, focused24/full298Flutter, all three analyzers and generated/normal ARM64 builds pass. Independent reviewer observed logs/hashes/copied launcher manifests, not test replay/device acceptance.
+- [ ] Complete native source MIME-projection/provider cancellation compatibility and original bridge fresh-auth/runtime admission before enabling real intake or Download; Share remains separate.

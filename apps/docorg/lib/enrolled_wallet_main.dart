@@ -13,6 +13,7 @@ import 'package:vault_crypto/experimental_user_restore.dart';
 import 'package:vault_crypto/experimental_local_repair_input.dart';
 import 'package:vault_crypto/experimental_storage_compatibility.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_media.dart';
 
 import 'dev/experimental_android_document_source.dart';
 import 'dev/experimental_android_private_view.dart';
@@ -537,7 +538,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   }
 }
 
-final class _AndroidIntakeSource implements ExperimentalIntakeSource {
+final class _AndroidIntakeSource implements ExperimentalIntakeMediaSource {
   _AndroidIntakeSource(this.source, this._read);
   final ExperimentalAndroidDocumentSource source;
   final Stream<Uint8List> Function() _read;
@@ -545,6 +546,8 @@ final class _AndroidIntakeSource implements ExperimentalIntakeSource {
   String get displayName => source.displayName;
   @override
   int? get sizeHint => source.sizeHint;
+  @override
+  ExperimentalDocumentMedia? get declaredMedia => source.declaredMedia;
   @override
   Stream<Uint8List> read() => _read();
   @override
