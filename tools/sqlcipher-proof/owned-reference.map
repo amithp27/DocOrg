@@ -1,0 +1,4 @@
+DOCSAFE_INDEX_REFERENCE_1 {
+  global: docsafe_generated_index_probe;
+  local: *;
+};

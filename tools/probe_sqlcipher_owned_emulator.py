@@ -23,6 +23,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SERIAL, AVD = 'emulator-5580', 'docsafe-api35'
 BINARY_SHA = '99adf51fde4906338ee664dbcc2701458f070c2c6c9acb3170c1cdd9e57e4d58'
 LIBRARY_SHA = '46a06f81da976f690c18c79e58f7742a2b1aa144301a35a0bb81ffa32da73756'
+OWNED_PINS = {
+    'owned-arm64-proof': 'e2602d41519d6cc09590b669e8b2047d98b1e114a8f053fd859226f78f3827bd',
+    'libdocsafe_index_reference.so': 'e8c008d8a652f10cfe4b102f2596cee7acbfa76af642f263e0d26b447a4892dd',
+    'libsodium.so': '62d06c4c5a202dc571688ad03f7d0c5104ba8038eeba1921053808ab3d36d6db',
+}
+ENTROPY_FAULT_PINS = {**OWNED_PINS,
+    'entropy-arm64-proof': '40017885e75a574c80879f5ce8de1353c1abca5378824664091c394dce27227a',
+}
 SDK = ROOT.parent.parent / 'tripmate/.toolchains/android-sdk'
 ADB = ROOT / '.toolchains/android-sdk/platform-tools/adb'
 
@@ -41,22 +49,68 @@ def atomic_json(path, value):
         os.close(directory)
 
 
-def main():
-    lease = inherited_lease_fd()
-    if len(sys.argv) != 2:
-        raise SystemExit('Pass the reviewed standalone Android build report')
-    build_report = Path(sys.argv[1]).resolve(strict=True)
-    if ROOT not in build_report.parents or build_report.stat().st_size > 65536:
+def reference_inputs(build_report, owned_source=False, entropy_faults=False):
+    if entropy_faults and not owned_source:
+        raise RuntimeError('Entropy faults require owned-source profile')
+    if ROOT not in build_report.parents or build_report.stat().st_size > (262144 if owned_source else 65536):
         raise RuntimeError('Build report scope/bounds')
     built = json.loads(build_report.read_text())
     if built['status'] != 'BUILT_NOT_RUNTIME_ADMITTED':
         raise RuntimeError('Expected standalone fixture build')
-    binary, library = ROOT / built['binary'], ROOT / built['library']
-    allowed = (ROOT / '.toolchains/sqlcipher-android-reference').resolve()
-    if any(allowed not in path.resolve().parents for path in [binary, library]):
+    if owned_source:
+        rows = built['artifacts']
+        pins = ENTROPY_FAULT_PINS if entropy_faults else OWNED_PINS
+        if (len(rows) != len(pins) or {Path(row['path']).name for row in rows} != set(pins) or
+                built.get('source_count') != 418 or built.get('excluded_fallback_symbol_defined') is not False or
+                built.get('exported_functions') != ['docsafe_generated_index_probe']):
+            raise RuntimeError('Expected reviewed owned source build')
+        original = {Path(row['path']).name: ROOT / row['path'] for row in rows}
+        allowed = (ROOT / '.toolchains/libtomcrypt-reference').resolve()
+        inputs = {'android-arm64-proof': original['owned-arm64-proof'],
+                  **{name: path for name, path in original.items() if name != 'owned-arm64-proof'}}
+        expected = {'android-arm64-proof': pins['owned-arm64-proof'],
+                    **{name: value for name, value in pins.items() if name != 'owned-arm64-proof'}}
+        banner = 'PASS_SQLCIPHER_OWNED_REFERENCE groups=6'
+    else:
+        inputs = {'android-arm64-proof': ROOT / built['binary'], 'libsqlcipher.so': ROOT / built['library']}
+        expected = {'android-arm64-proof': BINARY_SHA, 'libsqlcipher.so': LIBRARY_SHA}
+        allowed = (ROOT / '.toolchains/sqlcipher-android-reference').resolve()
+        banner = 'PASS_SQLCIPHER_ANDROID_REFERENCE groups=6'
+    if any(allowed not in path.resolve().parents for path in inputs.values()):
         raise RuntimeError('Reference path scope')
-    if sha(binary) != BINARY_SHA or sha(library) != LIBRARY_SHA:
+    if any(path.is_symlink() or not path.is_file() or path.stat().st_size > 16777216 or
+           sha(path) != expected[name] for name, path in inputs.items()):
         raise RuntimeError('Reference artifact pin mismatch')
+    return inputs, expected, banner
+
+
+def entropy_fault_outcome(phase, code, output):
+    if phase not in ('before', 'after'):
+        raise RuntimeError('Unknown entropy fault phase')
+    first = ('READY_ENTROPY_BEFORE_INITIALIZATION' if phase == 'before' else
+             'READY_ENTROPY_AFTER_BASELINE')
+    lines = output.strip().splitlines()
+    if code == 77 and lines == [first, 'NOT_RUN_ENTROPY_FILTER_SETUP']:
+        return 'NOT_RUN'
+    if code != 86 or lines != [first, 'VERIFIED_ENTROPY_OS_DENIALS', 'ENTER_ENTROPY_ADAPTER']:
+        raise RuntimeError('Entropy fault exit/ordered marker mismatch')
+    return 'PASS'
+
+
+class EntropyFaultUnavailable(RuntimeError):
+    pass
+
+
+def main():
+    lease = inherited_lease_fd()
+    entropy_faults = len(sys.argv) == 3 and sys.argv[1] == '--entropy-faults'
+    owned_source = entropy_faults or (len(sys.argv) == 3 and sys.argv[1] == '--owned-source')
+    if not owned_source and len(sys.argv) != 2:
+        raise SystemExit('Pass [--owned-source | --entropy-faults] reviewed Android build report')
+    build_report = Path(sys.argv[2] if owned_source else sys.argv[1]).resolve(strict=True)
+    inputs, expected, banner = reference_inputs(build_report, owned_source, entropy_faults)
+    binary_sha = expected['android-arm64-proof']
+    executables = {'android-arm64-proof'} | ({'entropy-arm64-proof'} if entropy_faults else set())
     awake_path = ROOT / '.local/verification/docsafe-emulator-awake.json'
     awake = json.loads(awake_path.read_text())
     if (awake.get('serial') != SERIAL or awake.get('avd') != AVD or
@@ -68,12 +122,14 @@ def main():
     nonce = uuid.uuid4().hex
     remote = '/data/local/tmp/docsafe-sqlcipher-native-' + nonce
     marker = host / '.owner'
-    marker.write_text(nonce + ':' + BINARY_SHA)
+    marker.write_text(nonce + ':' + binary_sha)
     report = host / 'report.json'
     state = {
         'status': 'PENDING', 'scope': 'Standalone public native DB fixtures, not wallet/JNI admission',
         'serial': SERIAL, 'avd': AVD, 'build_report': str(build_report.relative_to(ROOT)),
-        'binary_sha256': BINARY_SHA, 'library_sha256': LIBRARY_SHA,
+        'binary_sha256': binary_sha,
+        'reference_profile': 'entropy-faults' if entropy_faults else 'owned-source' if owned_source else 'vendor-artifact',
+        'input_sha256': expected,
         'remote': remote, 'cleanup_required': False, 'awake_restore_required': False,
         'app_key_credential_provider_hardware_ios_and_16k_runtime': 'NOT_RUN', 'steps': [],
     }
@@ -161,24 +217,40 @@ def main():
         atomic_json(report, state)
         owned_shell('mkdir', '-m', '700', remote)
         owned_shell('mkdir', '-m', '700', remote + '/fixtures')
-        for local, target in [(marker, '.owner'), (binary, 'android-arm64-proof'), (library, 'libsqlcipher.so')]:
+        for target, local in {'.owner': marker, **inputs}.items():
             check_device()
             adb('push', str(local), remote + '/' + target)
-        owned_shell('chmod', '700', remote + '/android-arm64-proof')
-        owned_shell('chmod', '600', remote + '/.owner', remote + '/libsqlcipher.so')
-        for name, expected in [('android-arm64-proof', BINARY_SHA), ('libsqlcipher.so', LIBRARY_SHA)]:
-            if owned_shell('sha256sum', remote + '/' + name).split()[0] != expected:
+        owned_shell('chmod', '700', *[remote + '/' + name for name in sorted(executables)])
+        owned_shell('chmod', '600', remote + '/.owner',
+                    *[remote + '/' + name for name in inputs if name not in executables])
+        for name, digest in expected.items():
+            if owned_shell('sha256sum', remote + '/' + name).split()[0] != digest:
                 raise RuntimeError('Guest reference artifact mismatch')
         print('Owned AVD ready; starting public native reference', flush=True)
         check_device()
+        if entropy_faults:
+            state['entropy_fault_checks'] = []
+            for phase in ['before', 'after']:
+                check_device()
+                code, output = adb('shell', shlex.join([
+                    'env', 'LD_BIND_NOW=1', 'LD_LIBRARY_PATH=' + remote,
+                    remote + '/entropy-arm64-proof', phase]), allow_failure=True, timeout=20)
+                outcome = entropy_fault_outcome(phase, code, output)
+                state['entropy_fault_checks'].append({'phase': phase, 'exit': code,
+                                                      'outcome': outcome, 'markers': output.splitlines()})
+                atomic_json(report, state)
+                if outcome == 'NOT_RUN':
+                    raise EntropyFaultUnavailable('Filter unavailable; retain owned fixture for reconciliation')
+                if owned_shell('find', remote + '/fixtures', '-mindepth', '1', '-maxdepth', '1'):
+                    raise RuntimeError('Entropy-only test unexpectedly created fixture output')
+            state['os_entropy_fault_groups_verified'] = 2
         result = shell('env', 'LD_LIBRARY_PATH=' + remote,
                        remote + '/android-arm64-proof', remote + '/fixtures', timeout=30)
         state['native_result'] = result
-        if 'PASS_SQLCIPHER_ANDROID_REFERENCE groups=6' not in result:
+        if banner not in result:
             raise RuntimeError('Native reference result missing')
         expected_paths = {remote + '/' + name for name in [
-            '.owner', 'android-arm64-proof', 'libsqlcipher.so', 'fixtures',
-            'fixtures/healthy.db', 'fixtures/altered.db']}
+            '.owner', *inputs, 'fixtures', 'fixtures/healthy.db', 'fixtures/altered.db']}
         observed = set(owned_shell('find', remote, '-mindepth', '1', '-maxdepth', '3').splitlines())
         if observed != expected_paths:
             raise RuntimeError('Unexpected guest fixture namespace')
@@ -186,18 +258,17 @@ def main():
             directory = path in {remote, remote + '/fixtures'}
             fields = owned_shell('stat', '-c', '%F:%u:%a:%s', path).split(':')
             kind = 'directory' if directory else 'regular file'
-            mode = '700' if directory or path.endswith('/android-arm64-proof') else '600'
+            mode = '700' if directory or Path(path).name in executables else '600'
             if len(fields) != 4 or fields[:3] != [kind, '2000', mode]:
                 raise RuntimeError('Guest fixture type/owner mismatch')
-            expected_size = (binary.stat().st_size if path.endswith('/android-arm64-proof') else
-                             library.stat().st_size if path.endswith('/libsqlcipher.so') else
+            expected_size = (inputs[Path(path).name].stat().st_size if Path(path).name in inputs else
                              97 if path.endswith('/.owner') else 8192)
             if not directory and fields[3] != str(expected_size):
                 raise RuntimeError('Guest fixture length mismatch before pull')
         for name in ['.owner', 'fixtures/healthy.db', 'fixtures/altered.db']:
             check_device()
             adb('pull', remote + '/' + name, str(host / Path(name).name))
-        if (host / '.owner').read_text() != nonce + ':' + BINARY_SHA:
+        if (host / '.owner').read_text() != nonce + ':' + binary_sha:
             raise RuntimeError('Guest owner marker mismatch')
         healthy, altered = (host / 'healthy.db').read_bytes(), (host / 'altered.db').read_bytes()
         if (len(healthy) != 8192 or len(altered) != 8192 or
@@ -207,18 +278,21 @@ def main():
             raise RuntimeError('Generated output content/shape mismatch')
         state['generated_outputs'] = [{'name': name, 'bytes': (host / name).stat().st_size,
                                        'sha256': sha(host / name)} for name in ['healthy.db', 'altered.db']]
-        for name, expected in [('android-arm64-proof', BINARY_SHA), ('libsqlcipher.so', LIBRARY_SHA)]:
-            if owned_shell('sha256sum', remote + '/' + name).split()[0] != expected:
+        for name, digest in expected.items():
+            if owned_shell('sha256sum', remote + '/' + name).split()[0] != digest:
                 raise RuntimeError('Guest reference changed; cleanup retained')
         # C process exited and joined all DB handles; exact namespace verified.
         owned_shell('rm', remote + '/fixtures/healthy.db', remote + '/fixtures/altered.db')
         owned_shell('rmdir', remote + '/fixtures')
-        owned_shell('rm', remote + '/.owner', remote + '/android-arm64-proof', remote + '/libsqlcipher.so')
+        owned_shell('rm', remote + '/.owner', *[remote + '/' + name for name in inputs])
         owned_shell('rmdir', remote)
         owned_shell('sync')
         state['cleanup_required'] = False
         state['native_groups_verified'] = 6
         state['status'] = 'TEARDOWN_PENDING'
+    except EntropyFaultUnavailable:
+        state['status'] = 'NOT_RUN_ENTROPY_FILTER'
+        raise SystemExit(77)
     except BaseException as error:
         state['status'] = 'FAIL'
         state['failure_type'] = type(error).__name__

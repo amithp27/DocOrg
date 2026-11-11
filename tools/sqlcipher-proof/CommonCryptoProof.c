@@ -6,6 +6,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#ifdef DOCSAFE_REFERENCE_ENTROPY
+#include "EntropyBridge.h"
+#endif
 
 #ifndef DOCSAFE_REFERENCE_PROVIDER
 #define DOCSAFE_REFERENCE_PROVIDER "commoncrypto"
@@ -71,6 +74,9 @@ static void rejected_schema(sqlite3 *db) {
 }
 int main(int argc, char **argv) {
   require(argc == 2, "owned-fixture-directory-required");
+#ifdef DOCSAFE_REFERENCE_ENTROPY
+  require(docsafe_entropy_initialize() == 0, "entropy-initialize");
+#endif
   char healthy[4096], altered[4096];
   const int a = snprintf(healthy, sizeof healthy, "%s/healthy.db", argv[1]);
   const int b = snprintf(altered, sizeof altered, "%s/altered.db", argv[1]);

@@ -684,3 +684,17 @@ Final recovery21/parent8/entry2 widgets, coordinator24 and full app214/crypto379
 | Android reference / independent provider read | Verify generated native encryption, key/tamper rejection, joined cleanup and CommonCrypto reading Android-produced ciphertext. |
 
 Actual current evidence: full domain137 VM/Chrome; focused metadata/intake26 VM/Chrome; analyzers clean. Android standalone six groups and independent host cross-provider three groups. These are not persistent-app/physical-device/scale acceptance.
+
+## Owned native encrypted-index candidate
+
+| Test name | Intent |
+| --- | --- |
+| Entropy adapter preconditions | Refuse missing/failed setup, unexpected implementation and invalid requests without touching output. |
+| Concurrent initialization refusal | Prevent a completing initializer from undoing a process refusal. |
+| Entropy contract termination and child cleanup | Use public stubs to check nonreturning misuse and exact bounded child ownership; not OS/Binder evidence. |
+| Source closure and exported API | Exclude the legacy entropy source, inspect actual archive symbols and hide SQLite/LTC exports at final link. |
+| Pinned emulator artifact/marker guards | Refuse foreign/modified/extra inputs and false entropy results before claiming generated runtime success. |
+| Actual combined OS-source denial | Check exact architecture/syscall denials in fresh Android processes before/after initialization; require ordered markers and reserved handler exit. |
+| Independent cross-provider read | Read actual owned Android output with CommonCrypto, reject wrong keys/altered bytes and preserve input hashes. |
+
+Evidence: nine host stub groups;17 mock/preflight/marker tests (independent replay); six actual owned native SQL groups and two OS-denial phases; independent host three-group read. These are not app/JNI/worker/physical/SQL-publication-under-entropy-fault/scale acceptance. [Scope](evidence/2026-11-12-owned-index-source.md).

@@ -3,6 +3,7 @@
 from pathlib import Path
 from contextlib import redirect_stdout
 import io
+import hashlib
 import json
 import shlex
 import subprocess
@@ -227,6 +228,95 @@ class EmulatorGuardTest(unittest.TestCase):
 
     def test_pass_is_published_only_after_confirmed_emulator_join(self):
         self.runtime_fault('success')
+
+
+class OwnedSourceInputTest(unittest.TestCase):
+    def inputs(self, fault=None, entropy=False):
+        with tempfile.TemporaryDirectory(prefix='docsafe-owned-source-guard-') as name:
+            root = Path(name).resolve()
+            cache = root / '.toolchains/libtomcrypt-reference/fixture'
+            cache.mkdir(parents=True)
+            rows, pins = [], {}
+            selected = probe.ENTROPY_FAULT_PINS if entropy else probe.OWNED_PINS
+            for filename in selected:
+                path = cache / filename
+                path.write_bytes(('public ' + filename).encode())
+                pins[filename] = hashlib.sha256(path.read_bytes()).hexdigest()
+                rows.append({'path': str(path.relative_to(root))})
+            value = {'status': 'BUILT_NOT_RUNTIME_ADMITTED', 'artifacts': rows,
+                     'source_count': 418, 'excluded_fallback_symbol_defined': False,
+                     'exported_functions': ['docsafe_generated_index_probe']}
+            if fault == 'hash':
+                (cache / 'libsodium.so').write_bytes(b'changed public fixture')
+            elif fault == 'driver':
+                (cache / 'entropy-arm64-proof').write_bytes(b'changed public driver')
+            elif fault == 'path':
+                rows[0]['path'] = '/outside-owned-reference/owned-arm64-proof'
+            elif fault == 'fallback':
+                value['excluded_fallback_symbol_defined'] = True
+            elif fault == 'extra':
+                rows.append(dict(rows[0]))
+            report = root / 'build.json'
+            report.write_text(json.dumps(value))
+            pin_name = 'ENTROPY_FAULT_PINS' if entropy else 'OWNED_PINS'
+            with patch.object(probe, 'ROOT', root), patch.object(probe, pin_name, pins), \
+                    patch.object(probe, 'run_leased_process') as command, \
+                    patch.object(probe.subprocess, 'Popen') as spawn:
+                if fault:
+                    message = ('Reference artifact pin mismatch' if fault in ('hash', 'driver') else
+                               'Reference path scope' if fault == 'path' else
+                               'Expected reviewed owned source build')
+                    with self.assertRaisesRegex(RuntimeError, message):
+                        probe.reference_inputs(report, True, entropy)
+                else:
+                    inputs, expected, banner = probe.reference_inputs(report, True, entropy)
+                    names = {'android-arm64-proof', 'libsodium.so', 'libdocsafe_index_reference.so'}
+                    self.assertEqual(set(inputs), names | ({'entropy-arm64-proof'} if entropy else set()))
+                    self.assertEqual(expected['android-arm64-proof'], pins['owned-arm64-proof'])
+                    self.assertEqual(banner, 'PASS_SQLCIPHER_OWNED_REFERENCE groups=6')
+                command.assert_not_called(); spawn.assert_not_called()
+
+    def test_owned_profile_has_exact_three_pinned_inputs(self):
+        self.inputs()
+
+    def test_changed_sodium_refuses_before_device(self):
+        self.inputs('hash')
+
+    def test_foreign_source_artifact_refuses_before_device(self):
+        self.inputs('path')
+
+    def test_included_fallback_refuses_before_device(self):
+        self.inputs('fallback')
+
+    def test_extra_or_duplicate_artifact_refuses_before_device(self):
+        self.inputs('extra')
+
+
+class EntropyFaultEvidenceTest(unittest.TestCase):
+    def test_fault_profile_requires_exact_driver_hash(self):
+        OwnedSourceInputTest().inputs('driver', True)
+
+    def test_fault_profile_has_exact_four_inputs(self):
+        OwnedSourceInputTest().inputs(entropy=True)
+
+    def test_only_reserved_exit_and_ordered_markers_pass(self):
+        for phase, first in [('before', 'READY_ENTROPY_BEFORE_INITIALIZATION'),
+                             ('after', 'READY_ENTROPY_AFTER_BASELINE')]:
+            lines = [first, 'VERIFIED_ENTROPY_OS_DENIALS', 'ENTER_ENTROPY_ADAPTER']
+            output = '\n'.join(lines)
+            self.assertEqual(probe.entropy_fault_outcome(phase, 86, output), 'PASS')
+            for code in [0, 1, 77, 134, 137]:
+                with self.assertRaisesRegex(RuntimeError, 'exit/ordered marker'):
+                    probe.entropy_fault_outcome(phase, code, output)
+            for wrong in ['', '\n'.join(lines[1:]), '\n'.join(reversed(lines)), output + '\nextra']:
+                with self.assertRaisesRegex(RuntimeError, 'exit/ordered marker'):
+                    probe.entropy_fault_outcome(phase, 86, wrong)
+
+    def test_unsupported_setup_is_not_a_pass(self):
+        output = 'READY_ENTROPY_BEFORE_INITIALIZATION\nNOT_RUN_ENTROPY_FILTER_SETUP'
+        self.assertEqual(probe.entropy_fault_outcome('before', 77, output), 'NOT_RUN')
+        with self.assertRaisesRegex(RuntimeError, 'Unknown entropy fault phase'):
+            probe.entropy_fault_outcome('unknown', 86, output)
 
 
 if __name__ == '__main__':
