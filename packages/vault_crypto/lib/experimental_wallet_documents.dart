@@ -73,6 +73,7 @@ final class _Session {
   final void Function()? previous;
   ExperimentalWalletCatalogSession? keys, candidate;
   bool active = true;
+  void Function()? budgetRevocation;
   late final void Function() _handler = () {
     revoke();
     previous?.call();
@@ -90,18 +91,40 @@ final class _Session {
   }
 
   void revoke() {
-    if (!active) return;
     active = false;
-    keys?.close();
-    candidate?.close();
+    Object? failure;
+    StackTrace? trace;
+    void attempt(void Function() close) {
+      try {
+        close();
+      } catch (error, stack) {
+        failure ??= error;
+        trace ??= stack;
+      }
+    }
+
+    attempt(() {
+      budgetRevocation?.call();
+      budgetRevocation = null;
+    });
+    attempt(() => keys?.close());
+    attempt(() => candidate?.close());
+    if (failure != null) Error.throwWithStackTrace(failure!, trace!);
   }
 
   void close() {
+    var released = false;
     try {
-      _register(null);
-    } finally {
       revoke();
-      if (identical(store.onRevoked, _handler)) store.onRevoked = previous;
+      released = true;
+    } finally {
+      if (released) {
+        try {
+          _register(null);
+        } finally {
+          if (identical(store.onRevoked, _handler)) store.onRevoked = previous;
+        }
+      }
     }
   }
 
@@ -379,13 +402,17 @@ Future<void> _rewriteExperimentalWallet({
     session.check();
     if (current == null || !sodium.memcmp(current, expected))
       throw StateError('Wallet changed; refresh before change');
-    await requireExperimentalHistoryCapacity(
+    final budget = await requireExperimentalHistoryCapacity(
       sodium: sodium,
       rootKey: rootKey,
       vaultId: vaultId,
       head: current,
       readObject: store.readObject,
       checkActive: session.check,
+      registerKeyRevocation: (callback) {
+        session.budgetRevocation = callback;
+        if (!session.active) callback?.call();
+      },
     );
     session.check();
     final head = session.keys!.openHead(current);
@@ -416,7 +443,10 @@ Future<void> _rewriteExperimentalWallet({
     Uint8List fresh() {
       for (var i = 0; i < 8; i++) {
         final value = sodium.randombytes.buf(16);
-        if (value.any((b) => b != 0) && occupied.add(_hex(value))) return value;
+        if (value.any((b) => b != 0) &&
+            !budget.containsIdentity(value) &&
+            occupied.add(_hex(value)))
+          return value;
       }
       throw StateError('Cannot allocate catalog identity');
     }
@@ -436,6 +466,7 @@ Future<void> _rewriteExperimentalWallet({
       catalogId: catalogId,
       documents: replacement.documents,
     );
+    budget.remainingCiphertextBytes(catalogBytes: sealed.catalog.length);
     await store.installObject(catalogId, Stream.value(sealed.catalog));
     session.check();
     final installed = session.candidate!.openCatalog(

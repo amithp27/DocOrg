@@ -8,10 +8,10 @@ Owner: Codex. Continue through milestones/checkpoints; phone validation last; no
 | --- | --- |
 | Delivered | Gold fictional preview; separate encrypted generated wallet with documents/trips, profile/family persistence boundary, private viewing and account-independent recovery Key/Check/Backup/Restore. Real intake/login stay gated. |
 | Recovery core | Authenticated retained history, registered V5 wrappers, protected private export/isolated restore and fresh test-port enrollment; standalone restore retains selected wrapper. Legacy ancestry gaps refuse complete backup. |
-| Latest packet | Retained-only verification now reuses exact content-key/context proofs across snapshots; normal publication/viewing still verify fully. Catalog/error cleanup retains failed handles and always clears plaintext. [Authority](retained-payload-verification.md). |
-| Checks | Latest crypto459VM/440Chrome/app247 and clean analyzers/builds; Recover8/recovery21/entry3, key client36/native20/source17. Previous source15/host publication scopes retained. Amith seven executed/two unsupported462-file run remains separately scoped; no physical admission inferred. |
+| Latest packet | Retained aggregate/entry preflight and streamed import overflow before publication; originals, staging and legacy uncertainty retained. [Authority](aggregate-mutation-budget.md). |
+| Checks | Crypto474VM/455Chrome/app247, clean analyzers and generated/normal builds PASS. Fifteen new boundary cases; Amith seven executed/two unsupported462-file run. Prior native scopes unchanged; no physical admission. |
 | Device evidence | Prior S24 generated image/fresh View/expiry/background and storage/root/restart/250MiB checks; Pixel coordination/restarts. No phone interaction during current offline continuation. |
-| Next action | Metadata-derived retained aggregate/entry budget plus streamed import overflow before head publication; then legacy byte preservation and scalable encrypted paging. |
+| Next action | Fix outer-session failed-child revoker retention/retry; then byte-preserving migration and encrypted paging/resource indexing. |
 | Open gates | Actual provider/auth/device/security admission, owned Google/Apple config (not set up), legacy migration, source/re-upload/share, scalable encrypted paging, iOS/full browser and independent review. |
 | Continuity | Checkpoints verified by source bundle/mirror HEAD/all refs/fsck/SHA; local only, no runtime key/data or off-device protection. Preserve four user color images/existing phone data. Normal output restored; fictional local web/server unchanged. |
 

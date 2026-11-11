@@ -1,3 +1,21 @@
+# Aggregate-preflight rerun — 11 November 2026
+
+Seven executed / two explicitly unsupported, 462 generated files. Exact authenticated metadata accounting now unwraps historical catalog keys before mutation, without reading historical payload bytes. This run overlapped local regressions and is not a controlled cipher-only comparison.
+
+| Case | Files | Result | Import p95 ms | Metadata-query p95 ms | Asset verify p95 ms |
+| --- | ---: | --- | ---: | ---: | ---: |
+| BOUND_HISTORY128 | 127 | Boundary pass; originals retained | 448.274 | 3.360 | 9.488 |
+| P01 | 10 | Generated backend pass | 45.991 | 0.764 | 1.657 |
+| P02 | 100 | Generated backend pass | 305.535 | 7.016 | 21.913 |
+| P05 | 10 | Generated backend pass | 57.745 | 2.257 | 3.194 |
+| P06 | 100 | Generated backend pass | 377.373 | 3.096 | 7.874 |
+| P09 | 100 | Generated backend pass | 397.030 | 2.802 | 7.081 |
+| P17 | 15 | Generated backend pass | 45.471 | 0.797 | 2.007 |
+| P18 | 150 | Unsupported; not executed | — | — | — |
+| P19 | 150 | Unsupported; not executed | — | — | — |
+
+100-document profile/delete writes took about 358–482 ms. Report `.local/verification/amith-aggregate-budget-20261111.json`; generated binary4096/8193/65536 bytes, actual Mac Java filesystem publication. No actual-media, phone UI, hardware auth, cold-cache, thermal or full-archive acceptance. Historical timings below stay dated; resource-aware preflight supersedes ancestry-only cost assumptions.
+
 # Latest execution update — 11 November2026
 
 The current document-type set is15. P18/P19 now each require150 documents and exceed the128-document prototype; they are explicitly NOT EXECUTED/UNSUPPORTED, despite historical12-type runs below. Rerun: six feasible user scenarios plus the new history boundary executed462 generated files across isolated native host stores; two unsupported cases were marked skipped, never acceptance passes. App E2E/device acceptance remains pending.

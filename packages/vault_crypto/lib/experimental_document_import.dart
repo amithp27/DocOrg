@@ -94,14 +94,32 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
   ExperimentalWalletCatalogSession? oldKeys, candidateKeys;
   SecureKey? content;
   var active = true, publicationAttempted = false;
+  void Function()? revokeBudget;
   final previousRevocation = store.onRevoked;
   void revoke() {
-    if (!active) return;
     active = false;
-    oldKeys?.close();
-    candidateKeys?.close();
-    content?.dispose();
-    content = null;
+    Object? failure;
+    StackTrace? trace;
+    void attempt(void Function() close) {
+      try {
+        close();
+      } catch (error, stack) {
+        failure ??= error;
+        trace ??= stack;
+      }
+    }
+
+    attempt(() {
+      revokeBudget?.call();
+      revokeBudget = null;
+    });
+    attempt(() => oldKeys?.close());
+    attempt(() => candidateKeys?.close());
+    attempt(() {
+      content?.dispose();
+      content = null;
+    });
+    if (failure != null) Error.throwWithStackTrace(failure!, trace!);
   }
 
   void check() {
@@ -146,13 +164,17 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       throw StateError('Missing committed wallet; recovery required');
     if (expected != null && !sodium.memcmp(expected, previous))
       throw StateError('Wallet changed; review before importing');
-    await requireExperimentalHistoryCapacity(
+    final budget = await requireExperimentalHistoryCapacity(
       sodium: sodium,
       rootKey: rootKey,
       vaultId: vault,
       head: previous,
       readObject: store.readObject,
       checkActive: check,
+      registerKeyRevocation: (callback) {
+        revokeBudget = callback;
+        if (!active) callback?.call();
+      },
     );
     check();
     final previousHead = oldKeys.openHead(previous);
@@ -182,7 +204,10 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     Uint8List fresh() {
       for (var attempt = 0; attempt < 8; attempt++) {
         final id = sodium.randombytes.buf(16);
-        if (id.any((b) => b != 0) && used.add(_hex(id))) return id;
+        if (id.any((b) => b != 0) &&
+            !budget.containsIdentity(id) &&
+            used.add(_hex(id)))
+          return id;
       }
       throw StateError('Cannot allocate unique document context');
     }
@@ -210,7 +235,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     );
     // Fixed-size placeholder fields preflight exact metadata serialization before
     // reading a large source. This ciphertext is never published or persisted.
-    candidateKeys.seal(
+    final preview = candidateKeys.seal(
       previousHead: previous,
       household: household,
       trips: trips,
@@ -230,6 +255,11 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
         ),
       ],
     );
+    final room = budget.remainingCiphertextBytes(
+      catalogBytes: preview.catalog.length,
+      newPayloads: 1,
+    );
+    if (room < 1) throw const ExperimentalHistoryCapacityReached();
     var size = 0, ciphertextBytes = 0;
     Stream<Uint8List> counted() async* {
       await for (final part in plaintext) {
@@ -262,6 +292,8 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
         checkActive: check,
       )) {
         check();
+        if (ciphertextBytes + part.length > room)
+          throw const ExperimentalHistoryCapacityReached();
         hash.add(part);
         ciphertextBytes += part.length;
         yield part;
@@ -298,6 +330,13 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
         ),
       ],
     );
+    if (sealed.catalog.length != preview.catalog.length ||
+        ciphertextBytes >
+            budget.remainingCiphertextBytes(
+              catalogBytes: sealed.catalog.length,
+              newPayloads: 1,
+            ))
+      throw const ExperimentalHistoryCapacityReached();
     content!.dispose();
     content = null;
     await store.installObject(catalogId, Stream.value(sealed.catalog));
@@ -328,15 +367,26 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       throw ExperimentalCommitOutcomeUnknown(error);
     rethrow;
   } finally {
+    var released = false;
     try {
-      registerKeyRevocation(null);
+      revoke();
+      released = true;
     } catch (error) {
       if (publicationAttempted) throw ExperimentalCommitOutcomeUnknown(error);
       rethrow;
     } finally {
-      revoke();
-      if (identical(store.onRevoked, nativeRevocation))
-        store.onRevoked = previousRevocation;
+      if (released) {
+        try {
+          registerKeyRevocation(null);
+        } catch (error) {
+          if (publicationAttempted)
+            throw ExperimentalCommitOutcomeUnknown(error);
+          rethrow;
+        } finally {
+          if (identical(store.onRevoked, nativeRevocation))
+            store.onRevoked = previousRevocation;
+        }
+      }
     }
   }
 }

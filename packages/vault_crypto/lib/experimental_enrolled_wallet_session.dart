@@ -372,13 +372,17 @@ final class ExperimentalEnrolledWalletSession {
       if (current == null || !_sodium.memcmp(current, head)) {
         throw StateError('Wallet changed before recovery setup');
       }
-      await requireExperimentalHistoryCapacity(
+      final budget = await requireExperimentalHistoryCapacity(
         sodium: _sodium,
         rootKey: _root,
         vaultId: _vault,
         head: current,
         readObject: _store.readObject,
         checkActive: _check,
+        registerKeyRevocation: _childRegistration,
+      );
+      budget.remainingCiphertextBytes(
+        catalogBytes: ExperimentalWalletCatalogSession.maxPlaintextBytes + 93,
       );
       _check();
       _recoveryCandidates.removeWhere((candidate) => candidate.isDisposed);
@@ -391,6 +395,7 @@ final class ExperimentalEnrolledWalletSession {
         rootKey: _root,
         vaultId: _vault,
         reviewedHead: head,
+        unavailableIdentities: budget.occupiedIdentities,
       );
       _recoveryCandidates.add(candidate);
       return candidate;

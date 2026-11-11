@@ -64,6 +64,7 @@ final class ExperimentalRecoveryKitCandidate {
     required SecureKey rootKey,
     required Uint8List vaultId,
     required Uint8List reviewedHead,
+    Set<String> unavailableIdentities = const {},
   }) {
     if (vaultId.length != 16 ||
         vaultId.every((b) => b == 0) ||
@@ -74,7 +75,10 @@ final class ExperimentalRecoveryKitCandidate {
     final vault = Uint8List.fromList(vaultId),
         head = Uint8List.fromList(reviewedHead),
         identity = sodium.randombytes.buf(16);
-    if (identity.every((b) => b == 0))
+    if (identity.every((b) => b == 0) ||
+        unavailableIdentities.contains(
+          identity.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
+        ))
       throw StateError('Recovery identity unavailable');
     final secret = sodium.secureRandom(32);
     try {
