@@ -507,4 +507,27 @@ void main() {
       expect(destination.file.aborted, isFalse);
     },
   );
+
+  test('controller default refuses an unregistered kit before destination allocation', () async {
+    final ui = controller = ExperimentalWalletController(
+      locator: port.enrollmentId!,
+      createPort: () => port,
+    );
+    await ui.unlock();
+    final original = ui.reviewedListing!.head;
+    await expectLater(
+      ui.exportRetainedArchive(
+        reviewedHead: original,
+        action: ui.beginAction(),
+        recoveryKey: recovery,
+        envelopeId: id(101),
+        recoveryEnvelope: envelope,
+        createDestination: create,
+      ),
+      throwsStateError,
+    );
+    expect(creations, 0);
+    expect(port.data!.head, original);
+    await ui.lock();
+  });
 }

@@ -12,6 +12,7 @@ final class FaultPort implements ExperimentalEnrollmentRootPort {
   final MemoryPort memory;
   String? fault;
   int commits = 0;
+  int installs = 0;
   @override
   String? get enrollmentId => memory.enrollmentId;
   @override
@@ -63,6 +64,7 @@ final class FaultStore implements ExperimentalSyntheticCiphertextStore {
 
   @override
   Future<void> installObject(Uint8List id, Stream<Uint8List> ciphertext) async {
+    port.installs++;
     final bytes = BytesBuilder();
     await for (final chunk in ciphertext) {
       bytes.add(chunk);
@@ -70,6 +72,8 @@ final class FaultStore implements ExperimentalSyntheticCiphertextStore {
     final value = bytes.takeBytes();
     if (port.fault == 'corrupt-install') value[value.length - 1] ^= 1;
     await delegate.installObject(id, Stream.value(value));
+    if (port.fault == 'cache-lost-reply')
+      throw StateError('Generated lost cache acknowledgement');
     if (port.fault == 'revoke-install') onRevoked?.call();
   }
 
@@ -172,4 +176,51 @@ void main() {
       },
     );
   }
+
+  test('uncertain public envelope creation retries readback without a second write', () async {
+    final wallet = await open(), head = (await wallet.documents()).head;
+    final kit = await wallet.createRecoveryKitCandidate(reviewedHead: head);
+    saved = kit.encodeForSave();
+    kit.checkSavedCopy(saved!);
+    port.fault = 'cache-lost-reply';
+    await expectLater(wallet.stageRecoveryKitCandidate(kit), throwsStateError);
+    expect(port.installs, 1);
+    expect(kit.envelopeReadbackChecked, isFalse);
+    expect(memory.data!.head, head);
+    port.fault = null;
+    await wallet.stageRecoveryKitCandidate(kit);
+    expect(port.installs, 1);
+    expect(kit.envelopeReadbackChecked, isTrue);
+    await wallet.registerRecoveryKitCandidate(kit);
+    expect(
+      port.installs,
+      2,
+      reason: 'One envelope and one catalog, no overwritten envelope',
+    );
+    expect((await wallet.documents()).recovery!.entries, hasLength(1));
+  });
+
+  test(
+    'corrupt public envelope is retained and never repaired by overwrite',
+    () async {
+      final wallet = await open(), head = (await wallet.documents()).head;
+      final kit = await wallet.createRecoveryKitCandidate(reviewedHead: head);
+      saved = kit.encodeForSave();
+      kit.checkSavedCopy(saved!);
+      port.fault = 'corrupt-install';
+      await expectLater(
+        wallet.stageRecoveryKitCandidate(kit),
+        throwsFormatException,
+      );
+      port.fault = null;
+      await expectLater(
+        wallet.stageRecoveryKitCandidate(kit),
+        throwsFormatException,
+      );
+      expect(port.installs, 1);
+      expect(port.commits, 0);
+      expect(memory.data!.head, head);
+      expect(kit.envelopeReadbackChecked, isFalse);
+    },
+  );
 }

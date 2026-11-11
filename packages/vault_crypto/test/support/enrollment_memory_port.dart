@@ -27,11 +27,15 @@ final class _Store implements ExperimentalSyntheticCiphertextStore {
   @override
   Future<void> installObject(Uint8List id, Stream<Uint8List> ciphertext) async {
     check();
+    if (data.files.containsKey(_hex(id)))
+      throw StateError('Immutable object exists');
     final bytes = BytesBuilder();
     await for (final part in ciphertext) {
       check();
       bytes.add(part);
     }
+    if (data.files.containsKey(_hex(id)))
+      throw StateError('Immutable object exists');
     data.files[_hex(id)] = bytes.takeBytes();
   }
 

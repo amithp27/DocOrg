@@ -487,4 +487,24 @@ void main() {
     await disposed;
     await expectLater(controller.unlock(), throwsStateError);
   });
+
+  test('failed transient revocation stays owned and blocks unlock until explicit retry', () async {
+    await controller.unlock();
+    var fail = true, calls = 0;
+    controller.registerTransientRevocation(() {
+      calls++;
+      if (fail) throw StateError('Generated cleanup failure');
+    });
+    await expectLater(controller.lock(), throwsStateError);
+    expect(controller.phase, ExperimentalWalletPhase.blocked);
+    expect(controller.reviewedListing, isNull);
+    await expectLater(controller.unlock(), throwsStateError);
+    expect(calls, 1);
+    fail = false;
+    await controller.lock();
+    expect(calls, 2);
+    expect(controller.phase, ExperimentalWalletPhase.locked);
+    await controller.unlock();
+    expect(controller.phase, ExperimentalWalletPhase.ready);
+  });
 }

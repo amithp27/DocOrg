@@ -9,6 +9,7 @@ import 'experimental_backup_inventory.dart';
 import 'experimental_backup_archive.dart';
 import 'experimental_stream_decryption.dart';
 import 'experimental_wallet_catalog.dart';
+import 'experimental_recovery_registry.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -72,6 +73,8 @@ Future<ExperimentalRetainedCut> verifyExperimentalRetainedHistory({
   final snapshots = <ExperimentalRetainedSnapshot>[],
       payloads = <String, ExperimentalBackupEntry>{};
   final seenCatalogs = <String>{}, seenSnapshots = <String>{};
+  final recoveryIds = <String>{};
+  Map<String, ExperimentalRecoveryRegistration>? childRecovery;
   var aggregate = 0;
   ExperimentalWalletCatalogSession? keys;
   var active = true;
@@ -99,7 +102,8 @@ Future<ExperimentalRetainedCut> verifyExperimentalRetainedHistory({
         vaultId: vault,
       );
       final openedHead = keys.openHead(cursor);
-      if (payloads.containsKey(_hex(openedHead.catalogId)) ||
+      if (recoveryIds.contains(_hex(openedHead.catalogId)) ||
+          payloads.containsKey(_hex(openedHead.catalogId)) ||
           !seenCatalogs.add(_hex(openedHead.catalogId)) ||
           !seenSnapshots.add(_hex(openedHead.snapshotId)))
         throw const FormatException('Repeated retained revision');
@@ -118,10 +122,37 @@ Future<ExperimentalRetainedCut> verifyExperimentalRetainedHistory({
       final opened = keys.openCatalog(openedHead, encoded);
       if (!keys.tracksHistory(opened))
         throw ExperimentalLegacyHistoryUnavailable();
+      final registrations =
+          keys.recovery(opened)?.entries ??
+          const <ExperimentalRecoveryRegistration>[];
+      final child = childRecovery;
+      if (child != null) {
+        for (final entry in registrations) {
+          final newer = child[_hex(entry.envelopeId)];
+          if (newer == null ||
+              newer.createdAtUtc != entry.createdAtUtc ||
+              !sodium.memcmp(newer.recoveryEnvelope, entry.recoveryEnvelope) ||
+              !sodium.memcmp(newer.digest, entry.digest)) {
+            throw const FormatException(
+              'Retained recovery registration changed or missing',
+            );
+          }
+        }
+      }
+      childRecovery = {
+        for (final entry in registrations) _hex(entry.envelopeId): entry,
+      };
+      for (final entry in registrations) {
+        final identity = _hex(entry.envelopeId);
+        if (seenCatalogs.contains(identity) || payloads.containsKey(identity)) {
+          throw const FormatException('Recovery/history identity collision');
+        }
+        recoveryIds.add(identity);
+      }
       for (final doc in keys.documents(opened)) {
         for (final asset in doc.assets) {
           final id = _hex(asset.payloadId), existing = payloads[id];
-          if (seenCatalogs.contains(id))
+          if (seenCatalogs.contains(id) || recoveryIds.contains(id))
             throw const FormatException('Payload/catalog identity collision');
           final entry = ExperimentalBackupEntry(
             id: asset.payloadId,

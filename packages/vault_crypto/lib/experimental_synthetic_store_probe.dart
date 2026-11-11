@@ -16,6 +16,9 @@ abstract interface class ExperimentalSyntheticCiphertextStore {
   String get fixtureId;
   void Function()? get onRevoked;
   set onRevoked(void Function()? callback);
+
+  /// Create one NEW immutable object without replacing any existing bytes.
+  /// Failed/uncertain creation never grants automatic overwrite/delete authority.
   Future<void> installObject(Uint8List id, Stream<Uint8List> ciphertext);
   Stream<Uint8List> readObject(Uint8List id);
   Future<Uint8List?> readHead();

@@ -277,6 +277,10 @@ void main() {
             expect(listing.trips!.trips.single.name, 'Generated native trip');
             expect(listing.trips!.trips.single.documentIds, isEmpty);
             expect(listing.recovery!.entries.single.recoveryEnvelope, envelope);
+            expect(
+              await reopened.readObject(id(10)).expand((part) => part).toList(),
+              envelope,
+            );
           } finally {
             restored.dispose();
           }

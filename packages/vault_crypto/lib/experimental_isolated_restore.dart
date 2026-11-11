@@ -13,6 +13,7 @@ import 'experimental_stream_decryption.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_catalog.dart';
 import 'experimental_retained_history.dart';
+import 'experimental_public_recovery_envelope.dart';
 
 /// Publication or release may have succeeded. Retain destination and reconcile
 /// its authenticated head; never automatically erase or blindly retry it.
@@ -374,6 +375,7 @@ Future<String> restoreExperimentalCatalogArchive({
       installedCatalog,
     );
     final retained = retainedSnapshots;
+    ExperimentalRetainedCut? retainedCut;
     if (retained != null) {
       final cut = await verifyExperimentalRetainedHistory(
         sodium: sodium,
@@ -384,6 +386,7 @@ Future<String> restoreExperimentalCatalogArchive({
         checkActive: check,
         registerKeyRevocation: (callback) => revokeHistory = callback,
       );
+      retainedCut = cut;
       check();
       if (cut.snapshots.length != retained.length)
         throw const FormatException('Retained history closure');
@@ -410,6 +413,33 @@ Future<String> restoreExperimentalCatalogArchive({
     );
     check();
     final head = keys!.headForCommit(verified, encodedHead!);
+    final registry = keys!.recovery(opened);
+    if (registry != null) {
+      String hex(Uint8List value) =>
+          value.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+      final occupied = <String>{
+        hex(catalogId!),
+        if (retained != null)
+          for (final snapshot in retained)
+            hex(keys!.openHead(snapshot.head).catalogId),
+        if (retainedCut != null)
+          for (final entry in retainedCut.payloads) hex(entry.id)
+        else
+          for (final doc in keys!.documents(opened))
+            for (final asset in doc.assets) hex(asset.payloadId),
+      };
+      for (final entry in registry.entries) {
+        if (occupied.contains(hex(entry.envelopeId)))
+          throw const FormatException('Recovery restore identity collision');
+        await materializeExperimentalRecoveryEnvelope(
+          sodium: sodium,
+          store: store!,
+          registration: entry,
+          checkActive: check,
+        );
+        check();
+      }
+    }
     publicationAttempted = true;
     await store!.commitHead(null, head);
     check();

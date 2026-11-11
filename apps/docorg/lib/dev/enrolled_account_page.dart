@@ -10,6 +10,7 @@ import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
 import '../main.dart' show DocSafeIconAction, muted;
+import 'recovery_page.dart';
 
 class ExperimentalEnrolledAccountPage extends StatefulWidget {
   const ExperimentalEnrolledAccountPage({
@@ -18,11 +19,15 @@ class ExperimentalEnrolledAccountPage extends StatefulWidget {
     required this.revision,
     required this.account,
     this.adapters = const {},
+    this.recoveryServices,
+    this.authenticationOwnsFocus,
   });
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
   final ExperimentalAccountSession account;
   final Map<ExperimentalAccountProvider, ExperimentalAccountAdapter> adapters;
+  final ExperimentalRecoveryServices? recoveryServices;
+  final bool Function()? authenticationOwnsFocus;
   @override
   State<ExperimentalEnrolledAccountPage> createState() => _AccountState();
 }
@@ -570,6 +575,29 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                   onChanged: null,
                 ),
               ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: DocSafeIconAction(
+                  icon: Icons.settings_backup_restore_rounded,
+                  label: 'Recovery',
+                  tooltip: 'Backup & recovery',
+                  onPressed: pending || widget.account.isPending
+                      ? null
+                      : () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ExperimentalRecoveryPage(
+                              wallet: widget.wallet,
+                              revision: widget.revision,
+                              services: widget.recoveryServices,
+                              authenticationOwnsFocus:
+                                  widget.authenticationOwnsFocus,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 20),
               if (signedIn || widget.account.needsProviderSignOut) ...[
                 const SizedBox(height: 24),
                 Center(

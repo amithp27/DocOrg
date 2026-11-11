@@ -555,6 +555,12 @@ void main() {
         requireRetainedHistory: true,
       );
       expect(restored.head, listing.head);
+      expect(
+        restored.files[hex(identity)],
+        envelope,
+        reason:
+            'Restore materializes the public wrapper for later local repair',
+      );
       final recovered = ExperimentalRecoveryEnvelope.unwrap(
         sodium: sodium,
         recoveryKey: recovery,
@@ -580,4 +586,69 @@ void main() {
       recovery.dispose();
     }
   });
+
+  for (final changedTime in [false, true]) {
+    test(
+      'retained history refuses ${changedTime ? 'changed' : 'dropped'} recovery registration',
+      () async {
+        final wallet = await open(), kit = await setup(wallet);
+        await wallet.registerRecoveryKitCandidate(kit);
+        final listing = await wallet.documents(),
+            entry = listing.recovery!.entries.single,
+            root = sodium.secureCopy(port.root!),
+            vault = listing.recovery!.vaultId;
+        final keys = ExperimentalWalletCatalogSession.open(
+          sodium: sodium,
+          rootKey: root,
+          vaultId: vault,
+        );
+        try {
+          final h = keys.openHead(listing.head),
+              opened = keys.openCatalog(h, port.data!.files[hex(h.catalogId)]!);
+          final replacement = ExperimentalRecoveryRegistry(
+            vaultId: vault,
+            registrations: changedTime
+                ? [
+                    ExperimentalRecoveryRegistration.create(
+                      sodium: sodium,
+                      vaultId: vault,
+                      envelopeId: entry.envelopeId,
+                      recoveryEnvelope: entry.recoveryEnvelope,
+                      createdAtUtc: entry.createdAtUtc.add(
+                        const Duration(milliseconds: 1),
+                      ),
+                    ),
+                  ]
+                : [],
+          );
+          final child = keys.seal(
+            previousHead: listing.head,
+            snapshotId: id(201),
+            catalogId: id(202),
+            documents: keys.documents(opened),
+            household: keys.household(opened),
+            trips: keys.trips(opened),
+            recovery: replacement,
+          );
+          port.data!.files[hex(id(202))] = child.catalog;
+          await expectLater(
+            verifyExperimentalRetainedHistory(
+              sodium: sodium,
+              rootKey: root,
+              vaultId: vault,
+              head: child.head,
+              readObject: (id) => Stream.value(port.data!.files[hex(id)]!),
+              checkActive: () {},
+              registerKeyRevocation: (_) {},
+            ),
+            throwsFormatException,
+          );
+          expect(port.data!.head, listing.head);
+        } finally {
+          keys.close();
+          root.dispose();
+        }
+      },
+    );
+  }
 }

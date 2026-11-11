@@ -505,3 +505,17 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | V5 native publication exits | Preserve seven authenticated revisions and registration with real Java publisher/restart boundaries. |
 
 [Current results and remaining native/UI gates](recovery-registration.md).
+
+## Recovery setup/file ownership
+
+| Test name | Intent |
+| --- | --- |
+| Actual kit setup coordinator | Choose while locked; freshly unlock, save/reimport/register and wipe transient copies. |
+| Setup cancellation/cleanup | Join late results/held writes, reject corrupt key files and preserve ambiguous registration/failed close for retry. |
+| Synchronous lock secret clearing | Clear in-flight owned kit buffers immediately; retain failed revokers and block replacement unlock. |
+| Immutable wrapped-root cache | Reconcile attempted creation by readback, never overwrite corrupt/uncertain cache and verify restored bytes. |
+| Recovery UI signed-out access | Keep provider choices first, open recovery without login and render no secret text. |
+| Recovery UI large-text/background | Reach controls at200% text, cancel on background and join explicit cleanup retry. |
+| Actual Java kit-file owner | Test real host write/readback/no-overwrite, identity/size changes, held IO and retained unknown descriptor close. |
+
+[Results, self-review and native admission limits](recovery-workflow.md).

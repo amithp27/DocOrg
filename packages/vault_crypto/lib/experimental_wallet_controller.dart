@@ -62,6 +62,7 @@ final class ExperimentalWalletController {
   List<ExperimentalStoredDocument> _visible = const [];
   void Function()? _revoke;
   Future<void> Function()? _cancelInput;
+  final _transientRevocations = <Object, void Function()>{};
   Completer<void>? _openingSettled, _operationSettled;
   Future<void>? _closing;
   int _generation = 0;
@@ -74,6 +75,22 @@ final class ExperimentalWalletController {
   String get query => _query;
   bool get newestFirst => _newestFirst;
   bool get isDisposed => _disposed;
+
+  /// Synchronous clearing of caller-owned transient secret buffers on lock.
+  /// Callback must not await lock; native adapters still own/join their IO.
+  void Function() registerTransientRevocation(void Function() revoke) {
+    if (_disposed ||
+        !{
+          ExperimentalWalletPhase.ready,
+          ExperimentalWalletPhase.working,
+        }.contains(_phase)) {
+      throw StateError('Transient owner requires an unlocked wallet');
+    }
+    final token = Object();
+    _transientRevocations[token] = revoke;
+    return () => _transientRevocations.remove(token);
+  }
+
   ExperimentalWalletAction beginAction() {
     if (_disposed || _phase != ExperimentalWalletPhase.ready)
       throw StateError('Wallet action unavailable');
@@ -287,6 +304,16 @@ final class ExperimentalWalletController {
     );
   }
 
+  Future<void> stageRecoveryKitCandidate({
+    required ExperimentalRecoveryKitCandidate candidate,
+    required ExperimentalWalletAction action,
+  }) {
+    requireAction(action);
+    return _operation(
+      (session) => session.stageRecoveryKitCandidate(candidate),
+    );
+  }
+
   Future<ExperimentalExportReceipt> exportRetainedArchive({
     required Uint8List reviewedHead,
     required ExperimentalWalletAction action,
@@ -445,6 +472,17 @@ final class ExperimentalWalletController {
     _phase = ExperimentalWalletPhase.locking;
     Object? failure;
     StackTrace? trace;
+    final transients = Map<Object, void Function()>.of(_transientRevocations);
+    _transientRevocations.clear();
+    for (final entry in transients.entries) {
+      try {
+        entry.value();
+      } catch (error, stack) {
+        _transientRevocations[entry.key] = entry.value;
+        failure ??= error;
+        trace ??= stack;
+      }
+    }
     try {
       revoke?.call();
     } catch (error, stack) {

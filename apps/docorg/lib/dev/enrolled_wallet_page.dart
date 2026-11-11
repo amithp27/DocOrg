@@ -11,6 +11,7 @@ import 'package:vault_crypto/experimental_wallet_documents.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
 
 import 'enrolled_account_page.dart';
+import 'recovery_page.dart';
 import 'experimental_android_private_view.dart';
 import 'private_document_page.dart';
 import 'enrolled_trip_page.dart';
@@ -54,6 +55,7 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
     this.cancelSourceSelection,
     this.waitForSourceForeground,
     this.sourceIntakeAvailable = false,
+    this.recoveryServices,
   }) : assert(
          !sourceIntakeAvailable ||
              (pickSource != null &&
@@ -61,6 +63,7 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
                  waitForSourceForeground != null),
        );
   final bool sourceIntakeAvailable;
+  final ExperimentalRecoveryServices? recoveryServices;
   final Future<ExperimentalIntakeSource?> Function(ExperimentalIntakeRoute)?
   pickSource;
   final Future<void> Function()? cancelSourceSelection, waitForSourceForeground;
@@ -132,7 +135,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     wallet.onChanged = null;
     // Navigator-owned profile routes unmount after this home State. Let their
     // controllers detach before notifying account revocation during teardown.
-    unawaited(Future<void>.microtask(_account.dispose).catchError((Object _) {}));
+    unawaited(
+      Future<void>.microtask(_account.dispose).catchError((Object _) {}),
+    );
     unawaited(_intake?.dispose().catchError((Object _) {}));
     unawaited(wallet.dispose().catchError((Object _) {}));
     _search.dispose();
@@ -373,6 +378,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                               revision: _revision,
                               account: _account,
                               adapters: widget.accountAdapters,
+                              recoveryServices: widget.recoveryServices,
+                              authenticationOwnsFocus:
+                                  widget.authenticationOwnsFocus,
                             ),
                           ),
                         ),

@@ -17,6 +17,7 @@ import 'experimental_retained_backup.dart';
 import 'experimental_recovery_envelope.dart';
 import 'experimental_recovery_candidate.dart';
 import 'experimental_recovery_registry.dart';
+import 'experimental_public_recovery_envelope.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_documents.dart';
@@ -50,6 +51,8 @@ final class ExperimentalEnrolledWalletSession {
   void Function()? _child;
   ExperimentalArchiveExport? _archive;
   final _recoveryCandidates = <ExperimentalRecoveryKitCandidate>{};
+  final _preparedRecovery =
+      <ExperimentalRecoveryKitCandidate, ExperimentalRecoveryRegistration>{};
   final _views = <ExperimentalDocumentViewLease>{};
   bool _closed = false, _busy = false;
   Future<void>? _closing;
@@ -114,6 +117,7 @@ final class ExperimentalEnrolledWalletSession {
         for (final candidate in _recoveryCandidates.toList()) {
           candidate.dispose();
           _recoveryCandidates.remove(candidate);
+          _preparedRecovery.remove(candidate);
         }
         for (final view in _views.toList()) {
           await view.close();
@@ -367,6 +371,7 @@ final class ExperimentalEnrolledWalletSession {
         throw StateError('Wallet changed before recovery setup');
       }
       _recoveryCandidates.removeWhere((candidate) => candidate.isDisposed);
+      _preparedRecovery.removeWhere((candidate, _) => candidate.isDisposed);
       if (_recoveryCandidates.length >= 2) {
         throw StateError('Close a previous recovery setup');
       }
@@ -381,36 +386,85 @@ final class ExperimentalEnrolledWalletSession {
     });
   }
 
-  /// Candidate must belong to this exact session/review and pass both input
+  /// Store/read back the immutable public envelope. A retry only reads the same
+  /// attempted identity; it never repeats an uncertain create or overwrites it.
+  Future<void> stageRecoveryKitCandidate(
+    ExperimentalRecoveryKitCandidate candidate,
+  ) {
+    _check();
+    if (!_recoveryCandidates.contains(candidate) ||
+        !candidate.savedCopyChecked) {
+      throw StateError('Verify the saved recovery kit first');
+    }
+    final head = candidate.reviewedHead;
+    return _run(() async {
+      _childRegistration(candidate.dispose);
+      final current = await _store.readHead();
+      _check();
+      if (current == null || !_sodium.memcmp(current, head))
+        throw StateError('Recovery setup revision changed');
+      final firstAttempt = !_preparedRecovery.containsKey(candidate);
+      final registration = _preparedRecovery.putIfAbsent(
+        candidate,
+        () => ExperimentalRecoveryRegistration.create(
+          sodium: _sodium,
+          vaultId: _vault,
+          envelopeId: candidate.envelopeId,
+          recoveryEnvelope: candidate.recoveryEnvelope,
+          createdAtUtc: DateTime.now().toUtc(),
+        ),
+      );
+      final readback = await materializeExperimentalRecoveryEnvelope(
+        sodium: _sodium,
+        store: _store,
+        registration: registration,
+        install: firstAttempt,
+        checkActive: _check,
+      );
+      _check();
+      candidate.checkEnvelopeReadback(readback);
+      final latest = await _store.readHead();
+      _check();
+      if (latest == null || !_sodium.memcmp(latest, head))
+        throw StateError('Recovery setup revision changed');
+    });
+  }
+
+  /// Candidate must belong to this exact session/review and pass saved-copy
   /// checks. Actual native saved-file durability remains a separate admission
   /// gate. Persist public envelope/digest only; dispose setup secrets before IO.
   Future<void> registerRecoveryKitCandidate(
     ExperimentalRecoveryKitCandidate candidate,
   ) {
     _check();
-    if (!_recoveryCandidates.contains(candidate) || !candidate.mayRegister) {
+    if (!_recoveryCandidates.contains(candidate) ||
+        !candidate.savedCopyChecked) {
       throw StateError('Verify this recovery setup before registration');
     }
-    final head = candidate.reviewedHead;
-    final registration = ExperimentalRecoveryRegistration.create(
-      sodium: _sodium,
-      vaultId: _vault,
-      envelopeId: candidate.envelopeId,
-      recoveryEnvelope: candidate.recoveryEnvelope,
-      createdAtUtc: DateTime.now().toUtc(),
-    );
-    return _run(
-      () => registerExperimentalRecoveryEnvelope(
-        sodium: _sodium,
-        rootKey: _root,
-        vaultId: _vault,
-        store: _store,
-        expectedHead: head,
-        registration: registration,
-        registerKeyRevocation: _childRegistration,
-      ),
-      mutating: true,
-    );
+    return stageRecoveryKitCandidate(candidate)
+        .then((_) {
+          _check();
+          if (!candidate.mayRegister)
+            throw StateError('Recovery envelope is not verified');
+          final head = candidate.reviewedHead,
+              registration = _preparedRecovery[candidate]!;
+          return _run(
+            () => registerExperimentalRecoveryEnvelope(
+              sodium: _sodium,
+              rootKey: _root,
+              vaultId: _vault,
+              store: _store,
+              expectedHead: head,
+              registration: registration,
+              registerKeyRevocation: _childRegistration,
+            ),
+            mutating: true,
+          );
+        })
+        .catchError((Object error, StackTrace trace) {
+          candidate.dispose();
+          Error.throwWithStackTrace(error, trace);
+        });
   }
 
   /// Borrow a kit secret only long enough to take an owned secure copy. The
@@ -699,6 +753,7 @@ final class ExperimentalEnrolledWalletSession {
         try {
           candidate.dispose();
           _recoveryCandidates.remove(candidate);
+          _preparedRecovery.remove(candidate);
         } catch (error, stack) {
           failure ??= error;
           trace ??= stack;
