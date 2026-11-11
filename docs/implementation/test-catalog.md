@@ -532,3 +532,16 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Standalone restore wrapper | Cache authenticated outer wrapper without fabricated registration; reject corrupt/failed/revoked writes before head publication and retain source. |
 
 Seventeen Flutter cases and16 compiled-handler host cases PASS; full app135 and crypto269VM/250Chrome pass. Host shims are tools-only and never enter APK. These checks do not admit actual Android provider, device authentication, export or repair. See [workflow](recovery-workflow.md).
+
+## Saved recovery-key checking
+
+| Test name | Intent |
+| --- | --- |
+| Private saved-key proof | Authenticate registry, actual immutable wrapper and current head with the recovered root; no writes, original document plaintext or root getter. |
+| Saved-key rejection | Refuse checksum-valid wrong secret, foreign vault/unregistered identity, missing/corrupt wrapper, stale/changed head and lifecycle lock. |
+| Owned Check workflow | Lock before picker, freshly authenticate after foreground, read/wipe one owned copy and join cleanup before verified success. |
+| Check cancellation/cleanup | Join late picker/held read, retain failed interrupt/close, cancel foreground wait and refuse observer-triggered stale success. |
+| Android read-only input | Open only read mode, enforce exact159-byte EOF, wipe active buffer before cancellation join and retain unknown descriptor close. |
+| Check UI lifecycle/retry | Never render secret text, keep owned picker while locked, cancel background reads and retain Retry cleanup instead of allowing another action. |
+
+22 new portable proof/coordinator cases PASS VM/Chrome; full291VM/272Chrome/app143, analyzers and Android builds PASS. File-client22, recovery UI10 and compiled-handler24 host groups PASS. Initial missing browser HTML bootstrap and illegal fixture lifecycle transitions were corrected; no device admission is implied.

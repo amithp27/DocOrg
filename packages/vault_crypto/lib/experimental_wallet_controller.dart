@@ -314,6 +314,23 @@ final class ExperimentalWalletController {
     );
   }
 
+  Future<void> verifySavedRecoveryKit({
+    required Uint8List reviewedHead,
+    required Uint8List encodedKit,
+    required ExperimentalWalletAction action,
+  }) {
+    requireAction(action);
+    final head = Uint8List.fromList(reviewedHead);
+    return _operation(
+      (session) => session.verifySavedRecoveryKit(
+        reviewedHead: head,
+        encodedKit: encodedKit,
+      ),
+    ).then(
+      (_) => requireAction(action),
+    ); // Reject observer-triggered late lock.
+  }
+
   Future<ExperimentalExportReceipt> exportRetainedArchive({
     required Uint8List reviewedHead,
     required ExperimentalWalletAction action,

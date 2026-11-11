@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
+import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
@@ -12,19 +13,31 @@ import '../main.dart' show DocSafeIconAction, muted;
 final class ExperimentalRecoveryServices {
   const ExperimentalRecoveryServices({
     required this.createSetup,
+    this.createCheck,
     this.checkKey,
     this.exportBackup,
     this.restoreBackup,
     this.cancelAction,
+    this.actionBusy,
+    this.actionCleanupRequired,
+    this.awaitingExternalSelection,
+    this.actionProgress,
   }) : assert(
          (checkKey == null && exportBackup == null && restoreBackup == null) ||
              cancelAction != null,
-       );
+       ),
+       assert(actionBusy == null || cancelAction != null);
   final ExperimentalRecoverySetup Function(void Function() changed) createSetup;
+  final ExperimentalRecoveryCheck Function(void Function() changed)?
+  createCheck;
 
   /// true only after verified completion; false is cancellation, never success.
   final Future<bool> Function()? checkKey, exportBackup, restoreBackup;
   final Future<void> Function()? cancelAction;
+  final bool Function()? actionBusy,
+      actionCleanupRequired,
+      awaitingExternalSelection;
+  final String? Function()? actionProgress;
 }
 
 class ExperimentalRecoveryPage extends StatefulWidget {
@@ -46,10 +59,19 @@ class ExperimentalRecoveryPage extends StatefulWidget {
 class _RecoveryState extends State<ExperimentalRecoveryPage>
     with WidgetsBindingObserver {
   ExperimentalRecoverySetup? _setup;
+  ExperimentalRecoveryCheck? _check;
   bool _pending = false;
   bool _otherAction = false;
   String? _message;
-  bool get busy => _pending || (_setup?.isBusy ?? false);
+  bool get busy =>
+      _pending ||
+      (_setup?.isBusy ?? false) ||
+      (_check?.isBusy ?? false) ||
+      (widget.services?.actionBusy?.call() ?? false);
+  bool get cleanupRequired =>
+      _setup?.phase == ExperimentalRecoverySetupPhase.cleanupRequired ||
+      _check?.phase == ExperimentalRecoveryCheckPhase.cleanupRequired ||
+      (widget.services?.actionCleanupRequired?.call() ?? false);
   bool get unlocked => widget.wallet.phase == ExperimentalWalletPhase.ready;
   int get keys => widget.wallet.reviewedListing?.recovery?.entries.length ?? 0;
   @override
@@ -71,7 +93,9 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
         widget.authenticationOwnsFocus?.call() == true;
     if (state != AppLifecycleState.resumed &&
         !ownAuth &&
-        !(_setup?.awaitingExternalSelection ?? false)) {
+        !(_setup?.awaitingExternalSelection ?? false) &&
+        !(_check?.awaitingExternalSelection ?? false) &&
+        !(widget.services?.awaitingExternalSelection?.call() ?? false)) {
       unawaited(_cancel());
     }
   }
@@ -81,6 +105,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     widget.revision.removeListener(changed);
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_setup?.dispose().catchError((Object _) {}));
+    unawaited(_check?.dispose().catchError((Object _) {}));
     if (_otherAction) {
       unawaited(
         widget.services?.cancelAction?.call().catchError((Object _) {}),
@@ -90,16 +115,17 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
   }
 
   Future<void> _cancel() async {
-    final wasCleanup =
-        _setup?.phase == ExperimentalRecoverySetupPhase.cleanupRequired;
+    final wasCleanup = cleanupRequired;
     try {
       await Future.wait([
         if (_setup != null) _setup!.cancel(),
+        if (_check != null) _check!.cancel(),
         if (_otherAction && widget.services?.cancelAction != null)
           widget.services!.cancelAction!(),
         widget.wallet.lock(),
       ]);
-      if (wasCleanup && mounted && !(_setup?.isBusy ?? false)) {
+      if (!(widget.services?.actionBusy?.call() ?? false)) _otherAction = false;
+      if (wasCleanup && mounted && !busy) {
         _message = 'Cleanup finished. Check your saved key.';
       }
     } catch (_) {
@@ -235,23 +261,50 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
         _message = 'This could not finish. Your existing wallet has been kept.';
       }
     } finally {
-      _otherAction = false;
+      _otherAction = widget.services?.actionBusy?.call() ?? false;
       if (mounted) setState(() => _pending = false);
     }
   }
 
-  String? get progress => switch (_setup?.phase) {
-    ExperimentalRecoverySetupPhase.choosing => 'Choose where to save your key.',
-    ExperimentalRecoverySetupPhase.unlocking =>
-      'Unlock your wallet to continue.',
-    ExperimentalRecoverySetupPhase.preparing => 'Preparing your recovery key…',
-    ExperimentalRecoverySetupPhase.saving => 'Saving your recovery key…',
-    ExperimentalRecoverySetupPhase.checking => 'Checking the saved key…',
-    ExperimentalRecoverySetupPhase.registering => 'Finishing key setup…',
-    ExperimentalRecoverySetupPhase.cleanupRequired =>
-      'Cleanup needs another try.',
-    _ => null,
-  };
+  Future<void> _checkSavedKey() async {
+    if (busy) return;
+    final factory = widget.services?.createCheck;
+    if (factory == null) return;
+    final check = factory(changed);
+    if (!identical(check.wallet, widget.wallet)) {
+      await check.dispose();
+      throw StateError('Recovery check belongs to another wallet');
+    }
+    _check = check;
+    await _action(check.start, 'This key opens your wallet.');
+  }
+
+  String? get progress =>
+      widget.services?.actionProgress?.call() ??
+      switch (_check?.phase) {
+        ExperimentalRecoveryCheckPhase.choosing =>
+          'Choose your saved recovery key.',
+        ExperimentalRecoveryCheckPhase.unlocking =>
+          'Unlock your wallet to check this key.',
+        ExperimentalRecoveryCheckPhase.checking => 'Checking your saved key…',
+        ExperimentalRecoveryCheckPhase.cleanupRequired =>
+          'Cleanup needs another try.',
+        _ => null,
+      } ??
+      switch (_setup?.phase) {
+        ExperimentalRecoverySetupPhase.choosing =>
+          'Choose where to save your key.',
+        ExperimentalRecoverySetupPhase.unlocking =>
+          'Unlock your wallet to continue.',
+        ExperimentalRecoverySetupPhase.preparing =>
+          'Preparing your recovery key…',
+        ExperimentalRecoverySetupPhase.saving => 'Saving your recovery key…',
+        ExperimentalRecoverySetupPhase.checking => 'Checking the saved key…',
+        ExperimentalRecoverySetupPhase.registering => 'Finishing key setup…',
+        ExperimentalRecoverySetupPhase.cleanupRequired =>
+          'Cleanup needs another try.',
+        _ => null,
+      };
   @override
   Widget build(BuildContext context) {
     final services = widget.services;
@@ -294,8 +347,13 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                     icon: Icons.fact_check_outlined,
                     label: 'Check',
                     tooltip: 'Check recovery key',
-                    onPressed: services?.checkKey == null || busy
+                    onPressed:
+                        (services?.checkKey == null &&
+                                services?.createCheck == null) ||
+                            busy
                         ? null
+                        : services?.createCheck != null
+                        ? _checkSavedKey
                         : () => _action(
                             services!.checkKey,
                             'This key opens your wallet.',
@@ -360,12 +418,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: _cancel,
-                    child: Text(
-                      _setup?.phase ==
-                              ExperimentalRecoverySetupPhase.cleanupRequired
-                          ? 'Retry cleanup'
-                          : 'Cancel',
-                    ),
+                    child: Text(cleanupRequired ? 'Retry cleanup' : 'Cancel'),
                   ),
                 ),
             ],

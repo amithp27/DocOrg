@@ -33,15 +33,17 @@ public final class RecoveryChannelProof {
         final ExperimentalRootKeyBridge roots=new ExperimentalRootKeyBridge();
         final ExperimentalRecoveryFileBridge bridge;
         final String token=String.format("%032x",++sequence);
-        final Path path;
-        Fixture(Path directory,boolean admitted)throws Exception {
+        final Path path;final boolean readOnly;
+        Fixture(Path directory,boolean admitted)throws Exception {this(directory,admitted,false);}
+        Fixture(Path directory,boolean admitted,boolean readOnly)throws Exception {
+            this.readOnly=readOnly;
             path=Files.createFile(directory.resolve("generated-kit-"+sequence));
             activity.resolver.path=path;
             bridge=new ExperimentalRecoveryFileBridge(activity,channel,roots,admitted);
             mainThread(bridge::resume);
         }
         Map<String,Object> args(){return new HashMap<>(Map.of("destination",token));}
-        CompletableFuture<MethodChannel.Response> choose(){return channel.call("chooseKitDestination",args());}
+        CompletableFuture<MethodChannel.Response> choose(){return channel.call(readOnly?"chooseKitSource":"chooseKitDestination",args());}
         void result(String uri,int result)throws Exception {
             mainThread(()->bridge.activityResult(activity.request,result,
                 uri==null?null:new Intent().setData(Uri.parse(uri))));
@@ -56,7 +58,11 @@ public final class RecoveryChannelProof {
             args.put("store",ExperimentalRootKeyBridge.store());args.put("bytes",input);
             return channel.call("saveKit",args);
         }
-        CompletableFuture<MethodChannel.Response> read(){return channel.call("readKitBack",args());}
+        CompletableFuture<MethodChannel.Response> read(){
+            Map<String,Object> args=args();
+            if(readOnly){args.put("enrollment",ExperimentalRootKeyBridge.ENROLLMENT);args.put("store",ExperimentalRootKeyBridge.store());}
+            return channel.call(readOnly?"readKit":"readKitBack",args);
+        }
         void close()throws Exception {ok(channel.call("close",args()));mainThread(bridge::destroy);}
     }
     private static byte[] bytes(){byte[] value=new byte[159];for(int i=0;i<value.length;i++)value[i]=(byte)(i+1);return value;}
@@ -153,6 +159,46 @@ public final class RecoveryChannelProof {
             // test may release it; production retains this owner for reconciliation.
             unknownClose.activity.resolver.descriptor.failClose=false;
             unknownClose.activity.resolver.descriptor.close();mainThread(unknownClose.bridge::destroy);cases++;
+
+            Fixture source=new Fixture(directory,true,true);Files.write(source.path,bytes());source.select();
+            byte[] original=Files.readAllBytes(source.path);
+            byte[] actual=(byte[])joined(source.read()).value;
+            check(Arrays.equals(actual,original),"Read-only source returned wrong bytes");Arrays.fill(actual,(byte)0);
+            denied(source.read());denied(source.save(bytes()));
+            check(Arrays.equals(original,Files.readAllBytes(source.path)),"Read-only source modified original");
+            check(source.activity.resolver.modes.equals(java.util.List.of("r")),"Source requested write permission/mode");source.close();cases++;
+
+            for(int length:new int[]{0,158,160}) {
+                Fixture invalid=new Fixture(directory,true,true);Files.write(invalid.path,new byte[length]);invalid.select();
+                denied(invalid.read());check(Files.size(invalid.path)==length,"Input bounds modified original");invalid.close();cases++;
+            }
+            Fixture noPresence=new Fixture(directory,true,true);Files.write(noPresence.path,bytes());noPresence.select();
+            noPresence.roots.fresh=false;denied(noPresence.read());check(!noPresence.activity.resolver.opened,"Expired source opened before authentication");noPresence.close();cases++;
+
+            Fixture lateSource=new Fixture(directory,true,true);Files.write(lateSource.path,bytes());lateSource.select();
+            lateSource.activity.resolver.holdOpen=true;lateSource.activity.resolver.entered=new CountDownLatch(1);lateSource.activity.resolver.release=new CountDownLatch(1);
+            CompletableFuture<MethodChannel.Response> pendingRead=lateSource.read();
+            check(lateSource.activity.resolver.entered.await(5,TimeUnit.SECONDS),"Source open not held");
+            CompletableFuture<MethodChannel.Response> sourceCancel=lateSource.channel.call("interrupt",lateSource.args());
+            check(lateSource.activity.resolver.signal.cancellation.await(5,TimeUnit.SECONDS),"Source open not cancelled");
+            check(!sourceCancel.isDone(),"Source cancellation forgot late open");lateSource.activity.resolver.release.countDown();
+            ok(sourceCancel);denied(pendingRead);check(Arrays.equals(Files.readAllBytes(lateSource.path),bytes()),"Cancelled source changed original");lateSource.close();cases++;
+
+            Fixture heldRead=new Fixture(directory,true,true);Files.write(heldRead.path,bytes());heldRead.select();
+            android.os.ParcelFileDescriptor.readEntered=new CountDownLatch(1);android.os.ParcelFileDescriptor.allowRead=new CountDownLatch(1);
+            android.os.ParcelFileDescriptor.HOLD_READ.set(true);pendingRead=heldRead.read();
+            check(android.os.ParcelFileDescriptor.readEntered.await(5,TimeUnit.SECONDS),"Source read not held");
+            check(android.os.ParcelFileDescriptor.readBuffer[0]!=0,"Held read had no generated secret");
+            sourceCancel=heldRead.channel.call("interrupt",heldRead.args());
+            check(heldRead.activity.resolver.descriptor.closedSignal.await(5,TimeUnit.SECONDS),"Source close did not precede join");
+            check(Arrays.equals(android.os.ParcelFileDescriptor.readBuffer,new byte[160]),"Active input buffer not wiped before cancellation wait");
+            check(!sourceCancel.isDone(),"Source read not joined");android.os.ParcelFileDescriptor.allowRead.countDown();
+            ok(sourceCancel);denied(pendingRead);heldRead.close();cases++;
+
+            Fixture failedInputClose=new Fixture(directory,true,true);Files.write(failedInputClose.path,bytes());failedInputClose.select();
+            failedInputClose.activity.resolver.failClose=true;denied(failedInputClose.read());denied(failedInputClose.channel.call("close",failedInputClose.args()));
+            check(Arrays.equals(Files.readAllBytes(failedInputClose.path),bytes()),"Failed source cleanup changed original");
+            failedInputClose.activity.resolver.descriptor.failClose=false;failedInputClose.activity.resolver.descriptor.close();mainThread(failedInputClose.bridge::destroy);cases++;
 
             check(Os.count()==0,"Generated host descriptor leak");
             System.out.println("PASS_RECOVERY_CHANNEL cases="+cases+" scope=compiled-handler-host-shims");

@@ -13,6 +13,8 @@ final class FaultPort implements ExperimentalEnrollmentRootPort {
   String? fault;
   int commits = 0;
   int installs = 0;
+  Future<void> Function(Uint8List)? beforeRead;
+  Future<void> Function()? beforeHead;
   @override
   String? get enrollmentId => memory.enrollmentId;
   @override
@@ -53,9 +55,14 @@ final class FaultStore implements ExperimentalSyntheticCiphertextStore {
   }
 
   @override
-  Stream<Uint8List> readObject(Uint8List id) => delegate.readObject(id);
+  Stream<Uint8List> readObject(Uint8List id) async* {
+    await port.beforeRead?.call(id);
+    yield* delegate.readObject(id);
+  }
+
   @override
   Future<Uint8List?> readHead() async {
+    await port.beforeHead?.call();
     final result = await delegate.readHead();
     if (committed && port.fault == 'head-readback' && result != null)
       return Uint8List.fromList(result)..[0] ^= 1;

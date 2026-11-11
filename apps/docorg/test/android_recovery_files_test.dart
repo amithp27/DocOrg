@@ -49,6 +49,7 @@ void main() {
       calls.add(call.method);
       final args = call.arguments as Map;
       switch (call.method) {
+        case 'chooseKitSource':
         case 'chooseKitDestination':
           expect(args.keys, ['destination']); // No secret/root before chooser.
           token = args['destination'] as String;
@@ -71,7 +72,12 @@ void main() {
           await saving?.future;
           if (failSave) throw PlatformException(code: 'unknown_write');
           return null;
+        case 'readKit':
         case 'readKitBack':
+          if (call.method == 'readKit') {
+            expect(args['enrollment'], scope!.enrollment);
+            expect(args['store'], scope!.store);
+          }
           readEntered.complete();
           await reading?.future;
           return Uint8List.fromList(List.generate(readLength, (i) => i % 256));
@@ -343,4 +349,68 @@ void main() {
       },
     );
   }
+  Future<ExperimentalAndroidRecoveryFile?> chooseSource() =>
+      ExperimentalAndroidRecoveryFile.chooseSource(
+        isCurrent: () => current,
+        scope: () => scope,
+        channel: channel,
+      );
+  test(
+    'read-only selected source binds after chooser and has no write capability',
+    () async {
+      final binding = scope;
+      scope = null;
+      final source = (await chooseSource())!;
+      scope = binding;
+      final bytes = await source.read();
+      expect(bytes.length, 159);
+      expect(() => source.save(Uint8List(159)), throwsStateError);
+      await expectLater(source.readback(), throwsStateError);
+      await expectLater(source.read(), throwsStateError);
+      bytes.fillRange(0, bytes.length, 0);
+      await source.close();
+      expect(calls, ['chooseKitSource', 'readKit', 'interrupt', 'close']);
+    },
+  );
+  test('read-only source and destination share exclusive admission', () async {
+    final source = (await chooseSource())!;
+    await expectLater(choose(), throwsStateError);
+    await source.close();
+    chooseEntered = Completer<void>();
+    final target = (await choose())!;
+    await expectLater(target.read(), throwsStateError);
+    expect(calls, isNot(contains('readKit')));
+  });
+  test('source requires current fresh binding before native read', () async {
+    final source = (await chooseSource())!;
+    scope = null;
+    await expectLater(source.read(), throwsStateError);
+    expect(calls, ['chooseKitSource']);
+  });
+  test(
+    'source read lost reply settles only after joined native cancellation',
+    () async {
+      final source = (await chooseSource())!;
+      reading = Completer<void>();
+      final read = source.read(),
+          failed = expectLater(source.read(), throwsStateError);
+      final revoked = expectLater(read, throwsStateError);
+      await failed;
+      await readEntered.future;
+      await source.close();
+      await revoked;
+      reading!.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(calls.where((c) => c == 'readKit').length, 1);
+    },
+  );
+  test(
+    'cancelled source chooser joins without reading or authenticating',
+    () async {
+      selected = false;
+      scope = null;
+      expect(await chooseSource(), isNull);
+      expect(calls, ['chooseKitSource', 'interrupt', 'close']);
+    },
+  );
 }

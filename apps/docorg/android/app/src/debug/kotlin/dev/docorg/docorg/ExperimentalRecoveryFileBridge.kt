@@ -13,6 +13,7 @@ import android.provider.DocumentsContract
 import android.system.Os
 import android.system.OsConstants
 import dev.docorg.docorg.storage.ExperimentalRecoveryKitFile
+import dev.docorg.docorg.storage.ExperimentalRecoveryKitInput
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -37,7 +38,7 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
         override fun error(code:String,message:String?,details:Any?)=once{delegate.error(code,message,details)}
         override fun notImplemented()=once{delegate.notImplemented()}
     }
-    private class Job(val token:String,val request:Int,val selection:Reply) {
+    private class Job(val token:String,val request:Int,val selection:Reply,val readOnly:Boolean) {
         val cancelled=AtomicBoolean(false)
         val notified=AtomicBoolean(false)
         val busy=AtomicBoolean(false)
@@ -45,6 +46,7 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
         val replyBytes=AtomicReference<ByteArray?>()
         val opening=AtomicReference<CancellationSignal?>()
         val owner=AtomicReference<ExperimentalRecoveryKitFile?>()
+        val input=AtomicReference<ExperimentalRecoveryKitInput?>()
         @Volatile var uri:Uri?=null
         @Volatile var selected=false
         @Volatile var enrollment:String?=null
@@ -95,7 +97,7 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
             throw job.acquisitionFailure!!
         }
     }
-    private inner class Provider(private val job:Job):ExperimentalRecoveryKitFile.Opener {
+    private inner class Provider(private val job:Job):ExperimentalRecoveryKitFile.Opener,ExperimentalRecoveryKitInput.Opener {
         private fun <T> open(mode:String,build:(ParcelFileDescriptor,String)->T):T {
             active(job)
             val signal=CancellationSignal();job.opening.set(signal)
@@ -159,10 +161,12 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
                 var failure:Exception?=null
                 try{job.opening.get()?.cancel()}catch(error:Exception){failure=error}
                 try{job.owner.get()?.interrupt()}catch(error:Exception){failure=failure?:error}
+                try{job.input.get()?.interrupt()}catch(error:Exception){failure=failure?:error}
                 // Join queued operations even when the helper had not started.
                 val barrier=CompletableFuture<Unit>()
                 io.execute{barrier.complete(Unit)};barrier.join()
                 try{job.owner.get()?.interrupt()}catch(error:Exception){failure=failure?:error}
+                try{job.input.get()?.interrupt()}catch(error:Exception){failure=failure?:error}
                 failure=failure?:job.acquisitionFailure
                 if(failure!=null)synchronized(job){job.interruption=null}
                 result.complete(failure)
@@ -177,6 +181,7 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
             interrupt(job).whenComplete { failure,unexpected ->
                 var error=failure?:unexpected?.let{IOException("Recovery cleanup failed",it)}
                 if(error==null)try{job.owner.get()?.close()}catch(problem:Exception){error=problem}
+                if(error==null)try{job.input.get()?.close()}catch(problem:Exception){error=problem}
                 if(error==null) {
                     job.uri=null;job.store?.fill(0);job.store=null
                     jobs.remove(job.token,job);remember(job.token)
@@ -201,16 +206,18 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
                 }};return
             }
             check(!destroyed&&foreground&&Build.VERSION.SDK_INT>=30)
-            if(call.method=="chooseKitDestination") {
+            if(call.method=="chooseKitDestination"||call.method=="chooseKitSource") {
                 if(!generatedSaveAdmitted){reply.error("not_admitted","Generated recovery file adapter is not admitted",null);return}
                 check(!forgotten(token)&&jobs.isEmpty()&&nextRequest<=0x7fff)
-                val job=Job(token,nextRequest++,reply);check(jobs.putIfAbsent(token,job)==null)
+                val readOnly=call.method=="chooseKitSource"
+                val job=Job(token,nextRequest++,reply,readOnly);check(jobs.putIfAbsent(token,job)==null)
                 requests[job.request]=job
-                val intent=Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                val intent=Intent(if(readOnly)Intent.ACTION_OPEN_DOCUMENT else Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE);type="text/plain"
-                    putExtra(Intent.EXTRA_TITLE,"DocSafe test recovery key.txt")
+                    if(!readOnly)putExtra(Intent.EXTRA_TITLE,"DocSafe test recovery key.txt")
                     putExtra(Intent.EXTRA_LOCAL_ONLY,true) // Also validate local authority on return.
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        if(readOnly)0 else Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 }
                 try{activity.startActivityForResult(intent,job.request)}
                 catch(_:Exception){requests.remove(job.request);jobs.remove(token,job);remember(token);reply.error("file_unavailable","System file picker unavailable",null)}
@@ -223,6 +230,7 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
             var copied:ByteArray?=null
             try {
                 if(call.method=="saveKit") {
+                    check(!job.readOnly)
                     check(raw!=null&&raw.size==ExperimentalRecoveryKitFile.KIT_BYTES&&job.owner.get()==null)
                     val enrollment=call.argument<String>("enrollment");check(id(enrollment))
                     val store=call.argument<ByteArray>("store")?.copyOf()?:error("Store required");check(store.size==16)
@@ -231,14 +239,26 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
                     job.enrollment=enrollment;job.store=store;job.generation=generation
                     copied=raw.copyOf();job.payload.set(copied)
                     job.owner.set(ExperimentalRecoveryKitFile(Provider(job)){active(job)})
-                } else check(call.method=="readKitBack")
+                } else if(call.method=="readKit") {
+                    check(job.readOnly&&job.input.get()==null)
+                    val enrollment=call.argument<String>("enrollment");check(id(enrollment))
+                    val store=call.argument<ByteArray>("store")?.copyOf()?:error("Store required");check(store.size==16)
+                    val generation=roots.authorizeStore(enrollment!!,store,false)
+                    roots.freshPresenceMillis(enrollment,store,generation)
+                    job.enrollment=enrollment;job.store=store;job.generation=generation
+                    job.input.set(ExperimentalRecoveryKitInput(Provider(job)){active(job)})
+                } else check(call.method=="readKitBack"&&!job.readOnly)
                 val payload=copied
                 io.execute {
                     var value:ByteArray?=null;var failure:Exception?=null
                     try {
                         active(job)
                         if(call.method=="saveKit")job.owner.get()!!.save(payload!!)
-                        else {value=job.owner.get()?.readback()?:error("No saved key");job.replyBytes.set(value)}
+                        else {
+                            value=if(call.method=="readKit")job.input.get()?.read()?:error("No selected key")
+                                else job.owner.get()?.readback()?:error("No saved key")
+                            job.replyBytes.set(value)
+                        }
                         active(job)
                     }catch(error:Exception){failure=error}
                     finally{payload?.fill(0);job.payload.compareAndSet(payload,null);job.busy.set(false)}

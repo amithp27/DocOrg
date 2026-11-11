@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
+import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 
 import 'dev/experimental_android_document_source.dart';
@@ -195,6 +196,27 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         accountAdapters: _accountAdapters,
         authenticationOwnsFocus: () => _custody?.awaitingAuthentication == true,
         recoveryServices: ExperimentalRecoveryServices(
+          createCheck: (changed) => ExperimentalRecoveryCheck(
+            wallet: controller,
+            chooseSource: () => ExperimentalAndroidRecoveryFile.chooseSource(
+              isCurrent: () => mounted && identical(_controller, controller),
+              scope: () {
+                final store = _custody?.storeId;
+                if (!mounted ||
+                    store == null ||
+                    !{
+                      ExperimentalWalletPhase.ready,
+                      ExperimentalWalletPhase.working,
+                    }.contains(controller.phase)) {
+                  return null;
+                }
+                return (enrollment: controller.locator, store: store);
+              },
+            ),
+            cancelSelection: ExperimentalAndroidRecoveryFile.cancelSelection,
+            waitForForeground: _foreground,
+            onChanged: changed,
+          ),
           createSetup: (changed) => ExperimentalRecoverySetup(
             wallet: controller,
             chooseDestination: () => ExperimentalAndroidRecoveryFile.choose(

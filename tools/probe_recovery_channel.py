@@ -22,6 +22,7 @@ overrides = root / 'tools/recovery-channel-proof/stubs'
 stubs = {path.relative_to(base): path for path in base.rglob('*.java')}
 stubs.update({path.relative_to(overrides): path for path in overrides.rglob('*.java')})
 owner = root / 'apps/docorg/android/app/src/debug/java/dev/docorg/docorg/storage/ExperimentalRecoveryKitFile.java'
+input_owner = owner.with_name('ExperimentalRecoveryKitInput.java')
 proof = root / 'tools/recovery-channel-proof/RecoveryChannelProof.java'
 with tempfile.TemporaryDirectory(prefix='docsafe-recovery-channel-') as temporary:
     directory = Path(temporary)
@@ -29,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix='docsafe-recovery-channel-') as temporar
     classes.mkdir(mode=0o700)
     data.mkdir(mode=0o700)
     classpath = os.pathsep.join(map(str, [kotlin, stdlib[0]]))
-    sources = list(stubs.values()) + [owner, proof]
+    sources = list(stubs.values()) + [owner, input_owner, proof]
     subprocess.run([str(java / 'javac'), '-Xlint:all', '-cp', classpath, '-d', str(classes), *map(str, sources)], check=True, timeout=30)
     result = subprocess.run([str(java / 'java'), '-Xmx96m', '-cp', os.pathsep.join([str(classes), classpath]),
         'RecoveryChannelProof', str(data)], capture_output=True, text=True, timeout=60)
@@ -37,15 +38,16 @@ with tempfile.TemporaryDirectory(prefix='docsafe-recovery-channel-') as temporar
     if result.returncode:
         print(result.stderr[-8000:])
         result.check_returncode()
-    assert 'PASS_RECOVERY_CHANNEL cases=16' in result.stdout
+    assert 'PASS_RECOVERY_CHANNEL cases=24' in result.stdout
 evidence = root / '.local/verification/recovery-native-channel.json'
 evidence.parent.mkdir(parents=True, exist_ok=True)
 evidence.write_text(json.dumps({
     'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
     'class_sha256': hashlib.sha256(bytecode.read_bytes()).hexdigest(),
     'owner_sha256': hashlib.sha256(owner.read_bytes()).hexdigest(),
+    'input_sha256': hashlib.sha256(input_owner.read_bytes()).hexdigest(),
     'proof_sha256': hashlib.sha256(proof.read_bytes()).hexdigest(),
-    'shim_sha256': {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in sources[:-2]},
-    'host_cases': 16,
+    'shim_sha256': {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in stubs.values()},
+    'host_cases': 24,
     'scope': 'Actual compiled Kotlin handler/Java owner, real generated host files; simulated Android/provider/auth/codec; no device or production admission',
 }, indent=2) + '\n')

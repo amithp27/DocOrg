@@ -1,6 +1,6 @@
 # DocSafe development
 
-Current work: generated Android encrypted document/trip UI and retained recovery foundation. Recovery key saving is connected in the separate generated-wallet target; Check/Backup/Restore, real Select/Capture/login, scalable persistence and native recovery admission remain pending. The normal app/browser target is a fictional preview. Use generated data only; see [README](../README.md), [project log](project-log.md) and [handoff](RESUME.md) for current scoped evidence.
+Current work: generated Android encrypted document/trip UI and retained recovery foundation. Recovery key saving and read-only key checking are connected in the separate generated-wallet target; Backup/Restore, real Select/Capture/login, scalable persistence and native recovery admission remain pending. The normal app/browser target is a fictional preview. Use generated data only; see [README](../README.md), [project log](project-log.md) and [handoff](RESUME.md) for current scoped evidence.
 
 The verified Flutter/Dart SDK, JDK21 and Android SDK are installed under ignored `.toolchains/`. Exact sources/checksums are in [toolchain.json](../toolchain.json). Dependencies are resolved in the root [pubspec.lock](../pubspec.lock). Wrappers select project-local caches/JDK/SDK without changing global Java/Xcode settings. A fresh checkout must reinstall verified tools; SDK directories are not source artifacts.
 

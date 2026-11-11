@@ -1,7 +1,7 @@
 package android.content;
 import android.net.Uri;
 public final class Intent {
- public static final String ACTION_CREATE_DOCUMENT="create",CATEGORY_OPENABLE="open",EXTRA_TITLE="title",EXTRA_LOCAL_ONLY="local";
+ public static final String ACTION_CREATE_DOCUMENT="create",ACTION_OPEN_DOCUMENT="open-document",CATEGORY_OPENABLE="open",EXTRA_TITLE="title",EXTRA_LOCAL_ONLY="local";
  public static final int FLAG_GRANT_READ_URI_PERMISSION=1,FLAG_GRANT_WRITE_URI_PERMISSION=2;
  public String type;public boolean local;public String title;public Uri data;
  public Intent(){} public Intent(String action){}

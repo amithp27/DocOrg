@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
+import 'package:vault_crypto/experimental_recovery_check.dart';
 
 typedef ExperimentalRecoveryFileScope = ({String enrollment, Uint8List store});
 
@@ -36,12 +37,13 @@ final class _RecoveryFileBroker {
 /// bind fresh native authentication only when saving AFTER the chooser closes.
 /// No path/URI, replacement, deletion or fallback storage API is exposed.
 final class ExperimentalAndroidRecoveryFile
-    implements ExperimentalKitDestination {
+    implements ExperimentalKitDestination, ExperimentalKitSource {
   ExperimentalAndroidRecoveryFile._(
     this._broker,
     this._token,
     this._isCurrent,
     this._scope,
+    this._readOnly,
   );
   static const channelName = 'docsafe.experimental.recovery_files';
   static const kitBytes = 159;
@@ -52,6 +54,7 @@ final class ExperimentalAndroidRecoveryFile
       value.contains(RegExp('[1-9a-f]'));
   final _RecoveryFileBroker _broker;
   final String _token;
+  final bool _readOnly;
   final bool Function() _isCurrent;
   final ExperimentalRecoveryFileScope? Function() _scope;
   final _selectionSettled = Completer<void>();
@@ -75,6 +78,29 @@ final class ExperimentalAndroidRecoveryFile
     required bool Function() isCurrent,
     required ExperimentalRecoveryFileScope? Function() scope,
     MethodChannel channel = const MethodChannel(channelName),
+  }) => _choose(
+    isCurrent: isCurrent,
+    scope: scope,
+    channel: channel,
+    readOnly: false,
+  );
+
+  static Future<ExperimentalAndroidRecoveryFile?> chooseSource({
+    required bool Function() isCurrent,
+    required ExperimentalRecoveryFileScope? Function() scope,
+    MethodChannel channel = const MethodChannel(channelName),
+  }) => _choose(
+    isCurrent: isCurrent,
+    scope: scope,
+    channel: channel,
+    readOnly: true,
+  );
+
+  static Future<ExperimentalAndroidRecoveryFile?> _choose({
+    required bool Function() isCurrent,
+    required ExperimentalRecoveryFileScope? Function() scope,
+    required MethodChannel channel,
+    required bool readOnly,
   }) async {
     final broker = _RecoveryFileBroker.forChannel(channel);
     if (broker.owner != null) {
@@ -91,6 +117,7 @@ final class ExperimentalAndroidRecoveryFile
       token,
       isCurrent,
       scope,
+      readOnly,
     );
     broker.owner = owner;
     Object? failure;
@@ -99,7 +126,7 @@ final class ExperimentalAndroidRecoveryFile
       owner._started = true;
       final reply = await Future.any<Map<String, dynamic>?>([
         channel.invokeMapMethod<String, dynamic>(
-          'chooseKitDestination',
+          readOnly ? 'chooseKitSource' : 'chooseKitDestination',
           owner._args,
         ),
         owner._interrupted.future.then<Map<String, dynamic>?>(
@@ -188,19 +215,11 @@ final class ExperimentalAndroidRecoveryFile
   @override
   Future<void> save(Uint8List plaintextKit) {
     _fresh();
-    if (_writeAttempted || plaintextKit.length != kitBytes) {
+    if (_readOnly || _writeAttempted || plaintextKit.length != kitBytes) {
       throw StateError('Recovery save bounds/state');
     }
-    final scope = _scope();
-    if (scope == null ||
-        !_validId(scope.enrollment) ||
-        scope.store.length != 16 ||
-        scope.store.every((b) => b == 0)) {
-      throw StateError('Fresh recovery authentication required');
-    }
+    _bind();
     _writeAttempted = true; // Never retry an uncertain native write.
-    _enrollment = scope.enrollment;
-    _store = Uint8List.fromList(scope.store);
     final bytes = Uint8List.fromList(plaintextKit);
     _write = bytes;
     try {
@@ -224,16 +243,38 @@ final class ExperimentalAndroidRecoveryFile
     }
   }
 
+  void _bind() {
+    final scope = _scope();
+    if (scope == null ||
+        !_validId(scope.enrollment) ||
+        scope.store.length != 16 ||
+        scope.store.every((b) => b == 0)) {
+      throw StateError('Fresh recovery authentication required');
+    }
+    _enrollment = scope.enrollment;
+    _store = Uint8List.fromList(scope.store);
+  }
+
   @override
-  Future<Uint8List> readback() async {
+  Future<Uint8List> readback() => _readOnce(source: false);
+  @override
+  Future<Uint8List> read() => _readOnce(source: true);
+  Future<Uint8List> _readOnce({required bool source}) async {
     _fresh();
-    if (!_saved || _readAttempted) throw StateError('Recovery readback state');
+    if (source != _readOnly || (!source && !_saved) || _readAttempted) {
+      throw StateError('Recovery input state');
+    }
+    if (source) _bind();
     _readAttempted = true;
     try {
       await _operation(() async {
         final frame = await _channel.invokeMethod<Uint8List>(
-          'readKitBack',
-          _args,
+          source ? 'readKit' : 'readKitBack',
+          {
+            ..._args,
+            if (source) 'enrollment': _enrollment!,
+            if (source) 'store': _store!,
+          },
         );
         if (frame == null || frame.length != kitBytes) {
           throw const FormatException('Recovery readback bounds');

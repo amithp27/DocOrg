@@ -16,6 +16,7 @@ import 'experimental_document_import.dart';
 import 'experimental_retained_backup.dart';
 import 'experimental_recovery_envelope.dart';
 import 'experimental_recovery_candidate.dart';
+import 'experimental_recovery_kit.dart';
 import 'experimental_recovery_registry.dart';
 import 'experimental_public_recovery_envelope.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
@@ -384,6 +385,124 @@ final class ExperimentalEnrolledWalletSession {
       _recoveryCandidates.add(candidate);
       return candidate;
     });
+  }
+
+  /// Read-only check of a saved key against the exact authenticated current
+  /// registry, actual immutable wrapper and wallet head. No document plaintext,
+  /// root getter, new registration or claim of complete backup verification.
+  Future<void> verifySavedRecoveryKit({
+    required Uint8List reviewedHead,
+    required Uint8List encodedKit,
+  }) {
+    if (reviewedHead.length != ExperimentalWalletCatalogSession.headBytes ||
+        encodedKit.length != ExperimentalRecoveryKitCodec.encodedBytes) {
+      throw ArgumentError('Recovery check bounds');
+    }
+    _check();
+    final head = Uint8List.fromList(reviewedHead),
+        encoded = Uint8List.fromList(encodedKit);
+    void wipe() => encoded.fillRange(0, encoded.length, 0);
+    return _run(() async {
+      ExperimentalRecoveryKitMaterial? material;
+      SecureKey? secret, recovered;
+      ExperimentalWalletCatalogSession? keys, proof;
+      void revoke() {
+        wipe();
+        try {
+          material?.dispose();
+        } finally {
+          try {
+            secret?.dispose();
+          } finally {
+            try {
+              recovered?.dispose();
+            } finally {
+              try {
+                keys?.close();
+              } finally {
+                proof?.close();
+              }
+            }
+          }
+        }
+      }
+
+      try {
+        _childRegistration(revoke);
+        _check();
+        material = ExperimentalRecoveryKitCodec.decode(
+          sodium: _sodium,
+          encoded: encoded,
+        );
+        wipe();
+        if (!_sodium.memcmp(material.vaultId, _vault)) {
+          throw const FormatException('Recovery key belongs to another wallet');
+        }
+        final identity = material.envelopeId;
+        secret = material.takeSecret();
+        material.dispose();
+        material = null;
+        final current = await _store.readHead();
+        _check();
+        if (current == null || !_sodium.memcmp(current, head)) {
+          throw StateError('Wallet changed before recovery check');
+        }
+        keys = ExperimentalWalletCatalogSession.open(
+          sodium: _sodium,
+          rootKey: _root,
+          vaultId: _vault,
+        );
+        final selected = keys.openHead(head), bytes = BytesBuilder();
+        await for (final part in _store.readObject(selected.catalogId)) {
+          _check();
+          if (part.isEmpty ||
+              part.length > 65536 ||
+              bytes.length + part.length >
+                  ExperimentalWalletCatalogSession.maxPlaintextBytes + 93) {
+            throw const FormatException('Recovery check catalog bounds');
+          }
+          bytes.add(part);
+        }
+        _check();
+        final registry = keys.recovery(
+          keys.openCatalog(selected, bytes.takeBytes()),
+        );
+        final matches = registry?.entries
+            .where((entry) => _sodium.memcmp(entry.envelopeId, identity))
+            .toList();
+        if (matches == null || matches.length != 1) {
+          throw StateError('Key is not registered in this wallet');
+        }
+        final wrapper = await materializeExperimentalRecoveryEnvelope(
+          sodium: _sodium,
+          store: _store,
+          registration: matches.single,
+          checkActive: _check,
+          install: false,
+        );
+        _check();
+        recovered = ExperimentalRecoveryEnvelope.unwrap(
+          sodium: _sodium,
+          recoveryKey: secret,
+          expectedVaultId: _vault,
+          expectedEnvelopeId: identity,
+          encoded: wrapper,
+        );
+        proof = ExperimentalWalletCatalogSession.open(
+          sodium: _sodium,
+          rootKey: recovered,
+          vaultId: _vault,
+        );
+        proof.openHead(head); // Recovered root proves the actual wallet MAC.
+        final latest = await _store.readHead();
+        _check();
+        if (latest == null || !_sodium.memcmp(latest, head)) {
+          throw StateError('Wallet changed during recovery check');
+        }
+      } finally {
+        revoke();
+      }
+    }).whenComplete(wipe); // Also wipe if busy admission refuses before action.
   }
 
   /// Store/read back the immutable public envelope. A retry only reads the same
