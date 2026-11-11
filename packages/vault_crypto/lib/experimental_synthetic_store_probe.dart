@@ -12,16 +12,22 @@ import 'experimental_stream_pipeline.dart';
 import 'experimental_stream_encryption.dart';
 import 'experimental_wallet_catalog.dart';
 
-abstract interface class ExperimentalSyntheticCiphertextStore {
-  String get fixtureId;
+/// Opaque immutable read capability. Native adapters must hold exact process
+/// leases/snapshot ownership; this interface is not itself that proof.
+abstract interface class ExperimentalCiphertextSource {
   void Function()? get onRevoked;
   set onRevoked(void Function()? callback);
+  Stream<Uint8List> readObject(Uint8List id);
+  Future<Uint8List?> readHead();
+}
+
+abstract interface class ExperimentalSyntheticCiphertextStore
+    implements ExperimentalCiphertextSource {
+  String get fixtureId;
 
   /// Create one NEW immutable object without replacing any existing bytes.
   /// Failed/uncertain creation never grants automatic overwrite/delete authority.
   Future<void> installObject(Uint8List id, Stream<Uint8List> ciphertext);
-  Stream<Uint8List> readObject(Uint8List id);
-  Future<Uint8List?> readHead();
   Future<void> commitHead(Uint8List? expected, Uint8List next);
   Future<void> cancel();
   Future<void> close();
