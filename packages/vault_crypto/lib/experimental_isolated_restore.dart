@@ -1,5 +1,6 @@
 /// Bounded candidate restore into a NEW, empty owned destination. Synthetic only.
-/// No full retained-wallet schema, durable key enrollment or production admission.
+/// Retained linear history is supported; durable native enrollment and production
+/// admission remain separate from this portable restore engine.
 library;
 
 import 'dart:typed_data';
@@ -205,7 +206,7 @@ Future<String> restoreExperimentalCatalogArchive({
   ExperimentalBackupInventory? inventory;
   ExperimentalSyntheticCiphertextStore? store;
   final inventorySession = ExperimentalInventorySession();
-  Uint8List? encodedHead, catalogId;
+  Uint8List? encodedHead, catalogId, selectedEnvelope;
   List<ExperimentalRetainedSnapshot>? retainedSnapshots;
   void Function()? revokeHistory;
   var active = true, publicationAttempted = false, eligibleForCleanup = false;
@@ -258,6 +259,7 @@ Future<String> restoreExperimentalCatalogArchive({
           expectedEnvelopeId: envelopeId,
           encoded: bootstrap.envelope,
         );
+        final outerEnvelope = Uint8List.fromList(bootstrap.envelope);
         inventoryKey = sodium.crypto.kdf.deriveFromKey(
           masterKey: root!,
           context: 'DSINV001',
@@ -275,8 +277,9 @@ Future<String> restoreExperimentalCatalogArchive({
         );
         await inventory!.verifyObject(
           id: envelopeId,
-          ciphertext: Stream.value(bootstrap.envelope),
+          ciphertext: Stream.value(outerEnvelope),
         );
+        selectedEnvelope = outerEnvelope;
         keys = ExperimentalWalletCatalogSession.open(
           sodium: sodium,
           rootKey: root!,
@@ -414,23 +417,38 @@ Future<String> restoreExperimentalCatalogArchive({
     check();
     final head = keys!.headForCommit(verified, encodedHead!);
     final registry = keys!.recovery(opened);
+    String hex(Uint8List value) =>
+        value.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final occupied = <String>{
+      hex(catalogId!),
+      if (retained != null)
+        for (final snapshot in retained)
+          hex(keys!.openHead(snapshot.head).catalogId),
+      if (retainedCut != null)
+        for (final entry in retainedCut.payloads) hex(entry.id)
+      else
+        for (final doc in keys!.documents(opened))
+          for (final asset in doc.assets) hex(asset.payloadId),
+    };
+    if (selectedEnvelope == null || occupied.contains(hex(envelopeId))) {
+      throw const FormatException(
+        'Selected recovery restore identity collision',
+      );
+    }
+    var selectedIsRegistered = false;
     if (registry != null) {
-      String hex(Uint8List value) =>
-          value.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-      final occupied = <String>{
-        hex(catalogId!),
-        if (retained != null)
-          for (final snapshot in retained)
-            hex(keys!.openHead(snapshot.head).catalogId),
-        if (retainedCut != null)
-          for (final entry in retainedCut.payloads) hex(entry.id)
-        else
-          for (final doc in keys!.documents(opened))
-            for (final asset in doc.assets) hex(asset.payloadId),
-      };
       for (final entry in registry.entries) {
         if (occupied.contains(hex(entry.envelopeId)))
           throw const FormatException('Recovery restore identity collision');
+        if (sodium.memcmp(entry.envelopeId, envelopeId)) {
+          if (!sodium.memcmp(entry.recoveryEnvelope, selectedEnvelope!))
+            throw const FormatException(
+              'Selected recovery registration mismatch',
+            );
+          selectedIsRegistered = true;
+        }
+      }
+      for (final entry in registry.entries) {
         await materializeExperimentalRecoveryEnvelope(
           sodium: sodium,
           store: store!,
@@ -439,6 +457,17 @@ Future<String> restoreExperimentalCatalogArchive({
         );
         check();
       }
+    }
+    if (!selectedIsRegistered) {
+      await materializeExperimentalSelectedRecoveryEnvelope(
+        sodium: sodium,
+        store: store!,
+        vaultId: vault,
+        envelopeId: envelopeId,
+        recoveryEnvelope: selectedEnvelope!,
+        checkActive: check,
+      );
+      check();
     }
     publicationAttempted = true;
     await store!.commitHead(null, head);

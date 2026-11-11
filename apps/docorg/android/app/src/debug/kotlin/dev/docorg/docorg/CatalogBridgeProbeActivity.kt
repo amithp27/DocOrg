@@ -43,6 +43,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var documentSources: ExperimentalDocumentSourceBridge
     private lateinit var privateViews: ExperimentalPrivateViewBridge
     private lateinit var archives: ExperimentalArchiveDestinationBridge
+    private lateinit var recoveryFiles:ExperimentalRecoveryFileBridge
     private lateinit var channel: MethodChannel
     // Confined to io; these paths were created by this exact probe instance.
     private val fixtures = linkedMapOf<String, Path>()
@@ -55,6 +56,9 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage)
         archives = ExperimentalArchiveDestinationBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.archive_destination"),rootBridge)
+        recoveryFiles=ExperimentalRecoveryFileBridge(this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.recovery_files"),rootBridge,
+            generatedSaveAdmitted=true) // Generated-wallet debug target only; no production/source admission.
         documentSources = ExperimentalDocumentSourceBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)
         privateViews = ExperimentalPrivateViewBridge(this,
@@ -113,8 +117,13 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private fun invalidateEnrolledStorage(complete: (Exception?) -> Unit) {
         if(::archives.isInitialized) {
             archives.revokeAll { archiveError ->
-                invalidateViewsAndStorage { storageError -> complete(archiveError ?: storageError) }
+                invalidateRecoveryAndStorage { storageError -> complete(archiveError ?: storageError) }
             }
+        } else invalidateRecoveryAndStorage(complete)
+    }
+    private fun invalidateRecoveryAndStorage(complete:(Exception?)->Unit) {
+        if(::recoveryFiles.isInitialized)recoveryFiles.revokeAll { fileError ->
+            invalidateViewsAndStorage { storageError -> complete(fileError ?: storageError) }
         } else invalidateViewsAndStorage(complete)
     }
     private fun invalidateViewsAndStorage(complete: (Exception?) -> Unit) {
@@ -282,12 +291,14 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
         return null
     }
-    override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume() }
+    override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume();if(::recoveryFiles.isInitialized)recoveryFiles.resume() }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if(::recoveryFiles.isInitialized&&recoveryFiles.activityResult(requestCode,resultCode,data))return
         if(::documentSources.isInitialized && documentSources.activityResult(requestCode,resultCode,data))return
         super.onActivityResult(requestCode,resultCode,data)
     }
     override fun onPause() {
+        if(::recoveryFiles.isInitialized)recoveryFiles.pause()
         if(::archives.isInitialized)archives.pause()
         if(::privateViews.isInitialized)privateViews.revokeAll{}
         if(::documentSources.isInitialized)documentSources.pause()
@@ -302,6 +313,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        if(::recoveryFiles.isInitialized)recoveryFiles.destroy()
         if(::archives.isInitialized)archives.destroy()
         if(::privateViews.isInitialized)privateViews.destroy()
         if(::documentSources.isInitialized)documentSources.destroy()

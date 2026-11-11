@@ -6,10 +6,13 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
+import 'package:vault_crypto/experimental_recovery_setup.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 
 import 'dev/experimental_android_document_source.dart';
 import 'dev/experimental_android_private_view.dart';
+import 'dev/experimental_android_recovery_files.dart';
+import 'dev/recovery_page.dart';
 
 import 'dev/enrolled_wallet_page.dart';
 import 'dev/google_account_adapter.dart';
@@ -191,6 +194,29 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         controller: controller,
         accountAdapters: _accountAdapters,
         authenticationOwnsFocus: () => _custody?.awaitingAuthentication == true,
+        recoveryServices: ExperimentalRecoveryServices(
+          createSetup: (changed) => ExperimentalRecoverySetup(
+            wallet: controller,
+            chooseDestination: () => ExperimentalAndroidRecoveryFile.choose(
+              isCurrent: () => mounted && identical(_controller, controller),
+              scope: () {
+                final store = _custody?.storeId;
+                if (!mounted ||
+                    store == null ||
+                    !{
+                      ExperimentalWalletPhase.ready,
+                      ExperimentalWalletPhase.working,
+                    }.contains(controller.phase)) {
+                  return null;
+                }
+                return (enrollment: controller.locator, store: store);
+              },
+            ),
+            cancelSelection: ExperimentalAndroidRecoveryFile.cancelSelection,
+            waitForForeground: _foreground,
+            onChanged: changed,
+          ),
+        ),
         importGenerated: _importGenerated,
         sourceIntakeAvailable:
             ExperimentalAndroidDocumentSource.realIntakeAdmitted,

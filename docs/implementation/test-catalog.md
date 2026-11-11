@@ -519,3 +519,16 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Actual Java kit-file owner | Test real host write/readback/no-overwrite, identity/size changes, held IO and retained unknown descriptor close. |
 
 [Results, self-review and native admission limits](recovery-workflow.md).
+
+## Android recovery-file integration
+
+| Test name | Intent |
+| --- | --- |
+| Kit file selection/binding | Reserve one opaque owner before selection; send no key/enrollment to chooser; freshly bind exact enrolled store only at save. |
+| Kit file transport ownership | Copy caller input and read-only codec replies; return actual independent readback without changing framework buffers. |
+| Kit file cancellation | Join lost/late selection, save/read replies and reject stale native revocation or changed store. |
+| Kit file cleanup retention | Block replacement after failed interrupt/close, retry exact cleanup without another write and refuse storage fallback. |
+| Compiled native recovery lifecycle | Exercise actual Kotlin handler/Java owner with real host files and simulated Android/auth/provider: gate, local system authority, fresh presence, root generation/revoke, pause/destroy, malformed/repeated save, late open and unknown close. |
+| Standalone restore wrapper | Cache authenticated outer wrapper without fabricated registration; reject corrupt/failed/revoked writes before head publication and retain source. |
+
+Seventeen Flutter cases and16 compiled-handler host cases PASS; full app135 and crypto269VM/250Chrome pass. Host shims are tools-only and never enter APK. These checks do not admit actual Android provider, device authentication, export or repair. See [workflow](recovery-workflow.md).

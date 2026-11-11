@@ -18,6 +18,9 @@ final class Store implements ExperimentalSyntheticCiphertextStore {
       failCommit = false,
       failClose = false,
       corrupt = false,
+      corruptEnvelope = false,
+      failEnvelopeInstall = false,
+      revokeOnEnvelopeInstall = false,
       revokeOnInstall = false;
   @override
   String get fixtureId => 'isolated-generated';
@@ -30,9 +33,14 @@ final class Store implements ExperimentalSyntheticCiphertextStore {
       builder.add(part);
     }
     final bytes = builder.takeBytes();
+    if (files.containsKey(hex(id))) throw StateError('Immutable object exists');
+    if (id.last == 1 && failEnvelopeInstall)
+      throw StateError('Envelope create failed');
+    if (id.last == 1 && corruptEnvelope) bytes[bytes.length - 1] ^= 1;
     if (corrupt && id.last == 3) bytes[bytes.length - 1] ^= 1;
     files[hex(id)] = bytes;
     if (revokeOnInstall) onRevoked?.call();
+    if (id.last == 1 && revokeOnEnvelopeInstall) onRevoked?.call();
   }
 
   @override
@@ -113,6 +121,11 @@ void main() {
     expect(store.commits, 1);
     expect(store.cleaned, isFalse);
     expect(store.head, source.head);
+    expect(
+      store.files[hex(id(1))],
+      source.envelope,
+      reason: 'Standalone restore retains its authenticated outer wrapper',
+    );
     for (final entry in source.payloads.entries) {
       expect(store.files[entry.key], entry.value);
     }
@@ -139,6 +152,11 @@ void main() {
         'Synthetic passport',
       ]);
       expect(keys.documents(opened).first.personIds, {'self', 'family'});
+      expect(
+        keys.recovery(opened),
+        isNull,
+        reason: 'Caching a wrapper must not invent a registration or timestamp',
+      );
     } finally {
       keys.close();
     }
@@ -248,4 +266,21 @@ void main() {
       expect(store.commits, 0);
     },
   );
+  for (final fault in ['corrupt', 'install', 'revoke']) {
+    test(
+      'standalone outer cache $fault prevents publication and keeps source',
+      () async {
+        final original = Uint8List.fromList(source.envelope);
+        store.corruptEnvelope = fault == 'corrupt';
+        store.failEnvelopeInstall = fault == 'install';
+        store.revokeOnEnvelopeInstall = fault == 'revoke';
+        await expectLater(restore(), throwsA(anything));
+        expect(store.commits, 0);
+        expect(store.head, isNull);
+        expect(store.cleaned, isTrue);
+        expect(source.envelope, original);
+        expect(source.payloads, isNotEmpty);
+      },
+    );
+  }
 }
