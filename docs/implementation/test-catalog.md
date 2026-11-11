@@ -606,3 +606,15 @@ Seventeen Flutter cases and16 compiled-handler host cases PASS; full app135 and 
 | All-reader invalidation | Start every group before joining, retain errors and complete once after synchronous throws, duplicate and concurrent callbacks. |
 
 16 compiled broker host groups and9 join-helper groups/100 race rounds pass. Android/provider/codec shims are explicit; full Activity/device execution remains pending. See [ABI](restore-input-channel.md).
+
+## Standalone restore Dart client
+
+| Test name | Intent |
+| --- | --- |
+| Restore pair reservation | Admit one exact key/archive pair per channel/messenger before IO and block replacements through failed cleanup. |
+| Strict restore input transport | Bind both selected roles once, clone159-byte key, validate integer length/64KiB frames/exact EOF and refuse fallback/retry. |
+| Held and lost restore replies | Join chooser/binding/key/archive cancellation before individual replies, reject late results and retain failed interruption. |
+| Read-only key codec frames | Copy framework-owned immutable replies, clear owned keys on close/revoke, and reject late frames without mutating borrowed storage. |
+| Missing plugin scope | Treat only the initial chooser MissingPlugin as unallocated; missing cleanup keeps the exact owner retained. |
+
+32 Flutter transport cases/full app204 pass; native gate stays off until UI/integration checks.
