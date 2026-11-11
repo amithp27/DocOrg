@@ -14,6 +14,7 @@ import 'experimental_stream_pipeline.dart';
 import 'experimental_stream_encryption.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_catalog.dart';
+import 'experimental_history_budget.dart';
 
 final class ExperimentalImportedDocument {
   ExperimentalImportedDocument._(
@@ -145,6 +146,15 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       throw StateError('Missing committed wallet; recovery required');
     if (expected != null && !sodium.memcmp(expected, previous))
       throw StateError('Wallet changed; review before importing');
+    await requireExperimentalHistoryCapacity(
+      sodium: sodium,
+      rootKey: rootKey,
+      vaultId: vault,
+      head: previous,
+      readObject: store.readObject,
+      checkActive: check,
+    );
+    check();
     final previousHead = oldKeys.openHead(previous);
     final opened = oldKeys.openCatalog(
       previousHead,

@@ -13,6 +13,8 @@ import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_crypto/experimental_document_import.dart';
+import 'package:vault_crypto/experimental_history_budget.dart';
+import 'package:vault_crypto/experimental_retained_history.dart';
 import 'package:vault_crypto/experimental_stream_decryption.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
@@ -49,7 +51,12 @@ Map<String, int> distribution(List<int> values) {
 void main() {
   final enabled = Platform.environment['DOCSAFE_AMITH_RUN'] == '1';
   final scenarios = [
-    (id: 'BOUND128', people: 1, files: 128, types: false),
+    (
+      id: 'BOUND_HISTORY128',
+      people: 1,
+      files: ExperimentalRetainedCut.maxSnapshots - 1,
+      types: false,
+    ),
     (id: 'P01', people: 1, files: 10, types: false),
     (id: 'P02', people: 1, files: 100, types: false),
     (id: 'P05', people: 10, files: 1, types: false),
@@ -125,6 +132,8 @@ void main() {
               're-upload',
               'full retained backup/restore',
             ],
+            'document_types': kinds.map((kind) => kind.name).toList(),
+            'history_snapshot_budget': ExperimentalRetainedCut.maxSnapshots,
             'payloads': 'Generated patterned binary, 4096/8193/65536 bytes, no actual identity images or OCR',
             'results': results,
           }),
@@ -160,6 +169,20 @@ void main() {
             scenario.people *
             scenario.files *
             (scenario.types ? kinds.length : 1);
+        if (total > ExperimentalWalletCatalogSession.maxDocuments) {
+          results.add({
+            'id': scenario.id,
+            'files': total,
+            'types': kinds.length,
+            'status': 'not_executed_unsupported_current_prototype',
+            'reason': 'Required current-type count exceeds encrypted catalog capacity',
+          });
+          markTestSkipped(
+            'Current document-type workload exceeds prototype capacity; not an acceptance pass',
+          );
+          return;
+        }
+        final historyBoundary = scenario.id == 'BOUND_HISTORY128';
         final root = sodium.secureRandom(32),
             directory = await Directory('${temporary.path}/${scenario.id}')
                 .create(),
@@ -256,7 +279,8 @@ void main() {
               watch.elapsedMicroseconds;
           expect(current.documents.length, total);
           expect(current.household!.members.length, scenario.people - 1);
-          if (total == ExperimentalWalletCatalogSession.maxDocuments) {
+          if (historyBoundary ||
+              total == ExperimentalWalletCatalogSession.maxDocuments) {
             var consumed = false;
             Stream<Uint8List> excess() async* {
               consumed = true;
@@ -276,7 +300,9 @@ void main() {
                 knownPeople: household.personIds,
                 registerKeyRevocation: (_) {},
               ),
-              throwsStateError,
+              historyBoundary
+                  ? throwsA(isA<ExperimentalHistoryCapacityReached>())
+                  : throwsStateError,
             );
             expect(consumed, isFalse);
             expect(await store.readHead(), current.head);
@@ -353,48 +379,88 @@ void main() {
           } finally {
             keys.close();
           }
-          final renamed = household.withProfile(
-            ExperimentalPrivateProfile(
-              preferredName: 'Changed fictional owner',
-            ),
-          );
-          watch = Stopwatch()..start();
-          await updateExperimentalPrivateHousehold(
-            sodium: sodium,
-            rootKey: root,
-            vaultId: id(1),
-            store: store,
-            expectedHead: current.head,
-            household: renamed,
-            registerKeyRevocation: (_) {},
-          );
-          watch.stop();
-          measurements['profile_update_us'] = watch.elapsedMicroseconds;
-          final after = await list();
-          expect(after.documents.length, total);
-          expect(
-            after.household!.profile.preferredName,
-            'Changed fictional owner',
-          );
-          watch = Stopwatch()..start();
-          await deleteExperimentalDocument(
-            sodium: sodium,
-            rootKey: root,
-            vaultId: id(1),
-            store: store,
-            documentId: after.documents.last.documentId,
-            expectedHead: after.head,
-            registerKeyRevocation: (_) {},
-          );
-          watch.stop();
-          measurements['logical_delete_us'] = watch.elapsedMicroseconds;
-          expect((await list()).documents.length, total - 1);
+          if (!historyBoundary) {
+            final renamed = household.withProfile(
+              ExperimentalPrivateProfile(
+                preferredName: 'Changed fictional owner',
+              ),
+            );
+            watch = Stopwatch()..start();
+            await updateExperimentalPrivateHousehold(
+              sodium: sodium,
+              rootKey: root,
+              vaultId: id(1),
+              store: store,
+              expectedHead: current.head,
+              household: renamed,
+              registerKeyRevocation: (_) {},
+            );
+            watch.stop();
+            measurements['profile_update_us'] = watch.elapsedMicroseconds;
+            final after = await list();
+            expect(after.documents.length, total);
+            expect(
+              after.household!.profile.preferredName,
+              'Changed fictional owner',
+            );
+            watch = Stopwatch()..start();
+            await deleteExperimentalDocument(
+              sodium: sodium,
+              rootKey: root,
+              vaultId: id(1),
+              store: store,
+              documentId: after.documents.last.documentId,
+              expectedHead: after.head,
+              registerKeyRevocation: (_) {},
+            );
+            watch.stop();
+            measurements['logical_delete_us'] = watch.elapsedMicroseconds;
+            expect((await list()).documents.length, total - 1);
+          } else {
+            final before = Uint8List.fromList(current.head);
+            await expectLater(
+              updateExperimentalPrivateHousehold(
+                sodium: sodium,
+                rootKey: root,
+                vaultId: id(1),
+                store: store,
+                expectedHead: before,
+                household: household.withProfile(
+                  ExperimentalPrivateProfile(
+                    preferredName: 'Refused generated change',
+                  ),
+                ),
+                registerKeyRevocation: (_) {},
+              ),
+              throwsA(isA<ExperimentalHistoryCapacityReached>()),
+            );
+            await expectLater(
+              deleteExperimentalDocument(
+                sodium: sodium,
+                rootKey: root,
+                vaultId: id(1),
+                store: store,
+                documentId: current.documents.last.documentId,
+                expectedHead: before,
+                registerKeyRevocation: (_) {},
+              ),
+              throwsA(isA<ExperimentalHistoryCapacityReached>()),
+            );
+            expect(await store.readHead(), before);
+            expect((await list()).documents.length, total);
+            measurements['profile_update_refused_without_publication'] = true;
+            measurements['logical_delete_refused_without_publication'] = true;
+            measurements['history_snapshots'] =
+                ExperimentalRetainedCut.maxSnapshots;
+          }
           var bytes = 0;
           await for (final file in directory.list(followLinks: false)) {
             if (file is File) bytes += await file.length();
           }
           measurements.addAll({
-            'status': 'backend_synthetic_pass',
+            'status': historyBoundary
+                ? 'history_budget_boundary_pass'
+                : 'backend_synthetic_pass',
             'source_bytes': sourceBytes,
             'retained_native_store_bytes': bytes,
             'imports': distribution(imports),

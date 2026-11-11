@@ -17,6 +17,7 @@ import 'experimental_recovery_candidate.dart';
 import 'experimental_document_view.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_wallet_documents.dart';
+import 'experimental_history_budget.dart';
 
 enum ExperimentalWalletPhase {
   locked,
@@ -32,6 +33,7 @@ enum ExperimentalWalletProblem {
   operationFailed,
   cleanupFailed,
   observerFailed,
+  historyCapacity,
 }
 
 /// An in-process UI action scoped to one exact controller/unlock generation.
@@ -259,7 +261,9 @@ final class ExperimentalWalletController {
       return result;
     } catch (error, trace) {
       if (generation == _generation) {
-        _problem = ExperimentalWalletProblem.operationFailed;
+        _problem = error is ExperimentalHistoryCapacityReached
+            ? ExperimentalWalletProblem.historyCapacity
+            : ExperimentalWalletProblem.operationFailed;
         _scheduleLock();
       }
       if (archiveReceipt != null && error is! ExperimentalExportFailure) {

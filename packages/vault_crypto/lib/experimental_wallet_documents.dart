@@ -12,6 +12,7 @@ import 'experimental_stream_decryption.dart';
 import 'experimental_recovery_registry.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_catalog.dart';
+import 'experimental_history_budget.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -378,6 +379,15 @@ Future<void> _rewriteExperimentalWallet({
     session.check();
     if (current == null || !sodium.memcmp(current, expected))
       throw StateError('Wallet changed; refresh before change');
+    await requireExperimentalHistoryCapacity(
+      sodium: sodium,
+      rootKey: rootKey,
+      vaultId: vaultId,
+      head: current,
+      readObject: store.readObject,
+      checkActive: session.check,
+    );
+    session.check();
     final head = session.keys!.openHead(current);
     final opened = session.keys!.openCatalog(
       head,

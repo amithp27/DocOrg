@@ -1,0 +1,19 @@
+# Authenticated mutation history guard
+
+11 November2026. Imports and the central profile/family/trip/delete/recovery-registration rewrite now prove room for one more authenticated snapshot before consuming plaintext or staging objects. Recovery-key candidate creation also preflights before generating an otherwise unregistrable kit. At128 snapshots, mutations fail safely, leave the committed head/files unchanged and show a storage-update message. Initial state and metadata edits consume snapshots too;128 is not a promise of128 imports. Read/list/view/backup remain available. No trimming, reset, compaction or invented genesis is performed.
+
+The guard holds the caller's immutable/exclusive store context and checks revocation before key access. Each derived head/catalog key session closes before the next asynchronous read. Catalog reads are bounded to64KiB+93 bytes and frames to64KiB; catalog/snapshot identifiers cannot repeat. The shared catalog decrypt helper retains the existing digest/context/AEAD checks. A separate authenticated ancestry inspection skips bounded nonterminal metadata blocks and content-key unwraps, but is explicitly not a complete catalog/payload health proof. Full open/verify/export paths retain their full parsing and proof requirements. Empty genesis uses the full parser; schemas1–3 retain legacy handling. No serialized bytes, versions, cipher or key scheme changed.
+
+Legacy untracked ancestry remains untracked: this guard does not grant complete-backup status. Full retained export still rejects unknown ancestry. Migration/preservation, scalable paging and removing repeated historical payload checks remain open. This is a bounded prototype resource policy, not final long-term wallet capacity.
+
+| Test name | Intent |
+| --- | --- |
+| History guard14 | Prove127→128 and overflow behavior, source/staging preservation, metadata/key/controller failure classification, legacy/stale/repeated/corrupt/bounded ancestry and revocation before freed-root access. |
+| Catalog/ancestry focused25 | Compare schemas1–5 with full parsing and reject altered/foreign/closed-key contexts; retain ordinary catalog proof behavior. |
+| Amith rerun7 executed/2 skipped | Exercise462 generated host files, including127-document/128-snapshot boundary and unchanged import/profile/delete refusal; explicitly skip unsupported150-document cases. |
+
+Final crypto393VM/374Chrome, app214 and clean analyzers PASS. Generated/normal Android ARM64 builds pass; normal output restored. Candidate `.local/verification/docsafe-history-guard.apk` SHA256 `c0505dcf6663c65672f90cfc7151ecb41d7eaeb9e469e35c72d9ca1c1efab430`, not installed. Logs/report remain ignored local evidence; the [Amith ledger](2026-11-10-amith-tests.md) records exact timings and corrects the older572-versus672 arithmetic error. Native code is unchanged in this packet; earlier native results retain their own scope. No device/auth/provider/durability/security admission is inferred.
+
+Cost: every mutation can read/hash/decrypt up to128 small encrypted catalogs, without payload reads or nonterminal content-key unwraps in this preflight. Existing candidate publication and retained export have additional payload verification costs. Measured import p95 was39–128ms for small generated binary files on this Mac, not large-file/device/release evidence. Effective capacity is deliberately lower when metadata history consumes the bound; a preservation migration must precede removing this limit.
+
+No phone/emulator, real documents/accounts/cloud, usage tracking or subagents. User color images and fictional browser/server retained. Next: bounded read-only local public-record/ciphertext source for repair after old-device-key loss, then honest legacy preservation and scalable indexing. Continue through the source checkpoint; phone validation last.

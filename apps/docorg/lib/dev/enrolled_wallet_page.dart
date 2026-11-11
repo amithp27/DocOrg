@@ -582,6 +582,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                         wallet.problem ==
                                 ExperimentalWalletProblem.cleanupFailed
                             ? 'Wallet locked. Finish releasing the previous session before trying again.'
+                            : wallet.problem ==
+                                  ExperimentalWalletProblem.historyCapacity
+                            ? 'This wallet needs a storage update. Your existing files have been kept.'
                             : 'Could not finish. Unlock again to check your saved wallet.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: muted),

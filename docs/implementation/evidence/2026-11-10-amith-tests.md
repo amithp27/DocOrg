@@ -1,3 +1,22 @@
+# Latest execution update — 11 November2026
+
+The current document-type set is15. P18/P19 now each require150 documents and exceed the128-document prototype; they are explicitly NOT EXECUTED/UNSUPPORTED, despite historical12-type runs below. Rerun: six feasible user scenarios plus the new history boundary executed462 generated files across isolated native host stores; two unsupported cases were marked skipped, never acceptance passes. App E2E/device acceptance remains pending.
+
+| Case | Files | Result | Import p95 ms | Metadata p95 ms | Asset verify p95 ms |
+| --- | ---: | --- | ---: | ---: | ---: |
+| BOUND_HISTORY128 | 127 | Boundary pass;128th snapshot committed, next import/profile/delete refused unchanged | 128.084 | 3.327 | 9.273 |
+| P01 | 10 | Backend generated pass | 39.283 | 0.769 | 1.677 |
+| P02 | 100 | Backend generated pass | 105.420 | 2.640 | 7.111 |
+| P05 | 10 | Backend generated pass | 40.884 | 0.878 | 1.669 |
+| P06 | 100 | Backend generated pass | 107.234 | 2.518 | 7.282 |
+| P09 | 100 | Backend generated pass | 117.826 | 2.685 | 6.791 |
+| P17 | 15 | All current permitted types, backend generated pass | 46.749 | 0.786 | 1.854 |
+| P18/P19 | 150 each | Not executed: unsupported current prototype | — | — | — |
+
+Report .local/verification/amith-history-guard-20261111.json; concurrency1, macOS generated binary4096/8193/65536-byte files, actual Java filesystem coordinator/publication. Measurements are not encryption-only, release, actual-media, Android/iOS, cold-cache or long-duration capacity evidence. Import now includes bounded authenticated ancestry preflight; no format/cipher change. History includes initial state and metadata edits, so effective document count can be below the128-document catalog bound. The boundary case preserves127 documents and rejects another mutation without consuming its source/staging files; it does not trim history or claim legacy completeness.
+
+Historical result correction: the original eight-case JSON totals572 files, not672. Earlier dated log statements using672 are superseded by this verified count. Original12-type tables/results and BOUND128 below are retained as historical evidence and do not describe the current policy/type workload.
+
 # Amith scenario execution — 10 November 2026
 
 This is an execution ledger for [the requested scenarios](../amiths_tests.md), not product/security acceptance. All values/files are generated; no real identities, documents, accounts or phone credentials were used. No scenario is marked a full application pass from a narrower component test. Independent security review and production admission remain open.
@@ -29,7 +48,7 @@ Provisional host budgets, set before execution: import p95≤500ms, metadata que
 | P18 | 10 | 120 | 76.04 | 2.73 | 7.91 |
 | P19 | 1 | 120 | 77.15 | 3.02 | 8.11 |
 
-The separate BOUND128 run imported128 documents, then verified the129th import was rejected **before source consumption**, leaving the exact committed head unchanged (`limit_rejection_before_source_consumption=true`). This is a current prototype limitation, not the intended product capacity. Eight scenarios imported672 generated files; the boundary run added128 in a separate store.
+The separate BOUND128 run imported128 documents, then verified the129th import was rejected **before source consumption**, leaving the exact committed head unchanged (`limit_rejection_before_source_consumption=true`). This is a current prototype limitation, not the intended product capacity. Correction verified against the saved JSON on11 November: eight scenarios imported572 generated files (the earlier672 total was an arithmetic error); the boundary run added128 in a separate store.
 
 Reproduce from `packages/vault_crypto`, with a **new** ignored report path:
 

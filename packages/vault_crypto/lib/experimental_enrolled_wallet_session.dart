@@ -13,6 +13,7 @@ import 'experimental_device_enrollment.dart';
 import 'experimental_archive_acquisition.dart';
 import 'experimental_archive_export.dart';
 import 'experimental_document_import.dart';
+import 'experimental_history_budget.dart';
 import 'experimental_retained_backup.dart';
 import 'experimental_recovery_envelope.dart';
 import 'experimental_recovery_candidate.dart';
@@ -371,6 +372,15 @@ final class ExperimentalEnrolledWalletSession {
       if (current == null || !_sodium.memcmp(current, head)) {
         throw StateError('Wallet changed before recovery setup');
       }
+      await requireExperimentalHistoryCapacity(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+        head: current,
+        readObject: _store.readObject,
+        checkActive: _check,
+      );
+      _check();
       _recoveryCandidates.removeWhere((candidate) => candidate.isDisposed);
       _preparedRecovery.removeWhere((candidate, _) => candidate.isDisposed);
       if (_recoveryCandidates.length >= 2) {

@@ -167,6 +167,15 @@ final class ExperimentalVerifiedAsset {
   final ExperimentalPlaintextQuarantine _quarantine;
 }
 
+/// Authenticated ancestry only; no payload/content-key or complete health proof.
+final class ExperimentalCatalogAncestry {
+  ExperimentalCatalogAncestry._(this.tracksHistory, this._parent);
+  final bool tracksHistory;
+  final Uint8List? _parent;
+  Uint8List? get parentHead =>
+      _parent == null ? null : Uint8List.fromList(_parent);
+}
+
 final class ExperimentalWalletCatalogSession {
   ExperimentalWalletCatalogSession._(
     this._sodium,
@@ -474,7 +483,7 @@ final class ExperimentalWalletCatalogSession {
     }
   }
 
-  ExperimentalOpenedCatalog openCatalog(
+  (int, Uint8List) _openCatalogPlain(
     ExperimentalCatalogHead head,
     Uint8List encoded,
   ) {
@@ -512,6 +521,74 @@ final class ExperimentalWalletCatalogSession {
       key: _catalogKey,
       additionalData: header,
     );
+    return (version, plain);
+  }
+
+  /// Authenticate the exact head/digest/context/AEAD, then inspect bounded
+  /// ancestry without unwrapping document content keys. This is not full body
+  /// or payload verification. Legacy/genesis semantics still use the full
+  /// parser; no format version/primitive/commit proof is added or weakened.
+  ExperimentalCatalogAncestry inspectAuthenticatedAncestry(
+    ExperimentalCatalogHead head,
+    Uint8List encoded,
+  ) {
+    final (version, plain) = _openCatalogPlain(head, encoded);
+    try {
+      if (version < 4) {
+        final opened = openCatalog(head, encoded);
+        return ExperimentalCatalogAncestry._(
+          tracksHistory(opened),
+          parentHead(opened),
+        );
+      }
+      final reader = _Reader(plain);
+      final household = reader.u32();
+      if (household > ExperimentalPrivateHousehold.maxEncodedBytes)
+        throw const FormatException('Private household bounds');
+      reader.skip(household);
+      final trips = reader.u32();
+      if (trips < 1 || trips > ExperimentalPrivateTrips.maxEncodedBytes)
+        throw const FormatException('Private trip bounds');
+      reader.skip(trips);
+      if (version >= 5) {
+        final recovery = reader.u32();
+        if (recovery < 22 ||
+            recovery > ExperimentalRecoveryRegistry.maxEncodedBytes)
+          throw const FormatException('Recovery registry bounds');
+        reader.skip(recovery);
+      }
+      final marker = reader.u8();
+      if (marker != 0 && marker != 1)
+        throw const FormatException('History marker');
+      final parent = marker == 1 ? reader.bytes(headBytes) : null;
+      if (parent != null) {
+        final previous = openHead(parent);
+        if (_sodium.memcmp(previous.catalogId, head.catalogId) ||
+            _sodium.memcmp(previous.snapshotId, head.snapshotId))
+          throw const FormatException('Self-referencing history');
+      }
+      if (reader.u16() > maxDocuments)
+        throw const FormatException('Catalog document limit');
+      if (parent == null) {
+        // Full genesis validation is cheap: a valid genesis has no documents.
+        final opened = openCatalog(head, encoded);
+        return ExperimentalCatalogAncestry._(
+          tracksHistory(opened),
+          parentHead(opened),
+        );
+      }
+      checkActive();
+      return ExperimentalCatalogAncestry._(true, parent);
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+  }
+
+  ExperimentalOpenedCatalog openCatalog(
+    ExperimentalCatalogHead head,
+    Uint8List encoded,
+  ) {
+    final (version, plain) = _openCatalogPlain(head, encoded);
     final keys = <SecureKey>[];
     try {
       final reader = _Reader(plain);
@@ -932,6 +1009,12 @@ final class _Reader {
   final Uint8List data;
   int offset = 0;
   bool get done => offset == data.length;
+  void skip(int size) {
+    if (size < 0 || size > data.length - offset)
+      throw const FormatException('Truncated catalog');
+    offset += size;
+  }
+
   Uint8List bytes(int size) {
     if (size < 0 || size > data.length - offset)
       throw const FormatException('Truncated catalog');

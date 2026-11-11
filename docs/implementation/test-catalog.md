@@ -4,6 +4,8 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Authenticated mutation history guard14 | Enforce127→128/overflow, unchanged import/profile/delete/key setup, legacy/stale/corrupt/cyclic/bounded ancestry and revocation without keeping derived keys across IO. |
+| Current Amith host workloads7 executed/2 skipped | Measure462 generated files across feasible cases/history boundary and explicitly exclude150-document unsupported workloads. |
 | Incremental native object write finish/abort | Keep readers/commit/release excluded during an owned write and preserve committed data after cancellation. |
 | store probe saves verifies reopens and cancels with no original content-key handle | Exercise real candidate crypto over a test storage port with new key sessions and no persisted root. |
 | corrupt installed bytes never commit and still release the synthetic fixture | Prevent a damaged staged file from becoming a committed document. |
