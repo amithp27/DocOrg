@@ -39,3 +39,7 @@ The portable enrolled session/controller now accept an owned destination factory
 ## Current checks
 
 Sixteen mock-channel tests pass, adding held create/write reply cancellation to the preceding14 cases. Actual native helper host proofs have nine boundary groups, including retaining a verified candidate and refusing to erase it after fresh acquisition. The actual Android-compiled Kotlin handler passes eight host-harness cases with explicit authentication/Android/message shims and real host file/lock/flush operations. Source/class hashes and freshness are recorded. Neither test establishes physical native authentication, Android transport/filesystem behavior, kit readiness or a user backup flow. See [native-channel evidence](evidence/2026-11-11-native-archive-channel.md).
+
+## Native publication-to-handoff continuation
+
+Successful private publication now records a bounded one-use native read continuation bound to exact archive/enrollment/store/live native generation. Root revocation clears it; replay or old archives require actual fresh presence. No timestamp/generation is accepted from Dart, and this grants no key/plaintext/deletion authority. Ten actual compiled-handler host cases pass, extending the preceding eight with consumption/revocation/fresh fallback. See [handoff ABI](archive-handoff-channel.md); user export remains unwired/gated.

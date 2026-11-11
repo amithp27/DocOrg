@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(prefix='docsafe-archive-bridge-') as temporary:
     subprocess.run([str(JAVA / 'javac'), '-Xlint:all', '-cp', compile_classpath, '-d', str(classes), *map(str, sources)], check=True)
     classpath = os.pathsep.join(map(str, [classes, KOTLIN, stdlib[0]]))
     subprocess.run([str(JAVA / 'java'), '-cp', classpath, 'ArchiveChannelProof', str(data)], check=True, timeout=60)
-    record = {'source_sha256': hashlib.sha256(bridge_source.read_bytes()).hexdigest(),
+    record = {'host_cases': 10, 'source_sha256': hashlib.sha256(bridge_source.read_bytes()).hexdigest(),
               'class_sha256': hashlib.sha256(bridge_class.read_bytes()).hexdigest(),
               'kotlin_stdlib_sha256': hashlib.sha256(stdlib[0].read_bytes()).hexdigest(),
               'scope': 'Actual compiled bridge; host auth/Android/message shims, not device admission'}

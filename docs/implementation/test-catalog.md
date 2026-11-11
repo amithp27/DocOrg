@@ -557,3 +557,15 @@ Seventeen Flutter cases and16 compiled-handler host cases PASS; full app135 and 
 | Native published archive source | Test private publisher/reader/coordinator lease, retained original and missing/symlink/size/scope refusal. |
 
 16 new VM/Chrome cases and14 actual Java host groups PASS; full crypto307/288 PASS. Native channels/UI/physical admission still pending. See [authority](archive-handoff.md).
+
+## Native ciphertext handoff channels
+
+| Test name | Intent |
+| --- | --- |
+| Handoff client ownership | Reserve one source/target before native IO, freeze IDs, enforce bounds/EOF and retain exact failed owners. |
+| Handoff client cancellation | Join held chooser/create/read/write acknowledgments, refuse late data and preserve retry-only cleanup. |
+| Handoff codec ownership | Return mutable ciphertext copies while preserving read-only framework buffers, including late cancellation. |
+| Composed native handoff | Exercise actual compiled private publisher/shared capability/source/target with generated host files, no-overwrite, long-action continuation, root revocation and unknown acquisition/close retention. |
+| Published read continuation | Consume one native generation-bound grant, reject replay/root revocation and require fresh presence otherwise. |
+
+25 client cases, full app168, native handoff17/recovery24/private publisher10 host groups and clean analysis PASS. Native/UI backup admission remains off; see [ABI](archive-handoff-channel.md).

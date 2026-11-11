@@ -2,16 +2,9 @@ package dev.docorg.docorg
 
 import android.app.Activity
 import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.net.Uri
 import android.os.Build
-import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
-import android.os.ParcelFileDescriptor
-import android.provider.DocumentsContract
-import android.system.Os
-import android.system.OsConstants
 import dev.docorg.docorg.storage.ExperimentalRecoveryKitFile
 import dev.docorg.docorg.storage.ExperimentalRecoveryKitInput
 import io.flutter.embedding.android.FlutterActivity
@@ -44,16 +37,13 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
         val busy=AtomicBoolean(false)
         val payload=AtomicReference<ByteArray?>()
         val replyBytes=AtomicReference<ByteArray?>()
-        val opening=AtomicReference<CancellationSignal?>()
+        val capability=AtomicReference<ExperimentalLocalDocumentCapability?>()
         val owner=AtomicReference<ExperimentalRecoveryKitFile?>()
         val input=AtomicReference<ExperimentalRecoveryKitInput?>()
-        @Volatile var uri:Uri?=null
         @Volatile var selected=false
         @Volatile var enrollment:String?=null
         @Volatile var store:ByteArray?=null
         @Volatile var generation:Long?=null
-        @Volatile var acquisitionFailure:Exception?=null
-        @Volatile var unjoinedDescriptor:ParcelFileDescriptor?=null
         var interruption:CompletableFuture<Exception?>?=null
         var closing:CompletableFuture<Exception?>?=null
     }
@@ -80,65 +70,6 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
             check(roots.acceptsStore(enrollment,store,generation))
         }
     }
-    private fun local(uri:Uri) {
-        check(uri.scheme=="content"&&uri.authority in setOf(
-            "com.android.externalstorage.documents","com.android.providers.downloads.documents"))
-        check(DocumentsContract.isDocumentUri(activity,uri))
-        @Suppress("DEPRECATION")
-        val provider=activity.packageManager.resolveContentProvider(uri.authority!!,0)?:error("Provider unavailable")
-        check(provider.applicationInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)!=0)
-    }
-    private fun closeUnreturned(job:Job,descriptor:ParcelFileDescriptor) {
-        try {descriptor.close()}
-        catch(error:Exception) {
-            // Never guess/retry an uncertain numeric descriptor close.
-            job.unjoinedDescriptor=descriptor
-            job.acquisitionFailure=IOException("Recovery descriptor needs process reconciliation",error)
-            throw job.acquisitionFailure!!
-        }
-    }
-    private inner class Provider(private val job:Job):ExperimentalRecoveryKitFile.Opener,ExperimentalRecoveryKitInput.Opener {
-        private fun <T> open(mode:String,build:(ParcelFileDescriptor,String)->T):T {
-            active(job)
-            val signal=CancellationSignal();job.opening.set(signal)
-            var descriptor:ParcelFileDescriptor?=null
-            try {
-                active(job)
-                val uri=job.uri?:error("Missing selected document");local(uri)
-                descriptor=activity.contentResolver.openFileDescriptor(uri,mode,signal)?:error("Descriptor unavailable")
-                active(job)
-                val stat=Os.fstat(descriptor.fileDescriptor)
-                check(OsConstants.S_ISREG(stat.st_mode))
-                Os.lseek(descriptor.fileDescriptor,0,OsConstants.SEEK_SET)
-                val result=build(descriptor,"${stat.st_dev}:${stat.st_ino}")
-                descriptor=null // AutoClose stream now owns the exact descriptor.
-                return result
-            } finally {
-                job.opening.compareAndSet(signal,null)
-                descriptor?.let{closeUnreturned(job,it)}
-            }
-        }
-        override fun openWriter():ExperimentalRecoveryKitFile.Writer=open("rw") { descriptor,identity ->
-            val stream=ParcelFileDescriptor.AutoCloseOutputStream(descriptor)
-            object:ExperimentalRecoveryKitFile.Writer {
-                override fun identity()=identity
-                override fun size()=Os.fstat(stream.fd).st_size
-                override fun write(bytes:ByteArray){active(job);stream.write(bytes);active(job)}
-                override fun sync(){active(job);stream.fd.sync();active(job)}
-                override fun close(){stream.close()}
-            }
-        }
-        override fun openReader():ExperimentalRecoveryKitFile.Reader=open("r") { descriptor,identity ->
-            val stream=ParcelFileDescriptor.AutoCloseInputStream(descriptor)
-            object:ExperimentalRecoveryKitFile.Reader {
-                override fun identity()=identity
-                override fun size()=Os.fstat(stream.fd).st_size
-                override fun read(bytes:ByteArray,offset:Int,length:Int):Int {active(job);return stream.read(bytes,offset,length)}
-                override fun close(){stream.close()}
-            }
-        }
-        override fun interrupt(){job.opening.get()?.cancel()}
-    }
     private fun revoke(job:Job) {
         job.cancelled.set(true)
         job.payload.getAndSet(null)?.fill(0)
@@ -159,7 +90,7 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
             val result=CompletableFuture<Exception?>();job.interruption=result
             cleanup.execute {
                 var failure:Exception?=null
-                try{job.opening.get()?.cancel()}catch(error:Exception){failure=error}
+                try{job.capability.get()?.interrupt()}catch(error:Exception){failure=error}
                 try{job.owner.get()?.interrupt()}catch(error:Exception){failure=failure?:error}
                 try{job.input.get()?.interrupt()}catch(error:Exception){failure=failure?:error}
                 // Join queued operations even when the helper had not started.
@@ -167,7 +98,7 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
                 io.execute{barrier.complete(Unit)};barrier.join()
                 try{job.owner.get()?.interrupt()}catch(error:Exception){failure=failure?:error}
                 try{job.input.get()?.interrupt()}catch(error:Exception){failure=failure?:error}
-                failure=failure?:job.acquisitionFailure
+                failure=failure?:job.capability.get()?.acquisitionFailure
                 if(failure!=null)synchronized(job){job.interruption=null}
                 result.complete(failure)
             }
@@ -182,8 +113,9 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
                 var error=failure?:unexpected?.let{IOException("Recovery cleanup failed",it)}
                 if(error==null)try{job.owner.get()?.close()}catch(problem:Exception){error=problem}
                 if(error==null)try{job.input.get()?.close()}catch(problem:Exception){error=problem}
+                if(error==null)try{job.capability.get()?.release()}catch(problem:Exception){error=problem}
                 if(error==null) {
-                    job.uri=null;job.store?.fill(0);job.store=null
+                    job.capability.set(null);job.store?.fill(0);job.store=null
                     jobs.remove(job.token,job);remember(job.token)
                 }else synchronized(job){job.closing=null}
                 result.complete(error)
@@ -238,7 +170,7 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
                     roots.freshPresenceMillis(enrollment,store,generation)
                     job.enrollment=enrollment;job.store=store;job.generation=generation
                     copied=raw.copyOf();job.payload.set(copied)
-                    job.owner.set(ExperimentalRecoveryKitFile(Provider(job)){active(job)})
+                    job.owner.set(ExperimentalRecoveryKitFile(job.capability.get()?:error("Missing selected document")){active(job)})
                 } else if(call.method=="readKit") {
                     check(job.readOnly&&job.input.get()==null)
                     val enrollment=call.argument<String>("enrollment");check(id(enrollment))
@@ -246,7 +178,7 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
                     val generation=roots.authorizeStore(enrollment!!,store,false)
                     roots.freshPresenceMillis(enrollment,store,generation)
                     job.enrollment=enrollment;job.store=store;job.generation=generation
-                    job.input.set(ExperimentalRecoveryKitInput(Provider(job)){active(job)})
+                    job.input.set(ExperimentalRecoveryKitInput(job.capability.get()?:error("Missing selected document")){active(job)})
                 } else check(call.method=="readKitBack"&&!job.readOnly)
                 val payload=copied
                 io.execute {
@@ -281,12 +213,12 @@ class ExperimentalRecoveryFileBridge(private val activity:FlutterActivity,
             jobs.remove(job.token,job);remember(job.token)
             job.selection.success(mapOf("destination" to job.token,"selected" to false));return true
         }
-        job.uri=data.data!!
+        val uri=data.data!!
         io.execute {
             var failure:Exception?=null
             try {
                 check(!destroyed&&!job.cancelled.get()&&jobs[job.token]===job)
-                local(job.uri!!)
+                job.capability.set(ExperimentalLocalDocumentCapability.selected(activity,uri){active(job)})
                 check(!destroyed&&!job.cancelled.get()&&jobs[job.token]===job)
             }catch(error:Exception){failure=error}
             val error=failure

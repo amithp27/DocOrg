@@ -65,6 +65,21 @@ public final class ArchiveChannelProof {
         String happy=token(),archive=created(happy);prepared(happy);ok("publish",happy);ok("release",happy);
         require(Files.size(file(archive,".dsafe"))==196625);require(!Files.exists(file(archive,".backup.pending")));denied("read",happy);
 
+        roots.fresh=false;
+        bridge.authorizePublishedRead(ExperimentalRootKeyBridge.ENROLLMENT,ExperimentalRootKeyBridge.store(),roots.generation.get(),archive);
+        boolean consumed=false;
+        try{bridge.authorizePublishedRead(ExperimentalRootKeyBridge.ENROLLMENT,ExperimentalRootKeyBridge.store(),roots.generation.get(),archive);}
+        catch(IllegalStateException expected){consumed=true;}
+        require(consumed);roots.fresh=true;
+
+        String handoff=token(),handoffArchive=created(handoff);prepared(handoff);ok("publish",handoff);ok("release",handoff);
+        require(await(revoke())==null);roots.fresh=false;
+        boolean revokedPermit=false;
+        try{bridge.authorizePublishedRead(ExperimentalRootKeyBridge.ENROLLMENT,ExperimentalRootKeyBridge.store(),roots.generation.get(),handoffArchive);}
+        catch(IllegalStateException expected){revokedPermit=true;}
+        require(revokedPermit);roots.fresh=true;
+        bridge.authorizePublishedRead(ExperimentalRootKeyBridge.ENROLLMENT,ExperimentalRootKeyBridge.store(),roots.generation.get(),handoffArchive);
+
         String retained=token(),candidate=created(retained);prepared(retained);ok("interrupt",retained);ok("release",retained);
         require(Files.size(file(candidate,".backup.pending"))==196625);require(!Files.exists(file(candidate,".dsafe")));
 
@@ -96,7 +111,7 @@ public final class ArchiveChannelProof {
         require("cleanup_required".equals(failure.error));require(await(call("interrupt",failed)).error!=null);
         require(await(call("release",failed)).error!=null);require(await(revoke())!=null);require(Os.openCount()>0);
         require(Arrays.equals(Files.readAllBytes(sentinel),new byte[]{1,2,3}));
-        System.out.println("PASS_COMPILED_ARCHIVE_BRIDGE cases=8 auth_and_android_shims=true");
+        System.out.println("PASS_COMPILED_ARCHIVE_BRIDGE cases=10 auth_and_android_shims=true");
     }
     public static void main(String[] args){
         try{new ArchiveChannelProof(Paths.get(args[0]).toRealPath()).run();System.exit(0);}

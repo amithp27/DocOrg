@@ -15,6 +15,9 @@ kotlin = root / 'apps/docorg/build/app/tmp/kotlin-classes/debug'
 source = root / 'apps/docorg/android/app/src/debug/kotlin/dev/docorg/docorg/ExperimentalRecoveryFileBridge.kt'
 bytecode = kotlin / 'dev/docorg/docorg/ExperimentalRecoveryFileBridge.class'
 assert bytecode.is_file() and bytecode.stat().st_mtime_ns >= source.stat().st_mtime_ns, 'Rebuild debug before testing actual handler'
+capability_source = source.with_name('ExperimentalLocalDocumentCapability.kt')
+capability_class = bytecode.with_name('ExperimentalLocalDocumentCapability.class')
+assert capability_class.is_file() and capability_class.stat().st_mtime_ns >= capability_source.stat().st_mtime_ns, 'Rebuild shared local capability before testing'
 stdlib = list((root / '.toolchains/gradle-cache/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0').glob('*/*.jar'))
 assert len(stdlib) == 1
 base = root / 'tools/archive-channel-proof/stubs'
@@ -44,6 +47,8 @@ evidence.parent.mkdir(parents=True, exist_ok=True)
 evidence.write_text(json.dumps({
     'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
     'class_sha256': hashlib.sha256(bytecode.read_bytes()).hexdigest(),
+    'local_capability_source_sha256': hashlib.sha256(capability_source.read_bytes()).hexdigest(),
+    'local_capability_class_sha256': hashlib.sha256(capability_class.read_bytes()).hexdigest(),
     'owner_sha256': hashlib.sha256(owner.read_bytes()).hexdigest(),
     'input_sha256': hashlib.sha256(input_owner.read_bytes()).hexdigest(),
     'proof_sha256': hashlib.sha256(proof.read_bytes()).hexdigest(),

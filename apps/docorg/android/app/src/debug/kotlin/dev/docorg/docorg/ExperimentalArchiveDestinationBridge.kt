@@ -46,6 +46,8 @@ class ExperimentalArchiveDestinationBridge(private val activity: FlutterActivity
         override fun notImplemented()=once{delegate.notImplemented()}
     }
     private val jobs=ConcurrentHashMap<String,Job>()
+    private data class PublishedRead(val enrollment:String,val store:ByteArray,val generation:Long)
+    private val publishedReads=ConcurrentHashMap<String,PublishedRead>()
     private val admission=Any()
     private val retired=linkedSetOf<String>()
     private val io=Executors.newSingleThreadExecutor()
@@ -153,6 +155,7 @@ class ExperimentalArchiveDestinationBridge(private val activity: FlutterActivity
         }
     }
     fun revokeAll(complete:(Exception?)->Unit) {
+        publishedReads.clear() // Never carry a continuation grant into another root generation.
         val selected=jobs.values.toList()
         selected.forEach(::notifyRevoked)
         if(selected.isEmpty()){complete(null);return}
@@ -166,6 +169,28 @@ class ExperimentalArchiveDestinationBridge(private val activity: FlutterActivity
     fun destroy(){
         destroyed=true;channel.setMethodCallHandler(null)
         revokeAll{error->if(error==null){io.shutdown();cleanup.shutdown()}}
+    }
+
+    /** One native-only continuation of this generation's verified publication.
+     * Long foreground export need not fabricate a new timestamp or reprompt in
+     * the middle of ciphertext handoff. Older/consumed grants need actual fresh
+     * OS presence. This grants no deletion/plaintext/key or arbitrary path API.
+     */
+    fun authorizePublishedRead(enrollment:String,store:ByteArray,generation:Long,archive:String) {
+        check(!destroyed&&roots.acceptsStore(enrollment,store,generation))
+        id(archive)
+        val permit=publishedReads.remove(archive)
+        if(permit!=null) {
+            check(permit.enrollment==enrollment&&java.security.MessageDigest.isEqual(permit.store,store))
+            if(permit.generation==generation)return
+        }
+        roots.freshPresenceMillis(enrollment,store,generation)
+    }
+
+    private fun permitPublishedRead(job:Job) {
+        active(job)
+        while(publishedReads.size>=64)publishedReads.keys.firstOrNull()?.let{publishedReads.remove(it)}
+        publishedReads[job.archive]=PublishedRead(job.enrollment,job.store.copyOf(),job.generation)
     }
     private fun details(job:Job)=mapOf("destination" to job.token,"archive" to job.archive)
     private fun error(result:MethodChannel.Result,job:Job?,cleanupFailure:Boolean=false) {
@@ -235,7 +260,7 @@ class ExperimentalArchiveDestinationBridge(private val activity: FlutterActivity
                         "openRead"->{owner.openReadback();null}
                         "read"->owner.read()
                         "closeRead"->{owner.closeReadback();null}
-                        "publish"->{owner.publish{active(job)};null}
+                        "publish"->{owner.publish{active(job)};permitPublishedRead(job);null}
                         "abort"->{owner.abort();null}
                         "release"->{owner.close();job.released.set(true);jobs.remove(job.token,job);remember(job.token);null}
                         else->throw IOException("Unsupported archive operation")
