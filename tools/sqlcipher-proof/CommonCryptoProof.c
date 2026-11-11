@@ -7,6 +7,16 @@
 #include <string.h>
 #include <unistd.h>
 
+#ifndef DOCSAFE_REFERENCE_PROVIDER
+#define DOCSAFE_REFERENCE_PROVIDER "commoncrypto"
+#endif
+#ifndef DOCSAFE_REFERENCE_TEMP_OPTION
+#define DOCSAFE_REFERENCE_TEMP_OPTION "TEMP_STORE=3"
+#endif
+#ifndef DOCSAFE_REFERENCE_BANNER
+#define DOCSAFE_REFERENCE_BANNER "PASS_SQLCIPHER_COMMONCRYPTO_REFERENCE"
+#endif
+
 static void require(int ok, const char *label) {
   if (!ok) { fprintf(stderr, "FAIL_SQLCIPHER_REFERENCE %s\n", label); exit(1); }
 }
@@ -68,9 +78,9 @@ int main(int argc, char **argv) {
   int fd = open(healthy, O_CREAT | O_EXCL | O_WRONLY, 0600);
   require(fd >= 0, "new-exclusive-fixture"); require(close(fd) == 0, "fixture-close");
   sqlite3 *db = open_keyed(healthy, 0);
-  require(sqlite3_compileoption_used("TEMP_STORE=3"), "compiled-memory-only-temp");
+  require(sqlite3_compileoption_used(DOCSAFE_REFERENCE_TEMP_OPTION), "compiled-temp-policy");
   scalar(db, "PRAGMA cipher_version", "4.20.0 community");
-  scalar(db, "PRAGMA cipher_provider", "commoncrypto");
+  scalar(db, "PRAGMA cipher_provider", DOCSAFE_REFERENCE_PROVIDER);
   scalar(db, "PRAGMA cipher_status", "1");
   exec_ok(db, "PRAGMA cipher_memory_security=ON; PRAGMA temp_store=MEMORY;");
   scalar(db, "PRAGMA cipher_memory_security", "1");
@@ -110,6 +120,7 @@ int main(int argc, char **argv) {
   db = open_keyed(healthy, 0);
   scalar(db, "SELECT count(*) FROM generated", "1"); close_joined(db);
   require(sqlite3_shutdown() == SQLITE_OK, "shutdown");
-  puts("PASS_SQLCIPHER_COMMONCRYPTO_REFERENCE groups=6 app_provider_hardware_and_temp_spill_admission=false");
+  printf("sqlite_version=%s\n", sqlite3_libversion());
+  puts(DOCSAFE_REFERENCE_BANNER " groups=6 app_provider_hardware_and_temp_spill_admission=false");
   return 0;
 }

@@ -1,0 +1,27 @@
+# Android SQLCipher artifact and standalone reference
+
+12 November2026 IST. Candidate inspection/build evidence, not an app dependency, persistent index, hardware-custody or release admission.
+
+## Actual artifact inspection
+
+Official Maven Community `net.zetetic:sqlcipher-android:4.20.0@aar`,4050842 bytes, SHA256 `1e57857adfd29e2f5ddb4686e1e5ec6659920220d4bf182fdb5ef085b5577100`, matches published Maven SHA256. POM SHA9d882f462c6fb4063b1c3bfb3df913c5929bf8cf73d7f6787f341672f23c1549; module SHA92a4483933d8406e4de4698e28091c58845579895f897fc522d3ff05df6b37f8. Signature/source-to-binary reproduction NOT_RUN. Cache/report `.local/verification/sqlcipher-android-artifacts/20261111T200713687531Z-62947.json`. Reproducible bounded/pinned inspector `tools/audit_sqlcipher_android.py`; no dependency installation.
+
+Actual POM declares Kotlin stdlib2.2.10 compile and AndroidX sqlite2.7.0 runtime. Published AAR manifest minSDK23; AAR metadata minCompileSDK36/minAGP1.0.0. Installed Flutter extension compile36/min24 meets those declared numbers, not proven complete consumer compatibility. Source-build AGP9.3/JDK17/NDK25.2 settings are not automatically consumer requirements. Full resolved JVM/Kotlin/AndroidX graph remains open; C-only exports do not prove AndroidX can be omitted from an app.
+
+All expected `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` libraries inspected. Every ELF PT_LOAD has at least16384-byte alignment and matching file/virtual offsets modulo16384. This is not APK ZIP alignment or execution on a16KiB device. Core C open/key/query/statement/interrupt/close APIs and JNI_OnLoad exported. DT_NEEDED contains libdl/liblog/libc/libm. Native arm64 library2110992 bytes, SHA46a06f81da976f690c18c79e58f7742a2b1aa144301a35a0bb81ffa32da73756.
+
+No notice/license-like files found in the AAR. POM links Zetetic license authority; source-level audit identifies BSD-style SQLCipher/core, Android-derived JNI Apache2, public-domain SQLite/Android bindings/LibTomCrypt and a static C++ runtime notice obligation. Exact submodule/NDK notices and distribution attribution remain open. Local experiment is not redistribution/admission. Primary sources and remaining raw-key issues remain in [the candidate decision](../persistent-index-projection.md).
+
+## Standalone build and safe runtime preparation
+
+`tools/build_sqlcipher_android_reference.py` verifies artifact/library/generated header/amalgamation pins. Host default CommonCrypto six-group regression passes after compile-time provider/temp/banner parameterization. AndroidAPI23arm64 C reference compiles with installed NDK28.2 and Wall/Wextra/Werror against the inspected library; dynamic linkage inspected. Report `.local/verification/sqlcipher-android-native-attempts/20261111T201549588753Z-63017.json`, status BUILT_NOT_RUNTIME_ADMITTED. BinarySHA99adf51fde4906338ee664dbcc2701458f070c2c6c9acb3170c1cdd9e57e4d58. No app/Java-managed handle is used. Public32-byte pattern fixture key uses an owned mutable67-byte keyspec. This is not an application native key boundary or hardware fallback.
+
+`tools/probe_sqlcipher_owned_emulator.py` is prepared for the existing owned docsafe-api35/emulator-5580 only. It holds the shared lease for the full lifetime, verifies QEMU/API/ABI, borrows SDK/image read-only with DocSafe AVD/user homes and never accesses credentials, CE unlock, app data/root or a phone. Fresh nonce public fixture directory only; prior prefix remnants refuse. Exact guest input hashes, namespace, regular types/UID/modes/lengths checked before bounded pulls, public encrypted outputs compared, only verified closed files removed, guest synced and awake restored. PASS only after emulator join and no pending obligations. Actual emulator runtime NOT_RUN at this checkpoint.
+
+Independent pre-runtime review findings: cleanup owner was recorded after mkdir acknowledgement; restoration flags cleared before guest sync; a subsequent intermediate checkpoint published PASS before emulator shutdown. All fixed/re-reviewed. Atomic fsynced pending ownership now precedes allocations; clearance follows guest sync; TEARDOWN_PENDING persists until confirmed final join. Eight mock/temp guard tests pass, independently8PASS0.076s exit0. These are mocks, not Android runtime proof.
+
+Test-fixture corrections: initial five refusal tests accidentally all hit report-scope checks because /var temp roots differed from /private canonical paths; that coverage claim was withdrawn. Canonical roots and exact expected exceptions now enforce intended coverage. Lost-mkdir and failed-sync injections observe durable pending flags before the fault; positive mock observes no PASS before join and an empty owned namespace. An output-capture NameError was fixed. No SDK/device action occurred during these failures.
+
+## Next acceptance
+
+Run only this public standalone reference on the owned emulator under the lifetime guard, record actual results/cleanup/memory and restore/stop it. Then independently observe/replay as appropriate; do not infer APK/JNI initialization, ordinary SQLite symbol isolation, all temp/journal outputs, source-head binding, real root lifecycle or persistent-query admission. Build a separately reviewed owned native connection/key/statement boundary before any generated projection. Complete licenses, AndroidX/loader decisions, actual16KiB/runtime and production preservation/version/space/device gates separately. Amith full application stress/soak still waits for actual workflows/capacity.
