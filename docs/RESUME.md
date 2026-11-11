@@ -6,6 +6,10 @@ Continue through tasks/milestones/checkpoints without waiting. Phone validation 
 
 ## Latest milestone
 
+Preservation foundation: bounded all-object opaque-byte copier, no target head/enrollment publication/delete/export.27 VM/Chrome cases including4096 empty objects and corrupt/truncated readback; native coordinator pinned enumeration/readers21 actual host groups (sparse limits notactual8GiB). Unknown canonical .enc/empty objects retained; unknown names/staging/links/directories refuse intact. Full512VM/493Chrome/clean analysis, generated+normal ARM64 builds PASS; prior app247 unchanged Dart/UI. Existing coord17/source15/channel17/durability8+5/core20/pinned195 PASS. Candidate .local/verification/docsafe-preservation-source.apk SHA66847901411d748875d283ff92c22abdebb99f96a0adcdf61cad417b215c9176 uninstalled/normal output restored. No channel/UI wiring or migration/full-backup claim. [Authority](implementation/preservation-copy.md).
+
+Prior milestone
+
 Outer-session cleanup fixed: failed child callbacks separate from active registration, root failure independently retried/success skipped, late/reentrant/overlapping owners retained, and unresolved cleanup blocks admission/keeps lifecycle registration. Persistent kit set owns uncertain-envelope reconciliation; two regression failures were corrected before final passes. Eleven new owner fault cases/full485VM/466Chrome/app247/clean analyzers/generated+normal builds PASS. Candidate .local/verification/docsafe-session-cleanup.apk SHA0c1d99c94821cdd5d447d6f74509ae06a15ff76b36121c23f455fe6fdc9a918b uninstalled, normal output restored. [Authority](implementation/session-cleanup-ownership.md).
 
 Prior milestone
@@ -26,7 +30,7 @@ Earlier Recover UI candidate .local/verification/docsafe-local-recover-ui.apk SH
 
 ## Exact next action
 
-1. Implement bounded isolated byte-preservation copying of all opaque legacy/unreferenced objects, not just current catalog references. Require a complete immutable enumeration under caller-owned leases, exact bounds/source-head checks and destination readback; preserve originals/partial target on error. No enrollment/head publication, deletion, fake genesis or complete-backup claim from this component. Then native completeness/durability and explicit migration integration; do not mark migration complete from memory-port copying.
+1. Add isolated native staging target for opaque preservation, including zero-byte interrupted objects, with no head/enrollment publication. Require missing destination head/new immutable identities; preserve originals/uncertain writes. Compose actual native inventory/readers + portable copy + destination readback in generated host tests, then cover crash/disk-full/restart and explicit version-migration integration. Do not infer complete legacy history or admit native channel/UI from these component proofs.
 2. Continue legacy byte-preserving migration and scalable encrypted persistent paging/index. Never discard unknown old bytes or invent genesis/claim active-only recovery complete. Current128 docs/512 assets/64KiB,128 snapshots/8GiB,16 kits are prototype bounds, not product capacity. Retained walks now reuse exact proofs; remaining publication/transport and metadata-unwrapping costs still apply.
 3. Then real source/custom-type/MIME/re-upload/share/download admission, durable provider logout/session restoration and platforms/translations/OCR. Owned Google/Apple registrations are NOT set up; do not ask again or invent config/identity. Physical/security/platform validation LAST.
 

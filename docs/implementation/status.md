@@ -8,10 +8,10 @@ Owner: Codex. Continue through milestones/checkpoints; phone validation last; no
 | --- | --- |
 | Delivered | Gold fictional preview; separate encrypted generated wallet with documents/trips, profile/family persistence boundary, private viewing and account-independent recovery Key/Check/Backup/Restore. Real intake/login stay gated. |
 | Recovery core | Authenticated retained history, registered V5 wrappers, protected private export/isolated restore and fresh test-port enrollment; standalone restore retains selected wrapper. Legacy ancestry gaps refuse complete backup. |
-| Latest packet | Failed outer-session child/root cleanup remains owned/retryable, with admission blocked; uncertain-envelope kit readback preserved. [Authority](session-cleanup-ownership.md). |
-| Checks | Crypto485VM/466Chrome/app247, clean analyzers and generated/normal builds PASS. Eleven cleanup faults; prior15 aggregate cases/462-file Amith scopes retained. Native/physical admission unchanged. |
+| Latest packet | Bounded opaque-byte preservation copier plus native pinned all-object enumeration/readers, including empty objects; no head publication or migration/backup admission. [Authority](preservation-copy.md). |
+| Checks | Crypto512VM/493Chrome/clean analysis, native preservation21/coordination17/repair15+17/durability8+5 PASS; generated/normal builds PASS. Prior app247 unchanged scope. |
 | Device evidence | Prior S24 generated image/fresh View/expiry/background and storage/root/restart/250MiB checks; Pixel coordination/restarts. No phone interaction during current offline continuation. |
-| Next action | Bounded isolated legacy/unreferenced byte preservation with exact readback and no invented history; then preservation migrations and encrypted paging/resource indexing. |
+| Next action | Isolated native staging target and composed preservation-copy/readback; then crash/space/version migration integration and encrypted paging. |
 | Open gates | Actual provider/auth/device/security admission, owned Google/Apple config (not set up), legacy migration, source/re-upload/share, scalable encrypted paging, iOS/full browser and independent review. |
 | Continuity | Checkpoints verified by source bundle/mirror HEAD/all refs/fsck/SHA; local only, no runtime key/data or off-device protection. Preserve four user color images/existing phone data. Normal output restored; fictional local web/server unchanged. |
 

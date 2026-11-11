@@ -27,6 +27,20 @@ public final class ExperimentalStorageCoordinator {
     private static final Map<Path, Boolean> BUSY = new HashMap<>();
     public static final int MAX_HEAD_BYTES = 65536;
     public static final long MAX_OBJECT_BYTES = 252L * 1024 * 1024;
+    // Matches the portable candidate's 250MiB + bounded secretstream framing.
+    public static final long MAX_PRESERVATION_OBJECT_BYTES = 262228106L;
+    public static final int MAX_PRESERVATION_OBJECTS = 4096;
+    public static final long MAX_PRESERVATION_BYTES = 8L * 1024 * 1024 * 1024;
+
+    public static final class PreservationObject {
+        private final String objectId;
+        private final long length;
+        private PreservationObject(String objectId, long length) {
+            this.objectId = objectId; this.length = length;
+        }
+        public String objectId() { return objectId; }
+        public long length() { return length; }
+    }
 
     public interface DirectorySync { void sync(Path directory) throws IOException; }
     public interface Checkpoint { void reach(String step) throws IOException; }
@@ -306,12 +320,56 @@ public final class ExperimentalStorageCoordinator {
 
         /** No arbitrary filenames/paths. Returns an owned read handle, which caller must close. */
         public synchronized InputStream readObject(String objectId) throws IOException {
+            return readBoundedObject(objectId, false);
+        }
+
+        /** Internal exact-byte preservation reader, including empty interrupted
+         * objects. Requires a pinned reviewed head; grants no format validity.
+         * Not registered on any Android channel or migration UI.
+         */
+        public synchronized InputStream readPreservationObject(String objectId,
+                byte[] expectedHead, ActiveSession scope) throws IOException {
+            byte[] expected = expectedHead == null ? null : expectedHead.clone();
+            checkPreservation(expected, scope);
+            if (objectId == null || objectId.matches("0{32}"))
+                throw new IOException("Preservation object identity");
+            InputStream input = readBoundedObject(objectId, true);
+            return new java.io.FilterInputStream(input) {
+                @Override public int read() throws IOException {
+                    synchronized (Lease.this) {
+                        checkPreservation(expected, scope);
+                        int value = in.read();
+                        checkPreservation(expected, scope);
+                        return value;
+                    }
+                }
+                @Override public int read(byte[] buffer, int offset, int length) throws IOException {
+                    synchronized (Lease.this) {
+                        checkPreservation(expected, scope);
+                        int count = in.read(buffer, offset, length);
+                        checkPreservation(expected, scope);
+                        return count;
+                    }
+                }
+                @Override public long skip(long count) throws IOException {
+                    synchronized (Lease.this) {
+                        checkPreservation(expected, scope);
+                        long skipped = in.skip(count);
+                        checkPreservation(expected, scope);
+                        return skipped;
+                    }
+                }
+            };
+        }
+
+        private InputStream readBoundedObject(String objectId, boolean allowEmpty) throws IOException {
             check(); id(objectId);
             if (activeWriter != null) throw new IOException("Object write active");
             Path path = root.resolve(objectId + ".enc");
             identity(path, false);
             FileChannel file = FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
-            if (file.size() < 1 || file.size() > MAX_OBJECT_BYTES) {
+            if (file.size() < (allowEmpty ? 0 : 1) ||
+                    file.size() > (allowEmpty ? MAX_PRESERVATION_OBJECT_BYTES : MAX_OBJECT_BYTES)) {
                 file.close();
                 throw new IOException("Object size out of bounds");
             }
@@ -328,6 +386,56 @@ public final class ExperimentalStorageCoordinator {
                     }
                 }
             };
+        }
+
+        private void checkPreservation(byte[] expectedHead, ActiveSession scope) throws IOException {
+            check(); checkSession(scope);
+            if (snapshots < 1 || activeWriter != null || expectedHead == null ||
+                    expectedHead.length != 129 || !Arrays.equals(readHead(), expectedHead))
+                throw new IOException("Preservation needs exact pinned head");
+            check(); checkSession(scope);
+        }
+
+        /** Enumerate EVERY canonical opaque object under this private lease.
+         * Unknown names, staging, links, directories or out-of-policy objects
+         * refuse the entire operation without deleting/skipping their bytes.
+         * Only checked coordinator.lock/head.enc control files are excluded.
+         * The caller still authenticates the head and owns the snapshot pin.
+         */
+        public synchronized java.util.List<PreservationObject> preservationObjects(
+                byte[] expectedHead, ActiveSession scope) throws IOException {
+            byte[] expected = expectedHead == null ? null : expectedHead.clone();
+            checkPreservation(expected, scope);
+            if (readers != 0) throw new IOException("Preservation reader active");
+            java.util.List<PreservationObject> objects = new java.util.ArrayList<>();
+            int count = 0; long total = 0;
+            try (DirectoryStream<Path> entries = Files.newDirectoryStream(root)) {
+                for (Path entry : entries) {
+                    check(); checkSession(scope);
+                    if (++count > MAX_PRESERVATION_OBJECTS + 2)
+                        throw new IOException("Preservation directory limit");
+                    String name = entry.getFileName().toString();
+                    if (name.equals("coordinator.lock") || name.equals("head.enc")) {
+                        identity(entry, false); continue;
+                    }
+                    if (!name.matches("[0-9a-f]{32}\\.enc") || name.matches("0{32}\\.enc"))
+                        throw new IOException("Unsupported preservation artifact");
+                    Object key = identity(entry, false);
+                    long length = Files.size(entry);
+                    if (!key.equals(identity(entry, false)) || length < 0 ||
+                            length > MAX_PRESERVATION_OBJECT_BYTES ||
+                            objects.size() >= MAX_PRESERVATION_OBJECTS)
+                        throw new IOException("Preservation object bounds");
+                    total += length;
+                    if (total > MAX_PRESERVATION_BYTES)
+                        throw new IOException("Preservation aggregate bounds");
+                    objects.add(new PreservationObject(name.substring(0, 32), length));
+                }
+            }
+            if (objects.isEmpty()) throw new IOException("Missing preservation objects");
+            checkPreservation(expected, scope);
+            objects.sort(java.util.Comparator.comparing(PreservationObject::objectId));
+            return java.util.Collections.unmodifiableList(objects);
         }
 
         /**
