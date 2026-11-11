@@ -63,6 +63,8 @@ final class ExperimentalWalletController {
   ExperimentalWalletProblem? _problem;
   ExperimentalEnrollmentRootPort? _port;
   ExperimentalEnrolledWalletSession? _session;
+  final _failedOpenings = <ExperimentalOpeningWalletCleanup, Object>{};
+  final _reportedOpeningFailures = <ExperimentalOpeningWalletCleanup>{};
   ExperimentalDocumentList? _listing;
   List<ExperimentalStoredDocument> _visible = const [];
   void Function()? _revoke;
@@ -223,7 +225,14 @@ final class ExperimentalWalletController {
       _phase = ExperimentalWalletPhase.ready;
       _notify();
     } catch (error) {
-      if (error is ExperimentalUnsupportedStorageFormat &&
+      if (error is ExperimentalWalletOpenCleanupRequired) {
+        // Ownership is retained even if this exact opening's onLocked callback
+        // already started the lock barrier. That barrier joins late owners only
+        // after opening settles; no new port may replace them first.
+        _failedOpenings[error.cleanup] = error.cleanupError;
+        _problem = ExperimentalWalletProblem.cleanupFailed;
+        if (generation == _generation) _scheduleLock();
+      } else if (error is ExperimentalUnsupportedStorageFormat &&
           sessionLockedWhileOpening &&
           identical(_openingSettled, settled) &&
           _phase == ExperimentalWalletPhase.locking &&
@@ -527,6 +536,7 @@ final class ExperimentalWalletController {
     try {
       revoke?.call();
     } catch (error, stack) {
+      _revoke ??= revoke; // A failed synchronous owner must remain retryable.
       failure = error;
       trace = stack;
     }
@@ -556,7 +566,32 @@ final class ExperimentalWalletController {
       await releases;
       await opening;
       await operation;
-      if (session == null && port != null)
+      var openingReleasedPort = false;
+      for (final entry in Map<ExperimentalOpeningWalletCleanup, Object>.of(
+        _failedOpenings,
+      ).entries) {
+        // Preserve the failed cleanup outcome once even if this barrier can now
+        // finish release. Subsequent explicit retry can acknowledge completion.
+        if (_reportedOpeningFailures.add(entry.key)) failure ??= entry.value;
+        try {
+          await entry.key.close();
+          _failedOpenings.remove(entry.key);
+          _reportedOpeningFailures.remove(entry.key);
+          openingReleasedPort = true;
+        } catch (error, stack) {
+          failure ??= error;
+          trace ??= stack;
+        }
+      }
+      if (session == null &&
+          openingReleasedPort &&
+          _failedOpenings.isEmpty &&
+          identical(_port, port))
+        _port = null;
+      if (session == null &&
+          port != null &&
+          !openingReleasedPort &&
+          _failedOpenings.isEmpty)
         await capture(Future.sync(port.close));
       if (failure == null) {
         _session = null;

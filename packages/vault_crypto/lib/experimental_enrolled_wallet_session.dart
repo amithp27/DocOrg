@@ -30,6 +30,51 @@ import 'experimental_wallet_catalog.dart';
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
+/// Retain this cleanup-only capability after a failed opening. It cannot read
+/// metadata/keys, unlock, mutate or publish a wallet.
+sealed class ExperimentalOpeningWalletCleanup {
+  ExperimentalOpeningWalletCleanup._();
+  void revoke();
+  Future<void> close();
+}
+
+final class _OpeningWalletCleanup extends ExperimentalOpeningWalletCleanup {
+  _OpeningWalletCleanup(this._revoke, this._release) : super._();
+  final void Function() _revoke;
+  final Future<void> Function() _release;
+  Future<void>? _closing;
+  @override
+  void revoke() => _revoke();
+  @override
+  Future<void> close() {
+    final pending = _closing;
+    if (pending != null) return pending;
+    final completion = Completer<void>();
+    _closing = completion.future;
+    Future.sync(_release).then(
+      completion.complete,
+      onError: (Object error, StackTrace trace) {
+        _closing = null;
+        completion.completeError(error, trace);
+      },
+    );
+    return completion.future;
+  }
+}
+
+final class ExperimentalWalletOpenCleanupRequired implements Exception {
+  ExperimentalWalletOpenCleanupRequired._(
+    this.cause,
+    this.cleanupError,
+    this.cleanup,
+  );
+  final Object cause, cleanupError;
+  final ExperimentalOpeningWalletCleanup cleanup;
+  @override
+  String toString() =>
+      'Wallet opening failed; retain its cleanup owner and retry release';
+}
+
 /// No root/content key getter. Metadata callers must clear their own UI caches
 /// on lock; previously returned strings cannot be erased by this owner. Caller
 /// owns the lifecycle registration exclusively and awaits close before unlocking
@@ -59,6 +104,9 @@ final class ExperimentalEnrolledWalletSession {
       <ExperimentalRecoveryKitCandidate, ExperimentalRecoveryRegistration>{};
   final _views = <ExperimentalDocumentViewLease>{};
   bool _closed = false, _busy = false;
+  bool _storeReleased = false,
+      _portReleased = false,
+      _lifecycleReleased = false;
   Future<void>? _closing;
   Object? _revocationError;
   StackTrace? _revocationTrace;
@@ -173,17 +221,73 @@ final class ExperimentalEnrolledWalletSession {
     SecureKey? root;
     ExperimentalSyntheticCiphertextStore? store;
     ExperimentalEnrolledWalletSession? session;
-    var active = true;
+    var active = true, portReleased = false, unregistered = false;
     void revoke() {
       active = false;
-      root?.dispose();
-      root = null;
-      session?._revoke();
+      try {
+        root?.dispose();
+        root = null;
+      } finally {
+        session?._revoke();
+      }
     }
 
     void check() {
       if (!active) throw StateError('Unlock revoked');
     }
+
+    Future<void> releaseOpening() async {
+      Object? failure;
+      StackTrace? trace;
+      void record(Object error, StackTrace stack) {
+        failure ??= error;
+        trace ??= stack;
+      }
+
+      try {
+        revoke();
+      } catch (error, stack) {
+        record(error, stack);
+      }
+      final opened = session;
+      if (opened != null) {
+        try {
+          await opened.close();
+          session = null;
+          store = null;
+          portReleased = true;
+          unregistered =
+              true; // Successful session.close joined its registration.
+        } catch (error, stack) {
+          record(error, stack);
+        }
+      } else {
+        final ownedStore = store;
+        if (ownedStore != null) {
+          try {
+            await ownedStore.close();
+            store = null;
+          } catch (error, stack) {
+            record(error, stack);
+          }
+        }
+        if (!portReleased) {
+          try {
+            await port.close();
+            portReleased = true;
+          } catch (error, stack) {
+            record(error, stack);
+          }
+        }
+      }
+      if (failure != null) Error.throwWithStackTrace(failure!, trace!);
+      if (!unregistered) {
+        registerKeyRevocation(null);
+        unregistered = true;
+      }
+    }
+
+    final openingCleanup = _OpeningWalletCleanup(revoke, releaseOpening);
 
     try {
       registerKeyRevocation(revoke);
@@ -212,35 +316,36 @@ final class ExperimentalEnrolledWalletSession {
         expectedStoreId: expectedStore,
       );
       check();
-      store = await port.openStore(create: false);
+      final openedStore = await port.openStore(create: false);
+      store = openedStore;
       check();
-      session = ExperimentalEnrolledWalletSession._(
+      final created = ExperimentalEnrolledWalletSession._(
         sodium,
         root!,
         boot.vaultId,
-        store,
+        openedStore,
         port,
         registerKeyRevocation,
         onLocked,
       );
+      session = created;
       root = null;
-      store.onRevoked = session._revoke;
-      registerKeyRevocation(session._revoke);
-      session._check();
-      await session.documents();
-      session._check();
-      return session;
+      store = null; // Session is now the sole owner of its store/root/port.
+      created._store.onRevoked = created._revoke;
+      registerKeyRevocation(created._revoke);
+      created._check();
+      await created.documents();
+      created._check();
+      return created;
     } catch (error) {
       try {
-        if (session != null) {
-          await session.close();
-        } else {
-          await store?.close();
-          await port.close();
-        }
-      } finally {
-        root?.dispose();
-        registerKeyRevocation(null);
+        await openingCleanup.close();
+      } catch (cleanupError) {
+        throw ExperimentalWalletOpenCleanupRequired._(
+          error,
+          cleanupError,
+          openingCleanup,
+        );
       }
       rethrow;
     }
@@ -936,26 +1041,35 @@ final class ExperimentalEnrolledWalletSession {
           return;
         }
       }
-      try {
-        await _store.cancel();
-      } catch (error, stack) {
-        failure = error;
-        trace = stack;
+      if (!_storeReleased) {
+        try {
+          await _store.cancel();
+        } catch (error, stack) {
+          failure ??= error;
+          trace ??= stack;
+        }
+        try {
+          await _store.close();
+          _storeReleased = true;
+        } catch (error, stack) {
+          failure ??= error;
+          trace ??= stack;
+        }
+      }
+      if (!_portReleased) {
+        try {
+          await _port.close();
+          _portReleased = true;
+        } catch (error, stack) {
+          failure ??= error;
+          trace ??= stack;
+        }
       }
       try {
-        await _store.close();
-      } catch (error, stack) {
-        failure ??= error;
-        trace ??= stack;
-      }
-      try {
-        await _port.close();
-      } catch (error, stack) {
-        failure ??= error;
-        trace ??= stack;
-      }
-      try {
-        if (!_keyCleanup.cleanupRequired) _register(null);
+        if (!_keyCleanup.cleanupRequired && !_lifecycleReleased) {
+          _register(null);
+          _lifecycleReleased = true;
+        }
       } catch (error, stack) {
         failure ??= error;
         trace ??= stack;

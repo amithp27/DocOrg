@@ -24,6 +24,50 @@ class _Probe extends StatefulWidget {
 class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
   void Function()? _revokeKeys;
   ExperimentalAndroidRootCustody? _rootCustody;
+  Future<void> Function()? _documentRelease;
+  Future<void>? _documentReleasing;
+  bool _documentCleanupRequired = false;
+  Future<void> _releaseDocumentProbe() {
+    final pending = _documentReleasing;
+    if (pending != null) return pending;
+    final release = _documentRelease;
+    if (release == null) return Future.value();
+    final completion = Completer<void>();
+    _documentReleasing = completion.future;
+    Future.sync(release).then(
+      (_) {
+        if (identical(_documentRelease, release)) {
+          _documentRelease = null;
+          _rootCustody = null;
+          _revokeKeys = null;
+        }
+        _documentReleasing = null;
+        if (mounted) {
+          setState(() {
+            if (_documentCleanupRequired) {
+              status = 'Previous document probe released. Existing data kept.';
+            }
+            _documentCleanupRequired = false;
+            busy = false;
+          });
+        }
+        completion.complete();
+      },
+      onError: (Object error, StackTrace trace) {
+        _documentReleasing = null;
+        if (mounted) {
+          setState(() {
+            _documentCleanupRequired = true;
+            busy = true;
+            status = 'Cleanup required. Retry releasing the previous document probe.';
+          });
+        }
+        completion.completeError(error, trace);
+      },
+    );
+    return completion.future;
+  }
+
   Completer<void>? _foregroundReady;
   Future<void> _waitForForeground() async {
     if (!mounted) throw StateError('Probe disposed');
@@ -156,6 +200,7 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
   @override
   void dispose() {
     _revokeKeys?.call();
+    unawaited(_releaseDocumentProbe().catchError((Object _) {}));
     unawaited(_rootCustody?.cancel().catchError((Object _) {}));
     if (_foregroundReady?.isCompleted == false) {
       _foregroundReady!.completeError(StateError('Probe disposed'));
@@ -173,6 +218,9 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
     int largeMiB = 100,
     bool protectedRoot = false,
   }) async {
+    if (_documentRelease != null) {
+      throw StateError('Previous document probe cleanup required');
+    }
     final custody = protectedRoot
         ? ExperimentalAndroidRootCustody(waitForForeground: _waitForForeground)
         : null;
@@ -279,11 +327,15 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
     required bool save,
     required String? locator,
   }) async {
+    if (busy || _documentRelease != null) {
+      throw StateError('Previous probe still owned');
+    }
     final custody = ExperimentalAndroidRootCustody(
       waitForForeground: _waitForForeground,
     );
     ExperimentalEnrolledWalletSession? session;
     _rootCustody = custody;
+    _documentRelease = custody.close;
     setState(() {
       busy = true;
       status = 'Generated document flow. Authenticate once.';
@@ -303,6 +355,7 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
         locator: locator,
         registerKeyRevocation: register,
       );
+      _documentRelease = session.close;
       var listing = await session.documents();
       if (save) {
         if (listing.documents.isNotEmpty) {
@@ -359,6 +412,9 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
         );
       }
     } catch (error) {
+      if (error is ExperimentalWalletOpenCleanupRequired) {
+        _documentRelease = error.cleanup.close;
+      }
       await ExperimentalAndroidCiphertextStore.report('FAIL_ENROLLED_DOCUMENT');
       if (mounted) {
         setState(
@@ -368,20 +424,18 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
       }
     } finally {
       try {
-        if (session != null) {
-          await session.close();
-        } else {
-          await custody.close();
-        }
-      } finally {
-        if (identical(_rootCustody, custody)) _rootCustody = null;
-        if (mounted) setState(() => busy = false);
+        await _releaseDocumentProbe();
+      } catch (_) {
+        /* Exact release callback retained; no next probe. */
       }
     }
   }
 
   String? _enrollmentLocator;
   Future<void> runEnrollment({required bool prepare, String? locator}) async {
+    if (_documentRelease != null) {
+      throw StateError('Previous document probe cleanup required');
+    }
     final custody = ExperimentalAndroidRootCustody(
       createEnrollment: prepare,
       waitForForeground: _waitForForeground,
@@ -481,6 +535,19 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
               children: [
                 Text(status),
                 const SizedBox(height: 24),
+                if (_documentCleanupRequired &&
+                    _documentRelease != null &&
+                    _documentReleasing == null)
+                  ElevatedButton(
+                    onPressed: () async {
+                      try {
+                        await _releaseDocumentProbe();
+                      } catch (_) {
+                        /* Keep retry. */
+                      }
+                    },
+                    child: const Text('Retry document release'),
+                  ),
                 ElevatedButton(
                   onPressed: busy ? null : () => run(),
                   child: const Text('Start encrypted save/reopen'),

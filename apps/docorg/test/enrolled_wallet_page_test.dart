@@ -10,6 +10,8 @@ import 'package:vault_crypto/experimental_wallet_controller.dart';
 
 import '../../../packages/vault_crypto/test/support/enrollment_memory_port.dart';
 import '../../../packages/vault_crypto/test/support/future_catalog_fixture.dart';
+import '../../../packages/vault_crypto/test/experimental_opening_cleanup_test.dart'
+    show FaultPort;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +57,48 @@ void main() {
     kind: ExperimentalDocumentKind.custom,
     personIds: {'self'},
     knownPeople: {'self'},
+  );
+  testWidgets(
+    'failed opening release stays blocked until Retry and never resets encrypted data',
+    (tester) async {
+      await wallet.dispose();
+      final failed = FaultPort(memory)
+        ..failRead = true
+        ..failClose = true;
+      var factories = 0;
+      wallet = ExperimentalWalletController(
+        locator: memory.enrollmentId!,
+        createPort: () {
+          factories++;
+          return factories == 1 ? failed : FaultPort(memory);
+        },
+      );
+      final head = Uint8List.fromList(memory.data!.head!),
+          files = Map.of(memory.data!.files);
+      try {
+        await tester.pumpWidget(
+          DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
+        );
+        await tester.tap(find.byTooltip('Unlock wallet'));
+        await tester.pumpAndSettle();
+        expect(wallet.phase, ExperimentalWalletPhase.blocked);
+        expect(find.byTooltip('Retry wallet release'), findsOneWidget);
+        expect(factories, 1);
+        failed.failClose = false;
+        await tester.tap(find.byTooltip('Retry wallet release'));
+        await tester.pumpAndSettle();
+        expect(wallet.phase, ExperimentalWalletPhase.locked);
+        await tester.tap(find.byTooltip('Unlock wallet'));
+        await tester.pumpAndSettle();
+        expect(wallet.phase, ExperimentalWalletPhase.ready);
+        expect(factories, 2);
+        expect(memory.data!.head, head);
+        expect(memory.data!.files, files);
+        expect(memory.wraps, 1);
+      } finally {
+        failed.failClose = false;
+      }
+    },
   );
   testWidgets(
     'future catalog stays locked with compatible-version guidance and unchanged bytes',
