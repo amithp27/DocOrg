@@ -545,3 +545,15 @@ Seventeen Flutter cases and16 compiled-handler host cases PASS; full app135 and 
 | Check UI lifecycle/retry | Never render secret text, keep owned picker while locked, cancel background reads and retain Retry cleanup instead of allowing another action. |
 
 22 new portable proof/coordinator cases PASS VM/Chrome; full291VM/272Chrome/app143, analyzers and Android builds PASS. File-client22, recovery UI10 and compiled-handler24 host groups PASS. Initial missing browser HTML bootstrap and illegal fixture lifecycle transitions were corrected; no device admission is implied.
+
+## Encrypted external archive handoff
+
+| Test name | Intent |
+| --- | --- |
+| External ciphertext receipt/readback | Verify exact trusted private export and independent selected-file readback before success. |
+| Handoff corruption/bounds | Refuse modified/truncated/trailing/empty/oversized input without erasing original/previous backups. |
+| Handoff cancellation/cleanup retry | Join stalled source/write, retain failed owners and refuse late success without rewriting. |
+| Native external-file owner | Test real host no-overwrite, independent readback, identity/size change, held IO and unknown close retention. |
+| Native published archive source | Test private publisher/reader/coordinator lease, retained original and missing/symlink/size/scope refusal. |
+
+16 new VM/Chrome cases and14 actual Java host groups PASS; full crypto307/288 PASS. Native channels/UI/physical admission still pending. See [authority](archive-handoff.md).

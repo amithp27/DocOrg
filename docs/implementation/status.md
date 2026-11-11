@@ -1,20 +1,19 @@
 # Current packet and status
 
-## Current implementation checkpoint — 10 November 2026
+## Current implementation checkpoint — 11 November2026
 
-Owner: Codex. Android-first local implementation is active; no production/security parent task is accepted. The [checklist](checklist.md), [README](../../README.md) and [project log](../project-log.md) own current task detail/results.
+Owner: Codex. Continue through milestones/checkpoints; phone validation last; no usage tracking. No production/security parent task is accepted. [Checklist](checklist.md), [README](../../README.md), [project log](../project-log.md) and [handoff](../RESUME.md) contain current scoped evidence.
 
 | Field | Current state |
 | --- | --- |
-| Delivered | Brighter-gold fictional wallet/trips/family-search preview; portable crypto/catalog/archive experiments; owned native coordination and streaming bridge. |
-| Device evidence | S24 Ultra Android 16: earlier synthetic auth/100 MiB/storage/restart proofs. Pixel 6a Android 17: preceding coordination/eight publication restart points and normal preview installed. |
-| New bridge | Debug developer target builds; 17 host coordinator cases, nine portable orchestration tests per runtime, eight ciphertext/six root channel tests and 19 preview tests pass. S24 normal/background/100 MiB bridge runs PASS. |
-| Active next device packet | S24 joined protected-root wrap/reopen and pending-auth Home cancellation PASS; durable key enrollment/process death, phone isolated restore and full retained schema follow. Real intake remains disabled. |
-| Next offline design/implementation | Debug root envelope/store integration compiles; isolated document-catalog restore passes portable/native-host checks. Durable key enrollment and complete restore dependency schema; protected persistent index before format admission. Session metadata paging passes seven tests per runtime and host 1k/10k/50k workloads. Do not treat the bounded catalog proof as a whole-wallet capacity limit. |
-| Checks | Full crypto suite 96 native/82 Chrome, including isolated restore and native host process-exit reconciliation; analyzers, developer/normal Android builds, release manifest isolation and documentation/provenance checks pass. |
-| Runtime artifacts | Normal `app-debug.apk` restored; ignored developer probe copy under `.local/verification/`. Last observed local preview server: 127.0.0.1:8765, PID 30199, left running for review. Final checkpoint verifies owned tool completion. |
-| Open gates | Pixel bridge coverage, release-device 100 MiB memory/latency and KDF, hardware custody/authentication lifecycle, complete retained schema/indexing/backup/isolated restore, iOS tooling/device execution and independent format/security assessment. |
-| Local continuity | Authenticated catalog/intake/cost checkpoint `fad2f24`; current bridge/lifecycle/index checkpoint follows in Git/manifest. Other user color references remain untracked and untouched. Usage tracking stays disabled. No off-device protection configured. |
+| Delivered | Gold fictional preview; separate encrypted generated wallet with documents/trips, profile/family persistence boundary, private viewing and account-independent recovery Key/Check. Real intake/login stay gated. |
+| Recovery core | Authenticated retained history, registered V5 wrappers, protected private export/isolated restore and fresh test-port enrollment; standalone restore retains selected wrapper. Legacy ancestry gaps refuse complete backup. |
+| Latest packet | External ciphertext handoff core and native external-file/private published-source helpers; channels/orchestration/UI remain next. See [authority](archive-handoff.md). |
+| Checks | Crypto307VM/288Chrome; latest unchanged app143; Key/Check native handler24 host groups; new handoff16 portable/14 real-file helper groups. Clean analyzers and Android builds; no physical admission implied. Nine expensive opt-in workloads/domain71+71 are separately scoped prior results. |
+| Device evidence | Prior S24 generated image/fresh View/expiry/background and storage/root/restart/250MiB checks; Pixel coordination/restarts. No phone interaction during current offline continuation. |
+| Next action | Shared trusted local-document capability; opaque native external target/private source channels and Dart adapters; then chooser/key/export/handoff orchestration and native restore/local repair. |
+| Open gates | Actual provider/auth/device/security admission, owned Google/Apple config (not set up), legacy migration, source/re-upload/share, scalable encrypted paging, iOS/full browser and independent review. |
+| Continuity | Checkpoints verified by source bundle/mirror HEAD/all refs/fsck/SHA; local only, no runtime key/data or off-device protection. Preserve four user color images/existing phone data. Normal output restored; fictional local web/server unchanged. |
 
 ## Historical packets — 9 November 2026
 
