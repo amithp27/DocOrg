@@ -8,10 +8,10 @@ Owner: Codex. Continue through milestones/checkpoints; phone validation last; no
 | --- | --- |
 | Delivered | Gold fictional preview; separate encrypted generated wallet with documents/trips, profile/family persistence boundary, private viewing and account-independent recovery Key/Check/Backup/Restore. Real intake/login stay gated. |
 | Recovery core | Authenticated retained history, registered V5 wrappers, protected private export/isolated restore and fresh test-port enrollment; standalone restore retains selected wrapper. Legacy ancestry gaps refuse complete backup. |
-| Latest packet | Cleanup-only failed-opening owner, late controller barrier/retry and direct-probe retention; originals preserved/no replacement access. [Authority](opening-cleanup-ownership.md). |
-| Checks | Full552VM/521Chrome/app255, clean core/app analysis and generated/probe/normal builds PASS.14 fault cases/two widgets; cross-layer self-review10:28UTC saved. |
-| Device evidence | Prior S24/Pixel scopes retained. New isolated docsafe-api35/emulator-5580 verified QEMU1/API35; candidate installed, fresh entry inspected. Emulator E2E authorized now; physical phone remains last. |
-| Next action | Controlled isolated-emulator provisioning and generated source/camera/share/download workflows; then explicit migration/adoption and encrypted paging. Physical phone last. |
+| Latest packet | CameraX Activity-result crash fixed with joined one-use in-process descriptor ownership. Shared header preflight/unsupported-file guidance preserves originals. [Authority](emulator-capture-intake.md). |
+| Checks | Full crypto554VM/523Chrome, core83VM/83Chrome, app256 and clean analysis PASS. Emulator capture/cancel/denied, native source and private renderer PASS; no hardware-wallet acceptance. |
+| Device evidence | Prior S24/Pixel scopes retained. Isolated docsafe-api35/emulator-5580 entry/unsupported-format preservation E2E passes. Protected-root enrollment refuses hardwareAuth=false as required; this is not hardware acceptance. Physical phone remains last. |
+| Next action | Continue source metadata/re-upload and explicit verified plaintext Share/Download implementation, followed by emulator checks; then migration/adoption and encrypted paging. Physical phone last. |
 | Open gates | Actual provider/auth/device/security admission, owned Google/Apple config (not set up), legacy migration, source/re-upload/share, scalable encrypted paging, iOS/full browser and independent review. |
 | Continuity | Checkpoints verified by source bundle/mirror HEAD/all refs/fsck/SHA; local only, no runtime key/data or off-device protection. Preserve four user color images/existing phone data. Normal output restored; fictional local web/server unchanged. |
 

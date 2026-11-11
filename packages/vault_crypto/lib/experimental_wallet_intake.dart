@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_media.dart';
 
 import 'experimental_stream_encryption.dart';
 import 'experimental_synthetic_store_probe.dart';
@@ -158,7 +159,7 @@ final class ExperimentalWalletIntake {
       Stream<Uint8List> input() async* {
         _check(generation);
         wallet.requireAction(action);
-        yield* source.read();
+        yield* ExperimentalDocumentMediaPreflight.check(source.read());
       }
 
       _importStarted = true;

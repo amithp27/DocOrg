@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_document_media.dart';
 import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
@@ -88,6 +89,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   final _account = ExperimentalAccountSession();
   ExperimentalWalletIntake? _intake;
   bool _inputProblem = false;
+  String? _inputGuidance;
   ExperimentalWalletController get wallet => widget.controller;
   bool get hasMetadata =>
       wallet.phase == ExperimentalWalletPhase.ready ||
@@ -271,9 +273,21 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     if (!mounted || route == null) return;
     try {
       await input.start(route);
-      if (mounted) setState(() => _inputProblem = false);
-    } catch (_) {
-      if (mounted) setState(() => _inputProblem = true);
+      if (mounted) {
+        setState(() {
+          _inputProblem = false;
+          _inputGuidance = null;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _inputProblem = true;
+          _inputGuidance = error is ExperimentalDocumentMediaRejected
+              ? 'Use a PDF, JPEG or PNG with a complete file header. Unlock and try another file.'
+              : null;
+        });
+      }
     }
   }
 
@@ -551,10 +565,10 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                       padding: const EdgeInsets.only(top: 24),
                       child: Column(
                         children: [
-                          const Text(
-                            'Could not finish document input. Reopen the wallet to check saved documents.',
+                          Text(
+                            _inputGuidance ?? 'Could not finish document input. Reopen the wallet to check saved documents.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: muted),
+                            style: const TextStyle(color: muted),
                           ),
                           if (_intake?.isBusy == true)
                             DocSafeIconAction(

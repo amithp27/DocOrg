@@ -1,5 +1,7 @@
 # Implementation entry point
 
+**Current implementation — 11 November 2026:** use the [active checklist](checklist.md), [status](status.md), [root README](../../README.md) and [resume handoff](../RESUME.md). The generated-data wallet is implemented; real intake/provider/release gates remain open. Latest [emulator capture/intake evidence](emulator-capture-intake.md) covers an actual Android capture-result fix and shared header preflight. The dated baseline below retains historical planning context.
+
 **Implementation authorized 9 November 2026.** Android-first step1 scaffold/build/core-browser checks pass; T00 remains active, not accepted. Actual work and next step2 are in [PROJECT_LOG](../project-log.md). Historical planning-only restrictions below do not override this authorization.
 
 **Current update — 9 November 2026:** [Readiness review](readiness-2026-11-09.md) and [project log](../project-log.md) supersede older host/first-milestone assumptions below. Local-only first; no macOS upgrade; retain the full commercial roadmap without treating its forecast/dependencies as the local milestone schedule. No application task accepted. Shared Android/iOS/web core and early browser interoperability remain required.

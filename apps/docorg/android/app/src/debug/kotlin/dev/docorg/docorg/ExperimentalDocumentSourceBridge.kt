@@ -327,26 +327,40 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
     fun activityResult(request:Int,code:Int,data:Intent?):Boolean {
         if(request==CAPTURE_REQUEST) {
             awaitingCapture=false
-            @Suppress("DEPRECATION")
-            val descriptor=try{data?.getParcelableExtra<ParcelFileDescriptor>("docsafe.capture")}catch(_:Exception){null}
             val result=picker;val epoch=pickerEpoch;val ticket=captureTicket
-            fun afterCapture(error:Exception?) {
-                if(destroyed || result==null || epoch!=pickerEpoch){descriptor?.close();return}
+            val returnedTicket=data?.getStringExtra("docsafe.capture.ticket")
+            val size=data?.getLongExtra("docsafe.capture.bytes",-1) ?: -1
+            fun current()=!destroyed && result!=null && picker===result && epoch==pickerEpoch && ADMITTED && sources.size<2
+            fun afterCapture(descriptor:ParcelFileDescriptor?,error:Exception?) {
+                // claimPending checks current after joining and before transfer;
+                // no asynchronous gap exists between claim and adoption below.
+                if(destroyed || result==null || epoch!=pickerEpoch)return
                 picker=null
                 if(error==null && captureTicket==ticket)captureTicket=null
-                if(error!=null){descriptor?.close();result.error("source_cleanup_failed","Capture cleanup pending",null);return}
-                if(code!=Activity.RESULT_OK){descriptor?.close();result.success(null);return}
+                if(error!=null){result.error("source_cleanup_failed","Capture cleanup pending",null);return}
+                if(code!=Activity.RESULT_OK){result.success(null);return}
+                var source:Source?=null
                 try {
                     check(descriptor!=null && ADMITTED && sources.size<2)
-                    val size=data!!.getLongExtra("docsafe.capture.bytes",-1)
+                    val owned=Source(UUID.randomUUID().toString().replace("-",""),null,capture=descriptor)
+                    source=owned
+                    synchronized(ownership){check(!destroyed && sources.size<2);sources[owned.id]=owned}
                     check(size in 1..ExperimentalPrivateViewBuffer.MAX_BYTES && descriptor.statSize==size)
                     check((Os.fcntlInt(descriptor.fileDescriptor,1034,0) and 15)==15)
-                    val source=Source(UUID.randomUUID().toString().replace("-",""),null,capture=descriptor)
-                    synchronized(ownership){check(!destroyed && sources.size<2);sources[source.id]=source}
-                    result.success(mapOf("source" to source.id,"name" to "Captured photo","sizeHint" to size))
-                }catch(_:Exception){descriptor?.close();result.error("source_unavailable","Captured source unavailable",null)}
+                    result.success(mapOf("source" to owned.id,"name" to "Captured photo","sizeHint" to size))
+                }catch(_:Exception){
+                    val retained=source
+                    if(retained!=null)cancel(retained){cleanup->
+                        result.error(if(cleanup==null)"source_unavailable" else "source_cleanup_failed","Captured source unavailable",null)
+                    }else result.error("source_unavailable","Captured source unavailable",null)
+                }
             }
-            if(ticket==null)afterCapture(null)else ExperimentalCaptureActivity.cancelPending(ticket,::afterCapture)
+            if(ticket==null)afterCapture(null,java.io.IOException("Capture reservation unavailable"))
+            else if(code==Activity.RESULT_OK && returnedTicket==ticket && current())
+                ExperimentalCaptureActivity.claimPending(ticket,size,::current,::afterCapture)
+            else ExperimentalCaptureActivity.cancelPending(ticket){error->
+                afterCapture(null,error ?: if(code==Activity.RESULT_OK)java.io.IOException("Capture result unavailable")else null)
+            }
             return true
         }
         if(request!=REQUEST)return false

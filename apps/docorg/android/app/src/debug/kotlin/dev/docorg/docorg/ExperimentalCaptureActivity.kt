@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import dev.docorg.docorg.source.ExperimentalCaptureJpeg
+import dev.docorg.docorg.source.ExperimentalCaptureTransfer
 import dev.docorg.docorg.view.ExperimentalPrivateViewBuffer
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -32,20 +33,40 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
     companion object {
         private var owner:ExperimentalCaptureActivity?=null // main thread only
-        private var reservation:String?=null
+        private val transfers=ExperimentalCaptureTransfer<ParcelFileDescriptor>()
         fun reserve():String {
             check(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
-            check(owner==null && reservation==null)
+            check(owner==null)
             val ticket=java.util.UUID.randomUUID().toString().replace("-","")
-            reservation=ticket;return ticket
+            transfers.reserve(ticket);return ticket
         }
         fun cancelPending(ticket:String,complete:(Exception?)->Unit) {
             check(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
-            if(reservation!=ticket){complete(null);return}
+            if(!transfers.matches(ticket)){complete(null);return}
             val active=owner
             // A late Activity must claim this exact still-live reservation
             // before allocating a camera or capture buffer.
-            if(active==null){reservation=null;complete(null)}else active.cancelAndAwait(complete)
+            fun afterJoin(error:Exception?) {
+                if(error!=null){complete(error);return}
+                try{transfers.cancel(ticket)}catch(cleanup:Exception){complete(cleanup);return}
+                complete(null)
+            }
+            if(active==null)afterJoin(null)else active.cancelAndAwait(::afterJoin)
+        }
+        fun claimPending(ticket:String,bytes:Long,current:()->Boolean,complete:(ParcelFileDescriptor?,Exception?)->Unit) {
+            check(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
+            if(!transfers.matches(ticket)){complete(null,java.io.IOException("Capture ticket unavailable"));return}
+            fun afterJoin(error:Exception?) {
+                if(error!=null){complete(null,error);return}
+                if(!current()) {
+                    try{transfers.cancel(ticket)}catch(cleanup:Exception){complete(null,cleanup);return}
+                    complete(null,java.io.IOException("Capture caller revoked"));return
+                }
+                val input=try{transfers.claim(ticket,bytes)}catch(failure:Exception){complete(null,failure);return}
+                complete(input,null)
+            }
+            val active=owner
+            if(active==null)afterJoin(null)else active.cancelAndAwait(::afterJoin)
         }
     }
     private val registry=LifecycleRegistry(this)
@@ -77,14 +98,14 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
         super.onCreate(state);registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setResult(RESULT_CANCELED)
-        if(owner!=null || reservation==null || intent.getStringExtra("docsafe.capture.ticket")!=reservation) {
+        if(owner!=null || !transfers.accepts(intent.getStringExtra("docsafe.capture.ticket"))) {
             closed=true;finish();return
         }
         owner=this
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(getColor(R.color.docsafe_ink))}
         surface=PreviewView(this).apply{implementationMode=PreviewView.ImplementationMode.COMPATIBLE}
         root.addView(surface,LinearLayout.LayoutParams(-1,0,1f))
-        status=TextView(this).apply{setTextColor(Color.WHITE);gravity=Gravity.CENTER;setPadding(24,16,24,16);text="Capture a clear, well-lit document"}
+        status=TextView(this).apply{setTextColor(Color.WHITE);gravity=Gravity.CENTER;setPadding(24,16,24,16);text="Preparing camera…"}
         root.addView(status)
         val actions=LinearLayout(this).apply{gravity=Gravity.CENTER;setPadding(24,16,24,24)}
         fun dp(value:Int)=(value*resources.displayMetrics.density+0.5f).toInt()
@@ -97,6 +118,7 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
         }
         action(android.R.drawable.ic_menu_close_clear_cancel,"Cancel"){finish()}
         shutter=action(android.R.drawable.ic_menu_camera,"Capture"){take()}
+        shutter.isEnabled=false
         root.addView(actions);setContentView(root)
     }
     override fun onStart(){super.onStart();registry.handleLifecycleEvent(Lifecycle.Event.ON_START)}
@@ -122,7 +144,7 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
             catch(error:Exception){failure=error}
             main.post {
                 cleanupQueued=false;main.removeCallbacks(timeout)
-                if(failure==null){closed=true;if(owner===this){owner=null;reservation=null}}
+                if(failure==null){closed=true;if(owner===this)owner=null}
                 else closing=false // preserve exact failed owners and allow retry
                 val callbacks=waiters.toList();waiters.clear();callbacks.forEach{it(failure)}
                 if(!isFinishing && !destroyed)finish()
@@ -140,9 +162,12 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
         if(destroyed || !active.get() || binding || capture!=null)return
         if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED) {
             status.text="Allow Camera to capture a photo, or return and select a file."
+            shutter.isEnabled=true // Explicit tap requests permission at use.
             return
         }
         binding=true
+        shutter.isEnabled=false
+        status.text="Preparing camera…"
         val future=ProcessCameraProvider.getInstance(this)
         future.addListener({
             binding=false
@@ -158,8 +183,8 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
                     .setTargetRotation(surface.display.rotation).build()
                 val view=Preview.Builder().build();view.setSurfaceProvider(surface.surfaceProvider)
                 camera.bindToLifecycle(this,CameraSelector.DEFAULT_BACK_CAMERA,view,image)
-                preview=view;capture=image;status.text="Capture a clear, well-lit document"
-            } catch(_:Exception){unbind();status.text="Camera unavailable. Return and select a file."}
+                preview=view;capture=image;status.text="Capture a clear, well-lit document";shutter.isEnabled=true
+            } catch(_:Exception){unbind();status.text="Camera unavailable. Return and select a file.";shutter.isEnabled=true}
         },mainExecutor)
     }
     private fun take() {
@@ -188,12 +213,18 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
                     buffer.close();stage=null
                     proxy.close();imageClosed=true
                     runOnUiThread {
+                        var published=false
                         try {
                             if(active.get() && !destroyed) {
-                                setResult(RESULT_OK,Intent().putExtra("docsafe.capture",ready).putExtra("docsafe.capture.bytes",bytes))
-                                finish() // Binder copies the exact sealed FD before local release.
+                                val ticket=intent.getStringExtra("docsafe.capture.ticket") ?: error("Capture ticket missing")
+                                transfers.publish(ticket,ready,bytes);published=true
+                                // Android forbids FD-bearing Activity results. The
+                                // main-thread broker retains the sealed FD until
+                                // the exact caller joins and claims its ticket.
+                                setResult(RESULT_OK,Intent().putExtra("docsafe.capture.ticket",ticket).putExtra("docsafe.capture.bytes",bytes))
+                                finish()
                             }
-                        } finally {try{ready.close()}catch(_:Exception){failedTransfer.set(ready)}}
+                        } finally {if(!published)try{ready.close()}catch(_:Exception){failedTransfer.set(ready)}}
                     }
                     transfer=null
                 } catch(_:Exception) {

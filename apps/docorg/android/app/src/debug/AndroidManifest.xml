@@ -12,6 +12,7 @@
         <activity android:name=".MainActivity" android:enabled="${docSafeMainEnabled}" />
         <activity android:name=".KeystoreProbeActivity" android:exported="true" android:label="DocSafe security test" />
         <activity android:name=".SourceReaderProbeActivity" android:exported="true" android:label="DocSafe generated source test" />
+        <activity android:name=".EmulatorCaptureProbeActivity" android:exported="true" android:label="DocSafe virtual camera test" />
         <activity android:name=".PrivateViewProbeActivity" android:exported="true" android:label="DocSafe generated viewer test" />
         <activity android:name=".ExperimentalCaptureActivity" android:exported="false" android:label="DocSafe capture" />
         <service android:name=".PrivateRendererService" android:exported="false" android:isolatedProcess="true" android:process=":private_renderer" />

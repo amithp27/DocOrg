@@ -4,6 +4,9 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Virtual CameraX capture/ticket ownership | Exercise actual in-memory capture and Android result delivery; reject descriptor-bearing results, verify one-use sealed-descriptor transfer, cancellation, bounds and retryable failed-close revocation. [Evidence](emulator-capture-intake.md). |
+| Shared media header12 / intake11 / guidance widget | Recognize supported headers across fragments, replay exact bytes, reject unsupported input and preserve committed data with actionable guidance. Not complete format validation. [Evidence](emulator-capture-intake.md). |
+| Isolated emulator native source/private renderer | Exercise generated ContentResolver/EOF/truncation/closure and isolated sealed image/PDF/orientation/cancellation paths, separately from hardware vault acceptance. |
 | Retained payload verifier/cleanup22 | Reuse only exact authenticated key/context/length/digest; bound proof memory, reject late corruption/stale sources and retain failed disposal/plaintext clearing. Full case table in [authority](retained-payload-verification.md). |
 | Generated Recover UI8 / entry3 | Verify account-free local recovery, explicit separate-wallet Open, legacy guidance, background/new-root focus, cleanup retry and large text. |
 | Key-only recovery binding / client36/native20 | Read a genuinely selected saved key without a dummy archive or old root; reject pair mixing, stale/late/uncertain operations and close-before-choose allocation. |

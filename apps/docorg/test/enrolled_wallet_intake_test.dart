@@ -16,14 +16,28 @@ class _Source implements ExperimentalIntakeSource {
   @override
   String get displayName => 'Fictional selected image';
   @override
-  int get sizeHint => 3;
+  int get sizeHint => bytes.length;
+  // Header fixture, not a complete decoded image.
+  Uint8List bytes = Uint8List.fromList([
+    137,
+    80,
+    78,
+    71,
+    13,
+    10,
+    26,
+    10,
+    7,
+    8,
+    9,
+  ]);
   int reads = 0;
   bool closed = false;
   @override
   Stream<Uint8List> read() async* {
     if (closed) throw StateError('Closed source');
     reads++;
-    yield Uint8List.fromList([7, 8, 9]);
+    yield Uint8List.fromList(bytes);
   }
 
   @override
@@ -113,6 +127,30 @@ void main() {
       await wallet.lock();
       await wallet.unlock();
       expect(wallet.documents.single.name, 'Fictional passport');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'unsupported renamed file shows actionable guidance and preserves the wallet',
+    (tester) async {
+      final head = Uint8List.fromList(memory.data!.head!);
+      source.bytes = Uint8List.fromList('<html>unsupported</html>'.codeUnits);
+      await show(tester);
+      await tester.tap(find.byTooltip('Select file'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Save document'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Use a PDF, JPEG or PNG with a complete file header. Unlock and try another file.',
+        ),
+        findsOneWidget,
+      );
+      expect(source.closed, isTrue);
+      expect(memory.data!.head, head);
+      await wallet.unlock();
+      expect(wallet.documents, isEmpty);
       expect(tester.takeException(), isNull);
     },
   );

@@ -15,7 +15,20 @@ final class Source implements ExperimentalIntakeSource {
   @override
   String displayName = 'Generated selected image';
   @override
-  int? sizeHint = 3;
+  int? sizeHint = 11;
+  Uint8List bytes = Uint8List.fromList([
+    137,
+    80,
+    78,
+    71,
+    13,
+    10,
+    26,
+    10,
+    7,
+    8,
+    9,
+  ]);
   int reads = 0, closes = 0;
   bool closed = false, failClose = false;
   Completer<void>? readStarted, readMayEnd;
@@ -24,7 +37,7 @@ final class Source implements ExperimentalIntakeSource {
     if (closed || reads != 0) throw StateError('Source not reusable');
     reads++;
     readStarted?.complete();
-    yield Uint8List.fromList([7, 8, 9]);
+    yield Uint8List.fromList(bytes);
     if (readMayEnd != null) await readMayEnd!.future;
     if (closed) throw StateError('Late source revoked');
   }
@@ -86,6 +99,30 @@ void main() {
     await wallet.dispose();
     memory.dispose();
   });
+  for (final route in ExperimentalIntakeRoute.values) {
+    test(
+      '${route.name} rejects an unsupported renamed source and preserves committed bytes',
+      () async {
+        final head = Uint8List.fromList(memory.data!.head!);
+        final originals = {
+          for (final entry in memory.data!.files.entries)
+            entry.key: Uint8List.fromList(entry.value),
+        };
+        source.displayName = 'Generated renamed.pdf';
+        source.bytes = Uint8List.fromList('<html>unsupported</html>'.codeUnits);
+        source.sizeHint = source.bytes.length;
+        await expectLater(intake.start(route), throwsFormatException);
+        expect(source.reads, 1);
+        expect(source.closed, isTrue);
+        expect(memory.data!.head, head);
+        for (final entry in originals.entries) {
+          expect(memory.data!.files[entry.key], entry.value);
+        }
+        await wallet.unlock();
+        expect(wallet.documents, isEmpty);
+      },
+    );
+  }
   test('locks before external selection and reads only after fresh unlock and metadata review', () async {
     var reviewed = false;
     pick = (route) async {
