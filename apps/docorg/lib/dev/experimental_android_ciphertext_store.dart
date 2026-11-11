@@ -41,6 +41,7 @@ final class ExperimentalAndroidCiphertextStore
   Future<void> _tail = Future.value();
   Future<void>? _cancellation, _closing;
   bool _revoked = false, _released = false, _streaming = false;
+  bool _readClosePending = false;
   int _generation = 0;
   void _revoke() {
     if (!_revoked) {
@@ -153,7 +154,9 @@ final class ExperimentalAndroidCiphertextStore
 
   void _beginStream() {
     _check();
-    if (_streaming) throw StateError('Another stream is active');
+    if (_streaming || _readClosePending) {
+      throw StateError('Another stream or unresolved reader cleanup is active');
+    }
     _streaming = true;
   }
 
@@ -214,13 +217,18 @@ final class ExperimentalAndroidCiphertextStore
   }
 
   @override
-  Stream<Uint8List> readObject(Uint8List id) async* {
+  Stream<Uint8List> readObject(Uint8List id) {
     final objectId = _id(id);
+    return _readObject(objectId); // Freeze selection before deferred listening.
+  }
+
+  Stream<Uint8List> _readObject(String objectId) async* {
     _beginStream();
-    var began = false;
     try {
+      // Native open can succeed even when its reply fails or becomes stale.
+      // This token/serial queue owns cleanup before issuing that open.
+      _readClosePending = true;
       await _call<void>('openRead', {'id': objectId});
-      began = true;
       while (true) {
         final bytes = await _call<Uint8List>('read');
         if (bytes == null) break;
@@ -231,7 +239,8 @@ final class ExperimentalAndroidCiphertextStore
       }
     } finally {
       try {
-        if (began) await _call<void>('closeRead', {}, true);
+        await _call<void>('closeRead', {}, true);
+        _readClosePending = false;
       } finally {
         _streaming = false;
       }
@@ -241,7 +250,9 @@ final class ExperimentalAndroidCiphertextStore
   @override
   Future<Uint8List?> readHead() async {
     _check();
-    if (_streaming) throw StateError('A stream is active');
+    if (_streaming || _readClosePending) {
+      throw StateError('A stream or unresolved reader cleanup is active');
+    }
     final bytes = await _call<Uint8List>('head');
     if (bytes != null && (bytes.isEmpty || bytes.length > 65536)) {
       throw const FormatException('Head bounds');
@@ -252,7 +263,9 @@ final class ExperimentalAndroidCiphertextStore
   @override
   Future<void> commitHead(Uint8List? expected, Uint8List next) async {
     _check();
-    if (_streaming) throw StateError('A stream is active');
+    if (_streaming || _readClosePending) {
+      throw StateError('A stream or unresolved reader cleanup is active');
+    }
     if (next.isEmpty ||
         next.length > 65536 ||
         expected != null && (expected.isEmpty || expected.length > 65536)) {
@@ -314,6 +327,7 @@ final class ExperimentalAndroidCiphertextStore
     try {
       await cancel();
       await _call<void>('close', {}, true);
+      _readClosePending = false; // Full native-session close acknowledged.
       _released = true;
       onRevoked = null;
     } finally {

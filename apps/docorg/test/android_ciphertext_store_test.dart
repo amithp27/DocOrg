@@ -17,6 +17,134 @@ void main() {
     messenger.setMockMethodCallHandler(_channel, null);
     _channel.setMethodCallHandler(null);
   });
+  test('object selection freezes before deferred stream listening', () async {
+    String? selected;
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      if (call.method == 'create') {
+        return {'fixture': _fixture, 'token': _token};
+      }
+      if (call.method == 'openRead') {
+        selected = (call.arguments as Map)['id'] as String;
+      }
+      return null;
+    });
+    final store = await ExperimentalAndroidCiphertextStore.open();
+    final id = _id();
+    final exact = store.readObject(id);
+    id[15] = 99;
+    await exact.drain<void>();
+    expect(selected, '00000000000000000000000000000003');
+    await store.close();
+  });
+  test(
+    'uncertain native reader open still joins exact token cleanup',
+    () async {
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(_channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'create') {
+          return {'fixture': _fixture, 'token': _token};
+        }
+        if (call.method == 'openRead') {
+          throw PlatformException(code: 'lost_open_reply');
+        }
+        return null;
+      });
+      final store = await ExperimentalAndroidCiphertextStore.open();
+      await expectLater(
+        store.readObject(_id()).drain<void>(),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(calls, ['create', 'openRead', 'closeRead']);
+      expect(await store.readHead(), isNull);
+      await store.close();
+    },
+  );
+  for (final failedOpen in [false, true]) {
+    test(
+      'failed reader close blocks all replacement work after open failure=$failedOpen',
+      () async {
+        var closes = 0, opens = 0, heads = 0, writes = 0, commits = 0;
+        messenger.setMockMethodCallHandler(_channel, (call) async {
+          if (call.method == 'create') {
+            return {'fixture': _fixture, 'token': _token};
+          }
+          if (call.method == 'openRead') {
+            opens++;
+            if (failedOpen) throw PlatformException(code: 'lost_open_reply');
+          }
+          if (call.method == 'closeRead') {
+            closes++;
+            throw PlatformException(code: 'uncertain_close');
+          }
+          if (call.method == 'head') heads++;
+          if (call.method == 'beginWrite') writes++;
+          if (call.method == 'commit') commits++;
+          return null;
+        });
+        final store = await ExperimentalAndroidCiphertextStore.open();
+        await expectLater(
+          store.readObject(_id()).drain<void>(),
+          throwsA(isA<PlatformException>()),
+        );
+        await expectLater(store.readHead(), throwsStateError);
+        await expectLater(
+          store.readObject(_id()).drain<void>(),
+          throwsStateError,
+        );
+        var consumed = false;
+        Stream<Uint8List> source() async* {
+          consumed = true;
+          yield Uint8List(1);
+        }
+
+        await expectLater(
+          store.installObject(_id(), source()),
+          throwsStateError,
+        );
+        await expectLater(
+          store.commitHead(null, Uint8List(1)),
+          throwsStateError,
+        );
+        expect(
+          (opens, closes, heads, writes, commits, consumed),
+          (1, 1, 0, 0, 0, false),
+        );
+        await store.close();
+        await expectLater(store.readHead(), throwsStateError);
+      },
+    );
+  }
+  test(
+    'cancelled late reader open closes even when the success reply is stale',
+    () async {
+      final entered = Completer<void>(), allow = Completer<void>();
+      var closes = 0, reads = 0;
+      messenger.setMockMethodCallHandler(_channel, (call) async {
+        if (call.method == 'create') {
+          return {'fixture': _fixture, 'token': _token};
+        }
+        if (call.method == 'openRead') {
+          entered.complete();
+          await allow.future;
+        }
+        if (call.method == 'closeRead') closes++;
+        if (call.method == 'read') reads++;
+        return null;
+      });
+      final store = await ExperimentalAndroidCiphertextStore.open();
+      final rejected = expectLater(
+        store.readObject(_id()).drain<void>(),
+        throwsStateError,
+      );
+      await entered.future;
+      await store.cancel();
+      allow.complete();
+      await rejected;
+      expect((closes, reads), (1, 0));
+      await store.close();
+    },
+  );
   test('enrolled store opening binds exact store ID and never falls back to scratch creation', () async {
     final storeId = Uint8List(16)..[15] = 3;
     final expected = storeId

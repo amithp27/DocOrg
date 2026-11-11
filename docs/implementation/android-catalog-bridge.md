@@ -43,3 +43,12 @@ S24 normal/background/fresh retry and 100 MiB generated runs pass. Next physical
 ## Protected-root continuation
 
 The debug target also offers **Start protected-root save/reopen (2 prompts)**. A separate `docsafe.synthetic.root_custody` channel wraps a generated root using the bounded [local envelope](evidence/2026-11-10-root-and-isolated-restore.md); the original root is disposed before unwrap and authenticated catalog reopen. Unlike the ciphertext channel, this channel necessarily transfers a transient 32-byte root to/from the native wrapping operation. Owned transfer buffers are wiped, without a universal managed-memory erasure promise. Android API 30+, hardware-backed/authentication-enforced per-operation key and explicit unauthenticated-use denial are required; no silent fallback. It is a developer proof with an in-memory alias registry, not production persistent enrollment or process-death recovery. Use `--ez runSynthetic true --es mode protected` only while the user is present for both system prompts. Normal release manifest excludes all developer activities.
+
+
+## Reader ownership correction — 11 November 2026
+
+Object IDs are now frozen before deferred stream listening. Reader cleanup is owned before sending openRead: an open can succeed natively while its reply is lost or becomes stale. closeRead is requested on every attempted open, including those failures. The existing serial token queue and native idempotent cleanup scope bind this to the same session; no automatic open retry or replacement is introduced.
+
+If closeRead fails, the adapter retains a pending-reader marker and token and refuses further reads, head access, writes and commits. Only acknowledged full native-session close clears that marker. The caller must retain/reconcile the session rather than try a replacement read. This is admission blocking, not a new independent native reader-cancellation API. Download's scoped input-reader integration remains open.
+
+Five new mocked-channel cases plus nine existing cases (14 total) pass: selection mutation before listen; uncertain open with cleanup; failed close after successful/failed open; cancelled late open with stale success. Failed close prevents source consumption and all replacement operations. App analysis passes after correcting nine brace-style findings. These are Flutter channel tests; actual Android failure/device/provider coverage is not inferred.
