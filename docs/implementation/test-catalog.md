@@ -4,6 +4,7 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Retained payload verifier/cleanup22 | Reuse only exact authenticated key/context/length/digest; bound proof memory, reject late corruption/stale sources and retain failed disposal/plaintext clearing. Full case table in [authority](retained-payload-verification.md). |
 | Generated Recover UI8 / entry3 | Verify account-free local recovery, explicit separate-wallet Open, legacy guidance, background/new-root focus, cleanup retry and large text. |
 | Key-only recovery binding / client36/native20 | Read a genuinely selected saved key without a dummy archive or old root; reject pair mixing, stale/late/uncertain operations and close-before-choose allocation. |
 | Owned local repair input17 | Reuse restore with key-file close before preparation, early copied-key disposal, source release before EOF/publication/root close and retained cancellation/cleanup faults. |

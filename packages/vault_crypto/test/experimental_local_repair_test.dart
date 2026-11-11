@@ -81,6 +81,8 @@ final class FaultSodium implements SodiumSumo {
   @override
   Randombytes get randombytes => inner.randombytes;
   @override
+  SecureKey secureRandom(int length) => inner.secureRandom(length);
+  @override
   bool memcmp(Uint8List a, Uint8List b) => inner.memcmp(a, b);
   @override
   SecureKey secureCopy(Uint8List bytes) {

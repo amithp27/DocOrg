@@ -1,7 +1,7 @@
 /// Synthetic document-catalog candidate. Not a frozen wallet/backup schema.
-/// Represents documents/profile/trip links; does not represent retained history,
-/// extracted fields or trusted
-/// rollback state. Real document intake remains disabled pending admission.
+/// Represents documents/profile/trip and authenticated predecessor links.
+/// Extracted fields and trusted rollback state remain out of scope. Real
+/// document intake remains disabled pending admission.
 library;
 
 import 'dart:convert';
@@ -17,6 +17,7 @@ import 'experimental_recovery_registry.dart';
 import 'experimental_context.dart';
 import 'experimental_stream_decryption.dart';
 import 'experimental_stream_pipeline.dart';
+import 'experimental_stream_framing.dart';
 
 String _hex(Uint8List value) =>
     value.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
@@ -176,6 +177,165 @@ final class ExperimentalCatalogAncestry {
       _parent == null ? null : Uint8List.fromList(_parent);
 }
 
+/// Retained-read optimization ONLY. Own one verifier per immutable pinned source
+/// cut, close on revocation, never persist/reuse across operations. It returns no
+/// publication or plaintext-release proof. Normal verifyAll/verifyAsset are
+/// unchanged and always read/decrypt their complete requested bytes.
+final class ExperimentalRetainedPayloadVerifier {
+  ExperimentalRetainedPayloadVerifier({
+    required SodiumSumo sodium,
+    required Uint8List vaultId,
+    required Stream<Uint8List> Function(Uint8List) readCiphertext,
+    required void Function() checkActive,
+  }) : _sodium = sodium,
+       _vault = _copyCatalogId(vaultId),
+       _read = readCiphertext,
+       _checkScope = checkActive,
+       _salt = Uint8List.fromList(sodium.randombytes.buf(32));
+
+  /// Ephemeral proof-only purpose; no serialized format/version change.
+  static const proofKdfContext = 'DSRPRF01';
+  final SodiumSumo _sodium;
+  final Uint8List _vault, _salt;
+  final Stream<Uint8List> Function(Uint8List) _read;
+  final void Function() _checkScope;
+  final _verified = <String>{};
+  SecureKey? _temporaryKey;
+  bool _revoked = false, _busy = false;
+  void _check() {
+    if (_revoked) throw StateError('Retained payload verifier closed');
+    _checkScope();
+    if (_revoked) throw StateError('Retained payload verifier closed');
+  }
+
+  void _disposeTemporary() {
+    final owned = _temporaryKey;
+    owned?.dispose();
+    if (identical(owned, _temporaryKey)) _temporaryKey = null;
+  }
+
+  String _tag(
+    ExperimentalWalletCatalogSession keys,
+    ExperimentalCatalogDocument doc,
+    ExperimentalCatalogAsset asset,
+  ) {
+    _check();
+    keys.checkActive();
+    final context = ExperimentalStreamFraming.bindContext(
+      ExperimentalPayloadContext(
+        vaultId: _vault,
+        documentId: doc._id,
+        payloadId: asset._id,
+      ).encode(),
+    );
+    final length = Uint8List(8);
+    ByteData.sublistView(length)
+      ..setUint32(0, asset.ciphertextBytes ~/ 4294967296, Endian.big)
+      ..setUint32(4, asset.ciphertextBytes % 4294967296, Endian.big);
+    final message = Uint8List.fromList([
+      ...utf8.encode('DocSafe retained proof v1'),
+      ..._salt,
+      ...context,
+      ...length,
+      ...asset._digest,
+    ]);
+    try {
+      // No raw content/root bytes enter managed memory. Purpose-separated
+      // transient key closes synchronously before any payload IO can await.
+      _temporaryKey = _sodium.crypto.kdf.deriveFromKey(
+        masterKey: asset._key,
+        context: proofKdfContext,
+        subkeyId: BigInt.zero,
+        subkeyLen: 32,
+      );
+      _check();
+      keys.checkActive();
+      final tag = Uint8List.fromList(
+        _sodium.crypto.genericHash.call(
+          message: message,
+          key: _temporaryKey!,
+          outLen: 32,
+        ),
+      );
+      try {
+        return _hex(tag);
+      } finally {
+        tag.fillRange(0, tag.length, 0);
+      }
+    } finally {
+      message.fillRange(0, message.length, 0);
+      _disposeTemporary();
+    }
+  }
+
+  Future<void> verifyCatalog(
+    ExperimentalWalletCatalogSession keys,
+    ExperimentalOpenedCatalog catalog,
+  ) async {
+    _check();
+    keys._own(catalog._owner);
+    if (_busy || !_sodium.memcmp(_vault, keys._vault)) {
+      throw StateError('Foreign or overlapping retained verification');
+    }
+    _busy = true;
+    try {
+      for (final doc in catalog._documents) {
+        for (final asset in doc.assets) {
+          _check();
+          keys._own(catalog._owner);
+          final tag = _tag(keys, doc, asset);
+          _check();
+          keys._own(catalog._owner);
+          if (_verified.contains(tag)) continue;
+          if (_verified.length >= ExperimentalBackupInventory.maxEntries - 2) {
+            throw const FormatException('Retained verification proof limit');
+          }
+          await keys._verifyAssetBytes(
+            doc,
+            asset,
+            _read,
+            _VerificationSink(_RetainedDiscard()),
+            keepOnSuccess: false,
+            extraCheck: _check,
+          );
+          _check();
+          keys._own(catalog._owner);
+          _verified.add(
+            tag,
+          ); // Only after full stream/final/digest/sink cleanup.
+        }
+      }
+      _check();
+      keys._own(catalog._owner);
+    } catch (_) {
+      // A failed source/proof cannot reuse earlier successes or overwrite a
+      // retained transient key whose disposal still needs reconciliation.
+      _revoked = true;
+      _verified.clear();
+      _salt.fillRange(0, _salt.length, 0);
+      rethrow;
+    } finally {
+      _busy = false;
+    }
+  }
+
+  /// Keep this exact owner/revoker if transient key disposal throws. Access is
+  /// already revoked; successful retry only joins cleanup, never re-verifies.
+  void close() {
+    _revoked = true;
+    _verified.clear();
+    _salt.fillRange(0, _salt.length, 0);
+    _disposeTemporary();
+  }
+}
+
+final class _RetainedDiscard implements ExperimentalPlaintextQuarantine {
+  @override
+  Future<void> append(Uint8List bytes) async {}
+  @override
+  Future<void> discard() async {}
+}
+
 final class ExperimentalWalletCatalogSession {
   ExperimentalWalletCatalogSession._(
     this._sodium,
@@ -191,6 +351,7 @@ final class ExperimentalWalletCatalogSession {
   final Object _owner = Object();
   final List<SecureKey> _openedKeys = [];
   bool _closed = false;
+  bool _catalogDisposed = false, _headDisposed = false;
 
   /// Borrows root only during derivation. Hardware custody/unlock is external.
   static ExperimentalWalletCatalogSession open({
@@ -225,14 +386,45 @@ final class ExperimentalWalletCatalogSession {
   }
 
   void close() {
-    if (_closed) return;
     _closed = true;
-    for (final key in _openedKeys) {
-      key.dispose();
+    Object? failure;
+    StackTrace? trace;
+    void record(Object error, StackTrace stack) {
+      failure ??= error;
+      trace ??= stack;
     }
-    _openedKeys.clear();
-    _catalogKey.dispose();
-    _headKey.dispose();
+
+    final retained = <SecureKey>[];
+    for (final key in _openedKeys) {
+      try {
+        key.dispose();
+      } catch (error, stack) {
+        retained.add(key);
+        record(error, stack);
+      }
+    }
+    _openedKeys
+      ..clear()
+      ..addAll(retained);
+    if (!_catalogDisposed) {
+      try {
+        _catalogKey.dispose();
+        _catalogDisposed = true;
+      } catch (error, stack) {
+        record(error, stack);
+      }
+    }
+    if (!_headDisposed) {
+      try {
+        _headKey.dispose();
+        _headDisposed = true;
+      } catch (error, stack) {
+        record(error, stack);
+      }
+    }
+    // Repeated close retries only failed handles. Access stays revoked even if
+    // every opaque disposal failed; a successful retry never revives the session.
+    if (failure != null) Error.throwWithStackTrace(failure!, trace!);
   }
 
   void _own(Object owner) {
@@ -741,10 +933,31 @@ final class ExperimentalWalletCatalogSession {
     } on ArgumentError {
       throw const FormatException('Invalid catalog fields');
     } finally {
-      for (final key in keys) {
-        key.dispose();
+      Object? failure;
+      StackTrace? trace;
+      try {
+        for (final key in keys) {
+          try {
+            key.dispose();
+          } catch (error, stack) {
+            _openedKeys.add(key); // Retain only failed temporary handles.
+            failure ??= error;
+            trace ??= stack;
+          }
+        }
+        if (failure != null) {
+          try {
+            close();
+          } catch (error, stack) {
+            failure = error;
+            trace = stack;
+          }
+          Error.throwWithStackTrace(failure, trace!);
+        }
+      } finally {
+        // Even an opaque disposal error cannot bypass plaintext clearing.
+        plain.fillRange(0, plain.length, 0);
       }
-      plain.fillRange(0, plain.length, 0);
     }
   }
 
@@ -787,12 +1000,19 @@ final class ExperimentalWalletCatalogSession {
     Stream<Uint8List> Function(Uint8List) readCiphertext,
     _VerificationSink quarantine, {
     required bool keepOnSuccess,
+    void Function()? extraCheck,
   }) async {
     final hasher = _sodium.crypto.genericHash.createConsumer(outLen: 32);
     var size = 0, closed = false, verified = false;
+    void check() {
+      checkActive();
+      extraCheck?.call();
+      checkActive();
+    }
+
     Stream<Uint8List> checked() async* {
       await for (final chunk in readCiphertext(asset.payloadId)) {
-        checkActive();
+        check();
         if (chunk.isEmpty ||
             chunk.length > ExperimentalBackupInventory.maxChunkBytes)
           throw const FormatException('Payload chunk bounds');
@@ -803,7 +1023,7 @@ final class ExperimentalWalletCatalogSession {
         hasher.add(copy);
         yield copy;
       }
-      checkActive();
+      check();
     }
 
     try {
@@ -817,11 +1037,11 @@ final class ExperimentalWalletCatalogSession {
         ),
         ciphertext: checked(),
         quarantine: quarantine,
-        checkActive: checkActive,
+        checkActive: check,
       );
       final digest = await hasher.close();
       closed = true;
-      checkActive();
+      check();
       if (size != asset.ciphertextBytes ||
           !_sodium.memcmp(digest, asset._digest))
         throw const FormatException('Payload differs from catalog');

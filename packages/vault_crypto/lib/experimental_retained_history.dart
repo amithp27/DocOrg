@@ -7,7 +7,6 @@ import 'package:sodium/sodium_sumo.dart';
 
 import 'experimental_backup_inventory.dart';
 import 'experimental_backup_archive.dart';
-import 'experimental_stream_decryption.dart';
 import 'experimental_wallet_catalog.dart';
 import 'experimental_recovery_registry.dart';
 
@@ -46,13 +45,6 @@ final class ExperimentalRetainedCut {
   final List<ExperimentalBackupEntry> payloads;
 }
 
-final class _Discard implements ExperimentalPlaintextQuarantine {
-  @override
-  Future<void> append(Uint8List bytes) async {}
-  @override
-  Future<void> discard() async {}
-}
-
 /// Reads every ancestor and verifies every referenced payload under its own
 /// catalog context/key, including files only present in logically deleted history.
 /// The caller supplies a pinned, immutable, exclusive read lease. No object is
@@ -77,10 +69,15 @@ Future<ExperimentalRetainedCut> verifyExperimentalRetainedHistory({
   Map<String, ExperimentalRecoveryRegistration>? childRecovery;
   var aggregate = 0;
   ExperimentalWalletCatalogSession? keys;
+  ExperimentalRetainedPayloadVerifier? payloadVerifier;
   var active = true;
   void revoke() {
     active = false;
-    keys?.close();
+    try {
+      keys?.close();
+    } finally {
+      payloadVerifier?.close();
+    }
   }
 
   void check() {
@@ -92,6 +89,12 @@ Future<ExperimentalRetainedCut> verifyExperimentalRetainedHistory({
   try {
     registerKeyRevocation(revoke);
     check();
+    payloadVerifier = ExperimentalRetainedPayloadVerifier(
+      sodium: sodium,
+      vaultId: vault,
+      readCiphertext: readObject,
+      checkActive: check,
+    );
     while (cursor != null) {
       check();
       if (snapshots.length >= ExperimentalRetainedCut.maxSnapshots)
@@ -174,11 +177,7 @@ Future<ExperimentalRetainedCut> verifyExperimentalRetainedHistory({
             throw const FormatException('Retained payload limit');
         }
       }
-      await keys.verifyAll(
-        opened,
-        readCiphertext: readObject,
-        createQuarantine: _Discard.new,
-      );
+      await payloadVerifier.verifyCatalog(keys, opened);
       check();
       snapshots.add(
         ExperimentalRetainedSnapshot(head: cursor, catalog: encoded),
@@ -193,10 +192,12 @@ Future<ExperimentalRetainedCut> verifyExperimentalRetainedHistory({
       List.unmodifiable(payloads.values),
     );
   } finally {
+    var released = false;
     try {
-      registerKeyRevocation(null);
-    } finally {
       revoke();
+      released = true;
+    } finally {
+      if (released) registerKeyRevocation(null);
     }
   }
 }

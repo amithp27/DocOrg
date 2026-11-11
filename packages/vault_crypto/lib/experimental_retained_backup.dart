@@ -225,11 +225,19 @@ Stream<Uint8List> _write({
     }
     check();
   } finally {
+    var released = false;
     try {
-      register(null);
-    } finally {
       revoke();
-      if (identical(store.onRevoked, nativeRevoke)) store.onRevoked = previous;
+      released = true;
+    } finally {
+      if (released) {
+        try {
+          register(null);
+        } finally {
+          if (identical(store.onRevoked, nativeRevoke))
+            store.onRevoked = previous;
+        }
+      }
     }
   }
 }
