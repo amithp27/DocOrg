@@ -9,6 +9,7 @@ import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 
 import 'experimental_stream_decryption.dart';
+import 'experimental_recovery_registry.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_catalog.dart';
 
@@ -42,12 +43,14 @@ final class ExperimentalDocumentList {
     List<ExperimentalStoredDocument> docs,
     this.household,
     this.trips,
+    this.recovery,
   ) : _head = Uint8List.fromList(head),
       documents = List.unmodifiable(docs);
   final Uint8List _head;
   final List<ExperimentalStoredDocument> documents;
   final ExperimentalPrivateHousehold? household;
   final ExperimentalPrivateTrips? trips;
+  final ExperimentalRecoveryRegistry? recovery;
 
   /// Bind a destructive action to the exact encrypted revision the UI reviewed.
   Uint8List get head => Uint8List.fromList(_head);
@@ -190,6 +193,7 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
       selected,
       household,
       session.keys!.trips(opened),
+      session.keys!.recovery(opened),
     );
   } finally {
     session.close();
@@ -306,6 +310,35 @@ Future<void> deleteExperimentalPrivateTrip({
   ),
 );
 
+/// Append the immutable public envelope inside root-encrypted catalog metadata.
+/// Installed catalog and every asset are verified before CAS, then head readback
+/// confirms the exact result. Unknown publication never retries or deletes data.
+Future<void> registerExperimentalRecoveryEnvelope({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Uint8List expectedHead,
+  required ExperimentalRecoveryRegistration registration,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+}) => _rewriteExperimentalWallet(
+  sodium: sodium,
+  rootKey: rootKey,
+  vaultId: vaultId,
+  store: store,
+  expectedHead: expectedHead,
+  registerKeyRevocation: registerKeyRevocation,
+  rewrite: (documents, household, trips) =>
+      (documents: documents, household: household, trips: trips),
+  rewriteRecovery: (previous) =>
+      (previous ??
+              ExperimentalRecoveryRegistry(
+                vaultId: vaultId,
+                registrations: const [],
+              ))
+          .add(registration),
+);
+
 typedef _CatalogRewrite =
     ({
       List<ExperimentalCatalogDocument> documents,
@@ -326,6 +359,8 @@ Future<void> _rewriteExperimentalWallet({
   required Uint8List expectedHead,
   required void Function(void Function()? revoke) registerKeyRevocation,
   required _CatalogRewrite rewrite,
+  ExperimentalRecoveryRegistry Function(ExperimentalRecoveryRegistry?)?
+  rewriteRecovery,
 }) async {
   if (expectedHead.length != ExperimentalWalletCatalogSession.headBytes)
     throw ArgumentError('Metadata context bounds');
@@ -349,6 +384,10 @@ Future<void> _rewriteExperimentalWallet({
       await session.catalog(head.catalogId),
     );
     final original = session.keys!.documents(opened);
+    final previousRecovery = session.keys!.recovery(opened);
+    final recovery = rewriteRecovery == null
+        ? previousRecovery
+        : rewriteRecovery(previousRecovery);
     final replacement = rewrite(
       original,
       session.keys!.household(opened),
@@ -358,6 +397,8 @@ Future<void> _rewriteExperimentalWallet({
       _hex(head.catalogId),
       _hex(head.snapshotId),
       _hex(vaultId),
+      if (recovery != null)
+        for (final entry in recovery.entries) _hex(entry.envelopeId),
       for (final doc in original) _hex(doc.documentId),
       for (final doc in original)
         for (final asset in doc.assets) _hex(asset.payloadId),
@@ -380,6 +421,7 @@ Future<void> _rewriteExperimentalWallet({
       previousHead: current,
       household: replacement.household,
       trips: replacement.trips,
+      recovery: recovery,
       snapshotId: fresh(),
       catalogId: catalogId,
       documents: replacement.documents,

@@ -13,6 +13,7 @@ import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 
 import 'experimental_backup_inventory.dart';
+import 'experimental_recovery_registry.dart';
 import 'experimental_context.dart';
 import 'experimental_stream_decryption.dart';
 import 'experimental_stream_pipeline.dart';
@@ -130,6 +131,7 @@ final class ExperimentalOpenedCatalog {
     this._trips,
     this._historyTracked,
     this._parentHead,
+    this._recovery,
   ) : _documents = List.unmodifiable(documents);
   final Object _owner;
   final ExperimentalCatalogHead _head;
@@ -138,6 +140,7 @@ final class ExperimentalOpenedCatalog {
   final ExperimentalPrivateTrips? _trips;
   final bool _historyTracked;
   final Uint8List? _parentHead;
+  final ExperimentalRecoveryRegistry? _recovery;
 }
 
 /// Scoped to one authenticated catalog and live key session. A native adapter
@@ -248,6 +251,24 @@ final class ExperimentalWalletCatalogSession {
     }
   }
 
+  static void _recoveryIdentities(
+    ExperimentalRecoveryRegistry? registry,
+    List<ExperimentalCatalogDocument> documents,
+    Uint8List catalogId,
+  ) {
+    if (registry == null) return;
+    final occupied = <String>{
+      _hex(catalogId),
+      for (final doc in documents)
+        for (final asset in doc.assets) _hex(asset._id),
+    };
+    if (registry.entries.any(
+      (entry) => occupied.contains(_hex(entry.envelopeId)),
+    )) {
+      throw const FormatException('Recovery/object identity collision');
+    }
+  }
+
   /// Inputs contain borrowed content keys; caller retains ownership of those.
   ({Uint8List catalog, Uint8List head}) seal({
     required Uint8List snapshotId,
@@ -255,6 +276,7 @@ final class ExperimentalWalletCatalogSession {
     required List<ExperimentalCatalogDocument> documents,
     ExperimentalPrivateHousehold? household,
     ExperimentalPrivateTrips? trips,
+    ExperimentalRecoveryRegistry? recovery,
     Uint8List? previousHead,
     bool historyGenesis = false,
   }) {
@@ -265,10 +287,15 @@ final class ExperimentalWalletCatalogSession {
         (previousHead != null ||
             documents.isNotEmpty ||
             household != null ||
-            (trips?.trips.isNotEmpty ?? false))) {
+            (trips?.trips.isNotEmpty ?? false) ||
+            (recovery?.entries.isNotEmpty ?? false))) {
       throw ArgumentError('History genesis must be a new empty wallet');
     }
     final tracked = historyGenesis || previousHead != null;
+    if (recovery != null &&
+        (!tracked || !_sodium.memcmp(recovery.vaultId, _vault))) {
+      throw ArgumentError('Recovery registry requires tracked wallet context');
+    }
     final parent = previousHead == null
         ? null
         : Uint8List.fromList(previousHead);
@@ -290,6 +317,7 @@ final class ExperimentalWalletCatalogSession {
             ? ExperimentalPrivateTrips([])
             : null);
     _unique(documents, objectId);
+    _recoveryIdentities(recovery, documents, objectId);
     household?.requireReferences(documents.map((doc) => doc.personIds));
     tripMetadata?.requireReferences(
       people: household?.people.keys.toSet() ?? {'self'},
@@ -314,6 +342,11 @@ final class ExperimentalWalletCatalogSession {
         } finally {
           metadata.fillRange(0, metadata.length, 0);
         }
+      }
+      if (recovery != null) {
+        final metadata = recovery.encode();
+        output.u32(metadata.length);
+        output.bytes(metadata);
       }
       if (tracked) {
         output.u8(parent == null ? 0 : 1);
@@ -346,7 +379,9 @@ final class ExperimentalWalletCatalogSession {
           0x53,
           0x57,
           0x43,
-          tracked
+          recovery != null
+              ? 5
+              : tracked
               ? 4
               : tripMetadata != null
               ? 3
@@ -452,7 +487,7 @@ final class ExperimentalWalletCatalogSession {
       throw const FormatException('Catalog differs from head');
     }
     final version = encoded[4];
-    if (version < 1 || version > 4)
+    if (version < 1 || version > 5)
       throw const FormatException(
         'Unsupported catalog version; preserve wallet',
       );
@@ -482,6 +517,7 @@ final class ExperimentalWalletCatalogSession {
       final reader = _Reader(plain);
       ExperimentalPrivateHousehold? household;
       ExperimentalPrivateTrips? trips;
+      ExperimentalRecoveryRegistry? recovery;
       if (version >= 2) {
         final length = reader.u32();
         if (length > ExperimentalPrivateHousehold.maxEncodedBytes ||
@@ -507,8 +543,20 @@ final class ExperimentalWalletCatalogSession {
           metadata.fillRange(0, metadata.length, 0);
         }
       }
+      if (version >= 5) {
+        final length = reader.u32();
+        if (length < 22 ||
+            length > ExperimentalRecoveryRegistry.maxEncodedBytes) {
+          throw const FormatException('Recovery registry bounds');
+        }
+        recovery = ExperimentalRecoveryRegistry.decode(
+          sodium: _sodium,
+          encoded: reader.bytes(length),
+          expectedVaultId: _vault,
+        );
+      }
       Uint8List? parent;
-      if (version == 4) {
+      if (version >= 4) {
         final marker = reader.u8();
         if (marker != 0 && marker != 1)
           throw const FormatException('History marker');
@@ -582,13 +630,15 @@ final class ExperimentalWalletCatalogSession {
         );
       }
       if (!reader.done) throw const FormatException('Trailing catalog fields');
-      if (version == 4 &&
+      if (version >= 4 &&
           parent == null &&
           (documents.isNotEmpty ||
               household != null ||
-              trips!.trips.isNotEmpty))
+              trips!.trips.isNotEmpty ||
+              (recovery?.entries.isNotEmpty ?? false)))
         throw const FormatException('History genesis is not empty');
       _unique(documents, head._catalogId);
+      _recoveryIdentities(recovery, documents, head._catalogId);
       try {
         household?.requireReferences(documents.map((doc) => doc.personIds));
         trips?.requireReferences(
@@ -607,8 +657,9 @@ final class ExperimentalWalletCatalogSession {
         documents,
         household,
         trips,
-        version == 4,
+        version >= 4,
         parent,
+        recovery,
       );
     } on ArgumentError {
       throw const FormatException('Invalid catalog fields');
@@ -630,6 +681,11 @@ final class ExperimentalWalletCatalogSession {
   ExperimentalPrivateHousehold? household(ExperimentalOpenedCatalog catalog) {
     _own(catalog._owner);
     return catalog._household;
+  }
+
+  ExperimentalRecoveryRegistry? recovery(ExperimentalOpenedCatalog catalog) {
+    _own(catalog._owner);
+    return catalog._recovery;
   }
 
   ExperimentalPrivateTrips? trips(ExperimentalOpenedCatalog catalog) {

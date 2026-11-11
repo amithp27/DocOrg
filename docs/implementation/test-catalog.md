@@ -491,3 +491,17 @@ The new profile tests do not exercise actual Google/Apple authentication, a hard
 | Recovery setup lifecycle | Bound active setups, reject stale head/action and dispose before mutation input or synchronously on lock. |
 
 [Candidate bytes, results and remaining registration/UI gates](recovery-kit-candidate.md).
+
+## Encrypted recovery registration
+
+| Test name | Intent |
+| --- | --- |
+| V5 registration/reopen | Preserve immutable public envelope, digest and UTC timestamp without storing a plaintext kit. |
+| V5 mutation retention | Keep registry through document, profile/family and trip changes. |
+| V1–V4 registration migration | Preserve actual source bytes/metadata and original objects, retaining legacy-history refusal. |
+| Registration rejection/codec | Reject invalid setup ownership, malformed/duplicate/foreign/unsorted records and excessive bounds. |
+| Registration publication failures | Reconcile corrupt install, cancellation, denied commit, lost reply and readback mismatch without retry/erase. |
+| Registered V5 recovery | Restore registry and documents from kit/archive after removing the original source and root material. |
+| V5 native publication exits | Preserve seven authenticated revisions and registration with real Java publisher/restart boundaries. |
+
+[Current results and remaining native/UI gates](recovery-registration.md).

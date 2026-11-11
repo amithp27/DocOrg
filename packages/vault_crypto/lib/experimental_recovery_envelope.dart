@@ -22,6 +22,23 @@ final class ExperimentalRecoveryEnvelope {
   static const int encodedBytes = _aadBytes + rootBytes + _tagBytes;
   static const List<int> _domain = [0x44, 0x53, 0x52, 0x45, 1, 1, 1]; // DSRE v1
 
+  /// Bounded UNAUTHENTICATED context only. Recovery still requires the exact
+  /// trusted kit and successful unwrap/inventory/catalog verification.
+  static ({Uint8List vaultId, Uint8List envelopeId}) inspect(
+    Uint8List encoded,
+  ) {
+    if (encoded.length != encodedBytes)
+      throw const FormatException('Envelope bounds');
+    for (var i = 0; i < _domain.length; i++) {
+      if (encoded[i] != _domain[i])
+        throw const FormatException('Unsupported envelope');
+    }
+    return (
+      vaultId: Uint8List.fromList(encoded.sublist(7, 23)),
+      envelopeId: Uint8List.fromList(encoded.sublist(23, 39)),
+    );
+  }
+
   static void _validateInputs(
     SecureKey recoveryKey,
     Uint8List vaultId,

@@ -277,6 +277,16 @@ final class ExperimentalWalletController {
     );
   }
 
+  Future<void> registerRecoveryKitCandidate({
+    required ExperimentalRecoveryKitCandidate candidate,
+    required ExperimentalWalletAction action,
+  }) {
+    requireAction(action);
+    return _operation(
+      (session) => session.registerRecoveryKitCandidate(candidate),
+    );
+  }
+
   Future<ExperimentalExportReceipt> exportRetainedArchive({
     required Uint8List reviewedHead,
     required ExperimentalWalletAction action,
@@ -284,6 +294,7 @@ final class ExperimentalWalletController {
     required Uint8List envelopeId,
     required Uint8List recoveryEnvelope,
     required ExperimentalArchiveDestinationFactory createDestination,
+    bool requireRegisteredEnvelope = true,
     void Function(ExperimentalExportPhase phase)? onChanged,
   }) {
     requireAction(action);
@@ -297,6 +308,7 @@ final class ExperimentalWalletController {
         envelopeId: identity,
         recoveryEnvelope: envelope,
         createDestination: createDestination,
+        requireRegisteredEnvelope: requireRegisteredEnvelope,
         onChanged: onChanged,
       ),
     );

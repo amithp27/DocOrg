@@ -12,6 +12,7 @@ import 'package:vault_core/experimental_private_trips.dart';
 import 'package:vault_crypto/experimental_document_import.dart';
 import 'package:vault_crypto/experimental_isolated_restore.dart';
 import 'package:vault_crypto/experimental_recovery_envelope.dart';
+import 'package:vault_crypto/experimental_recovery_registry.dart';
 import 'package:vault_crypto/experimental_retained_backup.dart';
 import 'package:vault_crypto/experimental_retained_history.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
@@ -146,6 +147,28 @@ void main() {
         documentId: first.documentId,
         registerKeyRevocation: (_) {},
       );
+      final envelope = ExperimentalRecoveryEnvelope.wrap(
+        sodium: sodium,
+        recoveryKey: recovery,
+        rootKey: root,
+        vaultId: id(1),
+        envelopeId: id(10),
+      );
+      await registerExperimentalRecoveryEnvelope(
+        sodium: sodium,
+        rootKey: root,
+        vaultId: id(1),
+        store: source,
+        expectedHead: (await source.readHead())!,
+        registration: ExperimentalRecoveryRegistration.create(
+          sodium: sodium,
+          vaultId: id(1),
+          envelopeId: id(10),
+          recoveryEnvelope: envelope,
+          createdAtUtc: DateTime.utc(2026, 11, 11),
+        ),
+        registerKeyRevocation: (_) {},
+      );
       final expectedHead = (await source.readHead())!;
       keys = ExperimentalWalletCatalogSession.open(
         sodium: sodium,
@@ -154,13 +177,6 @@ void main() {
       );
       final snapshot = keys.openHead(expectedHead).snapshotId;
       keys.close();
-      final envelope = ExperimentalRecoveryEnvelope.wrap(
-        sodium: sodium,
-        recoveryKey: recovery,
-        rootKey: root,
-        vaultId: id(1),
-        envelopeId: id(10),
-      );
       final archive = await writeExperimentalRetainedArchive(
         sodium: sodium,
         rootKey: root,
@@ -244,7 +260,7 @@ void main() {
               checkActive: () {},
               registerKeyRevocation: (_) {},
             );
-            expect(cut.snapshots.length, 6);
+            expect(cut.snapshots.length, 7);
             expect(cut.payloads.length, 2);
             final listing = await readExperimentalWalletDocuments(
               sodium: sodium,
@@ -260,6 +276,7 @@ void main() {
             );
             expect(listing.trips!.trips.single.name, 'Generated native trip');
             expect(listing.trips!.trips.single.documentIds, isEmpty);
+            expect(listing.recovery!.entries.single.recoveryEnvelope, envelope);
           } finally {
             restored.dispose();
           }

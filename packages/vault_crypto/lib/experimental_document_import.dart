@@ -153,6 +153,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     final documents = oldKeys.documents(opened);
     final household = oldKeys.household(opened);
     final trips = oldKeys.trips(opened);
+    final recovery = oldKeys.recovery(opened);
     final assets = documents.fold<int>(0, (n, doc) => n + doc.assets.length);
     if (documents.length >= ExperimentalWalletCatalogSession.maxDocuments ||
         assets >= ExperimentalWalletCatalogSession.maxAssets) {
@@ -162,6 +163,8 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       _hex(vault),
       _hex(previousHead.catalogId),
       _hex(previousHead.snapshotId),
+      if (recovery != null)
+        for (final entry in recovery.entries) _hex(entry.envelopeId),
       for (final doc in documents) _hex(doc.documentId),
       for (final doc in documents)
         for (final asset in doc.assets) _hex(asset.payloadId),
@@ -201,6 +204,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       previousHead: previous,
       household: household,
       trips: trips,
+      recovery: recovery,
       snapshotId: snapshotId,
       catalogId: catalogId,
       documents: [
@@ -268,6 +272,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       previousHead: previous,
       household: household,
       trips: trips,
+      recovery: recovery,
       snapshotId: snapshotId,
       catalogId: catalogId,
       documents: [

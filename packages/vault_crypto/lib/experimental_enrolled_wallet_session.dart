@@ -16,6 +16,7 @@ import 'experimental_document_import.dart';
 import 'experimental_retained_backup.dart';
 import 'experimental_recovery_envelope.dart';
 import 'experimental_recovery_candidate.dart';
+import 'experimental_recovery_registry.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_documents.dart';
@@ -380,6 +381,38 @@ final class ExperimentalEnrolledWalletSession {
     });
   }
 
+  /// Candidate must belong to this exact session/review and pass both input
+  /// checks. Actual native saved-file durability remains a separate admission
+  /// gate. Persist public envelope/digest only; dispose setup secrets before IO.
+  Future<void> registerRecoveryKitCandidate(
+    ExperimentalRecoveryKitCandidate candidate,
+  ) {
+    _check();
+    if (!_recoveryCandidates.contains(candidate) || !candidate.mayRegister) {
+      throw StateError('Verify this recovery setup before registration');
+    }
+    final head = candidate.reviewedHead;
+    final registration = ExperimentalRecoveryRegistration.create(
+      sodium: _sodium,
+      vaultId: _vault,
+      envelopeId: candidate.envelopeId,
+      recoveryEnvelope: candidate.recoveryEnvelope,
+      createdAtUtc: DateTime.now().toUtc(),
+    );
+    return _run(
+      () => registerExperimentalRecoveryEnvelope(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+        store: _store,
+        expectedHead: head,
+        registration: registration,
+        registerKeyRevocation: _childRegistration,
+      ),
+      mutating: true,
+    );
+  }
+
   /// Borrow a kit secret only long enough to take an owned secure copy. The
   /// root never leaves this session. Trusted native creation must reserve its
   /// owner before IO; the finalizer owns creation, exact readback and cleanup.
@@ -388,12 +421,15 @@ final class ExperimentalEnrolledWalletSession {
   /// Cancellation/failure interrupts the store and locks this session. Failed
   /// destination cleanup retains admission until close() successfully retries.
   /// This does not register/save a kit or prove an external/off-device backup.
+  /// User flows must requireRegisteredEnvelope; false retains the standalone
+  /// synthetic/legacy transport proof API and is not user-backup admission.
   Future<ExperimentalExportReceipt> exportRetainedArchive({
     required Uint8List reviewedHead,
     required SecureKey recoveryKey,
     required Uint8List envelopeId,
     required Uint8List recoveryEnvelope,
     required ExperimentalArchiveDestinationFactory createDestination,
+    bool requireRegisteredEnvelope = false,
     void Function(ExperimentalExportPhase phase)? onChanged,
   }) {
     if (reviewedHead.length != ExperimentalWalletCatalogSession.headBytes ||
@@ -412,6 +448,7 @@ final class ExperimentalEnrolledWalletSession {
       final recovery = recoveryKey.runUnlockedSync(_sodium.secureCopy);
       var released = false;
       void Function()? revokeWriter;
+      ExperimentalWalletCatalogSession? preflightKeys;
       ExperimentalArchiveExport? job;
       try {
         _childRegistration(() {
@@ -419,11 +456,15 @@ final class ExperimentalEnrolledWalletSession {
             revokeWriter?.call();
           } finally {
             try {
-              // Cleanup pins retain IO ownership, never an unlocking secret.
-              recovery.dispose();
+              preflightKeys?.close();
             } finally {
-              // Installed before preflight/acquisition can await or revoke.
-              job?.cancel().ignore();
+              try {
+                // Cleanup pins retain IO ownership, never an unlocking secret.
+                recovery.dispose();
+              } finally {
+                // Installed before preflight/acquisition can await or revoke.
+                job?.cancel().ignore();
+              }
             }
           }
         });
@@ -431,6 +472,44 @@ final class ExperimentalEnrolledWalletSession {
         _check();
         if (current == null || !_sodium.memcmp(current, head)) {
           throw StateError('Wallet changed before archive acquisition');
+        }
+        if (requireRegisteredEnvelope) {
+          preflightKeys = ExperimentalWalletCatalogSession.open(
+            sodium: _sodium,
+            rootKey: _root,
+            vaultId: _vault,
+          );
+          final selected = preflightKeys.openHead(current),
+              bytes = BytesBuilder();
+          try {
+            await for (final part in _store.readObject(selected.catalogId)) {
+              _check();
+              if (part.isEmpty ||
+                  part.length > 65536 ||
+                  bytes.length + part.length >
+                      ExperimentalWalletCatalogSession.maxPlaintextBytes + 93) {
+                throw const FormatException('Recovery catalog bounds');
+              }
+              bytes.add(part);
+            }
+            _check();
+            final registry = preflightKeys.recovery(
+              preflightKeys.openCatalog(selected, bytes.takeBytes()),
+            );
+            if (!(registry?.entries.any(
+                  (entry) =>
+                      _sodium.memcmp(entry.envelopeId, identity) &&
+                      _sodium.memcmp(entry.recoveryEnvelope, envelope),
+                ) ??
+                false)) {
+              throw StateError(
+                'This kit is not registered in the reviewed wallet',
+              );
+            }
+          } finally {
+            preflightKeys.close();
+            preflightKeys = null;
+          }
         }
         final destination = ExperimentalAcquiredArchiveDestination(
           create: createDestination,
@@ -482,10 +561,14 @@ final class ExperimentalEnrolledWalletSession {
         if (job != null) _revoke();
         rethrow;
       } finally {
-        if (job == null) {
-          recovery.dispose();
-        } else if (released && identical(_archive, job)) {
-          _archive = null;
+        try {
+          preflightKeys?.close();
+        } finally {
+          if (job == null) {
+            recovery.dispose();
+          } else if (released && identical(_archive, job)) {
+            _archive = null;
+          }
         }
       }
     }).catchError((Object error, StackTrace trace) {

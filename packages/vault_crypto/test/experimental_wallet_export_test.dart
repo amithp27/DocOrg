@@ -342,6 +342,8 @@ void main() {
       await ui.unlock();
       expect(
         () => ui.exportRetainedArchive(
+          requireRegisteredEnvelope:
+              false, // Standalone synthetic transport cases.
           reviewedHead: head,
           action: action,
           recoveryKey: recovery,
@@ -366,6 +368,8 @@ void main() {
       await ui.unlock();
       final action = ui.beginAction(), head = ui.reviewedListing!.head;
       final pending = ui.exportRetainedArchive(
+        requireRegisteredEnvelope:
+            false, // Standalone synthetic transport cases.
         reviewedHead: head,
         action: action,
         recoveryKey: recovery,
@@ -436,6 +440,8 @@ void main() {
       await ui.unlock();
       Future<void>? closing;
       final pending = ui.exportRetainedArchive(
+        requireRegisteredEnvelope:
+            false, // Standalone synthetic transport cases.
         reviewedHead: ui.reviewedListing!.head,
         action: ui.beginAction(),
         recoveryKey: recovery,
@@ -477,6 +483,8 @@ void main() {
       };
       await expectLater(
         ui.exportRetainedArchive(
+          requireRegisteredEnvelope:
+              false, // Standalone synthetic transport cases.
           reviewedHead: ui.reviewedListing!.head,
           action: ui.beginAction(),
           recoveryKey: recovery,
