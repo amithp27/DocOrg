@@ -223,7 +223,9 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Preflight authenticated retained-history budgets before new import/metadata/recovery-registration commits; refuse at128 snapshots before input/staging, with originals unchanged.14 guard cases, full crypto393VM/374Chrome/app214 pass. See [evidence](evidence/2026-11-11-history-budget.md).
 - [x] Implement bounded all-object byte-preservation copier27 VM/Chrome and native pinned inventory/reader21 host groups. Unknown/empty canonical objects retained; unsupported artifacts refuse intact. No publication/complete-backup/migration admission. [Authority](preservation-copy.md).
 - [x] Add fresh headless native preservation target23 and composed actual-host copy/readback12 across unchanged schemas1–5 plus IO/process-exit/corruption; no head/enrollment publication. Full524VM PASS; prior493Chrome/app247 unchanged. [Authority](preservation-target.md).
-- [ ] Trace unsupported/newer-schema/discovery refusal before migration publication; then explicit adoption, upgrade/downgrade/crash/space/restart matrix.
+- [x] Trace and type unsupported-format refusal through native discovery/headers, root adapter, parser, controller and UI; preserve bytes/no key recreation/no empty/stale-wallet fallback.14 new core/race cases/native20/full538VM/507Chrome/app253 PASS. [Authority](storage-compatibility.md).
+- [ ] Retain cleanup-only ownership after failed partial session opening, including late controller handoff and explicit retries.
+- [ ] Finish explicit migration/adoption and supported upgrade/downgrade/crash/space/restart matrix.
 - [ ] Add bounded preservation migration/compaction without erasing old history. Current128-snapshot export bound is separate from128-document capacity.
 - [x] Add bounded per-walk retained payload proof reuse with exact key/context/length/digest equivalence and no plaintext/publication authority;22 new cases/full459VM/440Chrome/app247 PASS. [Authority](retained-payload-verification.md).
 - [x] Guard retained payload/catalog aggregate and entry capacity before import publication; wrapper/framing have separate transport bounds. Fifteen boundary cases/full crypto474VM/455Chrome/app247 PASS; preserve originals/staging. [Authority](aggregate-mutation-budget.md).
@@ -238,3 +240,12 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [ ] Supply owned public OAuth config and admit real SDK chooser/revocation/storage/network/branding, durable logout marker and Apple/native/browser adapters. User registrations are not set up; no live login is enabled.
 - [ ] Deliver scalable encrypted persistent/paged indexing, migration matrix and remaining preservation cases.
 - [ ] Run physical-device validation only after the offline implementation/checks, as requested. No phone calls or setting changes during this continuation.
+
+
+## Android emulator E2E — authorized 11 November
+
+- [x] Reuse installed SDK/image read-only; create isolated DocSafe Android35/Pixel6a AVD under .local, port5580, verify AVD name/QEMU/API and install generated candidate. Tripmate emulator/phone untouched.
+- [x] Launch and inspect generated fresh-device entry on exact emulator-5580; no existing data reset.
+- [x] Actual emulator fresh-entry/unsupported-namespace refusal/original-marker preservation/known-fixture cleanup and restored-entry E2E PASS. Exact emulator-5580 only; no auth/upload/device admission.
+- [ ] Exercise generated uploads, virtual camera, private View, sharing/download, trips/profile/search/sort and background/restart/permission/cancellation on isolated emulator. Keep unavailable/unimplemented cases open; no fake production/hardware/provider pass.
+- [ ] Use the user’s phone only when physical upload/camera/share/download/auth validation is ready; notify them to connect then.

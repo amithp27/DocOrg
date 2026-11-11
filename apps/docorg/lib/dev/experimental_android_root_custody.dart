@@ -1,6 +1,7 @@
 // Developer-only: never imported by normal wallet main.dart.
 import 'package:flutter/services.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
+import 'package:vault_crypto/experimental_storage_compatibility.dart';
 
 import 'experimental_android_ciphertext_store.dart';
 
@@ -24,9 +25,20 @@ final class ExperimentalAndroidRootCustody
   @override
   Uint8List? get storeId =>
       _storeId == null ? null : Uint8List.fromList(_storeId!);
-  static Future<List<String>?> listEnrollments() =>
-      const MethodChannel(channelName)
+  static Future<List<String>?> listEnrollments() async {
+    try {
+      return await const MethodChannel(channelName)
           .invokeListMethod<String>('listEnrollments');
+    } on PlatformException catch (error) {
+      if (error.code == 'storage_format_unsupported') {
+        throw const ExperimentalUnsupportedStorageFormat(
+          ExperimentalStorageComponent.enrollment,
+        );
+      }
+      rethrow;
+    }
+  }
+
   final MethodChannel _channel;
   final Future<void> Function()? _waitForForeground;
   Uint8List? _pendingPlaintext;
@@ -161,6 +173,11 @@ final class ExperimentalAndroidRootCustody
     }
     _begin();
     final generation = _generation;
+    // A rejected new selection must not leave a previous wallet's store binding
+    // available as an implicit fallback. Native published data is untouched.
+    _enrollmentId = null;
+    _storeId = null;
+    backing = null;
     try {
       final reply = await _channel.invokeMapMethod<String, dynamic>(
         'loadEnrollment',
@@ -184,6 +201,14 @@ final class ExperimentalAndroidRootCustody
       _storeId = Uint8List.fromList(store);
       backing = security as String;
       return Uint8List.fromList(record);
+    } on PlatformException catch (error) {
+      _fresh(generation);
+      if (error.code == 'storage_format_unsupported') {
+        throw const ExperimentalUnsupportedStorageFormat(
+          ExperimentalStorageComponent.enrollment,
+        );
+      }
+      rethrow;
     } finally {
       _busy = false;
       _authenticating = false;

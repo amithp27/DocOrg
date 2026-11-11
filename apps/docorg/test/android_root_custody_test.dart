@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:docorg/dev/experimental_android_root_custody.dart';
+import 'package:vault_crypto/experimental_storage_compatibility.dart';
 
 final class _ReadOnlyReplyChannel extends MethodChannel {
   _ReadOnlyReplyChannel() : super('docsafe.test.read_only');
@@ -144,6 +145,84 @@ void main() {
       ); // Framework-owned buffer cannot be erased here.
     },
   );
+  test('native unsupported discovery/load is typed and never binds or creates keys', () async {
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'loadEnrollment' || call.method == 'listEnrollments') {
+        throw PlatformException(code: 'storage_format_unsupported');
+      }
+      if (call.method == 'cancel' || call.method == 'cleanup') return null;
+      fail('No creation or key operation expected');
+    });
+    final adapter = ExperimentalAndroidRootCustody();
+    await expectLater(
+      ExperimentalAndroidRootCustody.listEnrollments(),
+      throwsA(isA<ExperimentalUnsupportedStorageFormat>()),
+    );
+    await expectLater(
+      adapter.loadEnrollment('00000000000000000000000000000002'),
+      throwsA(isA<ExperimentalUnsupportedStorageFormat>()),
+    );
+    expect(adapter.enrollmentId, isNull);
+    expect(adapter.storeId, isNull);
+    expect(() => adapter.openStore(create: true), throwsStateError);
+    expect(calls, ['listEnrollments', 'loadEnrollment']);
+    await adapter.close();
+  });
+  test('unsupported replacement load clears the prior store binding without falling back', () async {
+    var loads = 0;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'loadEnrollment') {
+        if (++loads > 1) {
+          throw PlatformException(code: 'storage_format_unsupported');
+        }
+        return {
+          'record': Uint8List(223),
+          'store': Uint8List(16)..[15] = 4,
+          'backing': 'TEE',
+        };
+      }
+      if (call.method == 'cancel' || call.method == 'cleanup') return null;
+      fail('No key creation or fallback expected');
+    });
+    final adapter = ExperimentalAndroidRootCustody();
+    await adapter.loadEnrollment('00000000000000000000000000000002');
+    expect(adapter.enrollmentId, isNotNull);
+    await expectLater(
+      adapter.loadEnrollment('00000000000000000000000000000003'),
+      throwsA(isA<ExperimentalUnsupportedStorageFormat>()),
+    );
+    expect(adapter.enrollmentId, isNull);
+    expect(adapter.storeId, isNull);
+    expect(adapter.backing, isNull);
+    expect(() => adapter.openStore(create: false), throwsStateError);
+    expect(calls, ['loadEnrollment', 'loadEnrollment']);
+    await adapter.close();
+  });
+  test('late unsupported native reply after cancellation cannot classify or bind the new generation', () async {
+    final started = Completer<void>(), reply = Completer<Map<String, Object>>();
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'loadEnrollment') {
+        started.complete();
+        return reply.future;
+      }
+      if (call.method == 'cancel' || call.method == 'cleanup') return null;
+      fail('No creation or key operation expected');
+    });
+    final adapter = ExperimentalAndroidRootCustody();
+    final pending = adapter.loadEnrollment('00000000000000000000000000000002');
+    final rejected = expectLater(pending, throwsStateError);
+    await started.future;
+    await adapter.cancel();
+    reply.completeError(PlatformException(code: 'storage_format_unsupported'));
+    await rejected;
+    expect(adapter.enrollmentId, isNull);
+    expect(adapter.storeId, isNull);
+    await adapter.close();
+  });
   test('authenticated root is withheld until foreground and cancellation still revokes it', () async {
     for (final cancel in [false, true]) {
       final foreground = Completer<void>(), waiting = Completer<void>();

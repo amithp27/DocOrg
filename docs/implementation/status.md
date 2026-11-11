@@ -8,10 +8,10 @@ Owner: Codex. Continue through milestones/checkpoints; phone validation last; no
 | --- | --- |
 | Delivered | Gold fictional preview; separate encrypted generated wallet with documents/trips, profile/family persistence boundary, private viewing and account-independent recovery Key/Check/Backup/Restore. Real intake/login stay gated. |
 | Recovery core | Authenticated retained history, registered V5 wrappers, protected private export/isolated restore and fresh test-port enrollment; standalone restore retains selected wrapper. Legacy ancestry gaps refuse complete backup. |
-| Latest packet | Fresh isolated native preservation destination and composed real-host copy/readback across unchanged schemas1–5 plus failures; no head publication or migration admission. [Authority](preservation-target.md). |
-| Checks | Crypto524VM/clean analysis, native target23/source21, composed12 and generated/normal builds PASS. Existing coord17/repair15+17/durability8+5; prior493Chrome/app247 unchanged. |
-| Device evidence | Prior S24 generated image/fresh View/expiry/background and storage/root/restart/250MiB checks; Pixel coordination/restarts. No phone interaction during current offline continuation. |
-| Next action | Trace newer-format/discovery/downgrade refusal, then explicit preserved-store migration/adoption, failure matrix and encrypted paging. |
+| Latest packet | Typed unsupported-format refusal across native discovery, parser/controller/UI; original bytes retained, no key recreation/stale-store/empty-wallet fallback. [Authority](storage-compatibility.md). |
+| Checks | Full538VM/507Chrome/app253, clean core/app analysis and generated/normal builds PASS. Native compatibility20/enrollment8/repairsource15; prior preservation scopes retained. |
+| Device evidence | Prior S24/Pixel scopes retained. New isolated docsafe-api35/emulator-5580 verified QEMU1/API35; candidate installed, fresh entry inspected. Emulator E2E authorized now; physical phone remains last. |
+| Next action | Retain failed-opening cleanup owners and test late handoff/retry; continue isolated emulator E2E, then explicit migration/adoption/index and actual intake/share/download. |
 | Open gates | Actual provider/auth/device/security admission, owned Google/Apple config (not set up), legacy migration, source/re-upload/share, scalable encrypted paging, iOS/full browser and independent review. |
 | Continuity | Checkpoints verified by source bundle/mirror HEAD/all refs/fsck/SHA; local only, no runtime key/data or off-device protection. Preserve four user color images/existing phone data. Normal output restored; fictional local web/server unchanged. |
 

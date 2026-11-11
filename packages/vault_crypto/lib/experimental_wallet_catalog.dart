@@ -8,6 +8,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
+
+import 'experimental_storage_compatibility.dart';
+
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
@@ -645,6 +648,12 @@ final class ExperimentalWalletCatalogSession {
 
   ExperimentalCatalogHead openHead(Uint8List encoded) {
     checkActive();
+    rejectExperimentalFutureStorageHeader(
+      bytes: encoded,
+      magic: const [0x44, 0x53, 0x57, 0x48],
+      maximumVersion: 1,
+      component: ExperimentalStorageComponent.head,
+    );
     if (encoded.length != headBytes) throw const FormatException('Head bounds');
     final expected = [0x44, 0x53, 0x57, 0x48, 1, ..._vault];
     for (var i = 0; i < expected.length; i++) {
@@ -688,6 +697,12 @@ final class ExperimentalWalletCatalogSession {
       throw const FormatException('Catalog differs from head');
     }
     final version = encoded[4];
+    rejectExperimentalFutureStorageHeader(
+      bytes: encoded,
+      magic: const [0x44, 0x53, 0x57, 0x43],
+      maximumVersion: 5,
+      component: ExperimentalStorageComponent.catalog,
+    );
     if (version < 1 || version > 5)
       throw const FormatException(
         'Unsupported catalog version; preserve wallet',

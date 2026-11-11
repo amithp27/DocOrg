@@ -11,6 +11,7 @@ import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_crypto/experimental_user_backup.dart';
 import 'package:vault_crypto/experimental_user_restore.dart';
 import 'package:vault_crypto/experimental_local_repair_input.dart';
+import 'package:vault_crypto/experimental_storage_compatibility.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 
 import 'dev/experimental_android_document_source.dart';
@@ -42,6 +43,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     with WidgetsBindingObserver {
   List<String>? _enrollments;
   bool _failed = false;
+  bool _unsupportedFormat = false;
   ExperimentalWalletController? _controller;
   ExperimentalAndroidRootCustody? _custody;
   ExperimentalAndroidRootCustody? _restoreCustody;
@@ -64,7 +66,11 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       if (entries == null ||
           entries.length > 16 ||
           entries.toSet().length != entries.length ||
-          entries.any((e) => !RegExp(r'^[0-9a-f]{32}$').hasMatch(e))) {
+          entries.any(
+            (e) =>
+                !RegExp(r'^[0-9a-f]{32}$').hasMatch(e) ||
+                RegExp(r'^0{32}$').hasMatch(e),
+          )) {
         throw const FormatException('Invalid enrollment discovery');
       }
       setState(() => _enrollments = List.unmodifiable(entries));
@@ -77,8 +83,13 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       } else if (entries.length == 1) {
         _select(entries.single);
       }
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _unsupportedFormat = error is ExperimentalUnsupportedStorageFormat;
+        });
+      }
     }
   }
 
@@ -361,6 +372,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       _custody = null;
       _enrollments = List.unmodifiable(entries);
       _failed = false;
+      _unsupportedFormat = false;
     });
     _select(
       locator,
@@ -480,8 +492,10 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_failed)
-                  const Text(
-                    'Existing wallet could not be loaded. Nothing was reset.',
+                  Text(
+                    _unsupportedFormat
+                        ? 'This wallet needs a compatible version of DocSafe. Your files have been kept.'
+                        : 'Existing wallet could not be loaded. Nothing was reset.',
                   )
                 else if (_enrollments == null)
                   const CircularProgressIndicator()

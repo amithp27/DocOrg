@@ -9,6 +9,7 @@ import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
 import '../../../packages/vault_crypto/test/support/enrollment_memory_port.dart';
+import '../../../packages/vault_crypto/test/support/future_catalog_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,6 +55,31 @@ void main() {
     kind: ExperimentalDocumentKind.custom,
     personIds: {'self'},
     knownPeople: {'self'},
+  );
+  testWidgets(
+    'future catalog stays locked with compatible-version guidance and unchanged bytes',
+    (tester) async {
+      await FutureCatalogFixture.installOnMemory(memory);
+      final head = Uint8List.fromList(memory.data!.head!),
+          files = Map.of(memory.data!.files);
+      await tester.pumpWidget(
+        DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
+      );
+      await tester.tap(find.byTooltip('Unlock wallet'));
+      await tester.pumpAndSettle();
+      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      expect(wallet.problem, ExperimentalWalletProblem.unsupportedFormat);
+      expect(
+        find.text(
+          'This wallet needs a compatible version of DocSafe. Your files have been kept.',
+        ),
+        findsOneWidget,
+      );
+      expect(wallet.documents, isEmpty);
+      expect(memory.data!.head, head);
+      expect(memory.data!.files, files);
+      expect(memory.wraps, 1);
+    },
   );
   testWidgets(
     'locked parent allows actual restore-auth inactive grace but hidden still locks',

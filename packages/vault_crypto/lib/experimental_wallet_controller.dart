@@ -5,6 +5,8 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'experimental_storage_compatibility.dart';
+
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
@@ -34,6 +36,7 @@ enum ExperimentalWalletProblem {
   cleanupFailed,
   observerFailed,
   historyCapacity,
+  unsupportedFormat,
 }
 
 /// An in-process UI action scoped to one exact controller/unlock generation.
@@ -178,6 +181,7 @@ final class ExperimentalWalletController {
     if (_phase != ExperimentalWalletPhase.locked)
       throw StateError('Wallet ownership not released');
     final generation = ++_generation, settled = Completer<void>();
+    var sessionLockedWhileOpening = false;
     _openingSettled = settled;
     _phase = ExperimentalWalletPhase.unlocking;
     _problem = null;
@@ -199,8 +203,10 @@ final class ExperimentalWalletController {
           if (generation == _generation) {
             if (_phase == ExperimentalWalletPhase.working)
               _problem ??= ExperimentalWalletProblem.operationFailed;
-            if (_phase == ExperimentalWalletPhase.unlocking)
+            if (_phase == ExperimentalWalletPhase.unlocking) {
+              sessionLockedWhileOpening = true;
               _problem ??= ExperimentalWalletProblem.unlockFailed;
+            }
             _scheduleLock();
           }
         },
@@ -216,9 +222,21 @@ final class ExperimentalWalletController {
       _filter();
       _phase = ExperimentalWalletPhase.ready;
       _notify();
-    } catch (_) {
-      if (generation == _generation) {
-        _problem = ExperimentalWalletProblem.unlockFailed;
+    } catch (error) {
+      if (error is ExperimentalUnsupportedStorageFormat &&
+          sessionLockedWhileOpening &&
+          identical(_openingSettled, settled) &&
+          _phase == ExperimentalWalletPhase.locking &&
+          _problem == ExperimentalWalletProblem.unlockFailed) {
+        // This exact opening session's cleanup already advanced the lock
+        // generation. Keep its refusal reason without reviving access or letting
+        // an independently cancelled/stale opening update another generation.
+        _problem = ExperimentalWalletProblem.unsupportedFormat;
+        _notify();
+      } else if (generation == _generation) {
+        _problem = error is ExperimentalUnsupportedStorageFormat
+            ? ExperimentalWalletProblem.unsupportedFormat
+            : ExperimentalWalletProblem.unlockFailed;
         _scheduleLock();
       }
       rethrow;
@@ -263,6 +281,8 @@ final class ExperimentalWalletController {
       if (generation == _generation) {
         _problem = error is ExperimentalHistoryCapacityReached
             ? ExperimentalWalletProblem.historyCapacity
+            : error is ExperimentalUnsupportedStorageFormat
+            ? ExperimentalWalletProblem.unsupportedFormat
             : ExperimentalWalletProblem.operationFailed;
         _scheduleLock();
       }

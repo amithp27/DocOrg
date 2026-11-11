@@ -585,6 +585,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                             : wallet.problem ==
                                   ExperimentalWalletProblem.historyCapacity
                             ? 'This wallet needs a storage update. Your existing files have been kept.'
+                            : wallet.problem ==
+                                  ExperimentalWalletProblem.unsupportedFormat
+                            ? 'This wallet needs a compatible version of DocSafe. Your files have been kept.'
                             : 'Could not finish. Unlock again to check your saved wallet.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: muted),

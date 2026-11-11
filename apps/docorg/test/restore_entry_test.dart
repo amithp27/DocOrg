@@ -14,14 +14,21 @@ void main() {
   late List<String> rootCalls, fileCalls;
   var malformed = false;
   var oneEnrollment = false;
+  var unsupported = false, zeroEnrollment = false;
   setUp(() {
     rootCalls = [];
     fileCalls = [];
     malformed = false;
     oneEnrollment = false;
+    unsupported = false;
+    zeroEnrollment = false;
     messenger.setMockMethodCallHandler(roots, (call) async {
       rootCalls.add(call.method);
       if (call.method == 'listEnrollments') {
+        if (unsupported) {
+          throw PlatformException(code: 'storage_format_unsupported');
+        }
+        if (zeroEnrollment) return ['00000000000000000000000000000000'];
         return malformed
             ? ['../invalid']
             : oneEnrollment
@@ -49,6 +56,42 @@ void main() {
       messenger.setMockMethodCallHandler(channel, null);
     }
   });
+  testWidgets(
+    'unsupported native namespace keeps compatible-version guidance and separate Restore without an empty wallet',
+    (tester) async {
+      unsupported = true;
+      await tester.pumpWidget(
+        const DocSafeApp(home: ExperimentalExistingWalletEntry()),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'This wallet needs a compatible version of DocSafe. Your files have been kept.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('No generated test wallet'), findsNothing);
+      expect(find.byTooltip('Restore a separate wallet'), findsOneWidget);
+      expect(rootCalls, ['listEnrollments']);
+      expect(fileCalls, isEmpty);
+    },
+  );
+  testWidgets(
+    'zero native locator refuses rather than selecting or creating an enrollment',
+    (tester) async {
+      zeroEnrollment = true;
+      await tester.pumpWidget(
+        const DocSafeApp(home: ExperimentalExistingWalletEntry()),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Existing wallet could not be loaded. Nothing was reset.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('No generated test wallet'), findsNothing);
+      expect(rootCalls, ['listEnrollments']);
+    },
+  );
   testWidgets(
     'empty native entry reaches account-free Restore without a fake old wallet',
     (tester) async {

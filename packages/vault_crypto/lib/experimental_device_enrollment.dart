@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 
+import 'experimental_storage_compatibility.dart';
+
 Uint8List _id(Uint8List value) {
   if (value.length != 16 || value.every((b) => b == 0))
     throw ArgumentError('Enrollment identity bounds');
@@ -46,10 +48,20 @@ final class ExperimentalDeviceEnrollment {
   static const kdfContext = 'DSENRL01'; // Candidate purpose registry, subkey 0.
 
   static ExperimentalEnrollmentBootstrap inspect(Uint8List encoded) {
+    rejectExperimentalFutureStorageHeader(
+      bytes: encoded,
+      magic: const [0x44, 0x53, 0x45, 0x52],
+      maximumVersion: 1,
+      component: ExperimentalStorageComponent.enrollment,
+    );
     if (encoded.length != encodedBytes)
       throw const FormatException('Enrollment bounds');
     final copy = Uint8List.fromList(encoded);
     for (var i = 0; i < _domain.length; i++) {
+      if (i >= 4 && copy[i] > _domain[i])
+        throw const ExperimentalUnsupportedStorageFormat(
+          ExperimentalStorageComponent.enrollment,
+        );
       if (copy[i] != _domain[i])
         throw const FormatException(
           'Unsupported enrollment version/suite/purpose',
@@ -69,6 +81,12 @@ final class ExperimentalDeviceEnrollment {
     Uint8List vault,
     Uint8List key,
   ) {
+    rejectExperimentalFutureStorageHeader(
+      bytes: wrapper,
+      magic: const [0x44, 0x53, 0x4c, 0x52, 0x4f, 0x4f, 0x54],
+      maximumVersion: 1,
+      component: ExperimentalStorageComponent.localRoot,
+    );
     if (wrapper.length != 100)
       throw const FormatException('Local root wrapper bounds');
     for (var i = 0; i < _localRoot.length; i++) {

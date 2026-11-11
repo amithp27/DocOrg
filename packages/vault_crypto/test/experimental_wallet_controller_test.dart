@@ -7,6 +7,7 @@ import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
+import 'package:vault_crypto/experimental_storage_compatibility.dart';
 
 import 'experimental_synthetic_enrollment_probe_test.dart' show MemoryPort;
 import 'experimental_enrolled_wallet_session_test.dart' show PrivateSink;
@@ -16,6 +17,7 @@ final class GuardPort implements ExperimentalEnrollmentRootPort {
   final MemoryPort memory;
   Completer<void>? loadStarted, allowLoad, closeStarted, allowClose;
   bool failClose = false, failAfterCommit = false;
+  Object? loadFailure;
   @override
   String? get enrollmentId => memory.enrollmentId;
   @override
@@ -24,6 +26,7 @@ final class GuardPort implements ExperimentalEnrollmentRootPort {
   Future<Uint8List> loadEnrollment(String locator) async {
     loadStarted?.complete();
     if (allowLoad != null) await allowLoad!.future;
+    if (loadFailure != null) throw loadFailure!;
     return memory.loadEnrollment(locator);
   }
 
@@ -488,6 +491,40 @@ void main() {
     await expectLater(controller.unlock(), throwsStateError);
   });
 
+  test('late unsupported-format error after independent lock cannot replace the current generation problem', () async {
+    await controller.dispose();
+    final port = GuardPort(memory)
+      ..loadStarted = Completer<void>()
+      ..allowLoad = Completer<void>()
+      ..loadFailure = const ExperimentalUnsupportedStorageFormat(
+        ExperimentalStorageComponent.enrollment,
+      );
+    controller = ExperimentalWalletController(
+      locator: memory.enrollmentId!,
+      createPort: () => port,
+    );
+    final before = Uint8List.fromList(memory.data!.head!),
+        files = Map.of(memory.data!.files);
+    final opening = controller.unlock();
+    final rejected = expectLater(
+      opening,
+      throwsA(isA<ExperimentalUnsupportedStorageFormat>()),
+    );
+    await port.loadStarted!.future;
+    final closing = controller.lock();
+    port.allowLoad!.complete();
+    await rejected;
+    await closing;
+    expect(controller.phase, ExperimentalWalletPhase.locked);
+    expect(
+      controller.problem,
+      isNot(ExperimentalWalletProblem.unsupportedFormat),
+    );
+    expect(controller.documents, isEmpty);
+    expect(memory.data!.head, before);
+    expect(memory.data!.files, files);
+    expect(memory.wraps, 1);
+  });
   test('failed transient revocation stays owned and blocks unlock until explicit retry', () async {
     await controller.unlock();
     var fail = true, calls = 0;

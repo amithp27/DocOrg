@@ -16,6 +16,42 @@ import java.util.Arrays;
  * Caller supplies newly owned app-private root; coordinator's path/lock limits apply.
  */
 public final class ExperimentalEnrollmentRegistry implements AutoCloseable {
+    public static final class UnsupportedFormat extends IOException {
+        private static final long serialVersionUID = 1L;
+        public UnsupportedFormat() { super("Unsupported enrollment format; preserve originals"); }
+    }
+    private static void rejectFuture(byte[] bytes, byte[] expected, int versionAt) throws IOException {
+        if(bytes.length<=versionAt)return;
+        for(int i=0;i<versionAt;i++)if(bytes[i]!=expected[i])return;
+        if((bytes[versionAt]&255)>(expected[versionAt]&255))throw new UnsupportedFormat();
+    }
+
+    /** Read-only discovery. Unknown reserved namespaces must never look empty.
+     * Stable family prefix is a compatibility boundary, not wallet authenticity.
+     * Caller derives the private app root; no key access or creation occurs.
+     */
+    public static java.util.List<String> discoverExisting(Path appRoot) throws IOException {
+        Path root=appRoot.toAbsolutePath().normalize();
+        if(!Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS) || !root.equals(root.toRealPath()))
+            throw new IOException("Discovery root identity");
+        java.util.List<String> found=new java.util.ArrayList<>();int scanned=0;
+        String prefix="docsafe-enrollment-proof-";
+        try(DirectoryStream<Path> entries=Files.newDirectoryStream(root)) {
+            for(Path path:entries) {
+                if(++scanned>512)throw new IOException("Discovery directory bounds");
+                String name=path.getFileName().toString();
+                if(!name.startsWith("docsafe-enrollment-"))continue;
+                if(!name.matches("docsafe-enrollment-proof-[0-9a-f]{32}") || name.matches("docsafe-enrollment-proof-0{32}"))
+                    throw new UnsupportedFormat();
+                if(!Files.isDirectory(path,LinkOption.NOFOLLOW_LINKS) || !path.equals(path.toRealPath()))
+                    throw new IOException("Discovery entry identity");
+                found.add(name.substring(prefix.length()));
+                if(found.size()>16)throw new IOException("Discovery wallet bounds");
+            }
+        }
+        java.util.Collections.sort(found);
+        return java.util.Collections.unmodifiableList(found);
+    }
     public static final int RESERVATION_BYTES = 72, RECORD_BYTES = 223;
     private static final byte[] MAGIC = {'D','S','E','N','R','S','V',1};
     private static final byte[] START = {'D','S','E','N','G','E','N',1};
@@ -109,12 +145,14 @@ public final class ExperimentalEnrollmentRegistry implements AutoCloseable {
         byte[] record=lease.readHead();
         if(!Files.exists(intent,LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing enrollment intent; preserve existing data");
         byte[] bytes=read(intent,RESERVATION_BYTES);
+        rejectFuture(bytes,MAGIC,7);
         if(!Arrays.equals(Arrays.copyOf(bytes,8),MAGIC)) throw new IOException("Unsupported enrollment reservation; preserve bytes");
         Reservation reservation=new Reservation(owner,bytes);
         id(reservation.enrollmentId());id(reservation.vaultId());id(reservation.keyId());id(reservation.storeId());
         boolean generated=Files.exists(started,LinkOption.NOFOLLOW_LINKS);
         if(generated) {
             byte[] marker=read(started,24);
+            rejectFuture(marker,START,7);
             if(!Arrays.equals(Arrays.copyOf(marker,8),START) || !Arrays.equals(Arrays.copyOfRange(marker,8,24),reservation.keyId()))
                 throw new IOException("Generation context mismatch");
         }
@@ -126,11 +164,13 @@ public final class ExperimentalEnrollmentRegistry implements AutoCloseable {
     }
     private static void validateRecord(byte[] record,Reservation reservation) throws IOException {
         byte[] domain={'D','S','E','R',1,1,1};
+        for(int versionAt=4;versionAt<=6;versionAt++)rejectFuture(record,domain,versionAt);
         if(record.length!=RECORD_BYTES || !Arrays.equals(Arrays.copyOf(record,7),domain) ||
             !Arrays.equals(Arrays.copyOfRange(record,7,23),reservation.vaultId()) ||
             !Arrays.equals(Arrays.copyOfRange(record,23,39),reservation.enrollmentId()) ||
             !Arrays.equals(Arrays.copyOfRange(record,39,55),reservation.keyId())) throw new IOException("Unsupported/mismatched enrollment; preserve data");
         byte[] wrapper={'D','S','L','R','O','O','T',1};
+        rejectFuture(Arrays.copyOfRange(record,55,63),wrapper,7);
         if(!Arrays.equals(Arrays.copyOfRange(record,55,63),wrapper) ||
             !Arrays.equals(Arrays.copyOfRange(record,63,79),reservation.vaultId()) ||
             !Arrays.equals(Arrays.copyOfRange(record,79,95),reservation.keyId())) throw new IOException("Wrapped root context mismatch");

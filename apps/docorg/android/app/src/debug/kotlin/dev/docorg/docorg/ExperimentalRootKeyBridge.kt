@@ -214,16 +214,10 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
             val p = Pending(result,generation,ByteArray(0)); pending=p
             worker.execute {
                 try {
-                    val selected = mutableListOf<String>(); var scanned=0
-                    Files.newDirectoryStream(activity.noBackupFilesDir.canonicalFile.toPath()).use { entries ->
-                        for (path in entries) {
-                            check(++scanned <= 512)
-                            val name=path.fileName.toString()
-                            if (name.matches(Regex("docsafe-enrollment-proof-[0-9a-f]{32}"))) selected.add(name.removePrefix("docsafe-enrollment-proof-"))
-                            check(selected.size <= 16)
-                        }
-                    }
-                    activity.runOnUiThread { finish(p,null,selected.sorted()) }
+                    val selected = ExperimentalEnrollmentRegistry.discoverExisting(activity.noBackupFilesDir.canonicalFile.toPath())
+                    activity.runOnUiThread { finish(p,null,selected) }
+                } catch (_: ExperimentalEnrollmentRegistry.UnsupportedFormat) {
+                    activity.runOnUiThread { finish(p,"storage_format_unsupported") }
                 } catch (_: Exception) { activity.runOnUiThread { finish(p,"enrollment_unavailable") } }
             }
             return
@@ -246,6 +240,8 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
                         owned[id(item.keyId)]=item
                         finish(p,null,mapOf("record" to record,"store" to reservation.storeId(),"backing" to security))
                     }
+                } catch (_: ExperimentalEnrollmentRegistry.UnsupportedFormat) {
+                    activity.runOnUiThread { finish(p,"storage_format_unsupported") }
                 } catch (_: Exception) { activity.runOnUiThread { finish(p,"enrollment_recovery_required") } }
             }
             return
