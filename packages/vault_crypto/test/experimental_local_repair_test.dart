@@ -596,6 +596,69 @@ void main() {
     fixture.source.revokeOnBind = true;
     await refused(stream());
   });
+  test('consumed borrowed key can close before retained IO and transport completes', () async {
+    // Guard rejects post-disposal access before native memory can be touched.
+    final borrowed = FailOnceKey(fixture.recovery.copy())..attempts = 1;
+    try {
+      final parts = await writeExperimentalLocalRepairArchive(
+        sodium: sodium,
+        selection: fixture.selection,
+        source: fixture.source,
+        recoveryKey: borrowed,
+        kitVaultId: id(1),
+        envelopeId: id(9),
+        registerKeyRevocation: (callback) => revoke = callback,
+        checkActive: () {},
+        onRecoveryKeyConsumed: borrowed.dispose,
+      ).toList();
+      expect(parts, isNotEmpty);
+      expect(borrowed.disposed, isTrue);
+      expect(revoke, isNull);
+    } finally {
+      if (!borrowed.disposed) borrowed.dispose();
+    }
+  });
+  test(
+    'key-consumed callback failure refuses before retained reads or output',
+    () async {
+      fixture.store.reads.clear();
+      await refused(
+        writeExperimentalLocalRepairArchive(
+          sodium: sodium,
+          selection: fixture.selection,
+          source: fixture.source,
+          recoveryKey: fixture.recovery,
+          kitVaultId: id(1),
+          envelopeId: id(9),
+          registerKeyRevocation: (callback) => revoke = callback,
+          checkActive: () {},
+          onRecoveryKeyConsumed: () =>
+              throw StateError('Generated consumed callback failure'),
+        ),
+      );
+      expect(fixture.store.reads, [hex(id(9))]);
+    },
+  );
+  test(
+    'key-consumed callback revocation cannot proceed to retained reads',
+    () async {
+      fixture.store.reads.clear();
+      await refused(
+        writeExperimentalLocalRepairArchive(
+          sodium: sodium,
+          selection: fixture.selection,
+          source: fixture.source,
+          recoveryKey: fixture.recovery,
+          kitVaultId: id(1),
+          envelopeId: id(9),
+          registerKeyRevocation: (callback) => revoke = callback,
+          checkActive: () {},
+          onRecoveryKeyConsumed: () => revoke!(),
+        ),
+      );
+      expect(fixture.store.reads, [hex(id(9))]);
+    },
+  );
   test('failed opaque root cleanup retains exact revokers for retry', () async {
     final fault = FaultSodium(sodium), before = Map.of(fixture.store.files);
     final value = writeExperimentalLocalRepairArchive(

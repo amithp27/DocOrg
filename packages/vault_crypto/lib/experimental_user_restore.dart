@@ -59,6 +59,7 @@ final class ExperimentalUserRestore {
     required this.waitForForeground,
     required this.isCurrent,
     required this.createFreshPort,
+    this.prepareArchive,
     this.onChanged,
   });
   final Future<void> Function() lockExistingWallet,
@@ -71,6 +72,18 @@ final class ExperimentalUserRestore {
   /// Synchronous, side-effect-free construction; no native IO before return.
   /// Returned port must reserve a NEW enrollment on wrap and refuse overwrite.
   final ExperimentalEnrollmentRootPort Function() createFreshPort;
+
+  /// Optional synchronous setup for an already OWNED local repair input. No
+  /// native IO/chooser here; it must own any copied key and join cleanup. The
+  /// borrowed key remains valid only until the restore engine consumes it.
+  final void Function(
+    ExperimentalRestoreArchiveSource selected,
+    SodiumSumo sodium,
+    SecureKey recoveryKey,
+    Uint8List vaultId,
+    Uint8List envelopeId,
+  )?
+  prepareArchive;
 
   /// Action/lifecycle freshness, never an assertion of OS authentication.
   final bool Function() isCurrent;
@@ -306,6 +319,8 @@ final class ExperimentalUserRestore {
           await _closeKey();
           _check();
           _state(ExperimentalUserRestorePhase.readingArchive);
+          _check();
+          prepareArchive?.call(selected, sodium, _secret!, vault, envelope);
           _check();
           final header = await _archive!.inspect();
           _check();

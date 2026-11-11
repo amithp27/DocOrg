@@ -1,6 +1,6 @@
 # Local repair after old device-key loss
 
-11 November2026. The native read-only helper and portable authenticated repair transport are implemented and tested separately. The [gated channel/client](local-repair-channel.md) now pass separate component checks; **owned orchestration, UI and physical/production admission are still pending.** Normal enrollment loading requires the old Keystore key and must not be used as the repair bootstrap. Repair needs the separate saved recovery key and intact local encrypted data/public wrapper; it cannot recover missing bytes or a lost key with no other recovery path.
+11 November2026. The native read-only helper and portable authenticated repair transport are implemented and tested separately. The [gated channel/client](local-repair-channel.md) now pass separate component checks; the [owned input/restore reuse](local-repair-owned-input.md) also passes; **generated Repair UI and physical/production admission are still pending.** Normal enrollment loading requires the old Keystore key and must not be used as the repair bootstrap. Repair needs the separate saved recovery key and intact local encrypted data/public wrapper; it cannot recover missing bytes or a lost key with no other recovery path.
 
 ## Native read capability
 
@@ -29,4 +29,4 @@ Full crypto417VM/398Chrome, app214, clean crypto/app analyzers and generated/nor
 
 Cost: local repair adds full retained verification plus the isolated restore's independent streamed verification and writes a separate destination, retaining originals and possibly partial destinations. Working storage can approach another retained wallet; native coordination, cached-wrapper reads and small enrollment metadata add minor costs compared with payload/history IO. It adds no document cipher layer. Prototype128-snapshot/8GiB,128-document/512-asset/64KiB bounds and repeated historical payload checks still apply. No long-duration/device performance promise.
 
-Next: owned key selection/local-repair coordinator over the tested gated broker/client, then clear separate-wallet UI. Preserve originals, uncertain reservations and legacy history throughout. Phone validation stays last.
+Next: generated account-independent Repair UI over the tested owned input/restore coordinator and gated source. Preserve originals, uncertain reservations and legacy history throughout. Phone validation stays last.

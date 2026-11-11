@@ -42,7 +42,8 @@ final class ExperimentalLocalRepairSelection {
   }
 }
 
-/// Borrowed kit key and source must remain owned until stream cleanup joins.
+/// Borrowed source remains owned until cleanup joins. Kit key is borrowed until
+/// cleanup or onRecoveryKeyConsumed, if supplied; it may be disposed there.
 /// No root escapes; cancellation revokes temporary root/derived keys before IO
 /// cleanup. Caller must independently interrupt/join source reads on lock, and
 /// retain failed native cleanup. No bytes emit until enrollment and full retained
@@ -58,6 +59,7 @@ Stream<Uint8List> writeExperimentalLocalRepairArchive({
   required Uint8List envelopeId,
   required void Function(void Function()? revoke) registerKeyRevocation,
   required void Function() checkActive,
+  void Function()? onRecoveryKeyConsumed,
 }) {
   final vault = ExperimentalLocalRepairSelection._id(kitVaultId),
       envelope = ExperimentalLocalRepairSelection._id(envelopeId);
@@ -73,6 +75,7 @@ Stream<Uint8List> writeExperimentalLocalRepairArchive({
     envelopeId: envelope,
     register: registerKeyRevocation,
     checkActive: checkActive,
+    onRecoveryKeyConsumed: onRecoveryKeyConsumed,
   );
 }
 
@@ -85,6 +88,7 @@ Stream<Uint8List> _write({
   required Uint8List envelopeId,
   required void Function(void Function()?) register,
   required void Function() checkActive,
+  void Function()? onRecoveryKeyConsumed,
 }) async* {
   SecureKey? root;
   void Function()? child;
@@ -179,6 +183,7 @@ Stream<Uint8List> _write({
         child = callback;
         if (!active) callback?.call();
       },
+      onRecoveryKeyConsumed: onRecoveryKeyConsumed,
     )) {
       check();
       yield part;

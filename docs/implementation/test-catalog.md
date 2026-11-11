@@ -4,9 +4,10 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Owned local repair input14 | Reuse restore with key-file close before preparation, early copied-key disposal, source release before EOF/publication/root close and retained cancellation/cleanup faults. |
 | Local repair broker17 / Dart20 | Enforce gated opaque-ID read capability, live head checks, process ownership, cancellation/tombstones/lost replies and retained key/IO cleanup. |
 | Native local repair source15 | Read only exact retained public/ciphertext state without old Keystore access; retain process leases, partial opens and failed cleanup. |
-| Portable local repair24 | Authenticate matching kit/root/enrollment/current and historical bytes after original-root destruction, with separate restore and revocation/opaque cleanup faults. |
+| Portable local repair27 | Authenticate matching kit/root/enrollment/current and historical bytes after original-root destruction, with separate restore and revocation/opaque cleanup faults. |
 | Authenticated mutation history guard14 | Enforce127→128/overflow, unchanged import/profile/delete/key setup, legacy/stale/corrupt/cyclic/bounded ancestry and revocation without keeping derived keys across IO. |
 | Current Amith host workloads7 executed/2 skipped | Measure462 generated files across feasible cases/history boundary and explicitly exclude150-document unsupported workloads. |
 | Incremental native object write finish/abort | Keep readers/commit/release excluded during an owned write and preserve committed data after cancellation. |

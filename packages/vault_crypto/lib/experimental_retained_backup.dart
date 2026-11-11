@@ -25,6 +25,10 @@ Stream<Uint8List> writeExperimentalRetainedArchive({
   required Uint8List envelopeId,
   required Uint8List recoveryEnvelope,
   required void Function(void Function()? revoke) registerKeyRevocation,
+
+  /// After exact envelope/root proof, before async retained verification. Caller
+  /// may dispose its borrowed key here; it is never used again by this stream.
+  void Function()? onRecoveryKeyConsumed,
 }) {
   // Freeze synchronously, before the lazy stream can observe caller mutations.
   final vault = Uint8List.fromList(vaultId),
@@ -50,6 +54,7 @@ Stream<Uint8List> writeExperimentalRetainedArchive({
     envelopeId: envelopeIdentity,
     envelope: envelope,
     register: registerKeyRevocation,
+    onRecoveryKeyConsumed: onRecoveryKeyConsumed,
   );
 }
 
@@ -63,6 +68,7 @@ Stream<Uint8List> _write({
   required Uint8List envelopeId,
   required Uint8List envelope,
   required void Function(void Function()?) register,
+  void Function()? onRecoveryKeyConsumed,
 }) async* {
   var active = true;
   void Function()? child;
@@ -126,6 +132,7 @@ Stream<Uint8List> _write({
     } finally {
       recovered.dispose();
     }
+    onRecoveryKeyConsumed?.call();
     check();
     final cut = await verifyExperimentalRetainedHistory(
       sodium: sodium,
