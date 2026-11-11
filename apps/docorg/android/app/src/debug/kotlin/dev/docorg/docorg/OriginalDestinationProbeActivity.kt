@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.provider.DocumentsContract
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
@@ -159,9 +160,13 @@ class OriginalDestinationProbeActivity:Activity() {
             // never clean up a different user/provider-returned display name.
             ExperimentalLocalDocumentCapability.validate(activity,uri.get()!!)
             stage="query"
-            val names=activity.contentResolver.query(uri.get()!!,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?:error("Name query unavailable")
+            val names=activity.contentResolver.query(uri.get()!!,arrayOf(OpenableColumns.DISPLAY_NAME,DocumentsContract.Document.COLUMN_FLAGS),null,null,null)?:error("Name query unavailable")
             cursor.set(names)
-            try{active();check(names.moveToFirst()&&names.getString(0)==name&&!names.moveToNext())}finally{closeCursor()}
+            try {
+                active();check(names.moveToFirst()&&names.getString(0)==name)
+                check(names.getInt(1) and DocumentsContract.Document.FLAG_SUPPORTS_DELETE!=0)
+                check(!names.moveToNext())
+            } finally {closeCursor()}
             stage="create"
             val cap=selected()
             val target=ExperimentalPlaintextDocumentFile(cap.originalOpener(),BYTES){active()};file.set(target)
@@ -191,7 +196,7 @@ class OriginalDestinationProbeActivity:Activity() {
             // Only this exact newly-created generated URI, after complete byte
             // verification and joined descriptor cleanup. Not product cleanup.
             stage="delete"
-            check(activity.contentResolver.delete(uri.get()!!,null,null)==1)
+            check(DocumentsContract.deleteDocument(activity.contentResolver,uri.get()!!))
             uri.set(null)
             val completed=synchronized(this) {
                 // The same monitor owns cancellation enqueue. A cancelled run

@@ -4,6 +4,8 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Generated Android local destination/save/cancel | Observe exact public131079-byte readback, populated-file refusal, revoked synthetic scope, provider-specific own-fixture cleanup and no-file cancellation on the isolated AVD; no wallet/hardware admission. [Evidence](evidence/2026-11-11-original-destination-probe.md). |
+| Destination helper evidence/credential guards5 | Preserve per-attempt PASS/FAIL history, block uncertain/unknown state, refuse foreign devices before credential access and suppress secret command errors. |
 | Source facts/custom-type codec and preservation | Bound/canonicalize encrypted optional facts, retain legacy schemas, reject authenticated malformed/downgraded metadata, preserve through relock/profile/re-upload/backup/restore and explicitly create/reuse/search custom types. [Authority](document-file-metadata.md). |
 | Android original target18 / native token admission | Verify owner-before-selection, fresh authorization, bounded exact IO, malformed/late/held replies, consumer clearing, failed cleanup retention and bounded token retirement/concurrent admission without eviction. [Authority](android-original-target.md). |
 | UI review shared flows / family filter / narrow trip layout | Exercise fictional encrypted-RAM wallet, simulated provider/profile, sample View/Download, combined family search/selection/clear, compact dates and header actions at320px/200% text. |

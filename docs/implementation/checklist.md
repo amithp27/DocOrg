@@ -275,3 +275,12 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Keep normal and Android developer entries isolated from sample adapters; preflight sample image dimensions before decode.
 - [ ] Continue all-screen interaction/accessibility review and native original-target implementation. A fictional web flow is not native or production acceptance.
 - [ ] Run Amith S01–S10/P01–P25 end-to-end when their workflows/capacity prerequisites are available; retain unsupported outcomes and resource budgets. Include mixed-size/restart/disk-full/cancellation and sustained memory/latency measurements.
+
+
+## Native generated destination runtime — 12 November
+
+- [x] Independently review pending-picker/result and terminal queue ownership; correct two P2s before runtime.
+- [x] Verify actual local system-provider new file/readback131079 bytes, nonempty refusal, synthetic scope refusal and generated cleanup; cancellation leaves no file. Initial wrong delete API failure retained/corrected; bounded independent live/evidence observation PASS.
+- [x] Preserve unique per-attempt evidence, block uncertain reruns, retain private generated credential and restore owned emulator settings; five host helper regressions PASS. Emulator stopped/no heavy overlap.
+- [ ] Admit actual original bridge fresh hardware presence, opened-provider/blocked-IO/recreation/engine-process/large-file combinations and user naming/MIME; no real export enabled.
+- [x] Research and record generated-only persistent index candidate/portable contract direction; no dependency or authoritative migration admitted. [Decision](persistent-index-projection.md).
