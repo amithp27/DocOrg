@@ -1,0 +1,27 @@
+# Native source ownership across Activity destruction
+
+11 November2026. Debug candidate; real source admission remains false. Resolves the detached-owner gap found by the13:34UTC self-review within the scopes below.
+
+`ExperimentalDocumentSourceBridge.destroy` no longer clears failed source references or retires worker queues unconditionally. A process-owned registry retains the exact bridge/source/capture cleanup callback, synchronously revokes access and joins every source/camera group plus both worker queues. Successful groups retire their handles; failures stay reachable with queues available for retry. A new source request retries the old detached owners and remains blocked if any failed/late owner is pending. Known failures are never evicted, reset or silently replaced.
+
+The first actual fault run found a second race: new Activity intake could arrive before the old Activity's `onDestroy` registered cleanup. A process-wide intake slot is now acquired before asynchronous allocation. One bridge holds that slot through its lifetime; only its joined destruction cleanup releases it. A stale/destroyed bridge cannot claim a new slot. Ordinary screen routes in the same Activity share that owner; overlapping Activities may briefly refuse intake until prior cleanup joins. This is intentionally conservative, not a provider performance guarantee.
+
+The registry serializes retry batches, joins concurrent callers, retains owners arriving after a batch snapshot and ignores duplicate acknowledgements. Closure/retry never grants source reads, root keys, enrollment, publication or file-deletion authority. Existing source helpers still control exact-handle release. No new plaintext file, cipher, schema or dependency is introduced. Retaining a failed owner can retain its old Activity/worker object graph until cleanup succeeds; it is not a memory-erasure guarantee.
+
+## Checks
+
+| Check | Result and scope |
+| --- | --- |
+| Actual Java registry/owners | Exact failure retention/retry, pre-destruction single-owner admission, replacement refusal,100 joined callers, late owners, duplicate acknowledgements, thrown callbacks and observer isolation PASS. Existing generated-source/input/length/JPEG/ticket groups also PASS. |
+| Actual emulator filesystem fault | Hold an unopened196625-byte generated source, add one controlled empty child directory, recreate Activity, observe blocked admission and deletion of the known input followed by nonempty-directory cleanup failure, recreate again and remain blocked. Remove only the exact marker, retry and verify native-owned fixture removal/new admission. Same process throughout, no marker remains: PASS. |
+| Transition-race regression | Initial test incorrectly admitted a source before old destruction cleanup; failed evidence retained separately. After single-owner correction, both overlap and already-detached failures block intake. Original failed fixture reconciled by exact marker removal/native retry before installing the correction. |
+| Surrounding emulator regressions | Actual virtual CameraX capture, generated ContentResolver source/EOF/truncation/closure and isolated PNG/JPEG/PDF rendering PASS; original camera permission restored. These are generated components, not hardware-authenticated wallet E2E. |
+| App/build | Full258 Flutter tests and clean analysis PASS; probe/generated/normal ARM64 builds PASS. Pure Dart crypto592VM/561Chrome/core83 on both runtimes are unchanged prior scopes. |
+
+Harness `tools/probe_emulator_detached_source.py` restricts exact own AVD/serial/API, unlocked user/keyguard, unique known generated namespace, same-process evidence and an exclusive UI-driver lock. Its only direct removal is `rmdir` of its own exact empty marker; native ownership removes the fixture. No recursive cleanup, app-data reset, root authentication or user document. A pending marker journal blocks a fresh test. Evidence is ignored `.local/verification/docsafe-emulator-detached-source.json` (PASS/marker_cleanup_required=false); the initial race is preserved in `docsafe-emulator-detached-source-transition-race.json` as FAILED/reconciled. Camera-tested cleanup probe APK `.local/verification/docsafe-detached-source-slot-probe.apk` SHA25690c2f027a834eef377785d8736993224589213b3d21559d29929e392bf585960.
+
+The emulator was initially stopped. The same AVD was restarted without wiping; cold-boot credential-encrypted storage was locked, not lost. Its private generated test credential unlocked storage; the generated SystemUI challenge was separately dismissed after verifying its public focus/UID/visibility, without logging credential values. Own failed-enrollment reservation remained intact. Harnesses now refuse locked storage/keyguard before test mutations. No physical phone/Tripmate emulator/account credential was used.
+
+## Still open
+
+The composed Android failure uses an unopened generated file/directory cleanup fault. Actual providers with blocked reads, opened-descriptor close failures, capture-buffer close failures, permission/revocation combinations, arbitrary allocator/OS failures and process death need separate admission evidence. Early generated-only factory allocation/cleanup faults remain a separate debug gap. This correction does not admit real picker/camera, production root custody, general cleanup under every failure, or external Share/Download. Next catalog-bound replay and plaintext destination/readback/UI integration; physical phone last.

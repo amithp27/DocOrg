@@ -27,6 +27,9 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
   Future<void> Function()? _documentRelease;
   Future<void>? _documentReleasing;
   bool _documentCleanupRequired = false;
+  // Explicit generated-only destruction probe: native owns this unopened
+  // fixture. Do not pre-close it in Dart; the test exercises Activity cleanup.
+  ExperimentalAndroidDocumentSource? _detachedSourceFixture;
   Future<void> _releaseDocumentProbe() {
     final pending = _documentReleasing;
     if (pending != null) return pending;
@@ -97,6 +100,49 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
       if (mounted && options?['automatic'] == true) {
         try {
           await _initialResumed.future.timeout(const Duration(seconds: 15));
+          if (options?['mode'] == 'source_detach_prepare' ||
+              options?['mode'] == 'source_detach_retry') {
+            final prepare = options?['mode'] == 'source_detach_prepare';
+            try {
+              _detachedSourceFixture =
+                  await ExperimentalAndroidDocumentSource.generated();
+              if (prepare) {
+                await ExperimentalAndroidCiphertextStore.report(
+                  'READY_SOURCE_DETACH',
+                );
+                if (mounted) {
+                  setState(
+                    () => status =
+                        'READY: generated source ${_detachedSourceFixture!.sizeHint} bytes held for native destruction cleanup.',
+                  );
+                }
+              } else {
+                await _detachedSourceFixture!.close();
+                _detachedSourceFixture = null;
+                await ExperimentalAndroidCiphertextStore.report(
+                  'PASS_SOURCE_DETACH_RETRY',
+                );
+                if (mounted) {
+                  setState(
+                    () => status = 'PASS: prior native cleanup joined before a new generated source.',
+                  );
+                }
+              }
+            } on PlatformException catch (error) {
+              final blocked = !prepare && error.code == 'source_cleanup_failed';
+              await ExperimentalAndroidCiphertextStore.report(
+                blocked ? 'BLOCKED_SOURCE_DETACH' : 'FAIL_SOURCE_DETACH',
+              );
+              if (mounted) {
+                setState(
+                  () => status = blocked
+                      ? 'BLOCKED: retained native cleanup prevents new source admission.'
+                      : 'FAIL: generated detached cleanup probe unavailable.',
+                );
+              }
+            }
+            return;
+          }
           if (options?['mode'] == 'source_gate') {
             var rejected = false;
             try {

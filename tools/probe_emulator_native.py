@@ -6,14 +6,14 @@ import argparse
 import fcntl
 import json
 
-from probe_emulator_camera import ROOT, PACKAGE, adb, guard, label, wait_nodes
+from probe_emulator_camera import ROOT, PACKAGE, adb, ready, label, wait_nodes
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=['source', 'view'])
     mode = parser.parse_args().mode
-    guard()
+    ready()
     component = '.SourceReaderProbeActivity' if mode == 'source' else '.PrivateViewProbeActivity'
     state = {'mode': mode, 'serial': 'emulator-5580', 'status': 'RUNNING',
              'scope': 'generated native component; no wallet/hardware/provider admission'}

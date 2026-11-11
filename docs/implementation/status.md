@@ -8,10 +8,10 @@ Owner: Codex. Continue through milestones/checkpoints; phone validation last; no
 | --- | --- |
 | Delivered | Gold fictional preview; separate encrypted generated wallet with documents/trips, profile/family persistence boundary, private viewing and account-independent recovery Key/Check/Backup/Restore. Real intake/login stay gated. |
 | Recovery core | Authenticated retained history, registered V5 wrappers, protected private export/isolated restore and fresh test-port enrollment; standalone restore retains selected wrapper. Legacy ancestry gaps refuse complete backup. |
-| Latest packet | Two-pass stream replay primitive with owned protected key/revocation and retryable cleanup; not yet catalog/native/UI export authority. Periodic review found detached source cleanup gap. [Authority](verified-stream-replay.md). |
+| Latest packet | Process-owned detached source cleanup and pre-allocation single-owner admission fix; actual emulator fault exposed/corrected Activity-overlap race. [Authority](detached-source-cleanup.md). Replay still needs catalog/native/UI binding. |
 | Checks | Full crypto592VM/561Chrome, app258 and clean analysis PASS; core83VM/83Chrome unchanged prior scope. Replay19 plus existing framing/crypto (50 focused) pass both runtimes. |
 | Device evidence | Prior S24/Pixel scopes retained. Isolated docsafe-api35/emulator-5580 entry/unsupported-format preservation E2E passes. Protected-root enrollment refuses hardwareAuth=false as required; this is not hardware acceptance. Physical phone remains last. |
-| Next action | Retain detached native source cleanup owners/retry across Activity destruction; then catalog-bound Download/Share and remaining source metadata/emulator checks, migration/adoption and encrypted paging. Physical phone last. |
+| Next action | Catalog-bound Download/Share and plaintext target/readback/UI, remaining source/provider/device cases, migration/adoption and encrypted paging. Physical phone last. |
 | Open gates | Actual provider/auth/device/security admission, owned Google/Apple config (not set up), legacy migration, source/re-upload/share, scalable encrypted paging, iOS/full browser and independent review. |
 | Continuity | Checkpoints verified by source bundle/mirror HEAD/all refs/fsck/SHA; local only, no runtime key/data or off-device protection. Preserve four user color images/existing phone data. Normal output restored; fictional local web/server unchanged. |
 

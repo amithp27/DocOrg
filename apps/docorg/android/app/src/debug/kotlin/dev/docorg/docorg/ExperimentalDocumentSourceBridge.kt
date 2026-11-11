@@ -18,6 +18,7 @@ import android.content.res.AssetFileDescriptor
 import dev.docorg.docorg.source.ExperimentalGeneratedSource
 import dev.docorg.docorg.source.ExperimentalSourceInput
 import dev.docorg.docorg.source.ExperimentalSourceLength
+import dev.docorg.docorg.source.ExperimentalDetachedSourceCleanup
 import dev.docorg.docorg.storage.ExperimentalJoinedInvalidation
 import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
@@ -35,7 +36,9 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,private val channel: MethodChannel,
     private val roots: ExperimentalRootKeyBridge) {
-    companion object { const val REQUEST=0x5D31; const val CAPTURE_REQUEST=0x5D32; private const val ADMITTED=false; private const val MAX=262144000L }
+    companion object { const val REQUEST=0x5D31; const val CAPTURE_REQUEST=0x5D32; private const val ADMITTED=false; private const val MAX=262144000L
+        private val detached=ExperimentalDetachedSourceCleanup()
+    }
     private class Source(val id:String,val uri:Uri?,val generated:ExperimentalGeneratedSource?=null,
         val capture:ParcelFileDescriptor?=null,val syntheticCapture:Boolean=false) {
         val cancelled=AtomicBoolean(false)
@@ -74,7 +77,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
         if(failure!=null)throw failure
     }
     private fun active(source:Source) {
-        check(!source.cancelled.get() && !destroyed)
+        check(!source.cancelled.get() && !destroyed && !detached.hasPending())
         if(source.opened.get())check(roots.acceptsStore(source.enrollment!!,source.store!!,source.rootGeneration!!))
     }
     private fun token(call:MethodCall):String {
@@ -108,23 +111,39 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
         val owned=synchronized(ownership) {
             if(destroyed)return
             destroyed=true
-            val selected=sources.values.toList();sources.clear();selected
+            sources.values.toList() // Failed owners stay reachable for retry.
         }
         pickerEpoch++
         captureTicket?.let{ticket->
             try{activity.finishActivity(CAPTURE_REQUEST)}catch(_:Exception){}
-            ExperimentalCaptureActivity.cancelPending(ticket){}
         };awaitingCapture=false
         picker?.error("cancelled","Selection owner closed",null);picker=null
         for(source in owned)source.cancelled.set(true)
         channel.setMethodCallHandler(null)
-        cleanup.execute {
-            for(source in owned)try{closeSource(source)}catch(_:Exception){}
-            io.execute {
-                for(source in owned)try{closeSource(source)}catch(_:Exception){}
-                io.shutdown();cleanup.shutdown()
+        detached.retain(this, ExperimentalJoinedInvalidation.Group { done ->
+            // Retry snapshots are taken after the previous joined batch; no
+            // late opens can escape the existing cancel -> IO barrier.
+            val groups=sources.values.map { source -> ExperimentalJoinedInvalidation.Group { closed ->
+                cancel(source){closed.complete(it)}
+            }}.toMutableList()
+            captureTicket?.let { ticket -> groups.add(ExperimentalJoinedInvalidation.Group { closed ->
+                ExperimentalCaptureActivity.cancelPending(ticket){error->
+                    if(error==null && captureTicket==ticket)captureTicket=null
+                    closed.complete(error)
+                }
+            }) }
+            groups.add(ExperimentalJoinedInvalidation.Group { drained ->
+                // Even an empty source map can have a generated allocation or
+                // late open in flight. Join both queues before retiring them.
+                cleanup.execute { io.execute { activity.runOnUiThread {drained.complete(null)} } }
+            })
+            ExperimentalJoinedInvalidation.join(groups){error->
+                if(error!=null)done.complete(error)
+                else if(sources.isNotEmpty() || captureTicket!=null)done.complete(java.io.IOException("Detached source cleanup pending"))
+                else {io.shutdown();cleanup.shutdown();done.complete(null)}
             }
-        }
+        })
+        detached.retry { /* Failure remains process-owned; new intake retries it. */ }
     }
     private fun createGeneratedImage(result:MethodChannel.Result) {
         if(picker!=null || captureTicket!=null || sources.size>=2 || !busy.compareAndSet(false,true)){result.error("busy","Source admission occupied",null);return}
@@ -200,6 +219,19 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
         }
     }
     private fun handle(call:MethodCall,result:MethodChannel.Result) {
+        val admission=call.method in setOf("select","capture","createGenerated","createGeneratedImage")
+        if(admission && destroyed){result.error("cancelled","Source owner closed",null);return}
+        if(admission && (ADMITTED || call.method.startsWith("createGenerated"))) {
+            if(detached.hasPending()) {
+                detached.retry { error -> activity.runOnUiThread {
+                    if(error!=null || detached.hasPending())result.error("source_cleanup_failed","Previous document input cleanup pending",null)
+                    else if(destroyed)result.error("cancelled","Source owner closed",null)
+                    else handle(call,result) // Exact old owners joined before admission.
+                }}
+                return
+            }
+            if(!detached.admit(this)){result.error("source_cleanup_failed","Previous document input owner still active",null);return}
+        }
         if(call.method=="close") {
             val id=try{token(call)}catch(_:Exception){result.error("invalid_request","Invalid source token",null);return}
             val source=sources[id]
@@ -330,7 +362,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             val result=picker;val epoch=pickerEpoch;val ticket=captureTicket
             val returnedTicket=data?.getStringExtra("docsafe.capture.ticket")
             val size=data?.getLongExtra("docsafe.capture.bytes",-1) ?: -1
-            fun current()=!destroyed && result!=null && picker===result && epoch==pickerEpoch && ADMITTED && sources.size<2
+            fun current()=!destroyed && !detached.hasPending() && result!=null && picker===result && epoch==pickerEpoch && ADMITTED && sources.size<2
             fun afterCapture(descriptor:ParcelFileDescriptor?,error:Exception?) {
                 // claimPending checks current after joining and before transfer;
                 // no asynchronous gap exists between claim and adoption below.

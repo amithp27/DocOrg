@@ -34,6 +34,15 @@ def guard():
         raise RuntimeError('Refuse any device except the owned API35 DocSafe emulator')
 
 
+def ready():
+    guard()
+    if '0=RUNNING_UNLOCKED' not in adb('shell', 'dumpsys', 'user'):
+        raise RuntimeError('Owned emulator user storage is locked; no test mutation')
+    policy = adb('shell', 'dumpsys', 'window', 'policy')
+    if not re.search(r'\bshowing=false\b', policy):
+        raise RuntimeError('Owned emulator keyguard is showing/unknown; no test mutation')
+
+
 def permission():
     public = adb('shell', 'dumpsys', 'package', PACKAGE)
     if len(public) > 1048576:
@@ -108,7 +117,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=['capture', 'cancel', 'denied'])
     args = parser.parse_args()
-    guard()
+    ready()
     for mode in ('denied', 'cancel', 'capture'):
         previous = ROOT / f'.local/verification/docsafe-emulator-camera-{mode}.json'
         if previous.exists() and json.loads(previous.read_text()).get('permission_restore_required'):
