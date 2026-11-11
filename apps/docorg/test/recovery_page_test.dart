@@ -201,8 +201,8 @@ void main() {
     );
     await tester.tap(find.byTooltip('User'));
     await tester.pumpAndSettle();
-    expect(find.text('Continue with Google'), findsOneWidget);
-    expect(find.text('Continue with Apple'), findsOneWidget);
+    expect(find.byTooltip('Continue with Google'), findsOneWidget);
+    expect(find.byTooltip('Continue with Apple'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byTooltip('Backup & recovery').hitTestable(),
       100,
@@ -664,7 +664,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byTooltip('Save recovery key'), findsNothing);
       expect(find.text('Unlock'), findsNothing);
-      expect(find.text('Continue with Google'), findsNothing);
+      expect(find.byTooltip('Continue with Google'), findsNothing);
       expect(find.byTooltip('Restore encrypted backup'), findsOneWidget);
       memory.root?.fillRange(0, memory.root!.length, 0);
       memory.root = null;

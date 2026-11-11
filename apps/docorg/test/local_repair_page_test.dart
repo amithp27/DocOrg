@@ -148,7 +148,7 @@ void main() {
       await show(tester);
       expect(find.text('Recover'), findsOneWidget);
       expect(find.text('Unlock'), findsNothing);
-      expect(find.text('Continue with Google'), findsNothing);
+      expect(find.byTooltip('Continue with Google'), findsNothing);
       await start(tester);
       expect(
         find.text(

@@ -11,12 +11,44 @@ export 'brand/brand_colors.dart';
 void main() => runApp(const DocSafeApp());
 
 class DocSafeApp extends StatelessWidget {
-  const DocSafeApp({super.key, this.home = const WalletPage()});
+  const DocSafeApp({
+    super.key,
+    this.home = const WalletPage(),
+    this.reviewNotice,
+  });
   final Widget home;
+  final String? reviewNotice;
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'DocSafe',
     debugShowCheckedModeBanner: false,
+    builder: reviewNotice == null
+        ? null
+        : (context, child) => Column(
+            children: [
+              Material(
+                color: const Color(0xFF302A1E),
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Text(
+                      reviewNotice!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFFFFDE98),
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(child: child ?? const SizedBox.shrink()),
+            ],
+          ),
     theme: ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: ink,

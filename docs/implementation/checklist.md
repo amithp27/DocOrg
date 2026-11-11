@@ -262,3 +262,14 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Fix actual virtual-camera FD-bearing Activity-result crash with joined one-use ticket/descriptor broker, fail-close retention/revocation and camera-readiness UI. Actual capture/cancel/denied-permission return, native source reader and isolated PNG/JPEG/PDF rendering pass; original camera permission restored. Component checks only; no hardware wallet/real-intake admission. [Evidence](emulator-capture-intake.md).
 - [ ] Exercise generated uploads, virtual camera, private View, sharing/download, trips/profile/search/sort and background/restart/permission/cancellation on isolated emulator. Keep unavailable/unimplemented cases open; no fake production/hardware/provider pass.
 - [ ] Use the user’s phone only when physical upload/camera/share/download/auth validation is ready; notify them to connect then.
+
+
+## Shared UI review and layout — 11 November
+
+- [x] Add explicit debug-only, fictional RAM review entry using shared enrolled screens; persistent notice, sample Select/Capture/accounts/View/Download; refresh resets all review data.
+- [x] Move trip Edit/Delete beside title; bound long names with full-name tooltip/accessibility, compact local dates with exact-time tooltips.
+- [x] Replace full-width account actions with adjacent square cards, bounded page width and accessible wrapping.
+- [x] Restore explicit family filter beside search, visible selection/clear, exact stable-member ownership and combined dynamic search/sort; handle empty results with trips present.
+- [x] Keep normal and Android developer entries isolated from sample adapters; preflight sample image dimensions before decode.
+- [ ] Continue all-screen interaction/accessibility review and native original-target implementation. A fictional web flow is not native or production acceptance.
+- [ ] Run Amith S01–S10/P01–P24 end-to-end when their workflows/capacity prerequisites are available; retain unsupported outcomes and resource budgets. Include mixed-size/restart/disk-full/cancellation and sustained memory/latency measurements.

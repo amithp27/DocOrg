@@ -11,6 +11,7 @@ import 'package:vault_crypto/experimental_wallet_controller.dart';
 
 import '../main.dart' show DocSafeIconAction, muted;
 import 'recovery_page.dart';
+import '../widgets/action_card.dart';
 
 class ExperimentalEnrolledAccountPage extends StatefulWidget {
   const ExperimentalEnrolledAccountPage({
@@ -43,6 +44,17 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
   bool dirty = false, pending = false;
   String? error;
   bool get current => scope != null && widget.wallet.isCurrentAction(scope!);
+  Future<void> openRecovery() => Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ExperimentalRecoveryPage(
+        wallet: widget.wallet,
+        revision: widget.revision,
+        services: widget.recoveryServices,
+        authenticationOwnsFocus: widget.authenticationOwnsFocus,
+      ),
+    ),
+  );
   @override
   void initState() {
     super.initState();
@@ -421,199 +433,228 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(signedIn ? 'Profile' : 'User')),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 20),
-                  child: Text(error!, style: const TextStyle(color: muted)),
-                ),
-              if (!signedIn) ...[
-                for (final provider in ExperimentalAccountProvider.values) ...[
-                  OutlinedButton.icon(
-                    icon: Icon(
-                      provider == ExperimentalAccountProvider.google
-                          ? Icons.account_circle_outlined
-                          : Icons.apple,
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: Text(error!, style: const TextStyle(color: muted)),
                     ),
-                    label: Text(
-                      provider == ExperimentalAccountProvider.google
-                          ? 'Continue with Google'
-                          : 'Continue with Apple',
-                    ),
-                    onPressed:
-                        pending ||
-                            widget.account.isPending ||
-                            widget.account.needsProviderSignOut ||
-                            widget.adapters[provider] == null
-                        ? null
-                        : () => signIn(widget.adapters[provider]!),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                if (widget.adapters.isEmpty)
-                  const Text(
-                    'Account sign-in is awaiting provider configuration.',
-                    style: TextStyle(color: muted),
-                  ),
-              ] else if (!current || household == null) ...[
-                const Text('Unlock your wallet to open your private profile.'),
-                const SizedBox(height: 24),
-                Center(
-                  child: DocSafeIconAction(
-                    icon: Icons.lock_open_rounded,
-                    label: 'Unlock',
-                    tooltip: 'Unlock private profile',
-                    onPressed: pending ? null : unlock,
-                  ),
-                ),
-              ] else ...[
-                field(preferred, 'Preferred name (optional)'),
-                field(official, 'Official name (optional)'),
-                field(birth, 'Birth date (YYYY-MM-DD)', max: 10),
-                field(address, 'Address (optional)', lines: 3, max: 1024),
-                Center(
-                  child: DocSafeIconAction(
-                    icon: Icons.save_outlined,
-                    label: 'Save',
-                    tooltip: 'Save encrypted profile',
-                    onPressed: pending || !dirty ? null : save,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Family',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    DocSafeIconAction(
-                      icon: Icons.person_add_alt_1_outlined,
-                      label: 'Member',
-                      tooltip: 'Add family member',
-                      onPressed: pending || dirty ? null : () => member(),
-                    ),
-                  ],
-                ),
-                if (dirty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 12),
-                    child: Text(
-                      'Save profile changes before editing family.',
-                      style: TextStyle(color: muted),
-                    ),
-                  ),
-                if (household!.members.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      'Add family to link their documents.',
-                      style: TextStyle(color: muted),
-                    ),
-                  ),
-                for (final person in household!.members)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  if (!signedIn) ...[
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 12,
+                      runSpacing: 12,
                       children: [
-                        Text(
-                          person.name,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        if (person.relationship != null)
-                          Text(
-                            person.relationship!,
-                            style: const TextStyle(color: muted),
+                        for (final provider
+                            in ExperimentalAccountProvider.values)
+                          DocSafeActionCard(
+                            icon: provider == ExperimentalAccountProvider.google
+                                ? Icons.g_mobiledata_rounded
+                                : Icons.apple,
+                            label:
+                                provider == ExperimentalAccountProvider.google
+                                ? 'Google'
+                                : 'Apple',
+                            tooltip:
+                                provider == ExperimentalAccountProvider.google
+                                ? 'Continue with Google'
+                                : 'Continue with Apple',
+                            onPressed:
+                                pending ||
+                                    widget.account.isPending ||
+                                    widget.account.needsProviderSignOut ||
+                                    widget.adapters[provider] == null
+                                ? null
+                                : () => signIn(widget.adapters[provider]!),
                           ),
-                        Wrap(
-                          spacing: 16,
-                          children: [
-                            DocSafeIconAction(
-                              icon: Icons.edit_outlined,
-                              label: 'Edit',
-                              tooltip: 'Edit family member',
-                              onPressed: pending || dirty
-                                  ? null
-                                  : () => member(person),
-                            ),
-                            DocSafeIconAction(
-                              icon: Icons.person_remove_outlined,
-                              label: 'Remove',
-                              tooltip: 'Remove family member',
-                              onPressed: pending || dirty
-                                  ? null
-                                  : () => remove(person),
-                            ),
-                          ],
+                        DocSafeActionCard(
+                          icon: Icons.settings_backup_restore_rounded,
+                          label: 'Recovery',
+                          tooltip: 'Backup & recovery',
+                          onPressed: pending || widget.account.isPending
+                              ? null
+                              : openRecovery,
                         ),
                       ],
                     ),
-                  ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Preferences',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'English · translations in progress',
-                  style: TextStyle(color: muted),
-                ),
-                const SizedBox(height: 20),
-                const SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('Save to cloud'),
-                  value: false,
-                  onChanged: null,
-                ),
-              ],
-              Align(
-                alignment: Alignment.centerLeft,
-                child: DocSafeIconAction(
-                  icon: Icons.settings_backup_restore_rounded,
-                  label: 'Recovery',
-                  tooltip: 'Backup & recovery',
-                  onPressed: pending || widget.account.isPending
-                      ? null
-                      : () => Navigator.push<void>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ExperimentalRecoveryPage(
-                              wallet: widget.wallet,
-                              revision: widget.revision,
-                              services: widget.recoveryServices,
-                              authenticationOwnsFocus:
-                                  widget.authenticationOwnsFocus,
+                    const SizedBox(height: 20),
+                    if (widget.adapters.isEmpty)
+                      const Text(
+                        'Account sign-in is awaiting provider configuration.',
+                        style: TextStyle(color: muted),
+                      ),
+                  ] else if (!current || household == null) ...[
+                    const Text(
+                      'Unlock your wallet to open your private profile.',
+                    ),
+                    const SizedBox(height: 24),
+                    Center(
+                      child: DocSafeIconAction(
+                        icon: Icons.lock_open_rounded,
+                        label: 'Unlock',
+                        tooltip: 'Unlock private profile',
+                        onPressed: pending ? null : unlock,
+                      ),
+                    ),
+                  ] else ...[
+                    field(preferred, 'Preferred name (optional)'),
+                    field(official, 'Official name (optional)'),
+                    field(birth, 'Birth date (YYYY-MM-DD)', max: 10),
+                    field(address, 'Address (optional)', lines: 3, max: 1024),
+                    Center(
+                      child: DocSafeIconAction(
+                        icon: Icons.save_outlined,
+                        label: 'Save',
+                        tooltip: 'Save encrypted profile',
+                        onPressed: pending || !dirty ? null : save,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Family',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
-                ),
+                        DocSafeIconAction(
+                          icon: Icons.person_add_alt_1_outlined,
+                          label: 'Member',
+                          tooltip: 'Add family member',
+                          onPressed: pending || dirty ? null : () => member(),
+                        ),
+                      ],
+                    ),
+                    if (dirty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: Text(
+                          'Save profile changes before editing family.',
+                          style: TextStyle(color: muted),
+                        ),
+                      ),
+                    if (household!.members.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          'Add family to link their documents.',
+                          style: TextStyle(color: muted),
+                        ),
+                      ),
+                    for (final person in household!.members)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              person.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (person.relationship != null)
+                              Text(
+                                person.relationship!,
+                                style: const TextStyle(color: muted),
+                              ),
+                            Wrap(
+                              spacing: 16,
+                              children: [
+                                DocSafeIconAction(
+                                  icon: Icons.edit_outlined,
+                                  label: 'Edit',
+                                  tooltip: 'Edit family member',
+                                  onPressed: pending || dirty
+                                      ? null
+                                      : () => member(person),
+                                ),
+                                DocSafeIconAction(
+                                  icon: Icons.person_remove_outlined,
+                                  label: 'Remove',
+                                  tooltip: 'Remove family member',
+                                  onPressed: pending || dirty
+                                      ? null
+                                      : () => remove(person),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Preferences',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'English · translations in progress',
+                      style: TextStyle(color: muted),
+                    ),
+                    const SizedBox(height: 20),
+                    const SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Save to cloud'),
+                      value: false,
+                      onChanged: null,
+                    ),
+                  ],
+                  if (signedIn)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: DocSafeIconAction(
+                        icon: Icons.settings_backup_restore_rounded,
+                        label: 'Recovery',
+                        tooltip: 'Backup & recovery',
+                        onPressed: pending || widget.account.isPending
+                            ? null
+                            : () => Navigator.push<void>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ExperimentalRecoveryPage(
+                                    wallet: widget.wallet,
+                                    revision: widget.revision,
+                                    services: widget.recoveryServices,
+                                    authenticationOwnsFocus:
+                                        widget.authenticationOwnsFocus,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                  const SizedBox(height: 20),
+                  if (signedIn || widget.account.needsProviderSignOut) ...[
+                    const SizedBox(height: 24),
+                    Center(
+                      child: DocSafeIconAction(
+                        icon: Icons.logout_rounded,
+                        label: widget.account.needsProviderSignOut
+                            ? 'Retry'
+                            : 'Logout',
+                        tooltip: 'Sign out of account',
+                        onPressed: pending || widget.account.isPending
+                            ? null
+                            : signOut,
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              const SizedBox(height: 20),
-              if (signedIn || widget.account.needsProviderSignOut) ...[
-                const SizedBox(height: 24),
-                Center(
-                  child: DocSafeIconAction(
-                    icon: Icons.logout_rounded,
-                    label: widget.account.needsProviderSignOut
-                        ? 'Retry'
-                        : 'Logout',
-                    tooltip: 'Sign out of account',
-                    onPressed: pending || widget.account.isPending
-                        ? null
-                        : signOut,
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

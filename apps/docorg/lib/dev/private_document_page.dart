@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_enrolled_wallet_session.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
-import 'experimental_android_private_view.dart';
+import 'private_document_view_adapter.dart';
 import '../main.dart' show DocSafeIconAction, muted;
 
 class ExperimentalPrivateDocumentPage extends StatefulWidget {
@@ -26,14 +26,14 @@ class ExperimentalPrivateDocumentPage extends StatefulWidget {
   final ValueNotifier<int> revision;
   final ExperimentalWalletAction scope;
   final Uint8List documentId, payloadId, reviewedHead;
-  final ExperimentalAndroidPrivateView Function() createView;
+  final ExperimentalPrivateDocumentView Function() createView;
   @override
   State<ExperimentalPrivateDocumentPage> createState() =>
       _PrivateDocumentState();
 }
 
 class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage> {
-  ExperimentalAndroidPrivateView? sink;
+  ExperimentalPrivateDocumentView? sink;
   ExperimentalDocumentViewLease? lease;
   ui.Image? image;
   bool revoked = false, loading = true, disposing = false;

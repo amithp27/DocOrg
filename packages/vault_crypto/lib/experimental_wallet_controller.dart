@@ -76,11 +76,13 @@ final class ExperimentalWalletController {
   int _generation = 0;
   bool _disposed = false, _newestFirst = true;
   String _query = '';
+  String? _personFilter;
   ExperimentalWalletPhase get phase => _phase;
   ExperimentalWalletProblem? get problem => _problem;
   List<ExperimentalStoredDocument> get documents => _visible;
   ExperimentalDocumentList? get reviewedListing => _listing;
   String get query => _query;
+  String? get personFilter => _personFilter;
   bool get newestFirst => _newestFirst;
   bool get isDisposed => _disposed;
 
@@ -132,15 +134,26 @@ final class ExperimentalWalletController {
 
   void _filter() {
     final query = _query.trim().toLowerCase();
-    final people = _listing?.household?.people ?? const <String, String>{};
+    final people = <String, String>{
+      'self': 'Myself',
+      ...?_listing?.household?.people,
+    };
+    if (_personFilter != null &&
+        _personFilter != 'self' &&
+        !people.containsKey(_personFilter)) {
+      _personFilter = null;
+    }
     final selected =
         (_listing?.documents ?? const <ExperimentalStoredDocument>[])
             .where(
               (doc) =>
-                  doc.name.toLowerCase().contains(query) ||
-                  doc.personIds.any(
-                    (id) => (people[id] ?? '').toLowerCase().contains(query),
-                  ),
+                  (_personFilter == null ||
+                      doc.personIds.contains(_personFilter)) &&
+                  (doc.name.toLowerCase().contains(query) ||
+                      doc.personIds.any(
+                        (id) =>
+                            (people[id] ?? '').toLowerCase().contains(query),
+                      )),
             )
             .toList();
     String id(ExperimentalStoredDocument doc) =>
@@ -160,6 +173,21 @@ final class ExperimentalWalletController {
     }
     if (query.length > 256) throw ArgumentError('Search query too long');
     _query = query;
+    _filter();
+    _notify();
+  }
+
+  void setPersonFilter(String? personId) {
+    if (_phase != ExperimentalWalletPhase.ready &&
+        _phase != ExperimentalWalletPhase.working) {
+      throw StateError('Wallet metadata unavailable');
+    }
+    if (personId != null &&
+        personId != 'self' &&
+        _listing?.household?.people.containsKey(personId) != true) {
+      throw ArgumentError('Unknown family member');
+    }
+    _personFilter = personId;
     _filter();
     _notify();
   }
@@ -579,6 +607,7 @@ final class ExperimentalWalletController {
     _listing = null;
     _visible = const [];
     _query = '';
+    _personFilter = null;
     _phase = ExperimentalWalletPhase.locking;
     Object? failure;
     StackTrace? trace;

@@ -5,6 +5,7 @@ import 'package:docorg/dev/enrolled_account_page.dart';
 import 'package:docorg/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:docorg/widgets/action_card.dart';
 import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
@@ -62,7 +63,7 @@ void main() {
   }
 
   Future<void> signIn(WidgetTester tester) async {
-    await tester.tap(find.text('Continue with Google'));
+    await tester.tap(find.byTooltip('Continue with Google'));
     await tester.pumpAndSettle();
   }
 
@@ -79,17 +80,41 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'account action cards stay adjacent on a phone and wrap at large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await open(tester);
+      final google = tester.getRect(
+        find.widgetWithText(DocSafeActionCard, 'Google'),
+      );
+      final apple = tester.getRect(
+        find.widgetWithText(DocSafeActionCard, 'Apple'),
+      );
+      expect(google.width, google.height);
+      expect(apple.top, google.top);
+      expect(apple.left, greaterThan(google.right));
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Recovery'), findsOneWidget);
+    },
+  );
   testWidgets('unconfigured providers cannot expose private profile fields', (
     tester,
   ) async {
     await open(tester, configured: false);
-    expect(find.text('Continue with Google'), findsOneWidget);
-    expect(find.text('Continue with Apple'), findsOneWidget);
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Apple'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     expect(
       tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Continue with Google'),
+          .widget<DocSafeActionCard>(
+            find.widgetWithText(DocSafeActionCard, 'Google'),
           )
           .onPressed,
       isNull,

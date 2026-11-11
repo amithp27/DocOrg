@@ -15,7 +15,7 @@ import 'package:vault_crypto/experimental_original_document_copy.dart';
 
 import 'enrolled_account_page.dart';
 import 'recovery_page.dart';
-import 'experimental_android_private_view.dart';
+import 'private_document_view_adapter.dart';
 import 'private_document_page.dart';
 import 'enrolled_trip_page.dart';
 import 'document_metadata_sheet.dart';
@@ -61,6 +61,7 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
     this.sourceIntakeAvailable = false,
     this.recoveryServices,
     this.originalDownloadServices,
+    this.showDevelopmentNotice = true,
   }) : assert(
          !sourceIntakeAvailable ||
              (pickSource != null &&
@@ -70,11 +71,12 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
   final bool sourceIntakeAvailable;
   final ExperimentalRecoveryServices? recoveryServices;
   final ExperimentalOriginalDownloadServices? originalDownloadServices;
+  final bool showDevelopmentNotice;
   final Future<ExperimentalIntakeSource?> Function(ExperimentalIntakeRoute)?
   pickSource;
   final Future<void> Function()? cancelSourceSelection, waitForSourceForeground;
   final ExperimentalWalletController controller;
-  final ExperimentalAndroidPrivateView Function()? privateViewFactory;
+  final ExperimentalPrivateDocumentView Function()? privateViewFactory;
   final Map<ExperimentalAccountProvider, ExperimentalAccountAdapter>
   accountAdapters;
   final bool Function()? authenticationOwnsFocus;
@@ -603,15 +605,24 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                     children: [
                       const DocSafeMark(),
                       const SizedBox(width: 12),
-                      const Expanded(
-                        child: Text(
-                          'DocSafe',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                          ),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) =>
+                              constraints.maxWidth < 70
+                              ? const SizedBox.shrink()
+                              : const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'DocSafe',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                       DocSafeIconAction(
@@ -650,66 +661,26 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Development · Generated documents only',
-                    style: TextStyle(fontSize: 11, color: muted),
-                  ),
+                  if (widget.showDevelopmentNotice)
+                    const Text(
+                      'Development · Generated documents only',
+                      style: TextStyle(fontSize: 11, color: muted),
+                    ),
                   const SizedBox(height: 16),
                   if (hasMetadata) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            key: const ValueKey('storedDocumentSearch'),
-                            controller: _search,
-                            maxLength: 256,
-                            onChanged: (value) {
-                              if (hasMetadata) wallet.setQuery(value);
-                            },
-                            decoration: const InputDecoration(
-                              hintText: 'Search documents',
-                              counterText: '',
-                              prefixIcon: Icon(Icons.search_rounded),
-                              filled: true,
-                              border: OutlineInputBorder(
-                                borderSide: BorderSide.none,
-                                borderRadius: BorderRadius.all(
-                                  Radius.circular(20),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        PopupMenuButton<bool>(
-                          tooltip: 'Sort documents',
-                          initialValue: wallet.newestFirst,
-                          onSelected: (value) {
-                            if (hasMetadata) wallet.setNewestFirst(value);
-                          },
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(
-                              value: true,
-                              child: Text('Newest first'),
-                            ),
-                            PopupMenuItem(
-                              value: false,
-                              child: Text('Oldest first'),
-                            ),
-                          ],
-                          icon: const Icon(Icons.sort_rounded),
-                        ),
-                        DocSafeIconAction(
-                          icon: Icons.lock_outline_rounded,
-                          label: 'Lock',
-                          tooltip: 'Lock wallet',
-                          onPressed: () => _safely(wallet.lock),
-                        ),
-                      ],
+                    _WalletSearchTools(
+                      wallet: wallet,
+                      controller: _search,
+                      onLock: () => _safely(wallet.lock),
                     ),
                     const SizedBox(height: 20),
                     if (wallet.phase == ExperimentalWalletPhase.working)
                       const LinearProgressIndicator(),
-                    for (final trip in trips)
+                    for (final trip
+                        in (wallet.query.trim().isEmpty &&
+                                wallet.personFilter == null
+                            ? trips
+                            : const <ExperimentalPrivateTrip>[]))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Card(
@@ -732,11 +703,14 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                           ),
                         ),
                       ),
-                    if (wallet.documents.isEmpty && trips.isEmpty)
+                    if (wallet.documents.isEmpty &&
+                        (trips.isEmpty ||
+                            wallet.query.trim().isNotEmpty ||
+                            wallet.personFilter != null))
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 44),
                         child: Text(
-                          wallet.query.isEmpty
+                          wallet.query.isEmpty && wallet.personFilter == null
                               ? 'No documents yet'
                               : 'No matching documents',
                           textAlign: TextAlign.center,
@@ -885,6 +859,137 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   );
 }
 
+class _WalletSearchTools extends StatelessWidget {
+  const _WalletSearchTools({
+    required this.wallet,
+    required this.controller,
+    required this.onLock,
+  });
+  final ExperimentalWalletController wallet;
+  final TextEditingController controller;
+  final VoidCallback onLock;
+  bool get active =>
+      wallet.phase == ExperimentalWalletPhase.ready ||
+      wallet.phase == ExperimentalWalletPhase.working;
+  @override
+  Widget build(BuildContext context) {
+    final people = <String, String>{
+      'self': 'Myself',
+      for (final entry
+          in wallet.reviewedListing?.household?.people.entries ??
+              const <MapEntry<String, String>>[])
+        if (entry.key != 'self') entry.key: entry.value,
+    };
+    final selected = wallet.personFilter;
+    return Column(
+      children: [
+        TextField(
+          key: const ValueKey('storedDocumentSearch'),
+          controller: controller,
+          maxLength: 256,
+          onChanged: (value) {
+            if (active) wallet.setQuery(value);
+          },
+          decoration: InputDecoration(
+            hintText: 'Search documents or family',
+            counterText: '',
+            prefixIcon: const Icon(Icons.search_rounded),
+            filled: true,
+            border: const OutlineInputBorder(
+              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.all(Radius.circular(20)),
+            ),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (wallet.query.isNotEmpty)
+                  IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () {
+                      if (active) {
+                        controller.clear();
+                        wallet.setQuery('');
+                      }
+                    },
+                  ),
+                PopupMenuButton<String>(
+                  tooltip: 'Filter by family member',
+                  initialValue: selected ?? '',
+                  icon: Icon(
+                    Icons.people_alt_outlined,
+                    color: selected == null ? muted : accent,
+                  ),
+                  onSelected: (value) {
+                    if (!active) return;
+                    try {
+                      wallet.setPersonFilter(value.isEmpty ? null : value);
+                    } on ArgumentError {
+                      wallet.setPersonFilter(null);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: '', child: Text('Everyone')),
+                    for (final entry in people.entries)
+                      PopupMenuItem(value: entry.key, child: Text(entry.value)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: selected == null
+                    ? const SizedBox.shrink()
+                    : Tooltip(
+                        message: people[selected] ?? 'Family member',
+                        child: InputChip(
+                          avatar: const Icon(
+                            Icons.person_outline_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            people[selected] ?? 'Family member',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onDeleted: () {
+                            if (active) wallet.setPersonFilter(null);
+                          },
+                          deleteButtonTooltipMessage: 'Show everyone',
+                        ),
+                      ),
+              ),
+            ),
+            PopupMenuButton<bool>(
+              tooltip: 'Sort documents',
+              initialValue: wallet.newestFirst,
+              onSelected: (value) {
+                if (active) wallet.setNewestFirst(value);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: true, child: Text('Newest first')),
+                PopupMenuItem(value: false, child: Text('Oldest first')),
+              ],
+              icon: const Icon(Icons.sort_rounded),
+            ),
+            DocSafeIconAction(
+              icon: Icons.lock_outline_rounded,
+              label: 'Lock',
+              tooltip: 'Lock wallet',
+              onPressed: onLock,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _PersistedDetail extends StatefulWidget {
   const _PersistedDetail({
     required this.document,
@@ -901,7 +1006,7 @@ class _PersistedDetail extends StatefulWidget {
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
   final Uint8List reviewedHead;
-  final ExperimentalAndroidPrivateView Function()? createView;
+  final ExperimentalPrivateDocumentView Function()? createView;
   final Future<bool> Function(ExperimentalWalletAction action)? replace;
   final Future<bool> Function(ExperimentalWalletAction action)? download;
   @override

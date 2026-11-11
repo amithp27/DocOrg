@@ -2,23 +2,12 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:vault_crypto/experimental_document_view.dart';
 
-final class ExperimentalPrivateFrame {
-  ExperimentalPrivateFrame(
-    this.width,
-    this.height,
-    this.pages,
-    this.page,
-    this.rgba,
-  );
-  final int width, height, pages, page;
-  final Uint8List rgba;
-  void dispose() => rgba.fillRange(0, rgba.length, 0);
-}
+import 'private_document_view_adapter.dart';
+export 'private_document_view_adapter.dart';
 
 final class ExperimentalAndroidPrivateView
-    implements ExperimentalPrivateDocumentQuarantine {
+    implements ExperimentalPrivateDocumentView {
   ExperimentalAndroidPrivateView({
     required this.enrollment,
     required Uint8List storeId,
@@ -45,6 +34,7 @@ final class ExperimentalAndroidPrivateView
 
   final String enrollment;
   final Uint8List _store;
+  @override
   void Function()? onRevoked;
   String? _id;
   Future<String>? _creating;
@@ -123,6 +113,7 @@ final class ExperimentalAndroidPrivateView
     }
   }
 
+  @override
   Future<ExperimentalPrivateFrame> render({
     required String kind,
     int page = 0,

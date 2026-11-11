@@ -128,6 +128,88 @@ void main() {
     personIds: {'self'},
     knownPeople: {'self'},
   );
+  test('family filter uses stable ownership and combines with dynamic search and sort', () async {
+    await controller.unlock();
+    await controller.updateHousehold(
+      household: ExperimentalPrivateHousehold(
+        profile: ExperimentalPrivateProfile(),
+        members: [
+          ExperimentalFamilyMember(id: 'family', name: 'Anaya Example'),
+        ],
+      ),
+      reviewedHead: controller.reviewedListing!.head,
+      action: controller.beginAction(),
+    );
+    for (final entry in [
+      ('My record', {'self'}),
+      ('Family record', {'family'}),
+      ('Shared policy', {'self', 'family'}),
+    ]) {
+      await controller.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+        sourceDisplayName: entry.$1,
+        kind: ExperimentalDocumentKind.insurance,
+        personIds: entry.$2,
+        knownPeople: {'self', 'family'},
+      );
+    }
+    controller.setPersonFilter('family');
+    expect(
+      controller.documents.map((d) => d.name),
+      unorderedEquals(['Family record', 'Shared policy']),
+    );
+    controller.setQuery('policy');
+    expect(controller.documents.single.name, 'Shared policy');
+    controller.setQuery('Anaya');
+    expect(controller.documents.length, 2);
+    controller.setNewestFirst(false);
+    expect(controller.personFilter, 'family');
+    expect(() => controller.setPersonFilter('unknown'), throwsArgumentError);
+    expect(controller.personFilter, 'family');
+    controller.setQuery('');
+    controller.setPersonFilter('self');
+    expect(
+      controller.documents.map((d) => d.name),
+      unorderedEquals(['My record', 'Shared policy']),
+    );
+    await controller.lock();
+    expect(controller.personFilter, isNull);
+    expect(controller.query, isEmpty);
+    expect(controller.documents, isEmpty);
+    await controller.unlock();
+    expect(controller.documents.length, 3);
+  });
+  test('different family IDs with the same display name never mix a selected member filter', () async {
+    await controller.unlock();
+    await controller.updateHousehold(
+      household: ExperimentalPrivateHousehold(
+        profile: ExperimentalPrivateProfile(),
+        members: [
+          ExperimentalFamilyMember(id: 'a', name: 'Same name'),
+          ExperimentalFamilyMember(id: 'b', name: 'Same name'),
+        ],
+      ),
+      reviewedHead: controller.reviewedListing!.head,
+      action: controller.beginAction(),
+    );
+    for (final person in ['a', 'b']) {
+      await controller.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([1])),
+        sourceDisplayName: 'Record $person',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {person},
+        knownPeople: {'self', 'a', 'b'},
+      );
+    }
+    controller.setQuery('Same name');
+    expect(controller.documents.length, 2);
+    controller.setPersonFilter('a');
+    expect(controller.documents.single.name, 'Record a');
+    controller.setPersonFilter('b');
+    expect(controller.documents.single.name, 'Record b');
+    controller.setPersonFilter(null);
+    expect(controller.documents.length, 2);
+  });
   test('original copy snapshots review and refreshes without modifying stored documents', () async {
     await controller.unlock();
     await add('Generated original');

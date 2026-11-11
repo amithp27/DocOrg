@@ -1,3 +1,5 @@
+import 'package:docorg/widgets/action_card.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -173,8 +175,8 @@ void main() {
         expect(find.text('Fictional relative'), findsNothing);
         expect(
           tester
-              .widget<OutlinedButton>(
-                find.widgetWithText(OutlinedButton, 'Continue with Google'),
+              .widget<DocSafeActionCard>(
+                find.widgetWithText(DocSafeActionCard, 'Google'),
               )
               .onPressed,
           isNull,

@@ -2,15 +2,28 @@
 # Build the normal application and serve only on this computer.
 set -eu
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-PREVIEW_PORT=${DOCORG_PREVIEW_PORT:-8765}
+PREVIEW_PORT=${DOCSAFE_PREVIEW_PORT:-${DOCORG_PREVIEW_PORT:-8765}}
+PREVIEW_MODE=${DOCSAFE_PREVIEW_MODE:-review}
+case "$PREVIEW_MODE" in
+  review) PREVIEW_TARGET=lib/ui_review_main.dart; PREVIEW_OUTPUT=build/web-ui-review ;;
+  visual) PREVIEW_TARGET=lib/main.dart; PREVIEW_OUTPUT=build/web-visual ;;
+  *) echo 'DOCSAFE_PREVIEW_MODE must be review or visual.' >&2; exit 1 ;;
+esac
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != --build-only ]; }; then
+  echo 'Usage: tools/preview [--build-only]' >&2; exit 1
+fi
 case "$PREVIEW_PORT" in
-  ''|*[!0-9]*) echo 'DOCORG_PREVIEW_PORT must be an integer port.' >&2; exit 1 ;;
+  ''|*[!0-9]*) echo 'Preview port must be an integer.' >&2; exit 1 ;;
 esac
 if [ "$PREVIEW_PORT" -lt 1 ] || [ "$PREVIEW_PORT" -gt 65535 ]; then
-  echo 'DOCORG_PREVIEW_PORT must be between 1 and 65535.' >&2
+  echo 'Preview port must be between 1 and 65535.' >&2
   exit 1
 fi
 cd "$ROOT_DIR/apps/docorg"
-python3 "$ROOT_DIR/tools/resource_job.py" -- "$ROOT_DIR/tools/flutterw" build web --debug --no-pub --no-web-resources-cdn --csp -t lib/main.dart
-echo "Open http://127.0.0.1:$PREVIEW_PORT — fictional-data preview. Ctrl+C stops the server."
-exec python3 -u "$ROOT_DIR/tools/serve_preview.py" "$PREVIEW_PORT" build/web
+python3 "$ROOT_DIR/tools/resource_job.py" -- "$ROOT_DIR/tools/flutterw" build web --debug --no-pub --no-web-resources-cdn --csp -t "$PREVIEW_TARGET" --output "$PREVIEW_OUTPUT"
+if [ "$PREVIEW_MODE" = review ]; then
+  python3 "$ROOT_DIR/tools/prepare_ui_review_web.py"
+fi
+if [ "$#" -eq 1 ]; then exit 0; fi
+echo "Open http://127.0.0.1:$PREVIEW_PORT — $PREVIEW_MODE preview; fictional data only. Ctrl+C stops the server."
+exec python3 -u "$ROOT_DIR/tools/serve_preview.py" "$PREVIEW_PORT" "$PREVIEW_OUTPUT"

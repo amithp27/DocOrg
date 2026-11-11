@@ -103,7 +103,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Restore your wallet'), findsOneWidget);
       expect(find.text('Unlock'), findsNothing);
-      expect(find.text('Continue with Google'), findsNothing);
+      expect(find.byTooltip('Continue with Google'), findsNothing);
       await tester.runAsync(() async {
         await tester.tap(find.byTooltip('Restore encrypted backup'));
       });

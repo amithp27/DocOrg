@@ -13,6 +13,40 @@ import '../main.dart' show DocSafeIconAction, accent, muted, panel;
 
 String _hex(Uint8List bytes) =>
     bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
+class _TripDate extends StatelessWidget {
+  const _TripDate({required this.label, required this.date});
+  final String label;
+  final DateTime date;
+  @override
+  Widget build(BuildContext context) {
+    final local = date.toLocal();
+    final localizations = MaterialLocalizations.of(context);
+    final time = localizations.formatTimeOfDay(
+      TimeOfDay.fromDateTime(local),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    final short =
+        '${localizations.formatShortMonthDay(local)} ${local.year} · $time';
+    return Tooltip(
+      message: '$label ${local.toIso8601String()} (${local.timeZoneName})',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.calendar_today_outlined, size: 13, color: muted),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              '$label $short',
+              style: const TextStyle(color: muted, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 String tripDocumentKindLabel(ExperimentalDocumentKind kind) => switch (kind) {
   ExperimentalDocumentKind.passport => 'Passport',
   ExperimentalDocumentKind.drivingLicence => 'Driving licence',
@@ -300,28 +334,25 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                           onChanged: (_) => setState(() => dirty = true),
                         )
                       else
-                        Text(
-                          name.text,
-                          style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Created ${created.toLocal()}',
-                        style: const TextStyle(color: muted, fontSize: 12),
-                      ),
-                      if (widget.trip != null)
-                        Text(
-                          'Updated ${widget.trip!.updatedAtUtc.toLocal()}',
-                          style: const TextStyle(color: muted, fontSize: 12),
-                        ),
-                      const SizedBox(height: 24),
-                      if (!editing)
-                        Wrap(
-                          spacing: 24,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Flexible(
+                              child: Tooltip(
+                                message: name.text,
+                                child: Text(
+                                  name.text,
+                                  key: const ValueKey('tripHeading'),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
                             DocSafeIconAction(
                               icon: Icons.edit_outlined,
                               label: 'Edit',
@@ -330,6 +361,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                   ? null
                                   : () => setState(() => editing = true),
                             ),
+                            const SizedBox(width: 8),
                             DocSafeIconAction(
                               icon: Icons.delete_outline_rounded,
                               label: 'Delete',
@@ -338,6 +370,20 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                             ),
                           ],
                         ),
+                      if (widget.trip != null) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 18,
+                          runSpacing: 8,
+                          children: [
+                            _TripDate(label: 'Created', date: created),
+                            _TripDate(
+                              label: 'Updated',
+                              date: widget.trip!.updatedAtUtc,
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 24),
                       const Text(
                         'Travelers',
