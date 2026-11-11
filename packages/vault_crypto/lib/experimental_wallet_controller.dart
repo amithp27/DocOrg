@@ -20,6 +20,7 @@ import 'experimental_document_view.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_wallet_documents.dart';
 import 'experimental_history_budget.dart';
+import 'experimental_original_document_copy.dart';
 
 enum ExperimentalWalletPhase {
   locked,
@@ -272,11 +273,13 @@ final class ExperimentalWalletController {
     _phase = ExperimentalWalletPhase.working;
     _problem = null;
     ExperimentalExportReceipt? archiveReceipt;
+    ExperimentalOriginalCopyReceipt? originalReceipt;
     try {
       _notify();
       _check(generation);
       final result = await work(session);
       if (result is ExperimentalExportReceipt) archiveReceipt = result;
+      if (result is ExperimentalOriginalCopyReceipt) originalReceipt = result;
       _check(generation);
       final listing = await session.documents();
       _check(generation);
@@ -284,7 +287,7 @@ final class ExperimentalWalletController {
       _filter();
       _phase = ExperimentalWalletPhase.ready;
       _notify();
-      if (archiveReceipt != null) _check(generation);
+      if (archiveReceipt != null || originalReceipt != null) _check(generation);
       return result;
     } catch (error, trace) {
       if (generation == _generation) {
@@ -300,6 +303,18 @@ final class ExperimentalWalletController {
           ExperimentalExportFailure(
             error,
             publicationAttempted: true,
+            cleanupRequired: false,
+          ),
+          trace,
+        );
+      }
+      if (originalReceipt != null &&
+          error is! ExperimentalOriginalCopyFailure) {
+        Error.throwWithStackTrace(
+          ExperimentalOriginalCopyFailure(
+            cause: error,
+            writeAttempted: true,
+            readbackVerified: true,
             cleanupRequired: false,
           ),
           trace,
@@ -388,6 +403,29 @@ final class ExperimentalWalletController {
         requireRegisteredEnvelope: requireRegisteredEnvelope,
         onChanged: onChanged,
       ),
+    );
+  }
+
+  Future<ExperimentalOriginalCopyReceipt> copyOriginalDocument({
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Uint8List reviewedHead,
+    required ExperimentalWalletAction action,
+    required ExperimentalOriginalDocumentTarget target,
+  }) {
+    requireAction(action);
+    final document = Uint8List.fromList(documentId),
+        payload = Uint8List.fromList(payloadId),
+        head = Uint8List.fromList(reviewedHead);
+    return _operation(
+      (session) => session.copyOriginalDocument(
+        documentId: document,
+        payloadId: payload,
+        reviewedHead: head,
+        target: target,
+        isCurrent: () => isCurrentAction(action),
+      ),
+      cancelInput: target.interrupt,
     );
   }
 

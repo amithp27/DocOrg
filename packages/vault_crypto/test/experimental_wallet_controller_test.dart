@@ -11,6 +11,9 @@ import 'package:vault_crypto/experimental_storage_compatibility.dart';
 
 import 'experimental_synthetic_enrollment_probe_test.dart' show MemoryPort;
 import 'experimental_enrolled_wallet_session_test.dart' show PrivateSink;
+import 'experimental_original_document_copy_test.dart' show Target;
+
+import 'package:vault_crypto/experimental_original_document_copy.dart';
 
 final class GuardPort implements ExperimentalEnrollmentRootPort {
   GuardPort(this.memory);
@@ -125,6 +128,151 @@ void main() {
     personIds: {'self'},
     knownPeople: {'self'},
   );
+  test('original copy snapshots review and refreshes without modifying stored documents', () async {
+    await controller.unlock();
+    await add('Generated original');
+    final before = controller.documents.single, target = Target();
+    final doc = before.documentId,
+        payload = before.payloadIds.single,
+        head = controller.reviewedListing!.head;
+    final result = controller.copyOriginalDocument(
+      documentId: doc,
+      payloadId: payload,
+      reviewedHead: head,
+      action: controller.beginAction(),
+      target: target,
+    );
+    doc.fillRange(0, doc.length, 0);
+    payload.fillRange(0, payload.length, 0);
+    head.fillRange(0, head.length, 0);
+    expect((await result).bytes, 3);
+    expect(target.bytes, [1, 2, 3]);
+    expect(target.closes, 1);
+    expect(controller.documents.single.documentId, before.documentId);
+    expect(controller.documents.single.payloadIds, before.payloadIds);
+    expect(controller.phase, ExperimentalWalletPhase.ready);
+  });
+  test(
+    'old original-copy action refuses before touching the selected target',
+    () async {
+      await controller.unlock();
+      await add('Generated original');
+      final before = controller.documents.single,
+          head = controller.reviewedListing!.head,
+          action = controller.beginAction();
+      await controller.lock();
+      await controller.unlock();
+      final target = Target();
+      expect(
+        () => controller.copyOriginalDocument(
+          documentId: before.documentId,
+          payloadId: before.payloadIds.single,
+          reviewedHead: head,
+          action: action,
+          target: target,
+        ),
+        throwsStateError,
+      );
+      expect(target.opens, 0);
+      expect(target.closes, 0);
+    },
+  );
+  test('locking original copy interrupts held output before joining session cleanup', () async {
+    await controller.unlock();
+    await add('Generated original');
+    final doc = controller.documents.single;
+    final target = Target()
+      ..hold = 'append'
+      ..entered = Completer<void>()
+      ..allow = Completer<void>();
+    final result = controller.copyOriginalDocument(
+      documentId: doc.documentId,
+      payloadId: doc.payloadIds.single,
+      reviewedHead: controller.reviewedListing!.head,
+      action: controller.beginAction(),
+      target: target,
+    );
+    final rejected = expectLater(
+      result,
+      throwsA(
+        isA<ExperimentalOriginalCopyFailure>().having(
+          (e) => e.writeAttempted,
+          'partial output',
+          true,
+        ),
+      ),
+    );
+    await target.entered!.future;
+    await controller.lock().timeout(const Duration(seconds: 3));
+    await rejected;
+    expect(target.interrupts, greaterThanOrEqualTo(1));
+    expect(target.closes, 1);
+    expect(controller.documents, isEmpty);
+    await controller.unlock();
+    expect(controller.documents.single.documentId, doc.documentId);
+  });
+  test(
+    'late ready observer lock preserves verified original-copy uncertainty',
+    () async {
+      await controller.unlock();
+      await add('Generated original');
+      final doc = controller.documents.single, target = Target();
+      Future<void>? locked;
+      controller.onChanged = () {
+        if (controller.phase == ExperimentalWalletPhase.ready && locked == null)
+          locked = controller.lock();
+      };
+      final result = controller.copyOriginalDocument(
+        documentId: doc.documentId,
+        payloadId: doc.payloadIds.single,
+        reviewedHead: controller.reviewedListing!.head,
+        action: controller.beginAction(),
+        target: target,
+      );
+      await expectLater(
+        result,
+        throwsA(
+          isA<ExperimentalOriginalCopyFailure>()
+              .having((e) => e.writeAttempted, 'external original', true)
+              .having(
+                (e) => e.readbackVerified,
+                'verified before relock',
+                true,
+              ),
+        ),
+      );
+      await locked;
+      expect(target.bytes, [1, 2, 3]);
+      expect(target.closes, 1);
+      expect(controller.phase, ExperimentalWalletPhase.locked);
+    },
+  );
+  test('original readback mismatch locks controller and preserves catalog for next unlock', () async {
+    await controller.unlock();
+    await add('Generated original');
+    final doc = controller.documents.single,
+        target = Target()..corrupt = 'changed';
+    final result = controller.copyOriginalDocument(
+      documentId: doc.documentId,
+      payloadId: doc.payloadIds.single,
+      reviewedHead: controller.reviewedListing!.head,
+      action: controller.beginAction(),
+      target: target,
+    );
+    await expectLater(
+      result,
+      throwsA(
+        isA<ExperimentalOriginalCopyFailure>().having(
+          (e) => e.readbackVerified,
+          'not matched',
+          false,
+        ),
+      ),
+    );
+    await controller.lock();
+    await controller.unlock();
+    expect(controller.documents.single.documentId, doc.documentId);
+  });
   test('replacement snapshots caller-owned review bytes and refreshes the same document', () async {
     await controller.unlock();
     await add('Generated original');

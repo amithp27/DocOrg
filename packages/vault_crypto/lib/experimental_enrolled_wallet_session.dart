@@ -26,6 +26,8 @@ import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_documents.dart';
 import 'experimental_document_view.dart';
 import 'experimental_wallet_catalog.dart';
+import 'experimental_original_document_copy.dart';
+import 'experimental_catalog_original_source.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -99,6 +101,7 @@ final class ExperimentalEnrolledWalletSession {
   final void Function()? _onLocked;
   final ExperimentalSessionCleanup _keyCleanup;
   ExperimentalArchiveExport? _archive;
+  ExperimentalOriginalDocumentCopy? _originalCopy;
   final _recoveryCandidates = <ExperimentalRecoveryKitCandidate>{};
   final _preparedRecovery =
       <ExperimentalRecoveryKitCandidate, ExperimentalRecoveryRegistration>{};
@@ -111,7 +114,7 @@ final class ExperimentalEnrolledWalletSession {
   Object? _revocationError;
   StackTrace? _revocationTrace;
   bool get isClosed => _closed;
-  bool get isBusy => _busy || _archive != null;
+  bool get isBusy => _busy || _archive != null || _originalCopy != null;
   void _check() {
     if (_closed) throw StateError('Vault session locked');
     _keyCleanup.checkActive();
@@ -920,6 +923,184 @@ final class ExperimentalEnrolledWalletSession {
     });
   }
 
+  /// Caller retains its selected target/lifecycle owner, including failures
+  /// before copy construction. No consent/presence is inferred here: the caller
+  /// must freshly unlock, confirm an original export and bind its reviewed action.
+  /// This session keeps its store lease until copy cleanup joins; failed copies
+  /// remain owned here and block replacement. Any failure closes this session.
+  Future<ExperimentalOriginalCopyReceipt> copyOriginalDocument({
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Uint8List reviewedHead,
+    required ExperimentalOriginalDocumentTarget target,
+    required bool Function() isCurrent,
+  }) {
+    if (documentId.length != 16 ||
+        payloadId.length != 16 ||
+        reviewedHead.length != ExperimentalWalletCatalogSession.headBytes) {
+      throw ArgumentError('Original copy context bounds');
+    }
+    final document = Uint8List.fromList(documentId),
+        payload = Uint8List.fromList(payloadId),
+        expected = Uint8List.fromList(reviewedHead);
+    ExperimentalOriginalDocumentCopy? operation;
+    return _run(() async {
+      ExperimentalWalletCatalogSession? keys;
+      ExperimentalOriginalCopyReceipt? receipt;
+      Object? failure;
+      StackTrace? trace;
+      var readers = 0;
+      void check() {
+        _check();
+        if (!isCurrent()) throw StateError('Original copy action changed');
+        _check();
+      }
+
+      Future<void> headMatches() async {
+        check();
+        final actual = await _store.readHead();
+        check();
+        if (actual == null || !_sodium.memcmp(actual, expected))
+          throw StateError('Wallet changed; reopen the document');
+      }
+
+      Stream<Uint8List> read(Uint8List id) async* {
+        check();
+        readers++;
+        try {
+          yield* _store.readObject(id);
+        } finally {
+          readers--;
+        }
+      }
+
+      void revoke() {
+        keys?.close();
+      }
+
+      _childRegistration(revoke);
+      try {
+        await headMatches();
+        keys = ExperimentalWalletCatalogSession.open(
+          sodium: _sodium,
+          rootKey: _root,
+          vaultId: _vault,
+        );
+        final openedHead = keys.openHead(expected), builder = BytesBuilder();
+        await for (final part in read(openedHead.catalogId)) {
+          check();
+          if (part.isEmpty ||
+              part.length > 65536 ||
+              builder.length + part.length >
+                  ExperimentalWalletCatalogSession.maxPlaintextBytes + 93)
+            throw const FormatException('Catalog bounds');
+          builder.add(part);
+        }
+        final catalog = keys.openCatalog(openedHead, builder.takeBytes());
+        final prepared = await keys.prepareAssetReplay(
+          catalog,
+          documentId: document,
+          payloadId: payload,
+          readCiphertext: read,
+          checkCurrent: check,
+        );
+        await headMatches();
+        final source = ExperimentalCatalogOriginalSource(
+          session: keys,
+          catalog: catalog,
+          prepared: prepared,
+          documentId: document,
+          payloadId: payload,
+          readCiphertext: read,
+          checkCurrent: check,
+          interruptReads: () async {
+            // Only cancellation of an active read needs the store-wide native
+            // barrier. Normal exhausted readers already joined closeRead.
+            if (readers != 0) await _store.cancel();
+          },
+          closeReads: () async {
+            if (readers != 0)
+              throw StateError('Original input reader not joined');
+          },
+        );
+        final created = ExperimentalOriginalDocumentCopy(
+          sodium: _sodium,
+          source: source,
+          target: target,
+          isCurrent: () {
+            check();
+            return true;
+          },
+        );
+        operation = created;
+        _originalCopy = created; // Before start/any await.
+        receipt = await created.start();
+        await headMatches();
+      } catch (error, stack) {
+        failure = error;
+        trace = stack;
+      }
+      try {
+        keys?.close();
+        _childRegistration(null); // Only after key cleanup acknowledges.
+      } catch (error, stack) {
+        failure = ExperimentalOriginalCopyFailure(
+          cause: (operation: failure, keyCleanup: error),
+          writeAttempted: operation?.writeAttempted ?? false,
+          readbackVerified: operation?.readbackVerified ?? false,
+          cleanupRequired: true,
+        );
+        trace = stack;
+      }
+      if (operation?.phase != ExperimentalOriginalCopyPhase.cleanupRequired &&
+          identical(_originalCopy, operation))
+        _originalCopy = null;
+      if (failure != null) {
+        // Reconcile native readers even after failed preparation/close replies.
+        // Target ownership before construction still belongs to the caller.
+        try {
+          await close();
+        } catch (error) {
+          failure = ExperimentalOriginalCopyFailure(
+            cause: (operation: failure, sessionCleanup: error),
+            writeAttempted: operation?.writeAttempted ?? false,
+            readbackVerified: operation?.readbackVerified ?? false,
+            cleanupRequired: true,
+          );
+        }
+        final reported = failure is ExperimentalOriginalCopyFailure
+            ? failure
+            : ExperimentalOriginalCopyFailure(
+                cause: failure,
+                writeAttempted: operation?.writeAttempted ?? false,
+                readbackVerified: operation?.readbackVerified ?? false,
+                cleanupRequired: false,
+              );
+        Error.throwWithStackTrace(reported, trace!);
+      }
+      return receipt!;
+    }).catchError((Object error, StackTrace trace) {
+      if (error is ExperimentalOriginalCopyFailure ||
+          operation?.writeAttempted != true) {
+        Error.throwWithStackTrace(error, trace);
+      }
+      // _run performs a final session check after the action returns. Preserve
+      // the external-copy outcome if revocation wins that last delivery race.
+      Error.throwWithStackTrace(
+        ExperimentalOriginalCopyFailure(
+          cause: error,
+          writeAttempted: true,
+          readbackVerified: operation?.readbackVerified ?? false,
+          cleanupRequired:
+              operation?.phase ==
+                  ExperimentalOriginalCopyPhase.cleanupRequired ||
+              _keyCleanup.cleanupRequired,
+        ),
+        trace,
+      );
+    });
+  }
+
   Future<ExperimentalDocumentViewLease> stageDocument({
     required Uint8List documentId,
     required Uint8List payloadId,
@@ -1047,6 +1228,22 @@ final class ExperimentalEnrolledWalletSession {
         } catch (error, stack) {
           failure ??= error;
           trace ??= stack;
+        }
+      }
+      final original = _originalCopy;
+      if (original != null) {
+        try {
+          if (original.phase == ExperimentalOriginalCopyPhase.cleanupRequired) {
+            await original.retryCleanup();
+          } else {
+            await original.cancel();
+          }
+          _originalCopy = null;
+        } catch (error, stack) {
+          // Keep the store/target owner while any late IO remains unresolved.
+          _closing = null;
+          completed.completeError(error, stack);
+          return;
         }
       }
       final archive = _archive;
