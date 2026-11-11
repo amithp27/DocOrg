@@ -88,6 +88,72 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
   );
   if (!draft.mayPrepareAsset || !people.every(known.contains))
     throw StateError('Deferred type or unknown document owner');
+  return _writeExperimentalDocument(
+    sodium: sodium,
+    rootKey: rootKey,
+    vaultId: vaultId,
+    store: store,
+    plaintext: plaintext,
+    newMetadata: (name: name, kind: kind, people: people),
+    registerKeyRevocation: registerKeyRevocation,
+    now: now,
+    reviewedHead: expected,
+  );
+}
+
+/// Replace exactly one reviewed asset, preserving document identity, metadata,
+/// original entry date, other assets and trip/person links. Old ciphertext is
+/// retained through authenticated history; never overwrite or delete it.
+Future<ExperimentalImportedDocument> replaceExperimentalDocumentAsset({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Stream<Uint8List> plaintext,
+  required Uint8List documentId,
+  required Uint8List payloadId,
+  required Uint8List reviewedHead,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+}) async {
+  final document = Uint8List.fromList(documentId),
+      payload = Uint8List.fromList(payloadId),
+      head = Uint8List.fromList(reviewedHead);
+  if (document.length != 16 ||
+      document.every((b) => b == 0) ||
+      payload.length != 16 ||
+      payload.every((b) => b == 0) ||
+      head.length != ExperimentalWalletCatalogSession.headBytes) {
+    throw ArgumentError('Document replacement context bounds');
+  }
+  return _writeExperimentalDocument(
+    sodium: sodium,
+    rootKey: rootKey,
+    vaultId: vaultId,
+    store: store,
+    plaintext: plaintext,
+    newMetadata: null,
+    reviewedHead: head,
+    replacementDocument: document,
+    replacementPayload: payload,
+    registerKeyRevocation: registerKeyRevocation,
+  );
+}
+
+Future<ExperimentalImportedDocument> _writeExperimentalDocument({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Stream<Uint8List> plaintext,
+  required ({String name, ExperimentalDocumentKind kind, Set<String> people})?
+  newMetadata,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+  required Uint8List? reviewedHead,
+  Uint8List? replacementDocument,
+  Uint8List? replacementPayload,
+  DateTime Function()? now,
+}) async {
+  final expected = reviewedHead;
   final vault = Uint8List.fromList(vaultId);
   if (vault.length != 16 || vault.every((b) => b == 0) || rootKey.length != 32)
     throw ArgumentError('Vault context bounds');
@@ -183,12 +249,34 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       await metadata(previousHead.catalogId),
     );
     final documents = oldKeys.documents(opened);
+    ExperimentalCatalogDocument? selectedReplacement;
+    if (replacementDocument != null) {
+      final selected = documents.where(
+        (doc) => sodium.memcmp(doc.documentId, replacementDocument),
+      );
+      if (selected.length != 1)
+        throw StateError('Reviewed document unavailable');
+      selectedReplacement = selected.single;
+      if (selectedReplacement.assets
+              .where(
+                (asset) => sodium.memcmp(asset.payloadId, replacementPayload!),
+              )
+              .length !=
+          1) {
+        throw StateError('Reviewed document file unavailable');
+      }
+    }
+    final replacing = selectedReplacement;
+    final name = replacing?.name ?? newMetadata!.name,
+        kind = replacing?.kind ?? newMetadata!.kind,
+        people = replacing?.personIds ?? newMetadata!.people;
     final household = oldKeys.household(opened);
     final trips = oldKeys.trips(opened);
     final recovery = oldKeys.recovery(opened);
     final assets = documents.fold<int>(0, (n, doc) => n + doc.assets.length);
-    if (documents.length >= ExperimentalWalletCatalogSession.maxDocuments ||
-        assets >= ExperimentalWalletCatalogSession.maxAssets) {
+    if (replacing == null &&
+        (documents.length >= ExperimentalWalletCatalogSession.maxDocuments ||
+            assets >= ExperimentalWalletCatalogSession.maxAssets)) {
       throw StateError('Experimental catalog capacity reached');
     }
     final used = <String>{
@@ -212,7 +300,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       throw StateError('Cannot allocate unique document context');
     }
 
-    final documentId = fresh(),
+    final documentId = replacing?.documentId ?? fresh(),
         payloadId = fresh(),
         catalogId = fresh(),
         snapshotId = fresh();
@@ -231,8 +319,26 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       kind: kind,
       createdAtUtc: created,
       personIds: people,
-      assets: [asset],
+      assets: replacing == null
+          ? [asset]
+          : [
+              for (final original in replacing.assets)
+                if (sodium.memcmp(original.payloadId, replacementPayload!))
+                  asset
+                else
+                  original,
+            ],
     );
+    List<ExperimentalCatalogDocument> updated(
+      ExperimentalCatalogDocument next,
+    ) => [
+      for (final original in documents)
+        if (replacing != null && sodium.memcmp(original.documentId, documentId))
+          next
+        else
+          original,
+      if (replacing == null) next,
+    ];
     // Fixed-size placeholder fields preflight exact metadata serialization before
     // reading a large source. This ciphertext is never published or persisted.
     final preview = candidateKeys.seal(
@@ -242,8 +348,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       recovery: recovery,
       snapshotId: snapshotId,
       catalogId: catalogId,
-      documents: [
-        ...documents,
+      documents: updated(
         candidate(
           ExperimentalCatalogAsset(
             payloadId: payloadId,
@@ -251,9 +356,9 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
             digest: Uint8List(32),
             contentKey: content!,
           ),
-          DateTime.utc(2026),
+          replacing?.createdAtUtc ?? DateTime.utc(2026),
         ),
-      ],
+      ),
     );
     final room = budget.remainingCiphertextBytes(
       catalogBytes: preview.catalog.length,
@@ -309,7 +414,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     } finally {
       if (!hashClosed) await hash.close();
     }
-    final created = (now ?? DateTime.now)().toUtc();
+    final created = replacing?.createdAtUtc ?? (now ?? DateTime.now)().toUtc();
     final sealed = candidateKeys.seal(
       previousHead: previous,
       household: household,
@@ -317,8 +422,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
       recovery: recovery,
       snapshotId: snapshotId,
       catalogId: catalogId,
-      documents: [
-        ...documents,
+      documents: updated(
         candidate(
           ExperimentalCatalogAsset(
             payloadId: payloadId,
@@ -328,7 +432,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
           ),
           created,
         ),
-      ],
+      ),
     );
     if (sealed.catalog.length != preview.catalog.length ||
         ciphertextBytes >

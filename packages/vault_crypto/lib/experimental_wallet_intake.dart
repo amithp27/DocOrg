@@ -12,6 +12,7 @@ import 'package:vault_core/experimental_document_media.dart';
 import 'experimental_stream_encryption.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_controller.dart';
+import 'experimental_wallet_catalog.dart';
 
 enum ExperimentalIntakeRoute { select, capture }
 
@@ -34,6 +35,21 @@ typedef ExperimentalIntakeReview =
       Uint8List reviewedHead,
       Map<String, String> people,
     );
+
+typedef ExperimentalReplacementReview = Future<bool> Function(
+  String documentName,
+  String sourceName,
+  ExperimentalWalletAction action,
+  Uint8List reviewedHead,
+);
+typedef _Replacement = ({
+  Uint8List document,
+  Uint8List payload,
+  Uint8List head,
+});
+bool _same(Uint8List left, Uint8List right) =>
+    left.length == right.length &&
+    Iterable<int>.generate(left.length).every((i) => left[i] == right[i]);
 
 final class ExperimentalIntakeCleanupRequired implements Exception {
   ExperimentalIntakeCleanupRequired(
@@ -58,12 +74,14 @@ final class ExperimentalWalletIntake {
     required this.cancelSelection,
     required this.waitForForeground,
     required this.review,
+    this.confirmReplacement,
   });
   final ExperimentalWalletController wallet;
   final Future<ExperimentalIntakeSource?> Function(ExperimentalIntakeRoute)
   pick;
   final Future<void> Function() cancelSelection, waitForForeground;
   final ExperimentalIntakeReview review;
+  final ExperimentalReplacementReview? confirmReplacement;
   ExperimentalIntakeSource? _source;
   Future<ExperimentalIntakeOutcome>? _running;
   Future<void>? _cancelling;
@@ -78,7 +96,40 @@ final class ExperimentalWalletIntake {
       throw StateError('Document intake revoked');
   }
 
-  Future<ExperimentalIntakeOutcome> start(ExperimentalIntakeRoute route) {
+  Future<ExperimentalIntakeOutcome> start(ExperimentalIntakeRoute route) =>
+      _start(route);
+
+  Future<ExperimentalIntakeOutcome> replaceAsset(
+    ExperimentalIntakeRoute route, {
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Uint8List reviewedHead,
+    required ExperimentalWalletAction action,
+  }) {
+    wallet.requireAction(action);
+    if (confirmReplacement == null ||
+        wallet.phase != ExperimentalWalletPhase.ready ||
+        documentId.length != 16 ||
+        documentId.every((b) => b == 0) ||
+        payloadId.length != 16 ||
+        payloadId.every((b) => b == 0) ||
+        reviewedHead.length != ExperimentalWalletCatalogSession.headBytes) {
+      throw StateError('Reviewed replacement unavailable');
+    }
+    return _start(
+      route,
+      replacement: (
+        document: Uint8List.fromList(documentId),
+        payload: Uint8List.fromList(payloadId),
+        head: Uint8List.fromList(reviewedHead),
+      ),
+    );
+  }
+
+  Future<ExperimentalIntakeOutcome> _start(
+    ExperimentalIntakeRoute route, {
+    _Replacement? replacement,
+  }) {
     if (_disposed ||
         _busy ||
         !{
@@ -94,7 +145,7 @@ final class ExperimentalWalletIntake {
     _running = result.future;
     () async {
       try {
-        result.complete(await _perform(route, generation));
+        result.complete(await _perform(route, generation, replacement));
       } catch (error, trace) {
         result.completeError(error, trace);
       }
@@ -115,6 +166,7 @@ final class ExperimentalWalletIntake {
   Future<ExperimentalIntakeOutcome> _perform(
     ExperimentalIntakeRoute route,
     int generation,
+    _Replacement? replacement,
   ) async {
     Object? operationError;
     try {
@@ -148,14 +200,39 @@ final class ExperimentalWalletIntake {
       final people = Map<String, String>.unmodifiable(
         listing.household?.people ?? {'self': 'Myself'},
       );
-      final metadata = await _untilRevoked(
-        review(sourceName, action, Uint8List.fromList(head), people),
-      );
-      _check(generation);
-      if (metadata == null) return ExperimentalIntakeOutcome.cancelled;
+      ExperimentalDocumentIntakeMetadata? metadata;
+      if (replacement == null) {
+        metadata = await _untilRevoked<ExperimentalDocumentIntakeMetadata?>(
+          review(sourceName, action, Uint8List.fromList(head), people),
+        );
+        _check(generation);
+        if (metadata == null) return ExperimentalIntakeOutcome.cancelled;
+        if (!people.keys.toSet().containsAll(metadata.personIds))
+          throw StateError('Unknown selected owner');
+      } else {
+        if (!_same(head, replacement.head))
+          throw StateError('Wallet changed; review the document again');
+        final selected = listing.documents.where(
+          (doc) => _same(doc.documentId, replacement.document),
+        );
+        if (selected.length != 1 ||
+            !selected.single.payloadIds.any(
+              (id) => _same(id, replacement.payload),
+            )) {
+          throw StateError('Reviewed document file unavailable');
+        }
+        final confirmed = await _untilRevoked(
+          confirmReplacement!(
+            selected.single.name,
+            sourceName,
+            action,
+            Uint8List.fromList(head),
+          ),
+        );
+        _check(generation);
+        if (confirmed != true) return ExperimentalIntakeOutcome.cancelled;
+      }
       wallet.requireAction(action);
-      if (!people.keys.toSet().containsAll(metadata.personIds))
-        throw StateError('Unknown selected owner');
       Stream<Uint8List> input() async* {
         _check(generation);
         wallet.requireAction(action);
@@ -163,17 +240,28 @@ final class ExperimentalWalletIntake {
       }
 
       _importStarted = true;
-      await wallet.importDocument(
-        plaintext: input(),
-        sourceDisplayName: sourceName,
-        friendlyName: metadata.friendlyName,
-        kind: metadata.kind,
-        personIds: metadata.personIds,
-        knownPeople: people.keys.toSet(),
-        action: action,
-        reviewedHead: head,
-        cancelSource: source.close,
-      );
+      if (replacement != null) {
+        await wallet.replaceDocumentAsset(
+          plaintext: input(),
+          documentId: replacement.document,
+          payloadId: replacement.payload,
+          reviewedHead: replacement.head,
+          action: action,
+          cancelSource: source.close,
+        );
+      } else {
+        await wallet.importDocument(
+          plaintext: input(),
+          sourceDisplayName: sourceName,
+          friendlyName: metadata!.friendlyName,
+          kind: metadata.kind,
+          personIds: metadata.personIds,
+          knownPeople: people.keys.toSet(),
+          action: action,
+          reviewedHead: head,
+          cancelSource: source.close,
+        );
+      }
       if (generation != _generation || _disposed)
         throw ExperimentalCommitOutcomeUnknown(
           StateError('Import acknowledgement revoked'),

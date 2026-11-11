@@ -106,6 +106,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         cancelSelection: widget.cancelSourceSelection!,
         waitForForeground: widget.waitForSourceForeground!,
         review: _reviewSource,
+        confirmReplacement: _confirmReplacement,
       );
     }
   }
@@ -233,11 +234,65 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     ),
   );
 
-  Future<void> _chooseSource() async {
+  Future<bool> _confirmReplacement(
+    String documentName,
+    String sourceName,
+    ExperimentalWalletAction action,
+    Uint8List head,
+  ) async {
+    if (!mounted) return false;
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialog) => ValueListenableBuilder<int>(
+            valueListenable: _revision,
+            builder: (_, _, _) {
+              final current =
+                  wallet.isCurrentAction(action) &&
+                  wallet.phase == ExperimentalWalletPhase.ready &&
+                  listEquals(head, wallet.reviewedListing?.head);
+              if (!current) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (dialog.mounted &&
+                      ModalRoute.of(dialog)?.isCurrent == true) {
+                    Navigator.pop(dialog, false);
+                  }
+                });
+              }
+              return AlertDialog(
+                title: Text(current ? 'Replace file?' : 'Wallet changed'),
+                content: current
+                    ? Text(
+                        'Replace the file in “$documentName” with “$sourceName”? The previous encrypted version will be retained.',
+                      )
+                    : null,
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialog, false),
+                    child: const Text('Cancel'),
+                  ),
+                  if (current)
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: const Text('Replace'),
+                    ),
+                ],
+              );
+            },
+          ),
+        ) ??
+        false;
+  }
+
+  Future<bool> _chooseSource({
+    ExperimentalStoredDocument? replacing,
+    Uint8List? reviewedHead,
+    ExperimentalWalletAction? action,
+  }) async {
+    if (!mounted) return false;
     final input = _intake!;
     if (input.isBusy) {
       setState(() => _inputProblem = true);
-      return;
+      return false;
     }
     final route = await showModalBottomSheet<ExperimentalIntakeRoute>(
       context: context,
@@ -270,15 +325,24 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         ),
       ),
     );
-    if (!mounted || route == null) return;
+    if (!mounted || route == null) return false;
     try {
-      await input.start(route);
+      final outcome = replacing == null
+          ? await input.start(route)
+          : await input.replaceAsset(
+              route,
+              documentId: replacing.documentId,
+              payloadId: replacing.payloadIds.single,
+              reviewedHead: reviewedHead!,
+              action: action!,
+            );
       if (mounted) {
         setState(() {
           _inputProblem = false;
           _inputGuidance = null;
         });
       }
+      return outcome == ExperimentalIntakeOutcome.saved;
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -288,6 +352,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
               : null;
         });
       }
+      return false;
     }
   }
 
@@ -305,6 +370,13 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
           revision: _revision,
           reviewedHead: head,
           createView: widget.privateViewFactory,
+          replace: _intake == null
+              ? null
+              : (action) => _chooseSource(
+                  replacing: document,
+                  reviewedHead: head,
+                  action: action,
+                ),
         ),
       ),
     );
@@ -625,6 +697,7 @@ class _PersistedDetail extends StatefulWidget {
     required this.revision,
     required this.reviewedHead,
     this.createView,
+    this.replace,
   });
   final ExperimentalStoredDocument document;
   final ExperimentalWalletAction scope;
@@ -632,6 +705,7 @@ class _PersistedDetail extends StatefulWidget {
   final ValueNotifier<int> revision;
   final Uint8List reviewedHead;
   final ExperimentalAndroidPrivateView Function()? createView;
+  final Future<bool> Function(ExperimentalWalletAction action)? replace;
   @override
   State<_PersistedDetail> createState() => _PersistedDetailState();
 }
@@ -641,13 +715,14 @@ class _PersistedDetailState extends State<_PersistedDetail> {
   ExperimentalStoredDocument get document => widget.document;
   ExperimentalWalletController get wallet => widget.wallet;
   ValueNotifier<int> get revision => widget.revision;
-  bool viewStarting = false;
+  bool viewStarting = false, replacementStarting = false;
   bool get current =>
       wallet.isCurrentAction(scope) &&
       listEquals(wallet.reviewedListing?.head, widget.reviewedHead);
   Future<void> _view() async {
     if (!current ||
         viewStarting ||
+        replacementStarting ||
         wallet.phase != ExperimentalWalletPhase.ready ||
         widget.createView == null ||
         document.fileCount != 1) {
@@ -737,6 +812,31 @@ class _PersistedDetailState extends State<_PersistedDetail> {
     }
   }
 
+  Future<void> _replace() async {
+    if (!current ||
+        viewStarting ||
+        replacementStarting ||
+        widget.replace == null ||
+        document.fileCount != 1 ||
+        wallet.phase != ExperimentalWalletPhase.ready) {
+      return;
+    }
+    setState(() => replacementStarting = true);
+    try {
+      final saved = await widget.replace!(scope);
+      if (!mounted) return;
+      if (saved ||
+          wallet.phase != ExperimentalWalletPhase.ready ||
+          !listEquals(widget.reviewedHead, wallet.reviewedListing?.head)) {
+        if (ModalRoute.of(context)?.isCurrent == true) Navigator.pop(context);
+      } else {
+        setState(() => scope = wallet.beginAction());
+      }
+    } finally {
+      if (mounted) setState(() => replacementStarting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: revision,
@@ -781,6 +881,7 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                           onPressed:
                               widget.createView == null ||
                                   viewStarting ||
+                                  replacementStarting ||
                                   wallet.phase !=
                                       ExperimentalWalletPhase.ready ||
                                   document.fileCount != 1
@@ -806,10 +907,21 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                               ? () => _delete(context)
                               : null,
                         ),
-                        const DocSafeIconAction(
+                        DocSafeIconAction(
                           icon: Icons.upload_file_outlined,
                           label: 'Re-upload',
-                          tooltip: 'File selection not connected',
+                          tooltip: widget.replace == null
+                              ? 'File selection not connected'
+                              : 'Replace document file',
+                          onPressed:
+                              widget.replace != null &&
+                                  document.fileCount == 1 &&
+                                  wallet.phase ==
+                                      ExperimentalWalletPhase.ready &&
+                                  !viewStarting &&
+                                  !replacementStarting
+                              ? _replace
+                              : null,
                         ),
                       ],
                     ),

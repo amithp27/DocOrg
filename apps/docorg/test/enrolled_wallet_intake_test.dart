@@ -50,6 +50,26 @@ void main() {
   late ExperimentalWalletController wallet;
   late _Source source;
   var unlocks = 0;
+  void resume(WidgetTester tester) {
+    if (tester.binding.lifecycleState == AppLifecycleState.paused) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    }
+    if (tester.binding.lifecycleState == AppLifecycleState.hidden) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    }
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  }
+
+  void background(WidgetTester tester) {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+  }
+
   setUp(() async {
     memory = MemoryPort();
     await prepareSyntheticDeviceEnrollment(
@@ -72,7 +92,9 @@ void main() {
   Future<void> show(
     WidgetTester tester, {
     Future<ExperimentalIntakeSource?> Function(ExperimentalIntakeRoute)? pick,
+    bool openAdd = true,
   }) async {
+    resume(tester);
     await tester.pumpWidget(
       DocSafeApp(
         home: ExperimentalEnrolledWalletPage(
@@ -89,6 +111,7 @@ void main() {
         ),
       ),
     );
+    if (!openAdd) return;
     await tester.tap(find.byTooltip('Add document'));
     await tester.pumpAndSettle();
     expect(find.text('Select'), findsOneWidget);
@@ -156,6 +179,79 @@ void main() {
   );
 
   testWidgets(
+    'Re-upload confirms replacement and returns home with the same document',
+    (tester) async {
+      await wallet.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+        sourceDisplayName: 'Fictional original',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      final before = wallet.documents.single;
+      await show(tester, openAdd: false);
+      await tester.tap(find.text(before.name));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Replace document file'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Select file'));
+      await tester.pumpAndSettle();
+      expect(find.text('Replace file?'), findsOneWidget);
+      expect(source.reads, 0);
+      expect(find.byKey(const ValueKey('generatedFriendlyName')), findsNothing);
+      await tester.tap(find.widgetWithText(TextButton, 'Replace'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Add document'), findsOneWidget);
+      expect(wallet.documents.single.documentId, before.documentId);
+      expect(
+        wallet.documents.single.payloadIds.single,
+        isNot(before.payloadIds.single),
+      );
+      expect(wallet.documents.single.createdAtUtc, before.createdAtUtc);
+      expect(source.closed, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'background closes replacement confirmation and preserves the previous file',
+    (tester) async {
+      await wallet.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+        sourceDisplayName: 'Fictional original',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      final before = wallet.documents.single,
+          head = wallet.reviewedListing!.head;
+      await show(tester, openAdd: false);
+      await tester.tap(find.text(before.name));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Replace document file'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Select file'));
+      await tester.pumpAndSettle();
+      expect(find.text('Replace file?'), findsOneWidget);
+      expect(tester.binding.lifecycleState, AppLifecycleState.resumed);
+      background(tester);
+      await tester.pumpAndSettle();
+      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      expect(find.text('Replace file?'), findsNothing);
+      expect(source.closed, isTrue);
+      expect(source.reads, 0);
+      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      expect(find.text(before.name), findsNothing);
+      resume(tester);
+      await wallet.unlock();
+      expect(wallet.reviewedListing!.head, head);
+      expect(
+        wallet.documents.single.payloadIds.single,
+        before.payloadIds.single,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'capture cancellation leaves wallet locked without consuming a source',
     (tester) async {
       final before = unlocks;
@@ -186,14 +282,14 @@ void main() {
         find.byKey(const ValueKey('generatedFriendlyName')),
         'Fictional private draft',
       );
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      background(tester);
       await tester.pumpAndSettle();
       expect(source.closed, isTrue);
       expect(source.reads, 0);
       expect(wallet.phase, ExperimentalWalletPhase.locked);
       expect(find.text('Fictional private draft'), findsNothing);
       expect(find.byTooltip('Save document'), findsNothing);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      resume(tester);
       await wallet.unlock();
       await tester.pumpAndSettle();
       expect(wallet.documents, isEmpty);

@@ -125,6 +125,61 @@ void main() {
     personIds: {'self'},
     knownPeople: {'self'},
   );
+  test('replacement snapshots caller-owned review bytes and refreshes the same document', () async {
+    await controller.unlock();
+    await add('Generated original');
+    final before = controller.documents.single;
+    final document = before.documentId,
+        payload = before.payloadIds.single,
+        head = controller.reviewedListing!.head;
+    final task = controller.replaceDocumentAsset(
+      plaintext: Stream.value(Uint8List.fromList([42, 43, 44])),
+      documentId: document,
+      payloadId: payload,
+      reviewedHead: head,
+      action: controller.beginAction(),
+    );
+    document.fillRange(0, document.length, 0);
+    payload.fillRange(0, payload.length, 0);
+    head.fillRange(0, head.length, 0);
+    await task;
+    final after = controller.documents.single;
+    expect(after.documentId, before.documentId);
+    expect(after.payloadIds.single, isNot(before.payloadIds.single));
+    expect(after.name, before.name);
+    expect(after.createdAtUtc, before.createdAtUtc);
+    await controller.lock();
+    await controller.unlock();
+    expect(
+      controller.documents.single.payloadIds.single,
+      after.payloadIds.single,
+    );
+  });
+  test('revoked replacement action cannot consume an input', () async {
+    await controller.unlock();
+    await add('Generated original');
+    final before = controller.documents.single,
+        action = controller.beginAction(),
+        head = controller.reviewedListing!.head;
+    await controller.lock();
+    var reads = 0;
+    Stream<Uint8List> input() async* {
+      reads++;
+      yield Uint8List.fromList([42]);
+    }
+
+    expect(
+      () => controller.replaceDocumentAsset(
+        plaintext: input(),
+        documentId: before.documentId,
+        payloadId: before.payloadIds.single,
+        reviewedHead: head,
+        action: action,
+      ),
+      throwsStateError,
+    );
+    expect(reads, 0);
+  });
   test('encrypted household reopens and family-name search follows stable document links', () async {
     await controller.unlock();
     final private = ExperimentalPrivateHousehold(

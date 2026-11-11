@@ -58,6 +58,7 @@ void main() {
   late Source source;
   late Future<ExperimentalIntakeSource?> Function(ExperimentalIntakeRoute) pick;
   late ExperimentalIntakeReview review;
+  late ExperimentalReplacementReview confirm;
   late Future<void> Function() foreground;
   var cancelCalls = 0;
   ExperimentalDocumentIntakeMetadata metadata() =>
@@ -82,11 +83,14 @@ void main() {
     pick = (_) async => source;
     foreground = () async {};
     review = (_, __, ___, ____) async => metadata();
+    confirm = (_, __, ___, ____) async => true;
     intake = ExperimentalWalletIntake(
       wallet: wallet,
       pick: (route) => pick(route),
       review: (name, action, head, people) =>
           review(name, action, head, people),
+      confirmReplacement: (document, name, action, head) =>
+          confirm(document, name, action, head),
       waitForForeground: () => foreground(),
       cancelSelection: () async {
         cancelCalls++;
@@ -98,6 +102,170 @@ void main() {
     await intake.dispose();
     await wallet.dispose();
     memory.dispose();
+  });
+  Future<void> seed() => wallet.importDocument(
+    plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+    sourceDisplayName: 'Generated original',
+    kind: ExperimentalDocumentKind.insurance,
+    personIds: {'self'},
+    knownPeople: {'self'},
+  );
+  Future<ExperimentalIntakeOutcome> replace() => intake.replaceAsset(
+    ExperimentalIntakeRoute.select,
+    documentId: wallet.documents.single.documentId,
+    payloadId: wallet.documents.single.payloadIds.single,
+    reviewedHead: wallet.reviewedListing!.head,
+    action: wallet.beginAction(),
+  );
+  test('replacement renews authentication and confirms without editing stable metadata', () async {
+    await seed();
+    final before = wallet.documents.single;
+    review = (_, __, ___, ____) async =>
+        throw StateError('Replacement must not edit metadata');
+    confirm = (document, name, action, head) async {
+      expect(document, before.name);
+      expect(name, source.displayName);
+      expect(source.reads, 0);
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
+      wallet.requireAction(action);
+      return true;
+    };
+    expect(await replace(), ExperimentalIntakeOutcome.saved);
+    final after = wallet.documents.single;
+    expect(after.documentId, before.documentId);
+    expect(after.payloadIds.single, isNot(before.payloadIds.single));
+    expect(after.name, before.name);
+    expect(after.kind, before.kind);
+    expect(after.createdAtUtc, before.createdAtUtc);
+    expect(source.closed, isTrue);
+  });
+  test('declining replacement closes selected input without reading or changing the head', () async {
+    await seed();
+    final head = wallet.reviewedListing!.head;
+    confirm = (_, __, ___, ____) async => false;
+    expect(await replace(), ExperimentalIntakeOutcome.cancelled);
+    expect(source.reads, 0);
+    expect(source.closed, isTrue);
+    expect(wallet.reviewedListing!.head, head);
+  });
+  test('head changed during external selection refuses replacement before input or confirmation', () async {
+    await seed();
+    var confirmations = 0;
+    confirm = (_, __, ___, ____) async {
+      confirmations++;
+      return true;
+    };
+    pick = (_) async {
+      await wallet.unlock();
+      await wallet.updateHousehold(
+        household: ExperimentalPrivateHousehold(
+          profile: ExperimentalPrivateProfile(
+            preferredName: 'Generated concurrent change',
+          ),
+        ),
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      await wallet.lock();
+      return source;
+    };
+    await expectLater(replace(), throwsStateError);
+    expect(source.reads, 0);
+    expect(confirmations, 0);
+    expect(source.closed, isTrue);
+    expect(
+      wallet.reviewedListing!.household!.profile.preferredName,
+      'Generated concurrent change',
+    );
+  });
+  test(
+    'a head change during replacement confirmation refuses before reading',
+    () async {
+      await seed();
+      final before = wallet.documents.single;
+      confirm = (_, __, action, head) async {
+        await wallet.updateHousehold(
+          household: ExperimentalPrivateHousehold(
+            profile: ExperimentalPrivateProfile(
+              preferredName: 'Generated newer metadata',
+            ),
+          ),
+          reviewedHead: head,
+          action: action,
+        );
+        return true;
+      };
+      await expectLater(replace(), throwsStateError);
+      expect(source.reads, 0);
+      expect(source.closed, isTrue);
+      await wallet.unlock();
+      expect(
+        wallet.documents.single.payloadIds.single,
+        before.payloadIds.single,
+      );
+      expect(
+        wallet.reviewedListing!.household!.profile.preferredName,
+        'Generated newer metadata',
+      );
+    },
+  );
+  test(
+    'late replacement confirmation cannot publish after cancellation',
+    () async {
+      await seed();
+      final head = wallet.reviewedListing!.head;
+      final entered = Completer<void>(), answer = Completer<bool>();
+      confirm = (_, __, ___, ____) async {
+        entered.complete();
+        return answer.future;
+      };
+      final task = replace();
+      await entered.future;
+      await intake.cancel();
+      answer.complete(true);
+      expect(await task, ExperimentalIntakeOutcome.cancelled);
+      expect(source.reads, 0);
+      expect(source.closed, isTrue);
+      await wallet.unlock();
+      expect(wallet.reviewedListing!.head, head);
+    },
+  );
+  test(
+    'unsupported replacement input preserves the original current file',
+    () async {
+      await seed();
+      final before = wallet.documents.single,
+          head = wallet.reviewedListing!.head;
+      source.bytes = Uint8List.fromList('<html>unsupported</html>'.codeUnits);
+      source.sizeHint = source.bytes.length;
+      await expectLater(replace(), throwsFormatException);
+      expect(source.closed, isTrue);
+      await wallet.unlock();
+      expect(wallet.reviewedListing!.head, head);
+      expect(
+        wallet.documents.single.payloadIds.single,
+        before.payloadIds.single,
+      );
+    },
+  );
+  test('failed replacement input cleanup blocks retry without losing the committed result', () async {
+    await seed();
+    final before = wallet.documents.single;
+    source.failClose = true;
+    await expectLater(
+      replace(),
+      throwsA(isA<ExperimentalIntakeCleanupRequired>()),
+    );
+    expect(intake.isBusy, isTrue);
+    source.failClose = false;
+    await intake.cancel();
+    await wallet.unlock();
+    expect(wallet.documents.single.documentId, before.documentId);
+    expect(
+      wallet.documents.single.payloadIds.single,
+      isNot(before.payloadIds.single),
+    );
+    expect(wallet.documents.length, 1);
   });
   for (final route in ExperimentalIntakeRoute.values) {
     test(

@@ -444,6 +444,28 @@ final class ExperimentalWalletController {
     }, cancelInput: cancelSource);
   }
 
+  Future<void> replaceDocumentAsset({
+    required Stream<Uint8List> plaintext,
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Uint8List reviewedHead,
+    required ExperimentalWalletAction action,
+    Future<void> Function()? cancelSource,
+  }) {
+    requireAction(action);
+    final document = Uint8List.fromList(documentId),
+        payload = Uint8List.fromList(payloadId),
+        head = Uint8List.fromList(reviewedHead);
+    return _operation((session) async {
+      await session.replaceDocumentAsset(
+        plaintext: plaintext,
+        documentId: document,
+        payloadId: payload,
+        reviewedHead: head,
+      );
+    }, cancelInput: cancelSource);
+  }
+
   Future<void> deleteDocument({
     required Uint8List documentId,
     required Uint8List reviewedHead,

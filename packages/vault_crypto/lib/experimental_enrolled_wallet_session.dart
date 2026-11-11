@@ -399,6 +399,31 @@ final class ExperimentalEnrolledWalletSession {
     );
   }
 
+  Future<ExperimentalImportedDocument> replaceDocumentAsset({
+    required Stream<Uint8List> plaintext,
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Uint8List reviewedHead,
+  }) {
+    final document = Uint8List.fromList(documentId),
+        payload = Uint8List.fromList(payloadId),
+        head = Uint8List.fromList(reviewedHead);
+    return _run(
+      () => replaceExperimentalDocumentAsset(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+        store: _store,
+        plaintext: plaintext,
+        documentId: document,
+        payloadId: payload,
+        reviewedHead: head,
+        registerKeyRevocation: _childRegistration,
+      ),
+      mutating: true,
+    );
+  }
+
   Future<void> deleteDocument({
     required Uint8List documentId,
     required Uint8List reviewedHead,
