@@ -18,7 +18,7 @@ Twenty-nine coordinator cases, four digest/reentrancy cases and twenty-nine cata
 
 No whole-file plaintext buffer or disk quarantine is introduced in production code. Preparation reads/decrypts the complete source once; replay reads/decrypts it again and hashes plaintext; independent target readback adds one plaintext read/hash. Bounded runtime buffers, frame witnesses, SDK copies and filesystem IO remain additional costs. Tests here use small generated data; no new250MiB phone/release performance claim. Full suites and earlier physical scopes remain dated evidence in the project log.
 
-Application session/controller binding is now implemented (scope below). Next native target chooser/channel and explicit confirmation/fresh unlock UI. Sharing requires a separate deliberate limited grant while the vault relocks. MIME/custom-type persistence, migration and scalable indexing remain open.
+Application session/controller binding is now implemented (scope below). The [owned journey and gated UI](original-download-workflow.md) are now implemented. Next native target chooser/channel and admission. Sharing requires a separate deliberate limited grant while the vault relocks. MIME/custom-type persistence, migration and scalable indexing remain open.
 
 
 ## Enrolled session/controller binding

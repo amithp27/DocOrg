@@ -10,6 +10,8 @@ import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
+import 'package:vault_crypto/experimental_user_original_download.dart';
+import 'package:vault_crypto/experimental_original_document_copy.dart';
 
 import 'enrolled_account_page.dart';
 import 'recovery_page.dart';
@@ -17,6 +19,7 @@ import 'experimental_android_private_view.dart';
 import 'private_document_page.dart';
 import 'enrolled_trip_page.dart';
 import 'document_metadata_sheet.dart';
+import 'original_download_services.dart';
 
 import 'package:vault_core/experimental_private_trips.dart';
 
@@ -57,6 +60,7 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
     this.waitForSourceForeground,
     this.sourceIntakeAvailable = false,
     this.recoveryServices,
+    this.originalDownloadServices,
   }) : assert(
          !sourceIntakeAvailable ||
              (pickSource != null &&
@@ -65,6 +69,7 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
        );
   final bool sourceIntakeAvailable;
   final ExperimentalRecoveryServices? recoveryServices;
+  final ExperimentalOriginalDownloadServices? originalDownloadServices;
   final Future<ExperimentalIntakeSource?> Function(ExperimentalIntakeRoute)?
   pickSource;
   final Future<void> Function()? cancelSourceSelection, waitForSourceForeground;
@@ -83,11 +88,34 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
   State<ExperimentalEnrolledWalletPage> createState() => _WalletState();
 }
 
+/// Retain an unresolved journey across route/home disposal. Never evict a
+/// failed owner; a later home can explicitly retry its exact cleanup.
+class _OriginalDownloadSlot {
+  static ExperimentalUserOriginalDownload? owner;
+  static void enter(ExperimentalUserOriginalDownload value) {
+    if (owner != null) throw StateError('Finish the previous Download');
+    owner = value;
+  }
+
+  static void release(ExperimentalUserOriginalDownload value) {
+    if (identical(owner, value) && !value.isBusy) owner = null;
+  }
+
+  static Future<void> cancel() async {
+    final value = owner;
+    if (value == null) return;
+    await value.cancel();
+    release(value);
+  }
+}
+
 class _WalletState extends State<ExperimentalEnrolledWalletPage>
     with WidgetsBindingObserver {
   final _revision = ValueNotifier<int>(0), _search = TextEditingController();
   final _account = ExperimentalAccountSession();
   ExperimentalWalletIntake? _intake;
+  ExperimentalUserOriginalDownload? _download;
+  String? _downloadGuidance;
   bool _inputProblem = false;
   String? _inputGuidance;
   ExperimentalWalletController get wallet => widget.controller;
@@ -131,6 +159,12 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       if (input != null && input.isBusy && !input.awaitingExternalSource) {
         unawaited(_safely(input.cancel));
       }
+      final download = _download;
+      if (download != null &&
+          download.isBusy &&
+          !download.awaitingExternalSelection) {
+        unawaited(_cancelDownload());
+      }
       unawaited(_safely(wallet.lock));
     }
   }
@@ -145,6 +179,10 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       Future<void>.microtask(_account.dispose).catchError((Object _) {}),
     );
     unawaited(_intake?.dispose().catchError((Object _) {}));
+    if (_download != null &&
+        identical(_OriginalDownloadSlot.owner, _download)) {
+      unawaited(_OriginalDownloadSlot.cancel().catchError((Object _) {}));
+    }
     unawaited(wallet.dispose().catchError((Object _) {}));
     _search.dispose();
     _revision.dispose();
@@ -356,6 +394,138 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     }
   }
 
+  Future<void> _cancelDownload() async {
+    final previous = _OriginalDownloadSlot.owner;
+    try {
+      await _OriginalDownloadSlot.cancel();
+      if (mounted) {
+        setState(() {
+          _download = null;
+          _downloadGuidance = previous?.writeAttempted == true
+              ? 'Download did not finish. A decrypted copy may remain in the selected folder.'
+              : null;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _downloadGuidance =
+              'Finish closing Download before trying again.',
+        );
+      }
+    }
+  }
+
+  Future<bool> _downloadOriginal(
+    ExperimentalStoredDocument document,
+    Uint8List head,
+    ExperimentalWalletAction action,
+  ) async {
+    final services = widget.originalDownloadServices;
+    if (services == null ||
+        _OriginalDownloadSlot.owner != null ||
+        _intake?.isBusy == true ||
+        !wallet.isCurrentAction(action) ||
+        wallet.phase != ExperimentalWalletPhase.ready) {
+      return false;
+    }
+    DialogRoute<bool>? consentRoute;
+    Future<bool?>? consentResult;
+    late final ExperimentalUserOriginalDownload flow;
+    flow = ExperimentalUserOriginalDownload(
+      wallet: wallet,
+      reviewedAction: action,
+      documentId: document.documentId,
+      payloadId: document.payloadIds.single,
+      reviewedHead: head,
+      confirmOriginal: () async {
+        if (!mounted) return false;
+        final navigator = Navigator.of(context);
+        final route = DialogRoute<bool>(
+          context: context,
+          builder: (dialog) => ValueListenableBuilder<int>(
+            valueListenable: _revision,
+            builder: (context, _, child) {
+              final current =
+                  wallet.isCurrentAction(action) &&
+                  wallet.phase == ExperimentalWalletPhase.ready &&
+                  listEquals(head, wallet.reviewedListing?.head);
+              return AlertDialog(
+                title: const Text('Download original?'),
+                content: const Text(
+                  'This saves a decrypted copy outside DocSafe. Other apps may be able to read it.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => navigator.pop(false),
+                    child: const Text('Cancel'),
+                  ),
+                  TextButton(
+                    onPressed: current ? () => navigator.pop(true) : null,
+                    child: const Text('Download'),
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+        consentRoute = route;
+        consentResult = navigator.push<bool>(route);
+        return await consentResult ?? false;
+      },
+      cancelConfirmation: () async {
+        final route = consentRoute;
+        if (route != null && route.isActive) {
+          route.navigator?.removeRoute<bool>(route, false);
+        }
+        await consentResult;
+      },
+      chooseTarget: services.chooseTarget,
+      cancelSelection: services.cancelSelection,
+      waitForForeground: services.waitForForeground,
+      onChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
+    _OriginalDownloadSlot.enter(flow);
+    _download = flow;
+    if (mounted) setState(() => _downloadGuidance = null);
+    try {
+      final saved = await flow.start();
+      if (saved && mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Downloaded')));
+      }
+      return saved;
+    } on ExperimentalOriginalCopyFailure catch (error) {
+      if (mounted) {
+        setState(
+          () => _downloadGuidance = error.cleanupRequired
+              ? 'Finish closing Download before trying again.'
+              : error.writeAttempted
+              ? 'Download did not finish. A decrypted copy may remain in the selected folder.'
+              : 'Download did not finish. Your encrypted original was kept.',
+        );
+      }
+      return false;
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _downloadGuidance =
+              'Download did not finish. Your encrypted original was kept.',
+        );
+      }
+      return false;
+    } finally {
+      _OriginalDownloadSlot.release(flow);
+      if (mounted) {
+        setState(() {
+          if (!flow.isBusy) _download = null;
+        });
+      }
+    }
+  }
+
   Future<void> _open(ExperimentalStoredDocument document) async {
     if (wallet.phase != ExperimentalWalletPhase.ready) return;
     final scope = wallet.beginAction();
@@ -370,6 +540,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
           revision: _revision,
           reviewedHead: head,
           createView: widget.privateViewFactory,
+          download: widget.originalDownloadServices == null
+              ? null
+              : (action) => _downloadOriginal(document, head, action),
           replace: _intake == null
               ? null
               : (action) => _chooseSource(
@@ -632,6 +805,29 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                         ),
                       ),
                   ],
+                  if (_downloadGuidance != null ||
+                      _OriginalDownloadSlot.owner?.phase ==
+                          ExperimentalUserOriginalPhase.cleanupRequired)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Column(
+                        children: [
+                          Text(
+                            _downloadGuidance ??
+                                'Finish closing the previous Download.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: muted),
+                          ),
+                          if (_OriginalDownloadSlot.owner?.isBusy == true)
+                            DocSafeIconAction(
+                              icon: Icons.refresh_rounded,
+                              label: 'Retry',
+                              tooltip: 'Finish closing Download',
+                              onPressed: _cancelDownload,
+                            ),
+                        ],
+                      ),
+                    ),
                   if (_inputProblem)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),
@@ -698,6 +894,7 @@ class _PersistedDetail extends StatefulWidget {
     required this.reviewedHead,
     this.createView,
     this.replace,
+    this.download,
   });
   final ExperimentalStoredDocument document;
   final ExperimentalWalletAction scope;
@@ -706,6 +903,7 @@ class _PersistedDetail extends StatefulWidget {
   final Uint8List reviewedHead;
   final ExperimentalAndroidPrivateView Function()? createView;
   final Future<bool> Function(ExperimentalWalletAction action)? replace;
+  final Future<bool> Function(ExperimentalWalletAction action)? download;
   @override
   State<_PersistedDetail> createState() => _PersistedDetailState();
 }
@@ -715,7 +913,9 @@ class _PersistedDetailState extends State<_PersistedDetail> {
   ExperimentalStoredDocument get document => widget.document;
   ExperimentalWalletController get wallet => widget.wallet;
   ValueNotifier<int> get revision => widget.revision;
-  bool viewStarting = false, replacementStarting = false;
+  bool viewStarting = false,
+      replacementStarting = false,
+      downloadStarting = false;
   bool get current =>
       wallet.isCurrentAction(scope) &&
       listEquals(wallet.reviewedListing?.head, widget.reviewedHead);
@@ -723,6 +923,7 @@ class _PersistedDetailState extends State<_PersistedDetail> {
     if (!current ||
         viewStarting ||
         replacementStarting ||
+        downloadStarting ||
         wallet.phase != ExperimentalWalletPhase.ready ||
         widget.createView == null ||
         document.fileCount != 1) {
@@ -816,6 +1017,7 @@ class _PersistedDetailState extends State<_PersistedDetail> {
     if (!current ||
         viewStarting ||
         replacementStarting ||
+        downloadStarting ||
         widget.replace == null ||
         document.fileCount != 1 ||
         wallet.phase != ExperimentalWalletPhase.ready) {
@@ -834,6 +1036,31 @@ class _PersistedDetailState extends State<_PersistedDetail> {
       }
     } finally {
       if (mounted) setState(() => replacementStarting = false);
+    }
+  }
+
+  Future<void> _downloadOriginal() async {
+    if (!current ||
+        viewStarting ||
+        replacementStarting ||
+        downloadStarting ||
+        widget.download == null ||
+        document.fileCount != 1 ||
+        wallet.phase != ExperimentalWalletPhase.ready) {
+      return;
+    }
+    setState(() => downloadStarting = true);
+    try {
+      await widget.download!(scope);
+      if (!mounted) return;
+      if (wallet.phase != ExperimentalWalletPhase.ready ||
+          !listEquals(widget.reviewedHead, wallet.reviewedListing?.head)) {
+        if (ModalRoute.of(context)?.isCurrent == true) Navigator.pop(context);
+      } else {
+        setState(() => scope = wallet.beginAction());
+      }
+    } finally {
+      if (mounted) setState(() => downloadStarting = false);
     }
   }
 
@@ -882,6 +1109,7 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                               widget.createView == null ||
                                   viewStarting ||
                                   replacementStarting ||
+                                  downloadStarting ||
                                   wallet.phase !=
                                       ExperimentalWalletPhase.ready ||
                                   document.fileCount != 1
@@ -893,17 +1121,29 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                           label: 'Share',
                           tooltip: 'Sharing not connected',
                         ),
-                        const DocSafeIconAction(
+                        DocSafeIconAction(
                           icon: Icons.download_outlined,
                           label: 'Download',
-                          tooltip: 'Download not connected',
+                          tooltip: widget.download == null
+                              ? 'Download not connected'
+                              : 'Download original document',
+                          onPressed:
+                              widget.download == null ||
+                                  downloadStarting ||
+                                  viewStarting ||
+                                  replacementStarting ||
+                                  document.fileCount != 1 ||
+                                  wallet.phase != ExperimentalWalletPhase.ready
+                              ? null
+                              : _downloadOriginal,
                         ),
                         DocSafeIconAction(
                           icon: Icons.delete_outline_rounded,
                           label: 'Delete',
                           tooltip: 'Delete document',
                           onPressed:
-                              wallet.phase == ExperimentalWalletPhase.ready
+                              wallet.phase == ExperimentalWalletPhase.ready &&
+                                  !downloadStarting
                               ? () => _delete(context)
                               : null,
                         ),
@@ -919,7 +1159,8 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                                   wallet.phase ==
                                       ExperimentalWalletPhase.ready &&
                                   !viewStarting &&
-                                  !replacementStarting
+                                  !replacementStarting &&
+                                  !downloadStarting
                               ? _replace
                               : null,
                         ),

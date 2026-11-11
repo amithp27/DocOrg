@@ -4,6 +4,7 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Original Download journey20 / UI8 | Verify decrypted-copy consent, locked selection/fresh auth, exact late target ownership, cancellation/partial output, retained cleanup across home disposal and default disabled native gate. [Evidence](original-download-workflow.md). |
 | Enrolled original copy12 / controller5 | Bind reviewed revision/current generation, preserve originals, reject corrupt/stale sources, join held output, retain failed cleanup and preserve external-copy uncertainty after late relock/head changes. [Evidence](original-document-copy.md). |
 | Catalog reader ownership5 | Freeze deferred IDs, close uncertain/stale opens and block head/read/write/commit after failed reader close until full session reconciliation. [Evidence](android-catalog-bridge.md). |
 | Original copy29 / digest4 / catalog composition4 | Match independent content readback, reject partial/late/changed data and reentrant cancellation, clear buffers/digests, retain failed cleanup and unblock interrupt retry without repeating native hash finalization. [Evidence](original-document-copy.md). |
