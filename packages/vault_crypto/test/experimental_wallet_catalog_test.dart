@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
@@ -7,7 +8,39 @@ import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_crypto/experimental_context.dart';
 import 'package:vault_crypto/experimental_stream_decryption.dart';
 import 'package:vault_crypto/experimental_stream_pipeline.dart';
+import 'package:vault_crypto/experimental_stream_framing.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
+
+import 'experimental_verified_stream_replay_test.dart' show FaultKey;
+
+final class ReplayFaultSodium implements SodiumSumo {
+  ReplayFaultSodium(this.delegate);
+  final SodiumSumo delegate;
+  final opened = <FaultKey>[], copies = <FaultKey>[];
+  bool failCopyClose = true;
+  @override
+  CryptoSumo get crypto => delegate.crypto;
+  @override
+  Randombytes get randombytes => delegate.randombytes;
+  @override
+  bool memcmp(Uint8List left, Uint8List right) => delegate.memcmp(left, right);
+  @override
+  SecureKey secureCopy(Uint8List data) {
+    final original = FaultKey(delegate.secureCopy(data));
+    opened.add(original);
+    original.createCopy = () {
+      final owned = FaultKey(original.delegate.copy())
+        ..failClose = failCopyClose;
+      copies.add(owned);
+      return owned;
+    };
+    return original;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('Unexpected test SDK operation');
+}
 
 Uint8List id(int n) => Uint8List(16)..[15] = n;
 String hex(Uint8List value) =>
@@ -97,6 +130,501 @@ void main() {
       session.openCatalog(session.openHead(sealed.head), sealed.catalog);
   Stream<Uint8List> read(Uint8List key) =>
       Stream.fromIterable(objects[hex(key)]!);
+
+  ({Uint8List catalog, Uint8List head}) wrongDigest() {
+    final original = document.assets.first, digest = original.digest..[0] ^= 1;
+    return session.seal(
+      snapshotId: id(20),
+      catalogId: id(21),
+      documents: [
+        ExperimentalCatalogDocument(
+          documentId: document.documentId,
+          name: document.name,
+          kind: document.kind,
+          createdAtUtc: document.createdAtUtc,
+          personIds: document.personIds,
+          assets: [
+            ExperimentalCatalogAsset(
+              payloadId: original.payloadId,
+              ciphertextBytes: original.ciphertextBytes,
+              digest: digest,
+              contentKey: content,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  test('failed preparation key cleanup stays owned by the catalog through close retry', () async {
+    final fault = ReplayFaultSodium(sodium), bad = wrongDigest();
+    final keys = ExperimentalWalletCatalogSession.open(
+      sodium: fault,
+      rootKey: root,
+      vaultId: id(10),
+    );
+    try {
+      final catalog = keys.openCatalog(keys.openHead(bad.head), bad.catalog);
+      await expectLater(
+        keys.prepareAssetReplay(
+          catalog,
+          documentId: id(1),
+          payloadId: id(3),
+          readCiphertext: read,
+          checkCurrent: () {},
+        ),
+        throwsA(isA<ExperimentalCatalogReplayCleanupRequired>()),
+      );
+      expect(fault.copies.single.closes, 1);
+      await expectLater(
+        keys.prepareAssetReplay(
+          catalog,
+          documentId: id(1),
+          payloadId: id(3),
+          readCiphertext: (_) =>
+              throw StateError('Must not read a replacement'),
+          checkCurrent: () {},
+        ),
+        throwsStateError,
+      );
+      expect(keys.close, throwsStateError);
+      expect(fault.opened.every((key) => key.closes == 1), isTrue);
+      fault.copies.single.failClose = false;
+      keys.close();
+      keys.close();
+      expect(fault.copies.single.closes, 3);
+      expect(fault.opened.every((key) => key.closes == 1), isTrue);
+    } finally {
+      for (final copy in fault.copies) {
+        copy.failClose = false;
+      }
+      keys.close();
+    }
+  });
+
+  test('failed prepared-source close revokes access and prevents replacement until release', () async {
+    final fault = ReplayFaultSodium(sodium);
+    final keys = ExperimentalWalletCatalogSession.open(
+      sodium: fault,
+      rootKey: root,
+      vaultId: id(10),
+    );
+    try {
+      final catalog = keys.openCatalog(
+        keys.openHead(sealed.head),
+        sealed.catalog,
+      );
+      final proof = await keys.prepareAssetReplay(
+        catalog,
+        documentId: id(1),
+        payloadId: id(3),
+        readCiphertext: read,
+        checkCurrent: () {},
+      );
+      expect(proof.close, throwsStateError);
+      expect(
+        () => keys.replayAsset(
+          proof,
+          catalog,
+          documentId: id(1),
+          payloadId: id(3),
+          readCiphertext: (_) =>
+              throw StateError('Must not read after revocation'),
+          append: (_) async {},
+          checkCurrent: () {},
+        ),
+        throwsStateError,
+      );
+      await expectLater(
+        keys.prepareAssetReplay(
+          catalog,
+          documentId: id(1),
+          payloadId: id(4),
+          readCiphertext: read,
+          checkCurrent: () {},
+        ),
+        throwsStateError,
+      );
+      fault.copies.single.failClose = false;
+      proof.close();
+      proof.close();
+      expect(fault.copies.single.closes, 2);
+      final next = await keys.prepareAssetReplay(
+        catalog,
+        documentId: id(1),
+        payloadId: id(4),
+        readCiphertext: read,
+        checkCurrent: () {},
+      );
+      fault.copies.last.failClose = false;
+      next.close();
+    } finally {
+      for (final copy in fault.copies) {
+        copy.failClose = false;
+      }
+      keys.close();
+    }
+  });
+
+  Future<ExperimentalPreparedAssetReplay> prepareReplay(
+    ExperimentalOpenedCatalog catalog, {
+    Uint8List? documentId,
+    Uint8List? payloadId,
+    Stream<Uint8List> Function(Uint8List)? input,
+    void Function()? current,
+  }) => session.prepareAssetReplay(
+    catalog,
+    documentId: documentId ?? id(1),
+    payloadId: payloadId ?? id(3),
+    readCiphertext: input ?? read,
+    checkCurrent: current ?? () {},
+  );
+  Future<void> replay(
+    ExperimentalPreparedAssetReplay proof,
+    ExperimentalOpenedCatalog catalog,
+    List<int> output, {
+    Uint8List? documentId,
+    Uint8List? payloadId,
+    Stream<Uint8List> Function(Uint8List)? input,
+    void Function()? current,
+  }) => session.replayAsset(
+    proof,
+    catalog,
+    documentId: documentId ?? id(1),
+    payloadId: payloadId ?? id(3),
+    readCiphertext: input ?? read,
+    append: (bytes) async => output.addAll(bytes),
+    checkCurrent: current ?? () {},
+  );
+
+  test('prepared replay binds the exact catalog asset and releases its slot on close', () async {
+    final catalog = open(), requested = <String>[];
+    Stream<Uint8List> tracked(Uint8List key) {
+      requested.add(hex(key));
+      return read(key);
+    }
+
+    final proof = await prepareReplay(catalog, input: tracked);
+    expect(proof.plaintextBytes, 103);
+    expect(requested, [hex(id(3))]);
+    await expectLater(
+      prepareReplay(catalog, payloadId: id(4)),
+      throwsStateError,
+    );
+    final output = <int>[];
+    await replay(proof, catalog, output, input: tracked);
+    expect(output, List.filled(103, 0));
+    expect(requested, [hex(id(3)), hex(id(3))]);
+    expect(() => replay(proof, catalog, []), throwsStateError);
+    proof.close();
+    proof.close();
+    final other = await prepareReplay(catalog, payloadId: id(4));
+    expect(other.plaintextBytes, 104);
+    other.close();
+  });
+
+  test('authenticated catalog with wrong stored digest cannot return replay authority', () async {
+    final original = document.assets.first, digest = original.digest..[0] ^= 1;
+    final bad = session.seal(
+      snapshotId: id(20),
+      catalogId: id(21),
+      documents: [
+        ExperimentalCatalogDocument(
+          documentId: document.documentId,
+          name: document.name,
+          kind: document.kind,
+          createdAtUtc: document.createdAtUtc,
+          personIds: document.personIds,
+          assets: [
+            ExperimentalCatalogAsset(
+              payloadId: original.payloadId,
+              ciphertextBytes: original.ciphertextBytes,
+              digest: digest,
+              contentKey: content,
+            ),
+          ],
+        ),
+      ],
+    );
+    final invalid = session.openCatalog(
+      session.openHead(bad.head),
+      bad.catalog,
+    );
+    await expectLater(prepareReplay(invalid), throwsFormatException);
+    final valid = await prepareReplay(open());
+    valid.close();
+  });
+
+  test('unknown replay document or asset refuses before input', () async {
+    final catalog = open();
+    var reads = 0;
+    Stream<Uint8List> tracked(Uint8List key) {
+      reads++;
+      return read(key);
+    }
+
+    await expectLater(
+      prepareReplay(catalog, documentId: id(99), input: tracked),
+      throwsFormatException,
+    );
+    await expectLater(
+      prepareReplay(catalog, payloadId: id(99), input: tracked),
+      throwsFormatException,
+    );
+    expect(reads, 0);
+  });
+
+  test('foreign owner, catalog object or selected IDs cannot consume another proof', () async {
+    final catalog = open(),
+        proof = await prepareReplay(catalog),
+        clone = open();
+    final other = ExperimentalWalletCatalogSession.open(
+      sodium: sodium,
+      rootKey: root,
+      vaultId: id(10),
+    );
+    final foreign = other.openCatalog(
+      other.openHead(sealed.head),
+      sealed.catalog,
+    );
+    var reads = 0;
+    Stream<Uint8List> tracked(Uint8List key) {
+      reads++;
+      return read(key);
+    }
+
+    try {
+      await expectLater(
+        prepareReplay(foreign, input: tracked),
+        throwsStateError,
+      );
+      expect(() => replay(proof, clone, [], input: tracked), throwsStateError);
+      expect(
+        () => replay(proof, catalog, [], documentId: id(99), input: tracked),
+        throwsStateError,
+      );
+      expect(
+        () => replay(proof, catalog, [], payloadId: id(4), input: tracked),
+        throwsStateError,
+      );
+      expect(
+        () => other.replayAsset(
+          proof,
+          foreign,
+          documentId: id(1),
+          payloadId: id(3),
+          readCiphertext: tracked,
+          append: (_) async {},
+          checkCurrent: () {},
+        ),
+        throwsStateError,
+      );
+      expect(reads, 0);
+      await replay(
+        proof,
+        catalog,
+        [],
+      ); // Rejected foreign attempts did not claim it.
+    } finally {
+      proof.close();
+      other.close();
+    }
+  });
+
+  test('current-scope refusal before either pass reads no source', () async {
+    final catalog = open();
+    var reads = 0;
+    Stream<Uint8List> tracked(Uint8List key) {
+      reads++;
+      return read(key);
+    }
+
+    void stale() => throw StateError('Controlled stale review');
+    await expectLater(
+      prepareReplay(catalog, input: tracked, current: stale),
+      throwsStateError,
+    );
+    expect(reads, 0);
+    final proof = await prepareReplay(catalog);
+    try {
+      expect(
+        () => replay(proof, catalog, [], input: tracked, current: stale),
+        throwsStateError,
+      );
+      expect(reads, 0);
+    } finally {
+      proof.close();
+    }
+  });
+
+  test(
+    'catalog close while first read is held revokes the retained replay key',
+    () async {
+      final catalog = open(),
+          entered = Completer<void>(),
+          release = Completer<void>();
+      Stream<Uint8List> held(Uint8List key) async* {
+        entered.complete();
+        await release.future;
+        yield* read(key);
+      }
+
+      final task = prepareReplay(catalog, input: held),
+          rejected = expectLater(task, throwsStateError);
+      await entered.future;
+      session.close();
+      release.complete();
+      await rejected;
+      expect(() => session.documents(catalog), throwsStateError);
+    },
+  );
+
+  test(
+    'catalog close after preparation blocks replay before reading',
+    () async {
+      final catalog = open(), proof = await prepareReplay(catalog);
+      session.close();
+      var reads = 0;
+      Stream<Uint8List> tracked(Uint8List key) {
+        reads++;
+        return read(key);
+      }
+
+      expect(
+        () => replay(proof, catalog, [], input: tracked),
+        throwsStateError,
+      );
+      expect(reads, 0);
+      proof.close();
+    },
+  );
+
+  test('closed preparation revokes an in-flight borrowed append', () async {
+    final catalog = open(),
+        proof = await prepareReplay(catalog),
+        entered = Completer<void>(),
+        release = Completer<void>();
+    var appends = 0;
+    final task = session.replayAsset(
+      proof,
+      catalog,
+      documentId: id(1),
+      payloadId: id(3),
+      readCiphertext: read,
+      append: (_) async {
+        appends++;
+        entered.complete();
+        await release.future;
+      },
+      checkCurrent: () {},
+    );
+    final rejected = expectLater(task, throwsStateError);
+    await entered.future;
+    proof.close();
+    release.complete();
+    await rejected;
+    expect(appends, 1);
+  });
+
+  test(
+    'changed second-pass ciphertext releases no substituted plaintext',
+    () async {
+      final catalog = open(),
+          proof = await prepareReplay(catalog),
+          output = <int>[];
+      final frames = await ExperimentalStreamFraming.decode(read(id(3)))
+          .toList();
+      frames[1][0] ^= 1;
+      final changed = await ExperimentalStreamFraming.encode(
+        Stream.fromIterable(frames),
+      ).toList();
+      try {
+        await expectLater(
+          replay(
+            proof,
+            catalog,
+            output,
+            input: (_) => Stream.fromIterable(changed),
+          ),
+          throwsFormatException,
+        );
+        expect(output, isEmpty);
+      } finally {
+        proof.close();
+      }
+    },
+  );
+
+  test('late replay framing corruption may leave an authentic prefix but never completes', () async {
+    final catalog = open(),
+        proof = await prepareReplay(catalog),
+        output = <int>[];
+    final changed = objects[hex(id(3))]!.map(Uint8List.fromList).toList();
+    changed.last[changed.last.length - 1] ^= 1;
+    try {
+      await expectLater(
+        replay(
+          proof,
+          catalog,
+          output,
+          input: (_) => Stream.fromIterable(changed),
+        ),
+        throwsFormatException,
+      );
+      expect(output, List.filled(output.length, 0));
+      expect(output.length, lessThanOrEqualTo(proof.plaintextBytes));
+    } finally {
+      proof.close();
+    }
+  });
+
+  test(
+    'overlapping preparation stays blocked until the exact first owner closes',
+    () async {
+      final catalog = open(),
+          entered = Completer<void>(),
+          release = Completer<void>();
+      Stream<Uint8List> held(Uint8List key) async* {
+        entered.complete();
+        await release.future;
+        yield* read(key);
+      }
+
+      final task = prepareReplay(catalog, input: held);
+      await entered.future;
+      await expectLater(
+        prepareReplay(catalog, payloadId: id(4)),
+        throwsStateError,
+      );
+      release.complete();
+      final proof = await task;
+      await expectLater(prepareReplay(catalog), throwsStateError);
+      proof.close();
+      final next = await prepareReplay(catalog);
+      next.close();
+    },
+  );
+
+  test(
+    'caller-owned replay IDs are frozen before asynchronous reading',
+    () async {
+      final catalog = open(), document = id(1), payload = id(3);
+      final task = prepareReplay(
+        catalog,
+        documentId: document,
+        payloadId: payload,
+      );
+      document.fillRange(0, document.length, 0);
+      payload.fillRange(0, payload.length, 0);
+      final proof = await task, output = <int>[];
+      try {
+        await replay(proof, catalog, output);
+        expect(output.length, 103);
+      } finally {
+        proof.close();
+      }
+    },
+  );
 
   ({Uint8List catalog, Uint8List head}) authenticatedMutation(
     Uint8List Function(Uint8List) mutate, {

@@ -171,6 +171,42 @@ final class ExperimentalVerifiedAsset {
   final ExperimentalPlaintextQuarantine _quarantine;
 }
 
+/// One-use prepared source, owned by this exact catalog/key session. This is
+/// cryptographic source binding, NOT human consent or native export permission.
+/// Close even after successful replay; failed close remains retryable here and
+/// in the owning catalog session. No key/source/plaintext getter is exposed.
+final class ExperimentalPreparedAssetReplay {
+  ExperimentalPreparedAssetReplay._(
+    this._owner,
+    this._catalog,
+    this._document,
+    this._payload,
+    this._replay,
+    this._release,
+  );
+  final Object _owner;
+  final ExperimentalOpenedCatalog _catalog;
+  final Uint8List _document, _payload;
+  final ExperimentalVerifiedStreamReplay _replay;
+  final void Function() _release;
+  bool _closed = false, _released = false, _used = false;
+  int get plaintextBytes => _replay.plaintextBytes;
+  void close() {
+    _closed = true;
+    if (_released) return;
+    _release();
+    _released = true;
+  }
+}
+
+final class ExperimentalCatalogReplayCleanupRequired implements Exception {
+  ExperimentalCatalogReplayCleanupRequired(this.cause, this.cleanupError);
+  final Object cause, cleanupError;
+  @override
+  String toString() =>
+      'Document preparation failed; retry owning catalog cleanup';
+}
+
 /// Authenticated ancestry only; no payload/content-key or complete health proof.
 final class ExperimentalCatalogAncestry {
   ExperimentalCatalogAncestry._(this.tracksHistory, this._parent);
@@ -353,6 +389,8 @@ final class ExperimentalWalletCatalogSession {
   final SecureKey _catalogKey, _headKey;
   final Object _owner = Object();
   final List<SecureKey> _openedKeys = [];
+  final _replayReleases = <void Function()>{};
+  bool _preparingReplay = false;
   bool _closed = false;
   bool _catalogDisposed = false, _headDisposed = false;
 
@@ -395,6 +433,15 @@ final class ExperimentalWalletCatalogSession {
     void record(Object error, StackTrace stack) {
       failure ??= error;
       trace ??= stack;
+    }
+
+    for (final release in _replayReleases.toList()) {
+      try {
+        release();
+        _replayReleases.remove(release);
+      } catch (error, stack) {
+        record(error, stack);
+      }
     }
 
     final retained = <SecureKey>[];
@@ -1009,13 +1056,14 @@ final class ExperimentalWalletCatalogSession {
     return parent == null ? null : Uint8List.fromList(parent);
   }
 
-  Future<void> _verifyAssetBytes(
+  Future<ExperimentalVerifiedStreamReplay?> _verifyAssetBytes(
     ExperimentalCatalogDocument doc,
     ExperimentalCatalogAsset asset,
     Stream<Uint8List> Function(Uint8List) readCiphertext,
     _VerificationSink quarantine, {
     required bool keepOnSuccess,
     void Function()? extraCheck,
+    void Function(void Function()? revoke)? registerReplay,
   }) async {
     final hasher = _sodium.crypto.genericHash.createConsumer(outLen: 32);
     var size = 0, closed = false, verified = false;
@@ -1042,18 +1090,31 @@ final class ExperimentalWalletCatalogSession {
     }
 
     try {
-      await ExperimentalStreamPipeline.decryptToQuarantine(
-        sodium: _sodium,
-        key: asset._key,
-        context: ExperimentalPayloadContext(
-          vaultId: _vault,
-          documentId: doc._id,
-          payloadId: asset._id,
-        ),
-        ciphertext: checked(),
-        quarantine: quarantine,
-        checkActive: check,
+      ExperimentalVerifiedStreamReplay? replay;
+      final context = ExperimentalPayloadContext(
+        vaultId: _vault,
+        documentId: doc._id,
+        payloadId: asset._id,
       );
+      if (registerReplay != null) {
+        replay = await ExperimentalStreamPipeline.prepareReplay(
+          sodium: _sodium,
+          key: asset._key,
+          context: context,
+          ciphertext: checked(),
+          checkActive: check,
+          registerKeyRevocation: registerReplay,
+        );
+      } else {
+        await ExperimentalStreamPipeline.decryptToQuarantine(
+          sodium: _sodium,
+          key: asset._key,
+          context: context,
+          ciphertext: checked(),
+          quarantine: quarantine,
+          checkActive: check,
+        );
+      }
       final digest = await hasher.close();
       closed = true;
       check();
@@ -1061,6 +1122,7 @@ final class ExperimentalWalletCatalogSession {
           !_sodium.memcmp(digest, asset._digest))
         throw const FormatException('Payload differs from catalog');
       verified = true;
+      return replay;
     } finally {
       try {
         if (!closed) await hasher.close();
@@ -1068,6 +1130,131 @@ final class ExperimentalWalletCatalogSession {
         if (!verified || !keepOnSuccess) await quarantine.discard();
       }
     }
+  }
+
+  /// Complete crypto AND exact catalog length/digest before returning a source.
+  /// Requires exclusive caller lifecycle/source scope; one retained preparation
+  /// per catalog session. Fresh OS presence/destination approval are external.
+  Future<ExperimentalPreparedAssetReplay> prepareAssetReplay(
+    ExperimentalOpenedCatalog catalog, {
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Stream<Uint8List> Function(Uint8List) readCiphertext,
+    required void Function() checkCurrent,
+  }) async {
+    _own(catalog._owner);
+    if (_preparingReplay || _replayReleases.isNotEmpty)
+      throw StateError('Close the previous document preparation');
+    final document = _copyCatalogId(documentId),
+        payload = _copyCatalogId(payloadId);
+    final docs = catalog._documents.where(
+      (doc) => _sodium.memcmp(doc._id, document),
+    );
+    if (docs.length != 1)
+      throw const FormatException('Unknown document source');
+    final assets = docs.single.assets.where(
+      (asset) => _sodium.memcmp(asset._id, payload),
+    );
+    if (assets.length != 1)
+      throw const FormatException('Unknown document asset');
+    _preparingReplay = true;
+    void Function()? release;
+    void check() {
+      _own(catalog._owner);
+      checkCurrent();
+      _own(catalog._owner);
+    }
+
+    void closeOwned() {
+      final owned = release;
+      if (owned == null) return;
+      owned();
+      _replayReleases.remove(owned);
+    }
+
+    try {
+      check();
+      final replay = await _verifyAssetBytes(
+        docs.single,
+        assets.single,
+        readCiphertext,
+        _VerificationSink(_ReplayDiscard()),
+        keepOnSuccess: false,
+        extraCheck: check,
+        registerReplay: (callback) {
+          if (callback == null || release != null)
+            throw StateError('Invalid replay ownership registration');
+          release = callback;
+          _replayReleases.add(
+            callback,
+          ); // Before any await/reentrant revocation.
+          if (_closed) callback();
+        },
+      );
+      check();
+      if (replay == null || release == null)
+        throw StateError('Replay preparation missing');
+      return ExperimentalPreparedAssetReplay._(
+        _owner,
+        catalog,
+        document,
+        payload,
+        replay,
+        closeOwned,
+      );
+    } catch (error, stack) {
+      try {
+        closeOwned();
+      } catch (cleanup) {
+        throw ExperimentalCatalogReplayCleanupRequired(error, cleanup);
+      }
+      Error.throwWithStackTrace(error, stack);
+    } finally {
+      _preparingReplay = false;
+    }
+  }
+
+  /// Only matching authenticated frames can reach append. The caller still
+  /// owns explicit original-data consent/fresh presence/native target/readback,
+  /// partial-output uncertainty and joined IO/close. This does not publish a
+  /// wallet or delete/rewrite any source/destination. Close the preparation.
+  Future<void> replayAsset(
+    ExperimentalPreparedAssetReplay prepared,
+    ExperimentalOpenedCatalog catalog, {
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Stream<Uint8List> Function(Uint8List) readCiphertext,
+    required Future<void> Function(Uint8List) append,
+    required void Function() checkCurrent,
+  }) {
+    _own(prepared._owner);
+    _own(catalog._owner);
+    if (prepared._closed ||
+        prepared._used ||
+        !identical(prepared._catalog, catalog) ||
+        documentId.length != 16 ||
+        payloadId.length != 16 ||
+        !_sodium.memcmp(prepared._document, documentId) ||
+        !_sodium.memcmp(prepared._payload, payloadId)) {
+      throw StateError('Foreign, stale or consumed document preparation');
+    }
+    prepared._used =
+        true; // Before a potentially reentrant current-scope check.
+    void check() {
+      _own(catalog._owner);
+      if (prepared._closed) throw StateError('Document preparation closed');
+      checkCurrent();
+      _own(catalog._owner);
+      if (prepared._closed) throw StateError('Document preparation closed');
+    }
+
+    check();
+    return ExperimentalStreamPipeline.replayTo(
+      prepared: prepared._replay,
+      ciphertext: readCiphertext(Uint8List.fromList(prepared._payload)),
+      append: append,
+      checkActive: check,
+    );
   }
 
   /// Verification owns/discards each sink even on success. Native immutable
@@ -1197,6 +1384,13 @@ final class _VerificationSink implements ExperimentalPlaintextQuarantine {
   Future<void> append(Uint8List chunk) => inner.append(chunk);
   @override
   Future<void> discard() => _discard ??= Future.sync(inner.discard);
+}
+
+final class _ReplayDiscard implements ExperimentalPlaintextQuarantine {
+  @override
+  Future<void> append(Uint8List bytes) async {}
+  @override
+  Future<void> discard() async {}
 }
 
 final class _Writer {

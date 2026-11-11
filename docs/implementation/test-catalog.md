@@ -4,6 +4,8 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Plaintext destination21 | Preserve old/partial files, enforce length/identity/bounded buffers, clear plaintext copies, join late IO and retain uncertain closes; structural readback only. [Evidence](plaintext-document-target.md). |
+| Catalog-bound replay14 | Bind exact catalog/asset/digest, reject stale/changed sources, retain and retry failed key cleanup, block overlap and distinguish early refusal from late partial output. [Evidence](catalog-bound-replay.md). |
 | Detached native source ownership / emulator fault | Retain exact failed owners and worker queues across Activity destruction; block pre-destruction overlap/new intake, join100 callers and verify actual controlled directory fault/retry without resetting storage. [Evidence](detached-source-cleanup.md). |
 | Verified replay19 | Fully authenticate before one exact-frame replay; test changes/truncation/order, protected key ownership/revocation, failed-close retry, backpressure, output clearing and bounded fingerprints. Not export permission. [Evidence](verified-stream-replay.md). |
 | Reviewed replacement10 / intake18 / controller17 / widgets6 | Preserve stable identity/links/dates/other files and old ciphertext; reject stale/unknown source, cancelled/late review, failed cleanup and capacity overflow. Verify caller-array snapshots, uncertain publication and background concealment. [Evidence](document-replacement.md). |

@@ -11,6 +11,6 @@ if [ "$PREVIEW_PORT" -lt 1 ] || [ "$PREVIEW_PORT" -gt 65535 ]; then
   exit 1
 fi
 cd "$ROOT_DIR/apps/docorg"
-"$ROOT_DIR/tools/flutterw" build web --no-pub --no-web-resources-cdn --csp -t lib/main.dart
+python3 "$ROOT_DIR/tools/resource_job.py" -- "$ROOT_DIR/tools/flutterw" build web --debug --no-pub --no-web-resources-cdn --csp -t lib/main.dart
 echo "Open http://127.0.0.1:$PREVIEW_PORT — fictional-data preview. Ctrl+C stops the server."
-exec python3 -u -m http.server "$PREVIEW_PORT" --bind 127.0.0.1 --directory build/web
+exec python3 -u "$ROOT_DIR/tools/serve_preview.py" "$PREVIEW_PORT" build/web
