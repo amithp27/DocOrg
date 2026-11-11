@@ -47,6 +47,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var recoveryFiles:ExperimentalRecoveryFileBridge
     private lateinit var archiveHandoff:ExperimentalArchiveHandoffBridge
     private lateinit var restoreFiles:ExperimentalRestoreFileBridge
+    private lateinit var localRepair:ExperimentalLocalRepairBridge
     private lateinit var channel: MethodChannel
     // Confined to io; these paths were created by this exact probe instance.
     private val fixtures = linkedMapOf<String, Path>()
@@ -69,6 +70,9 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         restoreFiles=ExperimentalRestoreFileBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.restore_files"),
             admitted=true) // Generated-only reviewed restore; no production/physical admission.
+        localRepair=ExperimentalLocalRepairBridge(this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.local_repair"))
+        // Admission remains false until owned repair coordinator/UI checks pass.
         documentSources = ExperimentalDocumentSourceBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)
         privateViews = ExperimentalPrivateViewBridge(this,
@@ -131,6 +135,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         if(::documentSources.isInitialized)groups.add { done ->documentSources.revokeReaders{done.complete(it)} }
         if(::recoveryFiles.isInitialized)groups.add { done ->recoveryFiles.revokeAll{done.complete(it)} }
         if(::restoreFiles.isInitialized)groups.add { done ->restoreFiles.revokeAll{done.complete(it)} }
+        if(::localRepair.isInitialized)groups.add { done ->localRepair.revokeAll{done.complete(it)} }
         if(::archives.isInitialized)groups.add { done ->archives.revokeAll{done.complete(it)} }
         if(::archiveHandoff.isInitialized)groups.add { done ->archiveHandoff.revokeAll{done.complete(it)} }
         if(::privateViews.isInitialized)groups.add { done ->privateViews.revokeAll{done.complete(it)} }
@@ -293,7 +298,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
         return null
     }
-    override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume();if(::recoveryFiles.isInitialized)recoveryFiles.resume();if(::archiveHandoff.isInitialized)archiveHandoff.resume();if(::restoreFiles.isInitialized)restoreFiles.resume() }
+    override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume();if(::recoveryFiles.isInitialized)recoveryFiles.resume();if(::archiveHandoff.isInitialized)archiveHandoff.resume();if(::restoreFiles.isInitialized)restoreFiles.resume();if(::localRepair.isInitialized)localRepair.resume() }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if(::restoreFiles.isInitialized&&restoreFiles.activityResult(requestCode,resultCode,data))return
         if(::archiveHandoff.isInitialized&&archiveHandoff.activityResult(requestCode,resultCode,data))return
@@ -302,6 +307,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onActivityResult(requestCode,resultCode,data)
     }
     override fun onPause() {
+        if(::localRepair.isInitialized)localRepair.pause()
         if(::restoreFiles.isInitialized)restoreFiles.pause()
         if(::archiveHandoff.isInitialized)archiveHandoff.pause()
         if(::recoveryFiles.isInitialized)recoveryFiles.pause()
@@ -319,6 +325,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        if(::localRepair.isInitialized)localRepair.destroy()
         if(::restoreFiles.isInitialized)restoreFiles.destroy()
         if(::archiveHandoff.isInitialized)archiveHandoff.destroy()
         if(::recoveryFiles.isInitialized)recoveryFiles.destroy()

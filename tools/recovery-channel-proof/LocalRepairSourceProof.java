@@ -78,6 +78,7 @@ public final class LocalRepairSourceProof {
             try(var source=normal.source()) {
                 var state=source.begin(hex(1));require(Arrays.equals(state.record(),normal.record));require(Arrays.equals(state.storeId(),id(4)));
                 byte[] copied=state.head();copied[0]^=1;require(Arrays.equals(state.head(),normal.head));
+                copied=source.head();copied[0]^=1;require(Arrays.equals(source.head(),normal.head));
                 copied=state.record();copied[0]^=1;require(Arrays.equals(state.record(),normal.record));
                 source.beginObject(hex(8));require(Arrays.equals(consume(source),normal.payload));
                 source.beginObject(hex(8));source.read();source.closeObject();

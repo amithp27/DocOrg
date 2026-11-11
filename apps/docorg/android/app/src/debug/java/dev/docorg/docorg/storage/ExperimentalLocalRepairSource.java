@@ -115,6 +115,12 @@ public final class ExperimentalLocalRepairSource implements AutoCloseable {
             } catch(IOException|RuntimeException error){failed=true;throw error;}
         }
     }
+    public byte[] head()throws IOException {
+        synchronized(io) {
+            try{reading();return selectedHead.clone();}
+            catch(IOException|RuntimeException error){failed=true;throw error;}
+        }
+    }
     /** At most64KiB. Caller must authenticate expected length/digest/AEAD/EOF;
      * null is exact stream EOF, not a proof of complete wallet recovery.
      */
