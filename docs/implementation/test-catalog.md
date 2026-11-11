@@ -4,6 +4,8 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name | Intent |
 | --- | --- |
+| Resource lease child/termination5 | Validate exact inherited inode, refuse absent/stdio/foreign leases, retain ownership after parent SIGKILL and join owned SIGTERM/timeout cleanup on disposable processes. |
+| CommonCrypto pinned-reference6 | Verify expected encrypted engine/key/config/read/reopen/integrity/wrong-key/tamper/close behaviour on public generated fixtures; separate iOS compile from runtime/platform admission. |
 | Generated Android local destination/save/cancel | Observe exact public131079-byte readback, populated-file refusal, revoked synthetic scope, provider-specific own-fixture cleanup and no-file cancellation on the isolated AVD; no wallet/hardware admission. [Evidence](evidence/2026-11-11-original-destination-probe.md). |
 | Optional source type and conflict preservation | Freeze hints before review, retain known/unknown-source metadata and refuse header mismatches without changing the committed document; reject malformed transport facts and preserve exact cleanup ownership. |
 | Portable metadata query contract | Preserve literal percent/underscore/backslash and Unicode search, bounds, stable paging, family/type conjunction and owner/revision/epoch-bound cursor refusal without adding SQL authority. |

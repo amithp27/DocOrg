@@ -26,6 +26,8 @@ Optional PDF/JPEG/PNG source hints now persist inside encrypted metadata after a
 
 Native destination progress: generated local-provider save/readback/no-overwrite/synthetic-scope and cancellation checks pass on the isolated Android emulator, with bounded independent evidence/live observation. The first cleanup failure was retained and corrected. Real original-bridge authentication/provider/lifecycle/large-file admission remains open; this does not enable real downloads. [Scoped evidence](docs/implementation/evidence/2026-11-11-original-destination-probe.md).
 
+Encrypted-index feasibility: pinned SQLCipher Community source passes isolated CommonCrypto encryption/reopen/wrong-key/tamper checks on this Mac and compiles an iOS arm64 object with Xcode15.4. Independent host replay passed. It is **not an app dependency or admitted index**; Android key-copy cleanup, native integration, iOS linking/runtime and scalable storage remain open. [Review and exact scope](docs/implementation/evidence/2026-11-12-source-media-index-review.md).
+
 The generated wallet already supports trips/traveler-linked IDs and typed document metadata. Real Select/Capture and Google/Apple login remain gated; owned provider configuration is absent. Source admission, scalable encrypted indexing and broader migration/device validation remain open; the [Amith scenario ledger](docs/implementation/evidence/2026-11-10-amith-tests.md) records scoped results and gaps. Phone validation stays last. The isolated Android emulator passes entry/unsupported-format preservation checks, but refuses protected-root enrollment because its key authentication is not hardware-backed. The hardware requirement remains unchanged; emulator tests cannot replace physical key-custody validation.
 
 
@@ -210,6 +212,8 @@ Current executable coverage and scenario gaps are in the [Amith execution ledger
 | Review-entry boundaries | Reject fictional adapter imports from normal/Android developer entry points and require debug builds for the sample entry/root. |
 | Encryption, framing and vectors | Check interoperability, bounded streaming, authentication and rejection of altered or incomplete data. |
 | Original download filename and type hints | Bind suggestions to the exact reviewed revision/file; strip paths and hidden controls, bound Unicode names and refuse stale requests or unsafe native hints. |
+| Shared-resource lease termination | Keep the lease while a child survives parent termination; join owned cancellation/timeout cleanup using disposable private-lock processes. |
+| CommonCrypto encrypted-index candidate | Verify pinned source, explicit raw-key buffers, encrypted reopen, wrong-key/tamper rejection, integrity and strict close; compile an iOS object without claiming app/device admission. |
 | Recovery and inventory | Check synthetic key envelopes, backup object integrity, reference completeness and restore cleanup. |
 | Encrypted catalog and native publication | Bind encrypted metadata/content keys to exact file bytes; reject mismatched identities, malformed fields and incomplete/stale publication. |
 | Isolated encrypted restore | Verify the complete archive and installed multi-document ciphertext before publication; preserve existing/uncertain destinations. |

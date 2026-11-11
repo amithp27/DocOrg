@@ -24,6 +24,8 @@ The immutable portable `ExperimentalMetadataQuery`/reference-index delegation is
 
 The current upstream Swift package declares Swift tools6. Compatibility with the installed Xcode15.4 must be demonstrated via a maintainable compatible source/release route before iOS integration; no host OS/toolchain upgrade is assumed. [Package manifest](https://raw.githubusercontent.com/sqlcipher/SQLCipher.swift/master/Package.swift). Full browser-vault storage remains separate, with shared logical contracts/export bytes.
 
+12 November update: pinned Community4.20.0 source/CommonCrypto route now passes host engine/key/reopen/wrong-key/tamper/integrity/strict-close checks and independently replayed host fixtures, and compiles an iOS arm64 object under Xcode15.4. It adds no app dependency and establishes no iOS link/runtime or Android admission. Exact pins, retained initial linker failure, warning, scope and next gates are in [the broader review](evidence/2026-11-12-source-media-index-review.md). This supersedes earlier NOT_RUN statements only for these exact source/host/object checks.
+
 Revisit the candidate if provenance/notice/key cleanup cannot pass, the iOS route is unmaintainable, measured resource budgets fail, or authoritative preservation needs different page semantics. Research used current primary sources; builds/benchmarks/database experiments were NOT_RUN. Root reviewed the independent research recommendation; this is not independent security or dependency admission.
 
 ## Pinned candidates and remaining compatibility gates

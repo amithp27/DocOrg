@@ -296,3 +296,10 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Extract immutable portable query contract with literal normalized substrings and existing bounded reference-index pagination/cursor semantics.111 domain tests pass VM/Chrome; no persistent database or capacity admission. [Candidate decision](persistent-index-projection.md).
 - [x] Integrate source-type/query changes: crypto702VM (9 opt-in skipped), focused26VM/Chrome, focused24/full298Flutter, all three analyzers and generated/normal ARM64 builds pass. Independent reviewer observed logs/hashes/copied launcher manifests, not test replay/device acceptance.
 - [ ] Complete native source MIME-projection/provider cancellation compatibility and original bridge fresh-auth/runtime admission before enabling real intake or Download; Share remains separate.
+
+## Encrypted-index source feasibility and broader review — 12 November
+
+- [x] Pin/check Community SQLCipher source and prove an isolated CommonCrypto host raw-key/encrypted reopen/wrong-key/tamper/integrity/strict-close path; independent six-group host replay passes. Compile iOS arm64 object with Xcode15.4; no iOS link/runtime/app claim. [Scope](evidence/2026-11-12-source-media-index-review.md).
+- [x] Fix the new runner's resource-lease lifetime before compilation; exact lease inheritance and joined termination/timeout pass five independently executed disposable-process tests.
+- [x] Complete broader cross-layer delta self-review20:01UTC with921-path frozen inventory,73 delta paths and four user references preserved; not exhaustive independent audit. Next review23:01UTC during active work.
+- [ ] Audit pinned Android artifact/transitive licenses/ABI/alignment and resolve raw-key JNI-copy ownership before generated-only encrypted projection; authoritative paging/history/adoption and full application scale remain open.

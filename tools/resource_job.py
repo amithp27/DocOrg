@@ -11,9 +11,32 @@ import os
 import re
 import subprocess
 import sys
+import stat
 
 WORKSPACE = Path(__file__).resolve().parents[3]
 LOCK = WORKSPACE / '.codex' / 'heavy-job.lock'
+LEASE_FD_ENV = 'DOCSAFE_RESOURCE_LEASE_FD'
+LEASE_VERSION_ENV = 'DOCSAFE_RESOURCE_LEASE_VERSION'
+
+
+def inherited_lease_fd(expected_lock=LOCK):
+    """Validate/retain an inherited advisory lease, never unlink its inode.
+
+    Nested Python launchers must pass this exact FD to their heavy children.
+    This is an accidental-concurrency guard, not authentication or a sandbox.
+    """
+    raw = os.environ.get(LEASE_FD_ENV, '')
+    if os.environ.get(LEASE_VERSION_ENV) != '1' or not raw.isascii() or not raw.isdecimal():
+        raise RuntimeError('Run this job through resource_job.py')
+    fd = int(raw)
+    if fd < 3:
+        raise RuntimeError('Invalid inherited resource lease')
+    actual, expected = os.fstat(fd), expected_lock.stat()
+    if (not stat.S_ISREG(actual.st_mode) or
+            (actual.st_dev, actual.st_ino) != (expected.st_dev, expected.st_ino)):
+        raise RuntimeError('Resource lease inode mismatch')
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    return fd
 
 
 def blockers():
@@ -71,7 +94,10 @@ def main():
             return
         # Child inherits the lock as well, so a terminated wrapper cannot admit
         # another job while its direct child continues. Never unlink lock inode.
-        result = subprocess.run(args[1:], pass_fds=(owner.fileno(),))
+        child_env = os.environ.copy()
+        child_env[LEASE_FD_ENV] = str(owner.fileno())
+        child_env[LEASE_VERSION_ENV] = '1'
+        result = subprocess.run(args[1:], pass_fds=(owner.fileno(),), env=child_env)
         raise SystemExit(result.returncode)
 
 
