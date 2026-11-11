@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicLong
 import dev.docorg.docorg.storage.ExperimentalStorageCoordinator
+import dev.docorg.docorg.storage.ExperimentalJoinedInvalidation
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -45,6 +46,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var archives: ExperimentalArchiveDestinationBridge
     private lateinit var recoveryFiles:ExperimentalRecoveryFileBridge
     private lateinit var archiveHandoff:ExperimentalArchiveHandoffBridge
+    private lateinit var restoreFiles:ExperimentalRestoreFileBridge
     private lateinit var channel: MethodChannel
     // Confined to io; these paths were created by this exact probe instance.
     private val fixtures = linkedMapOf<String, Path>()
@@ -64,6 +66,8 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.archive_handoff"),
             rootBridge,archives::authorizePublishedRead,
             admitted=true) // Generated-wallet debug target only; no production/source admission.
+        restoreFiles=ExperimentalRestoreFileBridge(this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.restore_files")) // Admission off pending clients/UI checks.
         documentSources = ExperimentalDocumentSourceBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)
         privateViews = ExperimentalPrivateViewBridge(this,
@@ -120,33 +124,20 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     }
 
     private fun invalidateEnrolledStorage(complete: (Exception?) -> Unit) {
-        if(::archives.isInitialized) {
-            archives.revokeAll { archiveError ->
-                invalidateHandoffAndStorage { storageError -> complete(archiveError ?: storageError) }
-            }
-        } else invalidateHandoffAndStorage(complete)
-    }
-    private fun invalidateHandoffAndStorage(complete:(Exception?)->Unit) {
-        if(::archiveHandoff.isInitialized)archiveHandoff.revokeAll { fileError ->
-            invalidateRecoveryAndStorage { storageError -> complete(fileError ?: storageError) }
-        } else invalidateRecoveryAndStorage(complete)
-    }
-    private fun invalidateRecoveryAndStorage(complete:(Exception?)->Unit) {
-        if(::recoveryFiles.isInitialized)recoveryFiles.revokeAll { fileError ->
-            invalidateViewsAndStorage { storageError -> complete(fileError ?: storageError) }
-        } else invalidateViewsAndStorage(complete)
-    }
-    private fun invalidateViewsAndStorage(complete: (Exception?) -> Unit) {
-        if(::privateViews.isInitialized) {
-            privateViews.revokeAll { viewError ->
-                // A failed view close must not skip invalidating the source
-                // store. Preserve the error while joining both cleanup groups.
-                invalidateStorageAfterViews { storageError -> complete(viewError ?: storageError) }
-            }
-        } else invalidateStorageAfterViews(complete)
+        val groups=mutableListOf<ExperimentalJoinedInvalidation.Group>()
+        // Each starter revokes synchronously, then joins independently. Never
+        // delay another reader's wipe/interrupt behind a stalled archive close.
+        if(::documentSources.isInitialized)groups.add { done ->documentSources.revokeReaders{done.complete(it)} }
+        if(::recoveryFiles.isInitialized)groups.add { done ->recoveryFiles.revokeAll{done.complete(it)} }
+        if(::restoreFiles.isInitialized)groups.add { done ->restoreFiles.revokeAll{done.complete(it)} }
+        if(::archives.isInitialized)groups.add { done ->archives.revokeAll{done.complete(it)} }
+        if(::archiveHandoff.isInitialized)groups.add { done ->archiveHandoff.revokeAll{done.complete(it)} }
+        if(::privateViews.isInitialized)groups.add { done ->privateViews.revokeAll{done.complete(it)} }
+        ExperimentalJoinedInvalidation.join(groups){groupError->main.post {
+            invalidateStorageAfterViews{storeError->complete(groupError?:storeError)}
+        }}
     }
     private fun invalidateStorageAfterViews(complete: (Exception?) -> Unit) {
-        if(::documentSources.isInitialized)documentSources.revokeReaders()
         val session=current.get()
         if(session?.enrollment==null) { complete(null);return }
         session.cancelled.set(true);session.lease.requestCancellation()
@@ -301,14 +292,16 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
         return null
     }
-    override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume();if(::recoveryFiles.isInitialized)recoveryFiles.resume();if(::archiveHandoff.isInitialized)archiveHandoff.resume() }
+    override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume();if(::recoveryFiles.isInitialized)recoveryFiles.resume();if(::archiveHandoff.isInitialized)archiveHandoff.resume();if(::restoreFiles.isInitialized)restoreFiles.resume() }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if(::restoreFiles.isInitialized&&restoreFiles.activityResult(requestCode,resultCode,data))return
         if(::archiveHandoff.isInitialized&&archiveHandoff.activityResult(requestCode,resultCode,data))return
         if(::recoveryFiles.isInitialized&&recoveryFiles.activityResult(requestCode,resultCode,data))return
         if(::documentSources.isInitialized && documentSources.activityResult(requestCode,resultCode,data))return
         super.onActivityResult(requestCode,resultCode,data)
     }
     override fun onPause() {
+        if(::restoreFiles.isInitialized)restoreFiles.pause()
         if(::archiveHandoff.isInitialized)archiveHandoff.pause()
         if(::recoveryFiles.isInitialized)recoveryFiles.pause()
         if(::archives.isInitialized)archives.pause()
@@ -325,6 +318,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        if(::restoreFiles.isInitialized)restoreFiles.destroy()
         if(::archiveHandoff.isInitialized)archiveHandoff.destroy()
         if(::recoveryFiles.isInitialized)recoveryFiles.destroy()
         if(::archives.isInitialized)archives.destroy()

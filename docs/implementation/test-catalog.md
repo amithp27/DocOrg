@@ -595,3 +595,14 @@ Seventeen Flutter cases and16 compiled-handler host cases PASS; full app135 and 
 | Native selected archive | Exercise actual read-only Java owner with generated host files,64KiB bounds/exact EOF/identity, held IO and uncertain raw-close retention. |
 
 17 input/key-lifetime +23 workflow cases, native16 host groups; final browser/full results and limitations are in the log/[authority](restore-workflow.md).
+
+## Native standalone restore broker and joined invalidation
+
+| Test name | Intent |
+| --- | --- |
+| Standalone read-only pair | Require both selected exact roles before native IO without depending on old vault auth; open only read-only system-local files. |
+| Restore input faults | Reject wrong size/provider/stale epoch, join held opens/reads, clear owned key buffers and retain unknown-close failure. |
+| Lost encoded reply | Join native cleanup despite a held transport reply; preserve the Dart obligation to reject/copy/wipe a stale frame. |
+| All-reader invalidation | Start every group before joining, retain errors and complete once after synchronous throws, duplicate and concurrent callbacks. |
+
+16 compiled broker host groups and9 join-helper groups/100 race rounds pass. Android/provider/codec shims are explicit; full Activity/device execution remains pending. See [ABI](restore-input-channel.md).

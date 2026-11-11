@@ -7,4 +7,5 @@ public final class Uri {
  public String getScheme(){return uri.getScheme();}
  public String getAuthority(){return uri.getAuthority();}
  public String getPath(){return uri.getPath();}
+ @Override public String toString(){return uri.toString();}
 }

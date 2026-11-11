@@ -18,6 +18,7 @@ import android.content.res.AssetFileDescriptor
 import dev.docorg.docorg.source.ExperimentalGeneratedSource
 import dev.docorg.docorg.source.ExperimentalSourceInput
 import dev.docorg.docorg.source.ExperimentalSourceLength
+import dev.docorg.docorg.storage.ExperimentalJoinedInvalidation
 import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodCall
@@ -95,7 +96,13 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             }
         }
     }
-    fun revokeReaders(){for(source in sources.values)if(source.opened.get())cancel(source)}
+    fun revokeReaders(complete:((Exception?)->Unit)?=null) {
+        val selected=sources.values.filter{it.opened.get()}
+        val groups=selected.map { source -> ExperimentalJoinedInvalidation.Group { done ->
+            cancel(source){done.complete(it)}
+        }}
+        ExperimentalJoinedInvalidation.join(groups){error->complete?.invoke(error)}
+    }
     fun pause()=revokeReaders()
     fun destroy(){
         val owned=synchronized(ownership) {
