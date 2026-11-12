@@ -44,6 +44,8 @@ The generated wallet already supports trips/traveler-linked IDs and typed docume
 
 Supporting older phones depends on their updated OS and the tested dependency intersection, not release year alone. The current coordination prototype requires Android API 26+; the shell's API 24 minimum is not a completed security support promise. iOS has not been built or run.
 
+Controlled Share now has a bounded lease and read-only proxy candidate. Policy21 and SDK callback16 host groups pass; a separate generated Android run passes four groups/185 assertions for sealed memory, independent readers, read-only access, revocation/expiry and release. No live Share provider or URI grants exist yet; application/recipient/device admission remains pending. [Tests, limits and evidence](docs/implementation/original-share-lease.md).
+
 ## View the current app
 
 If the local preview is already running, refresh **http://127.0.0.1:8765**. Otherwise, open the VS Code terminal on this Mac and run:
@@ -219,6 +221,7 @@ Current executable coverage and scenario gaps are in the [Amith execution ledger
 | Encryption, framing and vectors | Check interoperability, bounded streaming, authentication and rejection of altered or incomplete data. |
 | Original download filename and type hints | Bind suggestions to the exact reviewed revision/file; strip paths and hidden controls, bound Unicode names and refuse stale requests or unsafe native hints. |
 | Android Download composition | Verify exact wallet/store binding, pending-target ownership and consent-to-channel copy/readback/relock with a simulated destination. |
+| Controlled Share lease and proxy | Verify reader/time/range ownership, sticky revocation, callback clearing and actual generated Android sealed-memory/proxy behavior. Provider/grant/application acceptance remains separate. [Names and intent](docs/implementation/original-share-lease.md). |
 | Compiled Android original-target bridge | Exercise decoded-buffer clearing, refusals, generated file integrity, late cleanup, Activity replacement and retained failed close. [Case names and intent](docs/implementation/android-original-target.md); host shims are not device/provider/authentication acceptance. |
 | Shared-resource lease termination | Keep the lease while a child survives parent termination; join owned cancellation/timeout cleanup using disposable private-lock processes. |
 | CommonCrypto encrypted-index candidate | Verify pinned source, explicit raw-key buffers, encrypted reopen, wrong-key/tamper rejection, integrity and strict close; compile an iOS object without claiming app/device admission. |

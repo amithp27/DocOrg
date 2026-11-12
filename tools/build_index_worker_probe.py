@@ -24,6 +24,10 @@ def probe_sources(root):
     files.update({name: native / name for name in ['ExperimentalSourceMetadata.java', 'ExperimentalAndroidSourceMetadata.java']})
     fixture = root / 'tools/source-metadata-proof'
     files.update({name: fixture / name for name in ['MetadataFixtureProvider.java', 'MetadataProbeActivity.java']})
+    share = root / 'apps/docorg/android/app/src/debug/java/dev/docorg/docorg'
+    files.update({name: share / 'share' / name for name in ['ExperimentalShareLease.java', 'ExperimentalShareReadCallback.java']})
+    files['ExperimentalPrivateViewBuffer.java'] = share / 'view/ExperimentalPrivateViewBuffer.java'
+    files['ShareProbeActivity.java'] = root / 'tools/share-proof/ShareProbeActivity.java'
     return files
 
 
@@ -36,8 +40,9 @@ def main():
     folder = ROOT / '.local/verification' / (f'index-worker-build-{stamp}-{os.getpid()}')
     folder.mkdir(mode=0o700)
     report = folder / 'report.json'
-    state = {'status': 'PENDING', 'scope': 'Separate generated Binder simulation APK only',
+    state = {'status': 'PENDING', 'scope': 'Separate generated Binder/metadata/sealed-buffer API probes only',
              'package': 'dev.docsafe.indexworkerprobe', 'sources': hashes, 'steps': [],
+             'java_resource_options': {'javac': '-J-Xmx96m', 'JAVA_OPTS': '-Xmx256m'},
              'runtime_sqlite_jni_and_key_custody': 'NOT_RUN'}
     atomic_json(report, state)
     sdk = ROOT / '.toolchains/android-sdk'
@@ -52,6 +57,7 @@ def main():
     build = max(versions)[1]
     android = sdk / 'platforms/android-36/android.jar'
     env = {'PATH': str(java / 'bin') + ':/usr/bin:/bin', 'JAVA_HOME': str(java), 'LANG': 'C',
+           'JAVA_OPTS': '-Xmx256m',
            'TMPDIR': str(folder), LEASE_FD_ENV: str(lease), LEASE_VERSION_ENV: '1'}
 
     def command(name, args, timeout=45):
@@ -71,7 +77,7 @@ def main():
         state['android_jar_sha256'] = sha(android)
         classes = folder / 'classes'; classes.mkdir(mode=0o700)
         dex = folder / 'dex'; dex.mkdir(mode=0o700)
-        command('javac', [java / 'bin/javac', '-source', '17', '-target', '17',
+        command('javac', [java / 'bin/javac', '-J-Xmx96m', '-source', '17', '-target', '17',
                 '-encoding', 'UTF-8', '-cp', android, '-d', classes,
                 *[path for name, path in files.items() if name.endswith('.java')]])
         command('dex', [build / 'd8', '--lib', android, '--min-api', '24',

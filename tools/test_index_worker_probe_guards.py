@@ -59,6 +59,19 @@ class ProbeGuards(unittest.TestCase):
         value['real_intake_admitted'] = True
         with self.assertRaises(RuntimeError): probe.validate_result(value, 'a' * 32, True)
 
+    def test_share_scope_is_separate_and_cannot_admit_grants_or_application(self):
+        value = self.result()
+        value.update(status='PASS_SHARE_PROXY_BUFFER', groups=4, pending_proxies=0,
+                     real_share_admitted=False, actual_provider_and_uri_grants='NOT_RUN')
+        probe.validate_result(value, 'a' * 32, share=True)
+        with self.assertRaises(RuntimeError): probe.validate_result(value, 'a' * 32)
+        with self.assertRaises(RuntimeError): probe.validate_result(value, 'a' * 32, metadata=True, share=True)
+        for key, wrong in [('real_share_admitted', True), ('actual_provider_and_uri_grants', 'PASS'),
+                           ('pending_proxies', 1), ('pending_proxies', False)]:
+            changed = dict(value); changed[key] = wrong
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                probe.validate_result(changed, 'a' * 32, share=True)
+
     def test_stale_failed_partial_or_pending_results_refuse(self):
         for key, wrong in [('run_nonce', 'b' * 32), ('status', 'RUNNING'), ('groups', True),
                            ('groups', 2), ('assertions', True), ('assertions', 49),

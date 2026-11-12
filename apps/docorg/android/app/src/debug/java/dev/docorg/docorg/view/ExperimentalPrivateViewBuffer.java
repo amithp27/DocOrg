@@ -8,6 +8,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
 
 /** Debug feasibility owner only. Anonymous seekable plaintext, never a path.
  * No descriptor can leave this owner before complete crypto verification calls
@@ -94,6 +95,23 @@ public final class ExperimentalPrivateViewBuffer implements Closeable {
     public synchronized void revoke() { if (state != State.CLOSED) state = State.REVOKED; }
 
     public synchronized long size() throws IOException { require(State.SEALED); return written; }
+
+    /** Candidate sharing adapter: bounded positional reads from a verified
+     * sealed buffer, never an external descriptor or shared seek position.
+     * Caller owns/clears bytes after consuming the returned prefix. */
+    public synchronized int readAt(long offset,byte[] bytes,int count)throws IOException {
+        require(State.SEALED);
+        if(bytes==null||count<1||count>bytes.length||count>65536||offset<0||offset>written-count)
+            throw new IOException("Private share read bounds");
+        try {
+            int read=Os.pread(descriptor.getFileDescriptor(),bytes,0,count,offset);
+            if(read<1||read>count)throw new IOException("Private share read progress");
+            return read;
+        }catch(Exception error) {
+            Arrays.fill(bytes,0,count,(byte)0);state=State.REVOKED;
+            throw new IOException("Private share read unavailable");
+        }
+    }
 
     @Override public synchronized void close() throws IOException {
         if (state == State.CLOSED) return;
