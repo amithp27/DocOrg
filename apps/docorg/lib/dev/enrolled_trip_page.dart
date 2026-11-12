@@ -11,6 +11,7 @@ import 'package:vault_crypto/experimental_wallet_documents.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
 
 import 'trip_document_picker.dart';
+import 'profile_photos.dart';
 
 import '../widgets/document_kind_icon.dart';
 import '../main.dart' show DocSafeIconAction, accent, muted, panel;
@@ -46,12 +47,13 @@ class ExperimentalEnrolledTripPage extends StatefulWidget {
     required this.openDocument,
     this.trip,
     this.canUpload = false,
+    this.folder = false,
   });
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
   final Future<void> Function(ExperimentalStoredDocument) openDocument;
   final ExperimentalPrivateTrip? trip;
-  final bool canUpload;
+  final bool canUpload, folder;
   @override
   State<ExperimentalEnrolledTripPage> createState() => _TripState();
 }
@@ -70,6 +72,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
   String? typeFilter;
   String? personFilter;
   bool newest = true;
+  bool get isFolder => widget.trip?.isFolder ?? widget.folder;
   bool get current =>
       !revoked &&
       widget.wallet.isCurrentAction(scope) &&
@@ -92,7 +95,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
           (_) => random.nextInt(256),
         ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
     name.text = old?.name ?? '';
-    travelers.addAll(old?.travelerIds ?? {'self'});
+    travelers.addAll(old?.travelerIds ?? (isFolder ? <String>{} : {'self'}));
     documents.addAll(old?.documentIds ?? {});
     editing = old == null;
     widget.revision.addListener(changed);
@@ -163,6 +166,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
       final previous = widget.trip?.updatedAtUtc ?? created;
       final value = ExperimentalPrivateTrip(
         id: tripId,
+        isFolder: isFolder,
         name: name.text,
         createdAtUtc: created,
         updatedAtUtc: now.isBefore(previous) ? previous : now,
@@ -185,7 +189,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => error = 'Could not save this trip. Check the name, or return and reopen it.',
+          () => error =
+              'Could not save this ${isFolder ? 'folder' : 'trip'}. Check the name, or return and reopen it.',
         );
       }
     } finally {
@@ -258,7 +263,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     } else {
       if (name.text.trim().isEmpty) {
         setState(
-          () => error = 'Give your trip a name before adding a new file.',
+          () => error =
+              'Give your ${isFolder ? 'folder' : 'trip'} a name before adding a new file.',
         );
         return;
       }
@@ -277,6 +283,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
       context: context,
       isScrollControlled: true,
       builder: (_) => ExperimentalTripMemberPicker(
+        wallet: widget.wallet,
         people: people,
         selected: Set.of(travelers),
         revision: widget.revision,
@@ -307,7 +314,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         valueListenable: widget.revision,
         builder: (context, _, child) => current
             ? AlertDialog(
-                title: const Text('Delete trip?'),
+                title: Text(isFolder ? 'Delete folder?' : 'Delete trip?'),
                 content: const Text('Your documents will stay in your wallet.'),
                 actions: [
                   TextButton(
@@ -398,7 +405,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                       DocSafeIconAction(
                         icon: Icons.check_rounded,
                         label: 'Save',
-                        tooltip: 'Save trip',
+                        tooltip: isFolder ? 'Save folder' : 'Save trip',
                         onPressed: pending || name.text.trim().isEmpty
                             ? null
                             : save,
@@ -410,7 +417,11 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
             : null,
         appBar: AppBar(
           title: Text(
-            visible ? (widget.trip == null ? 'New trip' : 'Trip') : 'Trip',
+            visible
+                ? (widget.trip == null
+                      ? (isFolder ? 'New folder' : 'New trip')
+                      : (isFolder ? 'Folder' : 'Trip'))
+                : 'Collection',
           ),
         ),
         body: !visible
@@ -428,7 +439,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                           delegate: SliverChildListDelegate([
                             if (editing)
                               Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Expanded(
                                     child: TextField(
@@ -436,8 +447,10 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                       controller: name,
                                       maxLength: 120,
                                       enabled: !pending,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Trip name',
+                                      decoration: InputDecoration(
+                                        labelText: isFolder
+                                            ? 'Folder name'
+                                            : 'Trip name',
                                       ),
                                       onChanged: (_) =>
                                           setState(() => dirty = true),
@@ -448,7 +461,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                               )
                             else
                               Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Expanded(
                                     child: Tooltip(
@@ -456,7 +469,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                       child: Text(
                                         name.text,
                                         key: const ValueKey('tripHeading'),
-                                        maxLines: 2,
+                                        maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontSize: 26,
@@ -470,7 +483,9 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                     compact: true,
                                     icon: Icons.edit_outlined,
                                     label: 'Edit',
-                                    tooltip: 'Edit trip',
+                                    tooltip: isFolder
+                                        ? 'Edit folder'
+                                        : 'Edit trip',
                                     onPressed: pending
                                         ? null
                                         : () => setState(() => editing = true),
@@ -480,90 +495,151 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                     compact: true,
                                     icon: Icons.delete_outline_rounded,
                                     label: 'Delete',
-                                    tooltip: 'Delete trip',
+                                    tooltip: isFolder
+                                        ? 'Delete folder'
+                                        : 'Delete trip',
                                     onPressed: pending ? null : remove,
                                   ),
                                 ],
                               ),
                             const SizedBox(height: 24),
-                            ExpansionTile(
-                              key: const ValueKey('tripTravelers'),
-                              tilePadding: EdgeInsets.zero,
-                              title: const Text('Traveller IDs'),
-                              subtitle: Text(
-                                travelers.isEmpty
-                                    ? 'No members selected'
-                                    : travelers
-                                          .map((id) => people[id] ?? 'Member')
-                                          .join(', '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              children: [
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: DocSafeIconAction(
+                            if (isFolder) ...[
+                              Row(
+                                children: [
+                                  const Expanded(child: Text('Members')),
+                                  DocSafeIconAction(
                                     compact: true,
                                     icon: Icons.person_add_alt_1_outlined,
                                     label: 'Member',
-                                    tooltip: 'Manage trip members',
+                                    tooltip: 'Manage folder members',
                                     onPressed: pending ? null : chooseMembers,
                                   ),
-                                ),
-                                for (final person in travelers)
-                                  ExpansionTile(
-                                    key: ValueKey('trip-person-$person'),
-                                    title: Text(
-                                      people[person] ?? 'Family member',
+                                ],
+                              ),
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: [
+                                  for (final id in travelers)
+                                    DocSafePerson(
+                                      wallet: widget.wallet,
+                                      personId: id,
+                                      name: people[id] ?? 'Member',
                                     ),
-                                    children: [
-                                      for (final doc in available.where(
-                                        (d) =>
-                                            d.personIds.contains(person) &&
-                                            {
-                                              ExperimentalDocumentKind.passport,
-                                              ExperimentalDocumentKind.taxPan,
-                                              ExperimentalDocumentKind.aadhaar,
-                                            }.contains(d.kind),
-                                      ))
-                                        ListTile(
-                                          leading: Icon(
-                                            docSafeDocumentIcon(doc.kind),
-                                          ),
-                                          title: Text(doc.name),
-                                          subtitle: Text(
-                                            doc.customTypeName ??
-                                                doc.kind.displayLabel,
-                                          ),
-                                          onTap: () => widget.openDocument(doc),
-                                        ),
-                                      if (!available.any(
-                                        (d) =>
-                                            d.personIds.contains(person) &&
-                                            {
-                                              ExperimentalDocumentKind.passport,
-                                              ExperimentalDocumentKind.taxPan,
-                                              ExperimentalDocumentKind.aadhaar,
-                                            }.contains(d.kind),
-                                      ))
-                                        const ListTile(
-                                          title: Text(
-                                            'No saved IDs for this member',
+                                ],
+                              ),
+                            ] else
+                              ExpansionTile(
+                                key: const ValueKey('tripTravelers'),
+                                shape: const Border(),
+                                collapsedShape: const Border(),
+                                tilePadding: EdgeInsets.zero,
+                                title: Row(
+                                  children: [
+                                    const Flexible(
+                                      child: Text('Traveller IDs'),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'About traveller IDs',
+                                      icon: const Icon(
+                                        Icons.info_outline_rounded,
+                                        size: 20,
+                                      ),
+                                      onPressed: () => showDialog<void>(
+                                        context: context,
+                                        builder: (_) => const AlertDialog(
+                                          title: Text('Traveller IDs'),
+                                          content: Text(
+                                            'Only Aadhar, PAN, driving licence and passport documents linked to each traveller appear here. Other documents stay in the trip’s document list.',
                                           ),
                                         ),
-                                    ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                subtitle: Text(
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                   ),
-                              ],
-                            ),
+                                  travelers.isEmpty
+                                      ? 'No members selected'
+                                      : travelers
+                                            .map((id) => people[id] ?? 'Member')
+                                            .join(', '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                children: [
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: DocSafeIconAction(
+                                      compact: true,
+                                      icon: Icons.person_add_alt_1_outlined,
+                                      label: 'Member',
+                                      tooltip: 'Manage trip members',
+                                      onPressed: pending ? null : chooseMembers,
+                                    ),
+                                  ),
+                                  for (final person in travelers)
+                                    ExpansionTile(
+                                      key: ValueKey('trip-person-$person'),
+                                      shape: const Border(),
+                                      collapsedShape: const Border(),
+                                      title: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: DocSafePerson(
+                                          wallet: widget.wallet,
+                                          personId: person,
+                                          nameColor: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                          name:
+                                              people[person] ?? 'Family member',
+                                        ),
+                                      ),
+                                      children: [
+                                        for (final doc in available.where(
+                                          (d) =>
+                                              d.personIds.contains(person) &&
+                                              {
+                                                ExperimentalDocumentKind
+                                                    .passport,
+                                                ExperimentalDocumentKind.taxPan,
+                                                ExperimentalDocumentKind
+                                                    .drivingLicence,
+                                                ExperimentalDocumentKind
+                                                    .aadhaar,
+                                              }.contains(d.kind),
+                                        ))
+                                          ListTile(
+                                            leading: Icon(
+                                              docSafeDocumentIcon(doc.kind),
+                                            ),
+                                            title: Text(doc.name),
+                                            subtitle: Text(
+                                              doc.customTypeName ??
+                                                  doc.kind.displayLabel,
+                                            ),
+                                            onTap: () =>
+                                                widget.openDocument(doc),
+                                          ),
+                                      ],
+                                    ),
+                                ],
+                              ),
                             const SizedBox(height: 28),
                             DocSafeDocumentSearch(
                               searchKey: const ValueKey('tripDocumentSearch'),
                               compactFilters: true,
                               trailing: DocSafeIconAction(
                                 compact: true,
-                                icon: Icons.note_add_outlined,
+                                icon: Icons.add_rounded,
                                 label: 'Document',
-                                tooltip: 'Add documents to trip',
+                                tooltip: isFolder
+                                    ? 'Add documents to folder'
+                                    : 'Add documents to trip',
                                 onPressed: pending ? null : addDocuments,
                               ),
                               controller: search,

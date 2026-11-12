@@ -296,6 +296,25 @@ class _UiReviewHostState extends State<UiReviewHost> {
       cancelSourceSelection: _cancelSource,
       waitForSourceForeground: _foreground,
       sourceIntakeAvailable: true,
+      shareServices: ExperimentalOriginalDownloadServices(
+        chooseTarget: (hint, register) async {
+          final target = UiReviewOriginalTarget(wallet!);
+          register(target);
+          return target;
+        },
+        cancelSelection: () async {},
+        waitForForeground: _foreground,
+        publish: () async {
+          await _dialog(
+            'Share preview',
+            const Text(
+              'On Android this opens the system app chooser. This browser review simulates the handoff and sends no file.',
+            ),
+            'Done',
+            (_, _) {},
+          );
+        },
+      ),
       originalDownloadServices: ExperimentalOriginalDownloadServices(
         chooseTarget: _chooseTarget,
         cancelSelection: _cancelTarget,

@@ -15,6 +15,7 @@ import java.util.UUID
  */
 class ExperimentalPrivateViewBridge(private val activity:FlutterActivity,
     private val channel:MethodChannel,private val roots:ExperimentalRootKeyBridge) {
+    var entryOnlySession = false
     private class Stage(val id:String,val enrollment:String,val store:ByteArray,val generation:Long,
         val buffer:ExperimentalPrivateViewBuffer) {
         var revoked=false; var busy=false
@@ -58,7 +59,7 @@ class ExperimentalPrivateViewBridge(private val activity:FlutterActivity,
                 val remaining=roots.freshPresenceMillis(enrollment,store,generation)
                 val buffer=ExperimentalPrivateViewBuffer(-1)
                 val owned=Stage(UUID.randomUUID().toString().replace("-",""),enrollment,store,generation,buffer)
-                stage=owned;main.postDelayed(expiry,remaining)
+                stage=owned;if(!entryOnlySession)main.postDelayed(expiry,remaining)
                 result.success(mapOf("view" to owned.id,"remainingMillis" to remaining));return
             }
             val owned=current(call)

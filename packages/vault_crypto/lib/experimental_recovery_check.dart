@@ -42,7 +42,9 @@ final class ExperimentalRecoveryCheck {
     required this.cancelSelection,
     required this.waitForForeground,
     this.onChanged,
+    this.reauthenticate = true,
   });
+  final bool reauthenticate;
   final ExperimentalWalletController wallet;
   final Future<ExperimentalKitSource?> Function() chooseSource;
   final Future<void> Function() cancelSelection, waitForForeground;
@@ -167,7 +169,7 @@ final class ExperimentalRecoveryCheck {
     ExperimentalWalletAction? verifiedAction;
     var verified = false;
     try {
-      await wallet.lock();
+      if (reauthenticate) await wallet.lock();
       _check();
       _state(ExperimentalRecoveryCheckPhase.choosing);
       _check();
@@ -180,7 +182,8 @@ final class ExperimentalRecoveryCheck {
         _check();
         _state(ExperimentalRecoveryCheckPhase.unlocking);
         _check();
-        await wallet.unlock();
+        if (reauthenticate || wallet.phase == ExperimentalWalletPhase.locked)
+          await wallet.unlock();
         _check();
         final listing = wallet.reviewedListing;
         if (listing == null || wallet.phase != ExperimentalWalletPhase.ready) {

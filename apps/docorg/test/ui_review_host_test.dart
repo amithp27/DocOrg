@@ -98,25 +98,23 @@ void main() {
     'review account options explicitly simulate login and open shared profile',
     (tester) async {
       await show(tester);
-      await tester
-          .widget<ExperimentalEnrolledWalletPage>(
-            find.byType(ExperimentalEnrolledWalletPage),
-          )
-          .controller
-          .lock();
-      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('User'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('Full name')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Open sign-in options'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Open sign-in options'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Continue with Google'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No Google or Apple account'), findsOneWidget);
       await tester.tap(find.widgetWithText(TextButton, 'Use preview account'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Unlock private profile'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Unlock preview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Preferred name (optional)'), findsWidgets);
+      expect(find.byKey(const ValueKey('Full name')), findsOneWidget);
       await tester.scrollUntilVisible(
         find.byTooltip('Add family member'),
         160,
@@ -141,12 +139,25 @@ void main() {
       await tester.tap(find.text('Sample passport'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('View document'));
-      await tester.pumpAndSettle();
-      expect(find.text('Preview unlock'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Unlock preview'));
+      await tester.pump();
+      expect(find.text('Preview unlock'), findsNothing);
       await waitFor(tester, find.byType(RawImage));
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Private document preview'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 35));
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      expect(find.bySemanticsLabel('Private document preview'), findsOneWidget);
+      expect(find.byTooltip('Unlock wallet'), findsNothing);
       await close(tester);
       expect(tester.takeException(), isNull);
     },
@@ -165,10 +176,9 @@ void main() {
       expect(find.text('Preview destination'), findsOneWidget);
       await tester.tap(find.widgetWithText(TextButton, 'Use preview folder'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Unlock preview'));
-      await tester.pumpAndSettle();
+      expect(find.text('Preview unlock'), findsNothing);
       expect(find.text('Downloaded'), findsOneWidget);
-      expect(find.byTooltip('Unlock wallet'), findsOneWidget);
+      expect(find.byTooltip('Unlock wallet'), findsNothing);
       await close(tester);
       expect(tester.takeException(), isNull);
     },
@@ -188,7 +198,7 @@ void main() {
         find.byKey(const ValueKey('editDocumentName')),
         'My fictional passport',
       );
-      await tester.tap(find.byTooltip('Save document name'));
+      await tester.tap(find.byTooltip('Save document changes'));
       await tester.pumpAndSettle();
       expect(find.text('My fictional passport'), findsOneWidget);
       expect(find.text('Sample passport'), findsNothing);
@@ -200,20 +210,18 @@ void main() {
     'family filter combines name search, shows selection and handles no matches',
     (tester) async {
       await show(tester);
-      await tester.tap(find.byTooltip('Filter by family member'));
+      expect(find.byTooltip('Filter by family member'), findsNothing);
+      await tester.tap(find.byTooltip('Search members'));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<String>, 'Anaya Example'),
-      );
+      await tester.tap(find.text('Anaya Example'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(Chip, 'Anaya Example'), findsOneWidget);
       final controller = tester
           .widget<ExperimentalEnrolledWalletPage>(
             find.byType(ExperimentalEnrolledWalletPage),
           )
           .controller;
       expect(controller.documents.length, 2);
-      expect(find.text('Sample Kerala trip'), findsOneWidget);
+      expect(find.text('Sample Kerala trip'), findsNothing);
       await tester.enterText(
         find.byKey(const ValueKey('storedDocumentSearch')),
         'insurance',
@@ -250,7 +258,14 @@ void main() {
       expect(find.text('Sample Kerala trip'), findsOneWidget);
       await tester.enterText(search, 'Anaya');
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Sample Kerala trip'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Sample Kerala trip'), findsOneWidget);
+      await tester.ensureVisible(search);
+      await tester.pumpAndSettle();
       await tester.enterText(search, 'Family insurance');
       await tester.pumpAndSettle();
       expect(find.text('Sample Kerala trip'), findsNothing);
@@ -312,7 +327,8 @@ void main() {
       final delete = tester.getRect(find.byTooltip('Delete trip'));
       expect(edit.left, greaterThan(heading.right));
       expect(delete.left, greaterThan(edit.left));
-      expect(edit.top, lessThan(heading.bottom));
+      expect(edit.center.dy, closeTo(heading.center.dy, 1));
+      expect(delete.center.dy, closeTo(heading.center.dy, 1));
       await tester.scrollUntilVisible(
         find.byTooltip('Add documents to trip'),
         140,

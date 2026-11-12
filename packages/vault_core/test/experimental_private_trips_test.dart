@@ -22,6 +22,49 @@ ExperimentalPrivateTrip trip({
 );
 void main() {
   test(
+    'folders use version 2 and preserve independent member tags and links',
+    () {
+      final folder = ExperimentalPrivateTrip(
+        id: id(8),
+        name: 'Meeting',
+        isFolder: true,
+        createdAtUtc: DateTime.utc(2026),
+        updatedAtUtc: DateTime.utc(2026),
+        travelerIds: {'self'},
+        documentIds: {id(2)},
+      );
+      final mixed = ExperimentalPrivateTrips([trip(), folder]);
+      expect(jsonDecode(utf8.decode(mixed.encode()))['version'], 2);
+      final restored = ExperimentalPrivateTrips.decode(mixed.encode());
+      expect(restored.trips.where((t) => t.isFolder).single.name, 'Meeting');
+      final unlinked = restored.withoutDocument(
+        id(2),
+        changedAtUtc: DateTime.utc(2026, 2),
+      );
+      expect(unlinked.trips.where((t) => t.isFolder).single.isFolder, isTrue);
+      expect(unlinked.trips.where((t) => t.isFolder).single.travelerIds, {
+        'self',
+      });
+      expect(
+        jsonDecode(
+          utf8.decode(ExperimentalPrivateTrips([trip()]).encode()),
+        )['version'],
+        1,
+      );
+      expect(
+        () => mixed.put(
+          ExperimentalPrivateTrip(
+            id: id(8),
+            name: 'Meeting',
+            createdAtUtc: DateTime.utc(2026),
+            updatedAtUtc: DateTime.utc(2026),
+          ),
+        ),
+        throwsStateError,
+      );
+    },
+  );
+  test(
     'trip snapshot owns references and roundtrips canonical Unicode metadata',
     () {
       final people = {'self'}, documents = {id(2)};

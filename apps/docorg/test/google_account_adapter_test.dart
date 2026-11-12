@@ -152,6 +152,7 @@ void main() {
         await tester.pumpWidget(
           DocSafeApp(
             home: ExperimentalEnrolledWalletPage(
+              requireSavedProfile: false,
               controller: wallet,
               accountAdapters: {ExperimentalAccountProvider.google: adapter},
             ),
@@ -161,7 +162,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(sdk.restores, 1);
         expect(sdk.signIns, 0);
-        expect(find.text('Fictional private name'), findsOneWidget);
+        expect(find.text('Fictional private name'), findsWidgets);
         sdk.failSignOut = true;
         await tester.scrollUntilVisible(
           find.byTooltip('Sign out of account'),
@@ -171,7 +172,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Sign out of account'));
         await tester.pumpAndSettle();
-        expect(wallet.phase, ExperimentalWalletPhase.locked);
+        expect(wallet.phase, ExperimentalWalletPhase.ready);
         expect(find.text('Fictional private name'), findsNothing);
         expect(find.text('Fictional relative'), findsNothing);
         expect(
@@ -267,6 +268,7 @@ void main() {
         await tester.pumpWidget(
           DocSafeApp(
             home: ExperimentalEnrolledWalletPage(
+              requireSavedProfile: false,
               controller: wallet,
               accountAdapters: {ExperimentalAccountProvider.google: adapter},
             ),

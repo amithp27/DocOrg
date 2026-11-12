@@ -353,3 +353,22 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Refresh localhost and replace the delivered APK with the tested build. Final tested APK including the 200%-text correction installed on S24; matching APK copied to Downloads. Installed/local/Downloads SHA256 all verified.
 - [x] Foreground plain-language safety diagram and add source-traced technical key/chunk/storage/upload/decryption/recovery diagrams in README.
 - [ ] Validate final text fix and the complete lifecycle/provider/export matrix on physical devices when available; keep current capacity guards until persistent paging/migrations are admitted.
+
+### Latest requested slice — 12 November (source and subsequently authorized phone testing)
+
+- [x] Entry biometric retained; workflow locks, repeated authentication and timeout locks disabled consistently in Dart/native paths; Lock control removed.
+- [x] Native Download and Android Share chooser wired to verified original-copy flow, scoped URI access and bounded cleanup.
+- [x] Document name and member tags edited in one encrypted catalog publication with identity ownership constraints.
+- [x] Mixed trip/document date ordering; universal search and Trips/Documents/Members scope controls.
+- [x] Local profile defaults to full name; family shown after save; clear member guidance; removed birth/address inputs.
+- [x] Select/Capture encrypted portraits and consistent small-face/name selectors; first Unicode initial in app colors when photo is absent/unreadable (source implemented; baseline and targeted portrait tests passed).
+- [x] Custom Folders with name/member tags/document links, without Traveller IDs.
+- [x] Quiet empty traveller IDs and contextual ID explanation including driving licence.
+- [x] Baseline logic/widget/native compile checks and README diagrams; initial slice APK installed and generated-file exports tested. Final follow-up build pending.
+
+Latest follow-ups complete: first-use profile until a saved name, Members scope distinct from User, single family caption/initial fallback, no Everyone on home, icon-only Sort/Trips/Documents/Members one row, no member means all documents, aligned trip heading/Edit/Delete, borderless traveller expansion, adjacent info, gold names and + Document. Final342appPASS/1SKIP, analyzer clean, responsive captures inspected390/411/1280, web/APK builds pass. Shared core140/crypto716PASS on unchanged code. Earlier fixture failures retained in logs.
+
+- [x] Final combined regression, responsive inspection and web refresh.
+- [x] Replace local/public APK, install on S24 and copy to Downloads; installed/local/Downloads SHA2562dad3142faa1aa2108647d61fc80044195625ff7bea952617c4568b572e4e20c match. No app data clear; wake setting restored0.
+- [x] Generated PNG Select/save/reopen, native Download/source hash equality, Share app chooser observed and cancelled without sending.
+- [ ] User review of final installed layout; first-run setup on physical device, recipient read-through, real camera and remaining provider/recovery matrix. Independent production QA remains open.

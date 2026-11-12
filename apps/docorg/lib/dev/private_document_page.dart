@@ -15,6 +15,7 @@ class ExperimentalPrivateDocumentPage extends StatefulWidget {
   const ExperimentalPrivateDocumentPage({
     super.key,
     required this.wallet,
+    this.workflowLocking = false,
     required this.revision,
     required this.scope,
     required this.documentId,
@@ -22,6 +23,7 @@ class ExperimentalPrivateDocumentPage extends StatefulWidget {
     required this.reviewedHead,
     required this.createView,
   });
+  final bool workflowLocking;
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
   final ExperimentalWalletAction scope;
@@ -52,7 +54,9 @@ class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !disposing) {
         final state = WidgetsBinding.instance.lifecycleState;
-        if (state != null && state != AppLifecycleState.resumed) {
+        if (widget.workflowLocking &&
+            state != null &&
+            state != AppLifecycleState.resumed) {
           didChangeAppLifecycleState(state);
         } else {
           unawaited(open());
@@ -64,8 +68,12 @@ class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) return;
-    conceal();
-    unawaited(widget.wallet.lock().catchError((Object _) {}));
+    if (widget.workflowLocking) {
+      conceal();
+      unawaited(widget.wallet.lock().catchError((Object _) {}));
+    }
+    // Entry-only authentication: app switching keeps this session and view.
+    // Route disposal and actual key/session revocation still release the view.
   }
 
   void conceal() {

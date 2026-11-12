@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:vault_crypto/experimental_wallet_controller.dart';
+
+import 'profile_photos.dart';
+
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
 
@@ -177,10 +181,12 @@ class ExperimentalTripMemberPicker extends StatefulWidget {
   const ExperimentalTripMemberPicker({
     super.key,
     required this.people,
+    this.wallet,
     required this.selected,
     required this.revision,
     required this.isCurrent,
   });
+  final ExperimentalWalletController? wallet;
   final Map<String, String> people;
   final Set<String> selected;
   final ValueNotifier<int> revision;
@@ -234,7 +240,17 @@ class _MemberState extends State<ExperimentalTripMemberPicker> {
                       children: [
                         for (final person in widget.people.entries)
                           CheckboxListTile(
-                            title: Text(person.value),
+                            title: widget.wallet == null
+                                ? Text(person.value)
+                                : Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: DocSafePerson(
+                                      wallet: widget.wallet!,
+                                      personId: person.key,
+                                      name: person.value,
+                                      selected: selected.contains(person.key),
+                                    ),
+                                  ),
                             value: selected.contains(person.key),
                             onChanged: (value) => setState(() {
                               if (value == true) {

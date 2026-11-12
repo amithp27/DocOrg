@@ -39,6 +39,8 @@ void main() {
     await tester.pumpWidget(
       DocSafeApp(
         home: ExperimentalEnrolledWalletPage(
+          requireSavedProfile: false,
+          workflowLocking: true,
           key: ObjectKey(wallet),
           controller: wallet,
           authenticationOwnsFocus: authenticationOwnsFocus,
@@ -77,7 +79,13 @@ void main() {
           files = Map.of(memory.data!.files);
       try {
         await tester.pumpWidget(
-          DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
+          DocSafeApp(
+            home: ExperimentalEnrolledWalletPage(
+              requireSavedProfile: false,
+              controller: wallet,
+              workflowLocking: true,
+            ),
+          ),
         );
         await tester.tap(find.byTooltip('Unlock wallet'));
         await tester.pumpAndSettle();
@@ -107,7 +115,13 @@ void main() {
       final head = Uint8List.fromList(memory.data!.head!),
           files = Map.of(memory.data!.files);
       await tester.pumpWidget(
-        DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
+        DocSafeApp(
+          home: ExperimentalEnrolledWalletPage(
+            requireSavedProfile: false,
+            controller: wallet,
+            workflowLocking: true,
+          ),
+        ),
       );
       await tester.tap(find.byTooltip('Unlock wallet'));
       await tester.pumpAndSettle();
@@ -239,7 +253,7 @@ void main() {
     await show(tester);
     await add();
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Lock wallet'));
+    await wallet.lock();
     await tester.pumpAndSettle();
     expect(find.text('Generated family record'), findsNothing);
     await tester.tap(find.byTooltip('Unlock wallet'));
@@ -318,7 +332,13 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
+      DocSafeApp(
+        home: ExperimentalEnrolledWalletPage(
+          requireSavedProfile: false,
+          controller: wallet,
+          workflowLocking: true,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(
@@ -365,6 +385,8 @@ void main() {
               textScaler: TextScaler.linear(2),
             ),
             child: ExperimentalEnrolledWalletPage(
+              requireSavedProfile: false,
+              workflowLocking: true,
               key: ObjectKey(wallet),
               controller: wallet,
             ),

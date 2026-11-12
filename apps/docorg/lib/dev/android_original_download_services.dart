@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 import 'experimental_android_original_target.dart';
+import 'experimental_android_document_source.dart';
 import 'original_download_services.dart';
 
 typedef ExperimentalOriginalDownloadScope = ({
@@ -12,17 +13,31 @@ typedef ExperimentalOriginalDownloadScope = ({
 final class ExperimentalAndroidOriginalDownloadServices {
   // Independently enforced by the native bridge. Change only after admission.
   static const realDownloadAdmitted = false;
+  static bool get enabledForBuild =>
+      realDownloadAdmitted ||
+      ExperimentalAndroidDocumentSource.developerIntakePilot;
 
   static ExperimentalOriginalDownloadServices create({
     required ExperimentalOriginalDownloadScope? Function() scope,
     required Future<void> Function() waitForForeground,
+    bool sharing = false,
     MethodChannel channel = const MethodChannel(
       ExperimentalAndroidOriginalTarget.channelName,
     ),
   }) {
     ExperimentalAndroidOriginalTarget? owner;
     var selecting = false;
+    final transport = sharing
+        ? const MethodChannel('docsafe.experimental.share_target')
+        : channel;
     return ExperimentalOriginalDownloadServices(
+      publish: sharing
+          ? () async {
+              final selected = owner;
+              if (selected == null) throw StateError('No verified share copy');
+              await selected.publishShare();
+            }
+          : null,
       chooseTarget: (hint, registerOwner) async {
         if (selecting || (owner != null && !owner!.isReleased)) {
           throw StateError('Original Download cleanup required');
@@ -55,7 +70,7 @@ final class ExperimentalAndroidOriginalDownloadServices {
               owner = value;
               registerOwner(value);
             },
-            channel: channel,
+            channel: transport,
           );
         } finally {
           selecting = false;

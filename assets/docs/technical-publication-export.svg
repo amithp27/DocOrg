@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1250" role="img" aria-labelledby="title desc">
+<title id="title">Technical: import, durable publication and export</title><desc id="desc">Upload generates file identity and key, encrypts chunks to unpublished ciphertext, installs catalog and verifies full candidate before atomic head publication. View/export pins current scope, verifies complete source, replays verified plaintext to private renderer or user-approved destination; Share grants one read-only temporary URI.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#F1CB7F"/></marker></defs>
+<rect width="1100" height="1250" rx="24" fill="#141820"/>
+<text x="550.0" y="48" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#F1CB7F">Technical: import, durable publication and export</text>
+<text x="280" y="100" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">IMPORT / WRITE</text>
+<text x="820" y="100" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">VIEW / DOWNLOAD / SHARE</text>
+<rect x="30" y="130" width="490" height="120" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="275.0" y="162" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Source + name/type/owners</text>
+<text x="275.0" y="191" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Freeze reviewed head and action.</text>
+<text x="275.0" y="216" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Fresh IDs and per-payload K_file.</text>
+<path d="M275 250L275 298" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="30" y="305" width="490" height="120" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
+<text x="275.0" y="337" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">Encrypt bounded 64 KiB chunks</text>
+<text x="275.0" y="366" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Secretstream + authenticated context.</text>
+<text x="275.0" y="391" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Accumulate ciphertext length/digest.</text>
+<path d="M275 425L275 473" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="30" y="480" width="490" height="120" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="275.0" y="512" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Install unpublished ciphertext</text>
+<text x="275.0" y="541" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">File objects first, then encrypted catalog.</text>
+<text x="275.0" y="566" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">K_file stays inside the catalog.</text>
+<path d="M275 600L275 648" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="30" y="655" width="490" height="120" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
+<text x="275.0" y="687" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">Verify complete candidate</text>
+<text x="275.0" y="716" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Read back catalog and file ciphertext.</text>
+<text x="275.0" y="741" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Reject changed, truncated or stale state.</text>
+<path d="M275 775L275 823" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="30" y="830" width="490" height="120" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="275.0" y="862" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Publish authenticated head</text>
+<text x="275.0" y="891" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">CAS expected head; fsync files.</text>
+<text x="275.0" y="916" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Atomic head replacement; fsync directory.</text>
+<rect x="580" y="130" width="490" height="120" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="825.0" y="162" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Existing authenticated entry session</text>
+<text x="825.0" y="191" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Pin exact document/payload/head.</text>
+<text x="825.0" y="216" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Unwrap catalog keys from live K_root.</text>
+<path d="M825 250L825 298" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="580" y="305" width="490" height="120" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
+<text x="825.0" y="337" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">Verify full selected source</text>
+<text x="825.0" y="366" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Expected IDs, length and digest.</text>
+<text x="825.0" y="391" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">All frames, FINAL and exact EOF.</text>
+<path d="M825 425L825 473" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="580" y="480" width="490" height="120" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="825.0" y="512" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Decrypt verified original</text>
+<text x="825.0" y="541" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Bounded replay + frame fingerprints.</text>
+<text x="825.0" y="566" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">No whole large file buffered in Dart.</text>
+<path d="M825 600L825 648" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="580" y="655" width="490" height="120" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
+<text x="825.0" y="687" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">Choose output boundary</text>
+<text x="825.0" y="716" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">View: private bounded renderer.</text>
+<text x="825.0" y="741" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Export: explicit plaintext consent.</text>
+<path d="M825 775L825 823" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="580" y="830" width="490" height="120" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="825.0" y="862" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Download / Share</text>
+<text x="825.0" y="891" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Download: chosen system destination.</text>
+<text x="825.0" y="916" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Share: read-only temporary FileProvider URI.</text>
+<rect x="30" y="1040" width="1040" height="120" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="550.0" y="1072" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Failure and recovery boundaries</text>
+<text x="550.0" y="1101" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Stale scope, altered bytes, missing FINAL or failed verification: reject the operation.</text>
+<text x="550.0" y="1126" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Uncertain publication: preserve originals and reopen/reconcile; never silently reset.</text>
+<text x="550.0" y="1151" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Exports are readable copies. Recipient copies / open handles cannot be recalled.</text>
+<text x="550" y="1210" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" fill="#B8BAC4">Share: new opens expire after 10 minutes; process death can defer cache cleanup until startup.</text>
+</svg>

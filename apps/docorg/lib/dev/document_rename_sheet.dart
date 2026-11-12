@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+
+import 'profile_photos.dart';
+
 import 'package:vault_crypto/experimental_wallet_controller.dart';
+import 'package:vault_core/experimental_document_draft.dart';
 
 import '../main.dart' show DocSafeIconAction;
 
@@ -10,17 +14,24 @@ class ExperimentalDocumentRenameSheet extends StatefulWidget {
     required this.revision,
     required this.action,
     required this.initialName,
+    required this.kind,
+    required this.people,
+    required this.personIds,
   });
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
   final ExperimentalWalletAction action;
   final String initialName;
+  final ExperimentalDocumentKind kind;
+  final Map<String, String> people;
+  final Set<String> personIds;
   @override
   State<ExperimentalDocumentRenameSheet> createState() => _RenameState();
 }
 
 class _RenameState extends State<ExperimentalDocumentRenameSheet> {
   late final name = TextEditingController(text: widget.initialName);
+  late final selected = Set<String>.of(widget.personIds);
   String? error;
   bool submitted = false;
   bool get current => widget.wallet.isCurrentAction(widget.action);
@@ -54,8 +65,12 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
       setState(() => error = 'Enter a name, up to 120 characters.');
       return;
     }
+    if (selected.isEmpty || !widget.people.keys.toSet().containsAll(selected)) {
+      setState(() => error = 'Choose who this document belongs to.');
+      return;
+    }
     submitted = true;
-    Navigator.pop(context, name.text.trim());
+    Navigator.pop(context, (name: name.text.trim(), personIds: selected));
   }
 
   @override
@@ -71,7 +86,7 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            current ? 'Edit document name' : 'Wallet locked',
+            current ? 'Edit document' : 'Wallet locked',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           if (current) ...[
@@ -87,11 +102,39 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
               ),
               onSubmitted: (_) => save(),
             ),
+            const SizedBox(height: 24),
+            const Text('Belongs to'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final person in widget.people.entries)
+                  DocSafePerson(
+                    wallet: widget.wallet,
+                    personId: person.key,
+                    name: person.value,
+                    selected: selected.contains(person.key),
+                    onTap: () => setState(() {
+                      final value = !selected.contains(person.key);
+                      if (widget.kind.isPersonalIdentity) {
+                        selected
+                          ..clear()
+                          ..add(person.key);
+                      } else if (value) {
+                        if (selected.length < 32) selected.add(person.key);
+                      } else {
+                        selected.remove(person.key);
+                      }
+                    }),
+                  ),
+              ],
+            ),
             const SizedBox(height: 16),
             DocSafeIconAction(
               icon: Icons.check_rounded,
               label: 'Save',
-              tooltip: 'Save document name',
+              tooltip: 'Save document changes',
               onPressed: save,
             ),
           ],

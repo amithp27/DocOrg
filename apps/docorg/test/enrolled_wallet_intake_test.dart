@@ -99,6 +99,7 @@ void main() {
     await tester.pumpWidget(
       DocSafeApp(
         home: ExperimentalEnrolledWalletPage(
+          requireSavedProfile: false,
           controller: wallet,
           sourceIntakeAvailable: true,
           developerInputPilot: pilot,

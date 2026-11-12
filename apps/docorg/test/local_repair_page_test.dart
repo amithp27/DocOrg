@@ -90,6 +90,7 @@ void main() {
       );
   Future<void> show(WidgetTester tester, {bool large = false}) async {
     final page = ExperimentalRecoveryPage(
+      workflowLocking: true,
       authenticationOwnsFocus: () => authFocus,
       services: ExperimentalRecoveryServices(
         createRepair: create,

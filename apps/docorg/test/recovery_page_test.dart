@@ -129,7 +129,9 @@ void main() {
     await tester.pumpWidget(
       DocSafeApp(
         home: ExperimentalEnrolledWalletPage(
+          requireSavedProfile: false,
           controller: wallet,
+          workflowLocking: true,
           authenticationOwnsFocus: () => authOwnsFocus,
           recoveryServices: enabled
               ? ExperimentalRecoveryServices(
@@ -201,13 +203,12 @@ void main() {
     );
     await tester.tap(find.byTooltip('User'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byTooltip('Continue with Google'), 80);
-    expect(find.byTooltip('Continue with Google'), findsOneWidget);
-    expect(find.byTooltip('Continue with Apple'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byTooltip('Backup & recovery').hitTestable(),
       100,
+      scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Backup & recovery').hitTestable());
     await tester.pumpAndSettle();
   }
@@ -652,6 +653,7 @@ void main() {
       await tester.pumpWidget(
         DocSafeApp(
           home: ExperimentalRecoveryPage(
+            workflowLocking: true,
             services: ExperimentalRecoveryServices(
               createRestore: (changed) =>
                   createRestore(changed, withoutWallet: true),
@@ -783,6 +785,7 @@ void main() {
         home: MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2)),
           child: ExperimentalRecoveryPage(
+            workflowLocking: true,
             services: ExperimentalRecoveryServices(
               createRestore: (changed) =>
                   createRestore(changed, withoutWallet: true),

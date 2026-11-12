@@ -59,11 +59,13 @@ class ExperimentalRecoveryPage extends StatefulWidget {
     this.revision,
     this.services,
     this.authenticationOwnsFocus,
+    this.workflowLocking = false,
   });
   final ExperimentalWalletController? wallet;
   final ValueNotifier<int>? revision;
   final ExperimentalRecoveryServices? services;
   final bool Function()? authenticationOwnsFocus;
+  final bool workflowLocking;
   @override
   State<ExperimentalRecoveryPage> createState() => _RecoveryState();
 }
@@ -110,6 +112,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!widget.workflowLocking) return;
     final ownAuth =
         state == AppLifecycleState.inactive &&
         (widget.wallet?.phase == ExperimentalWalletPhase.unlocking ||

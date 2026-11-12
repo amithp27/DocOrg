@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
     <application>
+        <provider android:name=".DocSafeShareProvider" android:authorities="${applicationId}.share" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/docsafe_share_paths" />
+        </provider>
         <!-- Debug-only, synthetic data; not part of release builds. -->
         <activity android:name=".MainActivity" android:enabled="${docSafeMainEnabled}" />
         <activity android:name=".KeystoreProbeActivity" android:exported="true" android:label="DocSafe security test" />

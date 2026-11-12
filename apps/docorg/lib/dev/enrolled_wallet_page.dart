@@ -2,6 +2,11 @@ import 'dart:math' show min;
 // Controlled generated-data UI. Never imported by normal main.dart.
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:vault_core/experimental_document_file_metadata.dart';
+
+import 'profile_photos.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
@@ -71,7 +76,10 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
     this.developerInputPilot = false,
     this.recoveryServices,
     this.originalDownloadServices,
+    this.shareServices,
     this.showDevelopmentNotice = true,
+    this.workflowLocking = false,
+    this.requireSavedProfile = true,
   }) : assert(!developerInputPilot || sourceIntakeAvailable),
        assert(
          !sourceIntakeAvailable ||
@@ -82,8 +90,11 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
   final bool sourceIntakeAvailable;
   final bool developerInputPilot;
   final ExperimentalRecoveryServices? recoveryServices;
-  final ExperimentalOriginalDownloadServices? originalDownloadServices;
+  final ExperimentalOriginalDownloadServices? originalDownloadServices,
+      shareServices;
   final bool showDevelopmentNotice;
+  final bool workflowLocking;
+  final bool requireSavedProfile;
   final Future<ExperimentalIntakeSource?> Function(ExperimentalIntakeRoute)?
   pickSource;
   final Future<void> Function()? cancelSourceSelection, waitForSourceForeground;
@@ -130,6 +141,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   ExperimentalWalletIntake? _intake;
   ExperimentalUserOriginalDownload? _download;
   String? _downloadGuidance;
+  String _searchScope = 'all';
   bool _inputProblem = false;
   String? _inputGuidance;
   ExperimentalWalletController get wallet => widget.controller;
@@ -160,7 +172,8 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   void _changed() {
     if (!mounted) return;
     final state = WidgetsBinding.instance.lifecycleState;
-    if (wallet.phase == ExperimentalWalletPhase.working &&
+    if (widget.workflowLocking &&
+        wallet.phase == ExperimentalWalletPhase.working &&
         state != null &&
         state != AppLifecycleState.resumed) {
       // A late review/SDK callback cannot start IO after the lifecycle event.
@@ -192,6 +205,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!widget.workflowLocking) return;
     if (state == AppLifecycleState.resumed) {
       if ((_away?.elapsed ?? Duration.zero) >= _backgroundGrace) {
         _expireBackgroundGrace();
@@ -241,6 +255,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     _clearBackgroundGrace();
     WidgetsBinding.instance.removeObserver(this);
     wallet.onChanged = null;
+    clearProfilePortraits(wallet);
     // Navigator-owned profile routes unmount after this home State. Let their
     // controllers detach before notifying account revocation during teardown.
     unawaited(
@@ -265,6 +280,163 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     }
   }
 
+  Future<void> _photo(String personId) async {
+    if (widget.pickSource == null ||
+        wallet.phase != ExperimentalWalletPhase.ready) {
+      return;
+    }
+    final action = wallet.beginAction(), head = wallet.reviewedListing!.head;
+    final route = await showModalBottomSheet<ExperimentalIntakeRoute>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 24,
+            children: [
+              DocSafeIconAction(
+                icon: Icons.photo_library_outlined,
+                label: 'Select',
+                tooltip: 'Select profile photo',
+                onPressed: () =>
+                    Navigator.pop(sheet, ExperimentalIntakeRoute.select),
+              ),
+              DocSafeIconAction(
+                icon: Icons.photo_camera_outlined,
+                label: 'Capture',
+                tooltip: 'Capture profile photo',
+                onPressed: () =>
+                    Navigator.pop(sheet, ExperimentalIntakeRoute.capture),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (route == null || !mounted || !wallet.isCurrentAction(action)) return;
+    ExperimentalIntakeSource? source;
+    final input = BytesBuilder(copy: true);
+    Uint8List? bytes, png;
+    ui.ImmutableBuffer? buffer;
+    ui.ImageDescriptor? descriptor;
+    ui.Codec? codec;
+    ui.Image? image;
+    try {
+      source = await widget.pickSource!(route);
+      if (source == null) return;
+      await widget.waitForSourceForeground?.call();
+      if (!wallet.isCurrentAction(action) ||
+          !listEquals(head, wallet.reviewedListing?.head)) {
+        throw StateError('Profile changed');
+      }
+      if (source.sizeHint != null && source.sizeHint! > 16 * 1024 * 1024) {
+        throw StateError('Photo too large');
+      }
+      var count = 0;
+      await for (final chunk in source.read()) {
+        if (!wallet.isCurrentAction(action) ||
+            chunk.length > 65536 ||
+            (count += chunk.length) > 16 * 1024 * 1024) {
+          throw StateError('Photo bounds');
+        }
+        input.add(chunk);
+      }
+      bytes = input.takeBytes();
+      buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      descriptor = await ui.ImageDescriptor.encoded(buffer);
+      if (descriptor.width * descriptor.height > 50000000) {
+        throw StateError('Photo dimensions');
+      }
+      final longest = descriptor.width > descriptor.height
+          ? descriptor.width
+          : descriptor.height;
+      codec = await descriptor.instantiateCodec(
+        targetWidth: (descriptor.width * 256 / longest).round().clamp(1, 256),
+        targetHeight: (descriptor.height * 256 / longest).round().clamp(1, 256),
+      );
+      final original = (await codec.getNextFrame()).image;
+      final recorder = ui.PictureRecorder();
+      final side = original.width < original.height
+          ? original.width.toDouble()
+          : original.height.toDouble();
+      Canvas(recorder).drawImageRect(
+        original,
+        Rect.fromLTWH(
+          (original.width - side) / 2,
+          (original.height - side) / 2,
+          side,
+          side,
+        ),
+        const Rect.fromLTWH(0, 0, 128, 128),
+        Paint()..filterQuality = FilterQuality.high,
+      );
+      final picture = recorder.endRecording();
+      try {
+        image = await picture.toImage(128, 128);
+      } finally {
+        original.dispose();
+        picture.dispose();
+      }
+      final encoded = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (encoded == null || encoded.lengthInBytes > maxPortraitBytes) {
+        throw StateError('Portrait bounds');
+      }
+      png = Uint8List.fromList(
+        encoded.buffer.asUint8List(
+          encoded.offsetInBytes,
+          encoded.lengthInBytes,
+        ),
+      );
+      if (!wallet.isCurrentAction(action) ||
+          !listEquals(head, wallet.reviewedListing?.head)) {
+        throw StateError('Profile changed');
+      }
+      final people =
+          wallet.reviewedListing?.household?.people ?? {'self': 'Myself'};
+      if (!people.containsKey(personId)) throw StateError('Member changed');
+      await wallet.importDocument(
+        plaintext: Stream.value(png),
+        sourceDisplayName: 'Profile photo.png',
+        friendlyName: '${people[personId]} photo',
+        customTypeName: profilePhotoType,
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {personId},
+        knownPeople: people.keys.toSet(),
+        fileMetadata: ExperimentalDocumentFileMetadata(
+          sourceName: 'Profile photo.png',
+          declaredMediaType: 'image/png',
+          importedAtUtc: DateTime.now().toUtc(),
+        ),
+        action: action,
+        reviewedHead: head,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Choose a JPEG or PNG photo up to 16 MiB. Your previous photo was kept.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      try {
+        await source?.close();
+      } finally {
+        image?.dispose();
+        codec?.dispose();
+        descriptor?.dispose();
+        buffer?.dispose();
+        bytes?.fillRange(0, bytes.length, 0);
+        png?.fillRange(0, png.length, 0);
+        final pending = input.takeBytes();
+        pending.fillRange(0, pending.length, 0);
+      }
+    }
+  }
+
   Future<void> _add() async {
     if (wallet.phase != ExperimentalWalletPhase.ready) return;
     if (_intake != null) {
@@ -273,10 +445,8 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     }
     final action = wallet.beginAction();
     final head = wallet.reviewedListing!.head;
-    final people = {
-      ...?wallet.reviewedListing!.household?.people,
-      'self': 'Myself',
-    };
+    final people =
+        wallet.reviewedListing!.household?.people ?? {'self': 'Myself'};
     final metadata =
         await showModalBottomSheet<ExperimentalDocumentIntakeMetadata>(
           context: context,
@@ -404,7 +574,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     }
     final route =
         directRoute ??
-        await showModalBottomSheet<ExperimentalIntakeRoute>(
+        await showModalBottomSheet<Object>(
           context: context,
           builder: (sheetContext) => SafeArea(
             child: Padding(
@@ -414,6 +584,13 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                 spacing: 24,
                 runSpacing: 16,
                 children: [
+                  if (replacing == null)
+                    DocSafeIconAction(
+                      icon: Icons.create_new_folder_outlined,
+                      label: 'Folder',
+                      tooltip: 'Create custom folder',
+                      onPressed: () => Navigator.pop(sheetContext, 'folder'),
+                    ),
                   DocSafeIconAction(
                     icon: Icons.folder_open_rounded,
                     label: 'Select',
@@ -438,6 +615,11 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
           ),
         );
     if (!mounted || route == null) return false;
+    if (route == 'folder') {
+      await _trip(null, true);
+      return false;
+    }
+    if (route is! ExperimentalIntakeRoute) return false;
     try {
       final outcome = replacing == null
           ? await input.start(route)
@@ -493,9 +675,12 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   Future<bool> _downloadOriginal(
     ExperimentalStoredDocument document,
     Uint8List head,
-    ExperimentalWalletAction action,
-  ) async {
-    final services = widget.originalDownloadServices;
+    ExperimentalWalletAction action, {
+    bool sharing = false,
+  }) async {
+    final services = sharing
+        ? widget.shareServices
+        : widget.originalDownloadServices;
     if (services == null ||
         _OriginalDownloadSlot.owner != null ||
         _intake?.isBusy == true ||
@@ -507,6 +692,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     Future<bool?>? consentResult;
     late final ExperimentalUserOriginalDownload flow;
     flow = ExperimentalUserOriginalDownload(
+      reauthenticate: widget.workflowLocking,
       wallet: wallet,
       reviewedAction: action,
       documentId: document.documentId,
@@ -525,7 +711,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                   wallet.phase == ExperimentalWalletPhase.ready &&
                   listEquals(head, wallet.reviewedListing?.head);
               return AlertDialog(
-                title: const Text('Download original?'),
+                title: Text(sharing ? 'Share original?' : 'Download original?'),
                 content: const Text(
                   'This saves a decrypted copy outside DocSafe. Other apps may be able to read it.',
                 ),
@@ -536,7 +722,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                   ),
                   TextButton(
                     onPressed: current ? () => navigator.pop(true) : null,
-                    child: const Text('Download'),
+                    child: Text(sharing ? 'Share' : 'Download'),
                   ),
                 ],
               );
@@ -567,8 +753,21 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     try {
       final saved = await flow.start();
       if (saved && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Downloaded')));
+        if (services.publish != null) {
+          if (!wallet.isCurrentAction(action) ||
+              !listEquals(head, wallet.reviewedListing?.head)) {
+            throw StateError('Share context changed');
+          }
+          await services.publish!();
+        }
+        if (!mounted) return saved;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              sharing ? 'Choose an app to share with' : 'Downloaded',
+            ),
+          ),
+        );
       }
       return saved;
     } on ExperimentalOriginalCopyFailure catch (error) {
@@ -609,11 +808,16 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       MaterialPageRoute(
         builder: (_) => _PersistedDetail(
           document: document,
+          workflowLocking: widget.workflowLocking,
           scope: scope,
           wallet: wallet,
           revision: _revision,
           reviewedHead: head,
           createView: widget.privateViewFactory,
+          share: widget.shareServices == null
+              ? null
+              : (action) =>
+                    _downloadOriginal(document, head, action, sharing: true),
           download: widget.originalDownloadServices == null
               ? null
               : (action) => _downloadOriginal(document, head, action),
@@ -640,13 +844,17 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
 
   bool _sameTrip(ExperimentalPrivateTrip a, ExperimentalPrivateTrip b) =>
       a.id == b.id &&
+      a.isFolder == b.isFolder &&
       a.name == b.name &&
       a.createdAtUtc == b.createdAtUtc &&
       a.updatedAtUtc == b.updatedAtUtc &&
       setEquals(a.travelerIds, b.travelerIds) &&
       setEquals(a.documentIds, b.documentIds);
 
-  Future<void> _trip([ExperimentalPrivateTrip? trip]) async {
+  Future<void> _trip([
+    ExperimentalPrivateTrip? trip,
+    bool folder = false,
+  ]) async {
     var next = trip;
     while (wallet.phase == ExperimentalWalletPhase.ready) {
       if (!mounted) return;
@@ -657,6 +865,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
             wallet: wallet,
             revision: _revision,
             trip: next,
+            folder: folder,
             openDocument: _open,
             canUpload: _intake != null,
           ),
@@ -690,6 +899,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
               await wallet.putTrip(
                 trip: ExperimentalPrivateTrip(
                   id: latest.id,
+                  isFolder: latest.isFolder,
                   name: latest.name,
                   createdAtUtc: latest.createdAtUtc,
                   updatedAtUtc: now.isBefore(latest.updatedAtUtc)
@@ -732,11 +942,153 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     }
   }
 
+  List<Widget> _results(List<ExperimentalPrivateTrip> trips, bool ready) {
+    final rows = <({DateTime date, String id, Widget child})>[];
+    if (_searchScope == 'user') {
+      final people =
+          wallet.reviewedListing?.household?.people ?? {'self': 'Myself'};
+      return [
+        for (final person in people.entries.where(
+          (p) =>
+              p.value.toLowerCase().contains(wallet.query.trim().toLowerCase()),
+        ))
+          Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: !ready
+                  ? null
+                  : () {
+                      _search.clear();
+                      wallet.setQuery('');
+                      wallet.setPersonFilter(person.key);
+                      setState(() => _searchScope = 'documents');
+                    },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    DocSafePerson(
+                      wallet: wallet,
+                      personId: person.key,
+                      name: person.value,
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(child: Text('View documents')),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ];
+    }
+    if (_searchScope != 'trips') {
+      for (final doc in wallet.documents) {
+        rows.add((
+          date: doc.createdAtUtc,
+          id: 'd:${_id(doc.documentId)}',
+          child: Card(
+            color: panel,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 12,
+              ),
+              leading: Icon(docSafeDocumentIcon(doc.kind), color: accent),
+              title: Text(doc.name),
+              subtitle: Text(
+                '${doc.customTypeName ?? _kindLabel(doc.kind)} · ${doc.fileCount} file${doc.fileCount == 1 ? '' : 's'}',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: ready ? () => _open(doc) : null,
+            ),
+          ),
+        ));
+      }
+    }
+    for (final trip in trips.where(
+      (t) => _searchScope != 'trips' || !t.isFolder,
+    )) {
+      if (_searchScope == 'documents' && !trip.isFolder) continue;
+      rows.add((
+        date: trip.createdAtUtc,
+        id: 't:${trip.id}',
+        child: Card(
+          color: panel,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 12,
+            ),
+            leading: Icon(
+              trip.isFolder
+                  ? Icons.folder_outlined
+                  : Icons.flight_takeoff_rounded,
+              color: accent,
+            ),
+            title: Text(trip.name),
+            subtitle: Text(
+              '${trip.documentIds.length} documents · ${trip.travelerIds.length} ${trip.isFolder ? 'members' : 'travelers'}',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: ready ? () => _trip(trip) : null,
+          ),
+        ),
+      ));
+    }
+    rows.sort((a, b) {
+      final time = a.date.compareTo(b.date);
+      final order = time != 0 ? time : a.id.compareTo(b.id);
+      return wallet.newestFirst ? -order : order;
+    });
+    if (rows.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 44),
+          child: Text(
+            wallet.query.isEmpty &&
+                    wallet.personFilter == null &&
+                    _searchScope == 'all'
+                ? 'No documents yet'
+                : 'No matching results',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: muted),
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final row in rows)
+        Padding(padding: const EdgeInsets.only(bottom: 12), child: row.child),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: _revision,
     builder: (context, _, child) {
       final ready = wallet.phase == ExperimentalWalletPhase.ready;
+      final profile = wallet.reviewedListing?.household?.profile;
+      final hasSavedName =
+          profile?.officialName?.trim().isNotEmpty == true ||
+          profile?.preferredName?.trim().isNotEmpty == true;
+      if (widget.requireSavedProfile && hasMetadata && !hasSavedName) {
+        return ExperimentalEnrolledAccountPage(
+          key: const ValueKey('initialProfile'),
+          initialSetup: true,
+          workflowLocking: widget.workflowLocking,
+          wallet: wallet,
+          revision: _revision,
+          account: _account,
+          uploadPhoto: widget.sourceIntakeAvailable ? _photo : null,
+          adapters: widget.accountAdapters,
+          recoveryServices: widget.recoveryServices,
+          authenticationOwnsFocus: widget.authenticationOwnsFocus,
+        );
+      }
       final trips =
           [...?wallet.reviewedListing?.trips?.trips].where((trip) {
             final query = wallet.query.trim().toLowerCase();
@@ -832,9 +1184,13 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                           context,
                           MaterialPageRoute(
                             builder: (_) => ExperimentalEnrolledAccountPage(
+                              workflowLocking: widget.workflowLocking,
                               wallet: wallet,
                               revision: _revision,
                               account: _account,
+                              uploadPhoto: widget.sourceIntakeAvailable
+                                  ? _photo
+                                  : null,
                               adapters: widget.accountAdapters,
                               recoveryServices: widget.recoveryServices,
                               authenticationOwnsFocus:
@@ -859,68 +1215,14 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                     _WalletSearchTools(
                       wallet: wallet,
                       controller: _search,
-                      onLock: () => _safely(wallet.lock),
+                      scope: _searchScope,
+                      onScopeChanged: (value) =>
+                          setState(() => _searchScope = value),
                     ),
                     const SizedBox(height: 20),
                     if (wallet.phase == ExperimentalWalletPhase.working)
                       const LinearProgressIndicator(),
-                    for (final trip in trips)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Card(
-                          color: panel,
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 12,
-                            ),
-                            leading: const Icon(
-                              Icons.flight_takeoff_rounded,
-                              color: accent,
-                            ),
-                            title: Text(trip.name),
-                            subtitle: Text(
-                              '${trip.documentIds.length} documents · ${trip.travelerIds.length} travelers',
-                            ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: ready ? () => _trip(trip) : null,
-                          ),
-                        ),
-                      ),
-                    if (wallet.documents.isEmpty && trips.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 44),
-                        child: Text(
-                          wallet.query.isEmpty && wallet.personFilter == null
-                              ? 'No documents yet'
-                              : 'No matching results',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: muted),
-                        ),
-                      ),
-                    for (final doc in wallet.documents)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Card(
-                          color: panel,
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 12,
-                            ),
-                            leading: Icon(
-                              docSafeDocumentIcon(doc.kind),
-                              color: accent,
-                            ),
-                            title: Text(doc.name),
-                            subtitle: Text(
-                              '${doc.customTypeName ?? _kindLabel(doc.kind)} · ${doc.fileCount} file${doc.fileCount == 1 ? "" : "s"}',
-                            ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: ready ? () => _open(doc) : null,
-                          ),
-                        ),
-                      ),
+                    ..._results(trips, ready),
                   ] else ...[
                     const SizedBox(height: 64),
                     const Icon(
@@ -1035,18 +1337,21 @@ class _WalletSearchTools extends StatelessWidget {
   const _WalletSearchTools({
     required this.wallet,
     required this.controller,
-    required this.onLock,
+    required this.scope,
+    required this.onScopeChanged,
   });
   final ExperimentalWalletController wallet;
   final TextEditingController controller;
-  final VoidCallback onLock;
+  final String scope;
+  final ValueChanged<String> onScopeChanged;
+
   bool get active =>
       wallet.phase == ExperimentalWalletPhase.ready ||
       wallet.phase == ExperimentalWalletPhase.working;
   @override
   Widget build(BuildContext context) {
     final people = <String, String>{
-      'self': 'Myself',
+      'self': wallet.reviewedListing?.household?.people['self'] ?? 'Myself',
       for (final entry
           in wallet.reviewedListing?.household?.people.entries ??
               const <MapEntry<String, String>>[])
@@ -1054,7 +1359,10 @@ class _WalletSearchTools extends StatelessWidget {
     };
     return DocSafeDocumentSearch(
       filterAlignment: WrapAlignment.center,
-      hint: 'Search documents, family or trips',
+      compactFilters: true,
+      showPersonFilter: false,
+      sortIconOnly: true,
+      hint: 'Search names, file types, members or trips',
       searchKey: const ValueKey('storedDocumentSearch'),
       controller: controller,
       enabled: active,
@@ -1064,12 +1372,33 @@ class _WalletSearchTools extends StatelessWidget {
       onPersonChanged: wallet.setPersonFilter,
       newestFirst: wallet.newestFirst,
       onSortChanged: wallet.setNewestFirst,
-      trailing: DocSafeIconAction(
-        icon: Icons.lock_outline_rounded,
-        label: 'Lock',
-        tooltip: 'Lock wallet',
-        onPressed: onLock,
-      ),
+      actions: [
+        for (final item in const [
+          ('trips', Icons.flight_takeoff_rounded, 'Trips'),
+          ('documents', Icons.description_outlined, 'Documents'),
+          ('user', Icons.people_outline_rounded, 'Members'),
+        ])
+          Semantics(
+            selected: scope == item.$1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scope == item.$1
+                    ? Theme.of(context).colorScheme.primary
+                          .withValues(alpha: .16)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: DocSafeIconAction(
+                compact: true,
+                icon: item.$2,
+                label: item.$3,
+                tooltip: 'Search ${item.$3.toLowerCase()}',
+                onPressed: () =>
+                    onScopeChanged(scope == item.$1 ? 'all' : item.$1),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1077,6 +1406,7 @@ class _WalletSearchTools extends StatelessWidget {
 class _PersistedDetail extends StatefulWidget {
   const _PersistedDetail({
     required this.document,
+    this.workflowLocking = false,
     required this.scope,
     required this.wallet,
     required this.revision,
@@ -1084,7 +1414,9 @@ class _PersistedDetail extends StatefulWidget {
     this.createView,
     this.replace,
     this.download,
+    this.share,
   });
+  final bool workflowLocking;
   final ExperimentalStoredDocument document;
   final ExperimentalWalletAction scope;
   final ExperimentalWalletController wallet;
@@ -1092,7 +1424,7 @@ class _PersistedDetail extends StatefulWidget {
   final Uint8List reviewedHead;
   final ExperimentalPrivateDocumentView Function()? createView;
   final Future<bool> Function(ExperimentalWalletAction action)? replace;
-  final Future<bool> Function(ExperimentalWalletAction action)? download;
+  final Future<bool> Function(ExperimentalWalletAction action)? download, share;
   @override
   State<_PersistedDetail> createState() => _PersistedDetailState();
 }
@@ -1120,10 +1452,12 @@ class _PersistedDetailState extends State<_PersistedDetail> {
     }
     setState(() => viewStarting = true);
     try {
-      // Re-enter existing root custody through actual platform authentication;
-      // account sign-in or a long-lived general wallet unlock is insufficient.
-      await wallet.lock();
-      await wallet.unlock();
+      // Optional strict policy re-enters custody; the normal entry-only
+      // policy retains the existing authenticated session.
+      if (widget.workflowLocking) {
+        await wallet.lock();
+        await wallet.unlock();
+      }
       if (!mounted ||
           wallet.phase != ExperimentalWalletPhase.ready ||
           !listEquals(wallet.reviewedListing?.head, widget.reviewedHead)) {
@@ -1135,6 +1469,7 @@ class _PersistedDetailState extends State<_PersistedDetail> {
         MaterialPageRoute(
           builder: (_) => ExperimentalPrivateDocumentPage(
             wallet: wallet,
+            workflowLocking: widget.workflowLocking,
             revision: revision,
             scope: scope,
             documentId: document.documentId,
@@ -1156,16 +1491,21 @@ class _PersistedDetailState extends State<_PersistedDetail> {
       return;
     }
     final action = wallet.beginAction();
-    final value = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => ExperimentalDocumentRenameSheet(
-        wallet: wallet,
-        revision: revision,
-        action: action,
-        initialName: document.name,
-      ),
-    );
+    final value =
+        await showModalBottomSheet<({String name, Set<String> personIds})>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => ExperimentalDocumentRenameSheet(
+            wallet: wallet,
+            revision: revision,
+            action: action,
+            initialName: document.name,
+            kind: document.kind,
+            people:
+                wallet.reviewedListing?.household?.people ?? {'self': 'Myself'},
+            personIds: document.personIds,
+          ),
+        );
     if (!mounted ||
         value == null ||
         !current ||
@@ -1176,7 +1516,8 @@ class _PersistedDetailState extends State<_PersistedDetail> {
       await wallet.renameDocument(
         documentId: document.documentId,
         reviewedHead: widget.reviewedHead,
-        name: value,
+        name: value.name,
+        personIds: value.personIds,
         action: action,
       );
       if (mounted) {
@@ -1264,19 +1605,20 @@ class _PersistedDetailState extends State<_PersistedDetail> {
     }
   }
 
-  Future<void> _downloadOriginal() async {
+  Future<void> _downloadOriginal({bool sharing = false}) async {
+    final callback = sharing ? widget.share : widget.download;
     if (!current ||
         viewStarting ||
         replacementStarting ||
         downloadStarting ||
-        widget.download == null ||
+        callback == null ||
         document.fileCount != 1 ||
         wallet.phase != ExperimentalWalletPhase.ready) {
       return;
     }
     setState(() => downloadStarting = true);
     try {
-      await widget.download!(scope);
+      await callback(scope);
       if (!mounted) return;
       if (wallet.phase != ExperimentalWalletPhase.ready ||
           !listEquals(widget.reviewedHead, wallet.reviewedListing?.head)) {
@@ -1369,10 +1711,25 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                                             ? _editName
                                             : null,
                                       ),
-                                      const DocSafeIconAction(
+                                      DocSafeIconAction(
                                         icon: Icons.share_outlined,
                                         label: 'Share',
-                                        tooltip: 'Sharing not connected',
+                                        tooltip: widget.share == null
+                                            ? 'Sharing not connected'
+                                            : 'Share document',
+                                        onPressed:
+                                            widget.share == null ||
+                                                viewStarting ||
+                                                replacementStarting ||
+                                                downloadStarting ||
+                                                wallet.phase !=
+                                                    ExperimentalWalletPhase
+                                                        .ready ||
+                                                document.fileCount != 1
+                                            ? null
+                                            : () => _downloadOriginal(
+                                                sharing: true,
+                                              ),
                                       ),
                                       DocSafeIconAction(
                                         icon: Icons.download_outlined,

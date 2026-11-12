@@ -282,7 +282,7 @@ Future<void> deleteExperimentalDocument({
 
 /// Atomically encrypt profile/family metadata in the same catalog head as all
 /// active references. This does not sign in a provider or delete retained history.
-/// Rename only: preserve identity, owners, type, dates, keys, payloads and links.
+/// Atomic name/owner edit; preserve identity, type, dates, keys, assets and links.
 Future<void> renameExperimentalDocument({
   required SodiumSumo sodium,
   required SecureKey rootKey,
@@ -291,10 +291,12 @@ Future<void> renameExperimentalDocument({
   required Uint8List expectedHead,
   required Uint8List documentId,
   required String name,
+  Set<String>? personIds,
   required void Function(void Function()? revoke) registerKeyRevocation,
 }) {
   if (documentId.length != 16 || name.trim().isEmpty)
     throw ArgumentError('Document rename bounds');
+  final selectedPeople = personIds == null ? null : Set<String>.of(personIds);
   final id = _hex(Uint8List.fromList(documentId)), chosen = name.trim();
   return _rewriteExperimentalWallet(
     sodium: sodium,
@@ -306,6 +308,20 @@ Future<void> renameExperimentalDocument({
     rewrite: (documents, household, trips) {
       if (!documents.any((doc) => _hex(doc.documentId) == id))
         throw StateError('Document changed');
+      final original = documents.singleWhere(
+        (doc) => _hex(doc.documentId) == id,
+      );
+      if (selectedPeople != null) {
+        ExperimentalDocumentDraft(
+          id: id,
+          kind: original.kind,
+          name: chosen,
+          personIds: selectedPeople,
+        );
+        final known = household?.personIds ?? {'self'};
+        if (!known.containsAll(selectedPeople))
+          throw StateError('Unknown family member');
+      }
       return (
         documents: [
           for (final doc in documents)
@@ -317,7 +333,7 @@ Future<void> renameExperimentalDocument({
                 name: chosen,
                 kind: doc.kind,
                 createdAtUtc: doc.createdAtUtc,
-                personIds: doc.personIds,
+                personIds: selectedPeople ?? doc.personIds,
                 assets: doc.assets,
                 customTypeName: doc.customTypeName,
               ),

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1240" role="img" aria-labelledby="title desc">
+<title id="title">Your document: upload to download</title><desc id="desc">Select or capture a file. Encrypt a copy with its own random key, verify it and save ciphertext privately. Authenticate on entry, verify and decrypt only a selected file. View privately or confirm a readable download/share copy. Original and exported copies remain outside wallet protection.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#F1CB7F"/></marker></defs>
+<rect width="760" height="1240" rx="24" fill="#141820"/>
+<text x="380.0" y="48" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#F1CB7F">Your document: upload to download</text>
+<rect x="50" y="85" width="660" height="110" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="380.0" y="117" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">1  Select a file or capture a photo</text>
+<text x="380.0" y="146" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Choose its name, type and family members.</text>
+<text x="380.0" y="171" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">The selected original is not deleted.</text>
+<path d="M380 195L380 225" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="230" width="660" height="110" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
+<text x="380.0" y="262" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">2  Encrypt a copy</text>
+<text x="380.0" y="291" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">A new random key protects this file.</text>
+<text x="380.0" y="316" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Encryption also makes changes detectable.</text>
+<path d="M380 340L380 370" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="375" width="660" height="110" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
+<text x="380.0" y="407" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">3  Verify, then save privately</text>
+<text x="380.0" y="436" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Check the encrypted copy before publishing it.</text>
+<text x="380.0" y="461" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Files, names and family details are encrypted.</text>
+<rect x="50" y="515" width="660" height="110" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="380.0" y="547" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Who protects the keys?</text>
+<text x="380.0" y="576" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Android Keystore protects the wallet master key.</text>
+<text x="380.0" y="601" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">That master key protects the individual file keys.</text>
+<path d="M380 625L380 655" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="660" width="660" height="110" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="380.0" y="692" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">4  Open DocSafe and choose a file</text>
+<text x="380.0" y="721" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Phone authentication unlocks the entry session.</text>
+<text x="380.0" y="746" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Search reads metadata, not every original file.</text>
+<path d="M380 770L380 800" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="805" width="660" height="110" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
+<text x="380.0" y="837" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">5  Check and decrypt the selected file</text>
+<text x="380.0" y="866" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Wrong key, altered or incomplete file? Stop.</text>
+<text x="380.0" y="891" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Only a fully verified file is accepted.</text>
+<path d="M260 915L205 955" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M500 915L555 955" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="960" width="310" height="110" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="205.0" y="992" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">View inside DocSafe</text>
+<text x="205.0" y="1021" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Private temporary view.</text>
+<text x="205.0" y="1046" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Encrypted original stays safe.</text>
+<rect x="400" y="960" width="310" height="110" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="555.0" y="992" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Download or Share</text>
+<text x="555.0" y="1021" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Confirm a readable copy.</text>
+<text x="555.0" y="1046" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Outside wallet protection.</text>
+<rect x="50" y="1100" width="660" height="95" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
+<text x="380.0" y="1132" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Moving to a new phone?</text>
+<text x="380.0" y="1161" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Keep an encrypted backup and its separate recovery key.</text>
+<text x="380" y="1220" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#B8BAC4">Experimental Android implementation; device export validation remains pending.</text>
+</svg>

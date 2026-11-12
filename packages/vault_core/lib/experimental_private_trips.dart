@@ -30,6 +30,7 @@ final class ExperimentalPrivateTrip {
     required String name,
     required this.createdAtUtc,
     required this.updatedAtUtc,
+    this.isFolder = false,
     Set<String> travelerIds = const {},
     Set<String> documentIds = const {},
   }) : id = _id(id),
@@ -50,6 +51,7 @@ final class ExperimentalPrivateTrip {
     }
   }
   final String id, name;
+  final bool isFolder;
   final DateTime createdAtUtc, updatedAtUtc;
   final Set<String> travelerIds, documentIds;
 
@@ -60,6 +62,7 @@ final class ExperimentalPrivateTrip {
     'updated': updatedAtUtc.millisecondsSinceEpoch,
     'travelers': travelerIds.toList()..sort(),
     'documents': documentIds.toList()..sort(),
+    if (isFolder) 'folder': true,
   };
 }
 
@@ -77,7 +80,8 @@ final class ExperimentalPrivateTrips {
 
   ExperimentalPrivateTrips put(ExperimentalPrivateTrip next) {
     for (final previous in trips.where((t) => t.id == next.id)) {
-      if (previous.createdAtUtc != next.createdAtUtc ||
+      if (previous.isFolder != next.isFolder ||
+          previous.createdAtUtc != next.createdAtUtc ||
           next.updatedAtUtc.isBefore(previous.updatedAtUtc)) {
         throw StateError('Trip creation/time cannot be rewritten');
       }
@@ -105,6 +109,7 @@ final class ExperimentalPrivateTrips {
       else
         ExperimentalPrivateTrip(
           id: trip.id,
+          isFolder: trip.isFolder,
           name: trip.name,
           createdAtUtc: trip.createdAtUtc,
           updatedAtUtc: changedAtUtc.isBefore(trip.updatedAtUtc)
@@ -132,7 +137,7 @@ final class ExperimentalPrivateTrips {
     final bytes = Uint8List.fromList(
       utf8.encode(
         jsonEncode({
-          'version': 1,
+          'version': trips.any((trip) => trip.isFolder) ? 2 : 1,
           'trips': [for (final trip in ordered) trip.toJson()],
         }),
       ),
@@ -149,7 +154,7 @@ final class ExperimentalPrivateTrips {
       final root = jsonDecode(utf8.decode(bytes, allowMalformed: false));
       if (root is! Map ||
           root.length != 2 ||
-          root['version'] != 1 ||
+          ![1, 2].contains(root['version']) ||
           root['trips'] is! List ||
           (root['trips'] as List).length > maxTrips)
         throw const FormatException('Unsupported trip registry');
@@ -166,7 +171,10 @@ final class ExperimentalPrivateTrips {
         for (final raw in root['trips'] as List)
           () {
             if (raw is! Map ||
-                raw.length != 6 ||
+                (raw.length != 6 &&
+                    !(root['version'] == 2 &&
+                        raw.length == 7 &&
+                        raw['folder'] == true)) ||
                 raw['id'] is! String ||
                 raw['name'] is! String ||
                 raw['created'] is! int ||
@@ -174,6 +182,7 @@ final class ExperimentalPrivateTrips {
               throw const FormatException('Trip fields');
             return ExperimentalPrivateTrip(
               id: raw['id'] as String,
+              isFolder: raw['folder'] == true,
               name: raw['name'] as String,
               createdAtUtc: DateTime.fromMillisecondsSinceEpoch(
                 raw['created'] as int,

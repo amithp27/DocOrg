@@ -98,6 +98,8 @@ void main() {
     await tester.pumpWidget(
       DocSafeApp(
         home: ExperimentalEnrolledWalletPage(
+          requireSavedProfile: false,
+          workflowLocking: true,
           key: ObjectKey(wallet),
           controller: wallet,
           originalDownloadServices: admitted ? supplied ?? services() : null,
@@ -307,6 +309,8 @@ void main() {
       await tester.pumpWidget(
         DocSafeApp(
           home: ExperimentalEnrolledWalletPage(
+            requireSavedProfile: false,
+            workflowLocking: true,
             key: ObjectKey(wallet),
             controller: wallet,
           ),

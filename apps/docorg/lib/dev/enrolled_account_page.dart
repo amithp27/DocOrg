@@ -11,6 +11,7 @@ import 'package:vault_crypto/experimental_wallet_controller.dart';
 
 import '../main.dart' show DocSafeIconAction, muted;
 import 'recovery_page.dart';
+import 'profile_photos.dart';
 import '../widgets/action_card.dart';
 
 class ExperimentalEnrolledAccountPage extends StatefulWidget {
@@ -22,22 +23,25 @@ class ExperimentalEnrolledAccountPage extends StatefulWidget {
     this.adapters = const {},
     this.recoveryServices,
     this.authenticationOwnsFocus,
+    this.uploadPhoto,
+    this.workflowLocking = false,
+    this.initialSetup = false,
   });
+  final bool workflowLocking;
+  final bool initialSetup;
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
   final ExperimentalAccountSession account;
   final Map<ExperimentalAccountProvider, ExperimentalAccountAdapter> adapters;
   final ExperimentalRecoveryServices? recoveryServices;
   final bool Function()? authenticationOwnsFocus;
+  final Future<void> Function(String personId)? uploadPhoto;
   @override
   State<ExperimentalEnrolledAccountPage> createState() => _AccountState();
 }
 
 class _AccountState extends State<ExperimentalEnrolledAccountPage> {
-  final preferred = TextEditingController(),
-      official = TextEditingController(),
-      birth = TextEditingController(),
-      address = TextEditingController();
+  final official = TextEditingController();
   ExperimentalWalletAction? scope;
   ExperimentalPrivateHousehold? household;
   Uint8List? reviewedHead;
@@ -49,6 +53,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     MaterialPageRoute(
       builder: (_) => ExperimentalRecoveryPage(
         wallet: widget.wallet,
+        workflowLocking: widget.workflowLocking,
         revision: widget.revision,
         services: widget.recoveryServices,
         authenticationOwnsFocus: widget.authenticationOwnsFocus,
@@ -60,10 +65,17 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     super.initState();
     widget.revision.addListener(changed);
     widget.account.addListener(accountChanged);
-    if (widget.account.canAccessProfile) _load();
     final managed = widget.adapters.values
         .whereType<ExperimentalManagedAccountAdapter>()
         .toList();
+
+    if (!widget.account.canAccessProfile &&
+        !widget.account.needsProviderSignOut &&
+        !widget.account.isPending &&
+        managed.isEmpty) {
+      widget.account.skipLogin();
+    }
+    if (widget.account.canAccessProfile) _load();
     if (!widget.account.canAccessProfile &&
         !widget.account.needsProviderSignOut &&
         managed.length == 1) {
@@ -84,10 +96,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
         widget.wallet.reviewedListing!.household ??
         ExperimentalPrivateHousehold(profile: ExperimentalPrivateProfile());
     final profile = household!.profile;
-    preferred.text = profile.preferredName ?? '';
-    official.text = profile.officialName ?? '';
-    birth.text = profile.birthDate ?? '';
-    address.text = profile.address ?? '';
+    official.text = profile.officialName ?? profile.preferredName ?? '';
     dirty = false;
     error = null;
   }
@@ -95,13 +104,11 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
   void changed() {
     if (!mounted) return;
     if (!current) {
-      preferred.clear();
       official.clear();
-      birth.clear();
-      address.clear();
       household = null;
       reviewedHead = null;
       dirty = false;
+      if (widget.initialSetup) _load();
     }
     setState(() {});
   }
@@ -111,15 +118,12 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     if (!widget.account.canAccessProfile) {
       final hadPrivateScope = scope != null || household != null;
       scope = null;
-      preferred.clear();
       official.clear();
-      birth.clear();
-      address.clear();
       household = null;
       reviewedHead = null;
       dirty = false;
       if (hadPrivateScope) {
-        unawaited(widget.wallet.lock().catchError((Object _) {}));
+        /* Provider logout does not relock the biometric session. */
       }
     }
     setState(() {});
@@ -132,10 +136,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     // Leaving this route revokes its pending consent. A late SDK result may
     // not grant account access after Back, even though SDK I/O must still join.
     if (widget.account.isPending) widget.account.clearLocalSession();
-    preferred.dispose();
     official.dispose();
-    birth.dispose();
-    address.dispose();
     super.dispose();
   }
 
@@ -264,21 +265,34 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     }
   }
 
+  Future<void> photo(String id) async {
+    if (pending || dirty || !current || widget.uploadPhoto == null) return;
+    setState(() => pending = true);
+    try {
+      await widget.uploadPhoto!(id);
+      if (mounted) _load();
+    } finally {
+      if (mounted) setState(() => pending = false);
+    }
+  }
+
   Future<void> save() async {
     try {
+      if (official.text.trim().isEmpty) {
+        setState(() => error = 'Enter your full name.');
+        return;
+      }
       final profile = ExperimentalPrivateProfile(
-        preferredName: preferred.text,
+        preferredName: household!.profile.preferredName,
         officialName: official.text,
-        birthDate: birth.text.trim(),
-        address: address.text,
+        birthDate: household!.profile.birthDate,
+        address: household!.profile.address,
         languageTag: household!.profile.languageTag,
       );
       await persist(household!.withProfile(profile));
     } catch (_) {
       if (mounted) {
-        setState(
-          () => error = 'Check the names, address and birth date (YYYY-MM-DD).',
-        );
+        setState(() => error = 'Enter your full name, up to 120 characters.');
       }
     }
   }
@@ -449,7 +463,10 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
         if (!didPop) await confirmLeave();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(signedIn ? 'Profile' : 'User')),
+        appBar: AppBar(
+          automaticallyImplyLeading: !widget.initialSetup,
+          title: Text(signedIn ? 'Profile' : 'User'),
+        ),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
@@ -558,7 +575,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'On this device · no account connected',
+                              'Local account · stored on this device',
                               style: TextStyle(color: muted, fontSize: 12),
                             ),
                           ),
@@ -566,10 +583,34 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       ),
                       const SizedBox(height: 20),
                     ],
-                    field(preferred, 'Preferred name (optional)'),
-                    field(official, 'Official name (optional)'),
-                    field(birth, 'Birth date (YYYY-MM-DD)', max: 10),
-                    field(address, 'Address (optional)', lines: 3, max: 1024),
+                    Center(
+                      child: DocSafePerson(
+                        wallet: widget.wallet,
+                        personId: 'self',
+                        name: official.text.isEmpty
+                            ? 'Your photo'
+                            : official.text,
+                        size: 64,
+                        onTap: pending || dirty || widget.uploadPhoto == null
+                            ? null
+                            : () => photo('self'),
+                      ),
+                    ),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed:
+                            pending || dirty || widget.uploadPhoto == null
+                            ? null
+                            : () => photo('self'),
+                        icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                        label: const Text(
+                          'Add photo',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    field(official, 'Full name'),
                     Center(
                       child: DocSafeIconAction(
                         icon: Icons.save_outlined,
@@ -578,87 +619,110 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                         onPressed: pending || !dirty ? null : save,
                       ),
                     ),
-                    const SizedBox(height: 32),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Family',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        DocSafeIconAction(
-                          icon: Icons.person_add_alt_1_outlined,
-                          label: 'Member',
-                          tooltip: 'Add family member',
-                          onPressed: pending || dirty ? null : () => member(),
-                        ),
-                      ],
-                    ),
-                    if (dirty)
+                    if (household!.profile.officialName?.isNotEmpty != true &&
+                        household!.profile.preferredName?.isNotEmpty != true)
                       const Padding(
                         padding: EdgeInsets.only(top: 12),
                         child: Text(
-                          'Save profile changes before editing family.',
-                          style: TextStyle(color: muted),
+                          'Save your name to add family members.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12, color: muted),
                         ),
                       ),
-                    if (household!.members.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        child: Text(
-                          'Add family to link their documents.',
-                          style: TextStyle(color: muted),
-                        ),
-                      ),
-                    for (final person in household!.members)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    person.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  if (person.relationship != null)
-                                    Text(
-                                      person.relationship!,
-                                      style: const TextStyle(color: muted),
-                                    ),
-                                ],
+                    if (household!.profile.officialName?.isNotEmpty == true ||
+                        household!.profile.preferredName?.isNotEmpty ==
+                            true) ...[
+                      const SizedBox(height: 32),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Family',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            DocSafeIconAction(
-                              compact: true,
-                              icon: Icons.edit_outlined,
-                              label: 'Edit',
-                              tooltip: 'Edit family member',
-                              onPressed: pending || dirty
-                                  ? null
-                                  : () => member(person),
-                            ),
-                            DocSafeIconAction(
-                              compact: true,
-                              icon: Icons.person_remove_outlined,
-                              label: 'Remove',
-                              tooltip: 'Remove family member',
-                              onPressed: pending || dirty
-                                  ? null
-                                  : () => remove(person),
-                            ),
-                          ],
+                          ),
+                          DocSafeIconAction(
+                            icon: Icons.person_add_alt_1_outlined,
+                            label: 'Member',
+                            tooltip: 'Add family member',
+                            onPressed: pending || dirty ? null : () => member(),
+                          ),
+                        ],
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: Text(
+                          'Add the people whose documents you keep. Choose their name when saving a document or grouping files in a trip or folder.',
+                          style: TextStyle(color: muted, fontSize: 12),
                         ),
                       ),
+                      if (dirty)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 12),
+                          child: Text(
+                            'Save profile changes before editing family.',
+                            style: TextStyle(color: muted),
+                          ),
+                        ),
+                      if (household!.members.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Text(
+                            'Add family to link their documents.',
+                            style: TextStyle(color: muted),
+                          ),
+                        ),
+                      for (final person in household!.members)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Row(
+                            children: [
+                              DocSafePerson(
+                                wallet: widget.wallet,
+                                personId: person.id,
+                                name: person.name,
+                                onTap:
+                                    pending ||
+                                        dirty ||
+                                        widget.uploadPhoto == null
+                                    ? null
+                                    : () => photo(person.id),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: person.relationship == null
+                                    ? const SizedBox.shrink()
+                                    : Text(
+                                        person.relationship!,
+                                        style: const TextStyle(color: muted),
+                                      ),
+                              ),
+                              const SizedBox(width: 8),
+                              DocSafeIconAction(
+                                compact: true,
+                                icon: Icons.edit_outlined,
+                                label: 'Edit',
+                                tooltip: 'Edit family member',
+                                onPressed: pending || dirty
+                                    ? null
+                                    : () => member(person),
+                              ),
+                              DocSafeIconAction(
+                                compact: true,
+                                icon: Icons.person_remove_outlined,
+                                label: 'Remove',
+                                tooltip: 'Remove family member',
+                                onPressed: pending || dirty
+                                    ? null
+                                    : () => remove(person),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                     const SizedBox(height: 24),
                     const Text(
                       'Preferences',
@@ -694,6 +758,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                                 MaterialPageRoute(
                                   builder: (_) => ExperimentalRecoveryPage(
                                     wallet: widget.wallet,
+                                    workflowLocking: widget.workflowLocking,
                                     revision: widget.revision,
                                     services: widget.recoveryServices,
                                     authenticationOwnsFocus:

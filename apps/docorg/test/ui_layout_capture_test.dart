@@ -83,14 +83,14 @@ void main() {
         expect(find.byType(ExperimentalEnrolledWalletPage), findsOneWidget);
         await save('wallet-${size.width.toInt()}');
         await tester.tap(find.byTooltip('User'));
-        await save('login-${size.width.toInt()}');
-        await tester.ensureVisible(find.byKey(const ValueKey('skipLogin')));
-        await tester.tap(find.byKey(const ValueKey('skipLogin')));
+
         await save('profile-${size.width.toInt()}');
         await tester.tap(find.byType(BackButton).first);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Sample Kerala trip'));
         await save('trip-${size.width.toInt()}');
+        await tester.tap(find.text('Traveller IDs'));
+        await save('trip-travellers-${size.width.toInt()}');
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey('tripDocumentSearch')),
           140,
@@ -107,8 +107,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byType(BackButton).first);
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Lock wallet'));
-        await save('locked-${size.width.toInt()}');
+
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),

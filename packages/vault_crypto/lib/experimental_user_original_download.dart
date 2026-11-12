@@ -59,6 +59,7 @@ final class ExperimentalUserOriginalDownload {
     required this.cancelSelection,
     required this.waitForForeground,
     this.onChanged,
+    this.reauthenticate = true,
   }) : _document = Uint8List.fromList(documentId),
        _payload = Uint8List.fromList(payloadId),
        _head = Uint8List.fromList(reviewedHead) {
@@ -70,6 +71,7 @@ final class ExperimentalUserOriginalDownload {
       throw ArgumentError('Original Download review bounds');
     }
   }
+  final bool reauthenticate;
   final ExperimentalWalletController wallet;
   final ExperimentalWalletAction reviewedAction;
   final Uint8List _document, _payload, _head;
@@ -283,11 +285,13 @@ final class ExperimentalUserOriginalDownload {
       _check();
       wallet.requireAction(reviewedAction);
       if (confirmed == true) {
-        _lockRequested = true;
-        _state(ExperimentalUserOriginalPhase.locking);
-        _check();
-        await wallet.lock();
-        _walletJoined = true;
+        if (reauthenticate) {
+          _lockRequested = true;
+          _state(ExperimentalUserOriginalPhase.locking);
+          _check();
+          await wallet.lock();
+          _walletJoined = true;
+        }
         _check();
         _state(ExperimentalUserOriginalPhase.choosing);
         _check();
@@ -313,7 +317,7 @@ final class ExperimentalUserOriginalDownload {
           _state(ExperimentalUserOriginalPhase.unlocking);
           _check();
           _walletJoined = false;
-          await wallet.unlock();
+          if (reauthenticate) await wallet.unlock();
           _check();
           final action = wallet.beginAction();
           _state(ExperimentalUserOriginalPhase.authorizing);

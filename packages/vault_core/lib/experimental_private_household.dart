@@ -105,7 +105,7 @@ final class ExperimentalPrivateHousehold {
   Set<String> get personIds =>
       Set.unmodifiable({'self', for (final member in members) member.id});
   Map<String, String> get people => Map.unmodifiable({
-    'self': 'Myself',
+    'self': profile.officialName ?? profile.preferredName ?? 'Myself',
     for (final member in members) member.id: member.name,
   });
   void requireReferences(Iterable<Set<String>> references) {

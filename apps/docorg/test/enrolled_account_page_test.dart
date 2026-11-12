@@ -51,6 +51,7 @@ void main() {
     await tester.pumpWidget(
       DocSafeApp(
         home: ExperimentalEnrolledWalletPage(
+          requireSavedProfile: false,
           controller: wallet,
           accountAdapters: configured
               ? {ExperimentalAccountProvider.google: FictionalProvider()}
@@ -59,6 +60,14 @@ void main() {
       ),
     );
     await tester.tap(find.byTooltip('User'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byTooltip('Open sign-in options'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Open sign-in options'));
     await tester.pumpAndSettle();
   }
 
@@ -126,16 +135,16 @@ void main() {
     await open(tester, configured: false);
     await tester.tap(find.byKey(const ValueKey('skipLogin')));
     await tester.pumpAndSettle();
-    expect(find.text('On this device · no account connected'), findsOneWidget);
+    expect(find.text('Local account · stored on this device'), findsOneWidget);
     await tester.enterText(
-      find.byKey(const ValueKey('Preferred name (optional)')),
+      find.byKey(const ValueKey('Full name')),
       'Local fictional user',
     );
     await visible(tester, find.byTooltip('Save encrypted profile'));
     await tester.tap(find.byTooltip('Save encrypted profile'));
     await tester.pumpAndSettle();
     expect(
-      wallet.reviewedListing!.household!.profile.preferredName,
+      wallet.reviewedListing!.household!.profile.officialName,
       'Local fictional user',
     );
     await visible(tester, find.byTooltip('Open sign-in options'));
@@ -143,10 +152,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
     expect(find.byKey(const ValueKey('skipLogin')), findsOneWidget);
-    expect(wallet.phase, ExperimentalWalletPhase.locked);
+    expect(wallet.phase, ExperimentalWalletPhase.ready);
     await wallet.unlock();
     expect(
-      wallet.reviewedListing!.household!.profile.preferredName,
+      wallet.reviewedListing!.household!.profile.officialName,
       'Local fictional user',
     );
   });
@@ -157,35 +166,25 @@ void main() {
       await signIn(tester);
       expect(
         tester
-            .widget<TextField>(
-              find.byKey(const ValueKey('Preferred name (optional)')),
-            )
+            .widget<TextField>(find.byKey(const ValueKey('Full name')))
             .controller!
             .text,
         isEmpty,
       );
       await tester.enterText(
-        find.byKey(const ValueKey('Preferred name (optional)')),
+        find.byKey(const ValueKey('Full name')),
         'Fictional preferred',
       );
       await tester.enterText(
-        find.byKey(const ValueKey('Official name (optional)')),
+        find.byKey(const ValueKey('Full name')),
         'Fictional official',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('Birth date (YYYY-MM-DD)')),
-        '2000-02-29',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('Address (optional)')),
-        'Generated private address',
       );
       await visible(tester, find.byTooltip('Save encrypted profile'));
       await tester.tap(find.byTooltip('Save encrypted profile'));
       await tester.pumpAndSettle();
       expect(
-        wallet.reviewedListing!.household!.profile.preferredName,
-        'Fictional preferred',
+        wallet.reviewedListing!.household!.profile.officialName,
+        'Fictional official',
       );
       await visible(tester, find.byTooltip('Add family member'));
       await tester.tap(find.byTooltip('Add family member'));
@@ -201,20 +200,14 @@ void main() {
         wallet.reviewedListing!.household!.members.single.name,
         'Fictional relative',
       );
-      expect(
-        wallet.reviewedListing!.household!.profile.address,
-        'Generated private address',
-      );
+      expect(wallet.reviewedListing!.household!.profile.address, isNull);
       await wallet.lock();
       await tester.pumpAndSettle();
       expect(find.text('Fictional preferred'), findsNothing);
       expect(find.text('Fictional relative'), findsNothing);
       await tester.tap(find.byTooltip('Unlock private profile'));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('Preferred name (optional)')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('Full name')), findsOneWidget);
       expect(
         wallet.reviewedListing!.household!.members.single.name,
         'Fictional relative',
@@ -226,7 +219,7 @@ void main() {
     'linked member removal is refused and document bytes stay available',
     (tester) async {
       final household = ExperimentalPrivateHousehold(
-        profile: ExperimentalPrivateProfile(),
+        profile: ExperimentalPrivateProfile(officialName: 'Fictional Owner'),
         members: [
           ExperimentalFamilyMember(
             id: 'family',
@@ -269,6 +262,13 @@ void main() {
     (tester) async {
       await open(tester);
       await signIn(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('Full name')),
+        'Fictional Owner',
+      );
+      await visible(tester, find.byTooltip('Save encrypted profile'));
+      await tester.tap(find.byTooltip('Save encrypted profile'));
+      await tester.pumpAndSettle();
       await visible(tester, find.byTooltip('Add family member'));
       await tester.tap(find.byTooltip('Add family member'));
       await tester.pumpAndSettle();
@@ -282,7 +282,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Obsolete private draft'), findsNothing);
       expect(find.byTooltip('Save family member'), findsNothing);
-      expect(wallet.reviewedListing!.household, isNull);
+      expect(
+        wallet.reviewedListing!.household!.profile.officialName,
+        'Fictional Owner',
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -292,7 +295,7 @@ void main() {
       await open(tester);
       await signIn(tester);
       await tester.enterText(
-        find.byKey(const ValueKey('Preferred name (optional)')),
+        find.byKey(const ValueKey('Full name')),
         'Unsaved fictional profile',
       );
       await tester.pump();
@@ -301,7 +304,7 @@ void main() {
       expect(find.text('Discard unsaved changes?'), findsOneWidget);
       await tester.tap(find.text('Keep editing'));
       await tester.pumpAndSettle();
-      expect(find.text('Unsaved fictional profile'), findsOneWidget);
+      expect(find.text('Unsaved fictional profile'), findsWidgets);
       expect(wallet.reviewedListing!.household, isNull);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -337,12 +340,12 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Fictional private profile'), findsOneWidget);
+      expect(find.text('Fictional private profile'), findsWidgets);
       account.clearLocalSession();
       await tester.pumpAndSettle();
       expect(find.text('Fictional private profile'), findsNothing);
       expect(find.byType(TextField), findsNothing);
-      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
       await wallet.unlock();
       expect(
         wallet.reviewedListing!.household!.profile.preferredName,

@@ -29,6 +29,7 @@ android {
 
     defaultConfig {
         buildConfigField("boolean", "DOCSAFE_SOURCE_PILOT", "false")
+        buildConfigField("boolean", "DOCSAFE_ENTRY_ONLY_SESSION", "false")
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "dev.docorg.docorg"
         // You can update the following values to match your application needs.
@@ -53,6 +54,7 @@ android {
                 "Document-input pilot requires the enrolled wallet developer target"
             }
             buildConfigField("boolean", "DOCSAFE_SOURCE_PILOT", (sourcePilotRequested && generatedWallet).toString())
+            buildConfigField("boolean", "DOCSAFE_ENTRY_ONLY_SESSION", generatedWallet.toString())
             manifestPlaceholders["docSafeMainEnabled"] = (!generatedWallet).toString()
             manifestPlaceholders["docSafeWalletLauncherEnabled"] = generatedWallet.toString()
         }

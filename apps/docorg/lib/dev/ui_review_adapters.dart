@@ -342,7 +342,6 @@ final class UiReviewPrivateView implements ExperimentalPrivateDocumentView {
   final _pending = BytesBuilder();
   Uint8List? _bytes;
   bool _revoked = false, _sealed = false;
-  Timer? _expiry;
   @override
   void Function()? onRevoked;
   void _check() {
@@ -367,7 +366,6 @@ final class UiReviewPrivateView implements ExperimentalPrivateDocumentView {
     if (_sealed) throw StateError('Preview already sealed');
     _bytes = _pending.takeBytes();
     _sealed = true;
-    _expiry = Timer(const Duration(seconds: 30), revoke);
   }
 
   @override
@@ -419,7 +417,6 @@ final class UiReviewPrivateView implements ExperimentalPrivateDocumentView {
   void revoke() {
     if (_revoked) return;
     _revoked = true;
-    _expiry?.cancel();
     final pending = _pending.takeBytes();
     pending.fillRange(0, pending.length, 0);
     _bytes?.fillRange(0, _bytes!.length, 0);

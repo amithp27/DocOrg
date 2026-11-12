@@ -411,7 +411,9 @@ final class ExperimentalEnrolledWalletSession {
     required Uint8List documentId,
     required Uint8List reviewedHead,
     required String name,
+    Set<String>? personIds,
   }) {
+    final selectedPeople = personIds == null ? null : Set<String>.of(personIds);
     final document = Uint8List.fromList(documentId),
         head = Uint8List.fromList(reviewedHead);
     return _run(
@@ -423,6 +425,7 @@ final class ExperimentalEnrolledWalletSession {
         expectedHead: head,
         documentId: document,
         name: name,
+        personIds: selectedPeople,
         registerKeyRevocation: _childRegistration,
       ),
       mutating: true,

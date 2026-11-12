@@ -587,9 +587,11 @@ final class ExperimentalWalletController {
     required Uint8List documentId,
     required Uint8List reviewedHead,
     required String name,
+    Set<String>? personIds,
     required ExperimentalWalletAction action,
   }) {
     requireAction(action);
+    final selectedPeople = personIds == null ? null : Set<String>.of(personIds);
     final document = Uint8List.fromList(documentId),
         head = Uint8List.fromList(reviewedHead);
     return _operation(
@@ -597,6 +599,7 @@ final class ExperimentalWalletController {
         documentId: document,
         reviewedHead: head,
         name: name,
+        personIds: selectedPeople,
       ),
     );
   }

@@ -7,7 +7,9 @@ final class ExperimentalOriginalDownloadServices {
     required this.chooseTarget,
     required this.cancelSelection,
     required this.waitForForeground,
+    this.publish,
   });
   final ExperimentalOriginalTargetChooser chooseTarget;
+  final Future<void> Function()? publish;
   final Future<void> Function() cancelSelection, waitForForeground;
 }

@@ -21,12 +21,20 @@ class DocSafeDocumentSearch extends StatelessWidget {
     this.trailing,
     this.filterAlignment = WrapAlignment.center,
     this.compactFilters = false,
+    this.showPersonFilter = true,
+    this.sortIconOnly = false,
+    this.actions = const [],
   });
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final Key? searchKey;
   final String hint;
-  final bool enabled, newestFirst, compactFilters;
+  final bool enabled,
+      newestFirst,
+      compactFilters,
+      showPersonFilter,
+      sortIconOnly;
+  final List<Widget> actions;
   final WrapAlignment filterAlignment;
   final ValueChanged<bool> onSortChanged;
   final Map<String, String> people, types;
@@ -76,7 +84,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
         alignment: filterAlignment,
         singleLine: compactFilters,
         children: [
-          if (onPersonChanged != null)
+          if (onPersonChanged != null && showPersonFilter)
             _SearchFilter(
               compact: compactFilters,
               tooltip: 'Filter by family member',
@@ -105,6 +113,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
           _SearchFilter(
             compact: compactFilters,
             tooltip: 'Sort documents',
+            iconOnly: sortIconOnly,
             icon: Icons.sort_rounded,
             label: newestFirst ? 'Newest first' : 'Oldest first',
             value: newestFirst ? 'new' : 'old',
@@ -124,6 +133,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
                       onTypeChanged?.call(null);
                     },
             ),
+          ...actions,
           ?trailing,
         ],
       ),
@@ -141,12 +151,13 @@ class _SearchFilter extends StatelessWidget {
     required this.onSelected,
     this.active = false,
     this.compact = false,
+    this.iconOnly = false,
   });
   final String tooltip, label, value;
   final IconData icon;
   final Map<String, String> choices;
   final ValueChanged<String>? onSelected;
-  final bool active, compact;
+  final bool active, compact, iconOnly;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -166,7 +177,9 @@ class _SearchFilter extends StatelessWidget {
       ],
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48, maxWidth: 240),
-        child: compact
+        child: iconOnly
+            ? Center(child: Icon(icon, size: 20))
+            : compact
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,

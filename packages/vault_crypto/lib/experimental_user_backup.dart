@@ -78,7 +78,9 @@ final class ExperimentalUserBackup {
     required this.createPrivateDestination,
     required this.createPublishedSource,
     this.onChanged,
+    this.reauthenticate = true,
   });
+  final bool reauthenticate;
   final ExperimentalWalletController wallet;
   final Future<ExperimentalUserBackupTarget?> Function() chooseTarget;
   final Future<ExperimentalKitSource?> Function() chooseKey;
@@ -300,7 +302,7 @@ final class ExperimentalUserBackup {
   Future<bool> _perform() async {
     var failed = false, skipped = false;
     try {
-      await wallet.lock();
+      if (reauthenticate) await wallet.lock();
       _check();
       final sodium = await SodiumSumoInit.init();
       _check();
@@ -326,7 +328,8 @@ final class ExperimentalUserBackup {
           _check();
           _state(ExperimentalUserBackupPhase.unlocking);
           _check();
-          await wallet.unlock();
+          if (reauthenticate || wallet.phase == ExperimentalWalletPhase.locked)
+            await wallet.unlock();
           _check();
           final listing = wallet.reviewedListing;
           if (listing == null || wallet.phase != ExperimentalWalletPhase.ready)

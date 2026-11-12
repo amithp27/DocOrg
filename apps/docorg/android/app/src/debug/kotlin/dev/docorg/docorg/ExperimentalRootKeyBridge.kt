@@ -32,6 +32,7 @@ import javax.crypto.SecretKeyFactory
  */
 class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private val channel: MethodChannel,
     private val invalidateStorage: (((Exception?) -> Unit) -> Unit) = { complete -> complete(null) }) {
+    var entryOnlySession = false
     companion object { private val instances = java.util.concurrent.atomic.AtomicInteger(0) }
     private data class Owned(val vault: ByteArray, val keyId: ByteArray, val alias: String, val backing: String,
         val enrollment: String? = null, val registry: ExperimentalEnrollmentRegistry? = null,
@@ -95,6 +96,7 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     }
     fun freshPresenceMillis(enrollment:String,storeId:ByteArray,expectedGeneration:Long):Long {
         check(acceptsStore(enrollment,storeId,expectedGeneration))
+        if(entryOnlySession) return 30000L
         val item=owned.values.single { it.enrollment==enrollment }
         val at=item.authenticatedAt ?: error("Fresh presence required")
         val age=android.os.SystemClock.elapsedRealtime()-at

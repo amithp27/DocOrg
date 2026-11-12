@@ -300,6 +300,17 @@ final class ExperimentalAndroidOriginalTarget
     }
   }
 
+  Future<void> publishShare() async {
+    if (!_released ||
+        !_sealed ||
+        !_readAttempted ||
+        !_isCurrent() ||
+        _channel.name != 'docsafe.experimental.share_target') {
+      throw StateError('Share copy unavailable');
+    }
+    await _ack('publish', _args);
+  }
+
   @override
   Future<void> close() => _closing ??= _close();
   Future<void> _close() async {

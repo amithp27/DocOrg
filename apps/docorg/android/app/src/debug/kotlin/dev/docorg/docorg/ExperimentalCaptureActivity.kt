@@ -117,6 +117,7 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
             actions.addView(column,LinearLayout.LayoutParams(0,-2,1f));return button
         }
         action(android.R.drawable.ic_menu_close_clear_cancel,"Cancel"){finish()}
+        action(android.R.drawable.ic_menu_rotate,"Switch"){if(!busy.get() && !binding){frontCamera=!frontCamera;unbind();startCamera()}}
         shutter=action(android.R.drawable.ic_menu_camera,"Capture"){take()}
         shutter.isEnabled=false
         root.addView(actions);setContentView(root)
@@ -182,11 +183,14 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).setResolutionSelector(selector)
                     .setTargetRotation(surface.display.rotation).build()
                 val view=Preview.Builder().build();view.setSurfaceProvider(surface.surfaceProvider)
-                camera.bindToLifecycle(this,CameraSelector.DEFAULT_BACK_CAMERA,view,image)
+                val lens = if(frontCamera) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+                check(camera.hasCamera(lens))
+                camera.bindToLifecycle(this,lens,view,image)
                 preview=view;capture=image;status.text="Capture a clear, well-lit document";shutter.isEnabled=true
             } catch(_:Exception){unbind();status.text="Camera unavailable. Return and select a file.";shutter.isEnabled=true}
         },mainExecutor)
     }
+    private var frontCamera = false
     private fun take() {
         if(destroyed || !active.get())return
         if(failedStage.get()!=null || failedTransfer.get()!=null){status.text="Capture cleanup is pending. Return before retrying.";return}

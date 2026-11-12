@@ -240,6 +240,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         (throw StateError('No authenticated backup store'));
     bool current() => mounted && identical(_controller, controller);
     return ExperimentalUserBackup(
+      reauthenticate: false,
       wallet: controller,
       chooseTarget: () async {
         final target = await ExperimentalAndroidArchiveTarget.choose(
@@ -509,6 +510,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
           openRestoredWallet: _openRestored,
           createBackup: (changed) => _createBackup(controller, changed),
           createCheck: (changed) => ExperimentalRecoveryCheck(
+            reauthenticate: false,
             wallet: controller,
             chooseSource: () => ExperimentalAndroidRecoveryFile.chooseSource(
               isCurrent: () => mounted && identical(_controller, controller),
@@ -530,6 +532,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
             onChanged: changed,
           ),
           createSetup: (changed) => ExperimentalRecoverySetup(
+            reauthenticate: false,
             wallet: controller,
             chooseDestination: () => ExperimentalAndroidRecoveryFile.choose(
               isCurrent: () => mounted && identical(_controller, controller),
@@ -561,7 +564,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
             ExperimentalAndroidDocumentSource.cancelSelection,
         waitForSourceForeground: _foreground,
         originalDownloadServices:
-            ExperimentalAndroidOriginalDownloadServices.realDownloadAdmitted
+            ExperimentalAndroidOriginalDownloadServices.enabledForBuild
             ? ExperimentalAndroidOriginalDownloadServices.create(
                 scope: () {
                   final custody = _custody;
@@ -574,6 +577,22 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
                   }
                   // Locked selection and fresh unlock may replace custody.
                   // The factory checks the exact enrollment/store throughout.
+                  return (enrollment: controller.locator, store: store);
+                },
+                waitForForeground: _foreground,
+              )
+            : null,
+        shareServices:
+            ExperimentalAndroidOriginalDownloadServices.enabledForBuild
+            ? ExperimentalAndroidOriginalDownloadServices.create(
+                sharing: true,
+                scope: () {
+                  final store = _custody?.storeId;
+                  if (!mounted ||
+                      !identical(_controller, controller) ||
+                      store == null) {
+                    return null;
+                  }
                   return (enrollment: controller.locator, store: store);
                 },
                 waitForForeground: _foreground,

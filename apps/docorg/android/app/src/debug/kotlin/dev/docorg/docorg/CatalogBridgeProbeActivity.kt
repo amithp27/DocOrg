@@ -30,6 +30,8 @@ import io.flutter.plugin.common.MethodChannel
 
 /** Debug-only, newly generated test stores. No arbitrary paths, real intake or keys. */
 class CatalogBridgeProbeActivity : FlutterActivity() {
+    // Temporary product policy; probes/normal builds keep strict lifecycle rules.
+    private val entryOnlySession get() = BuildConfig.DOCSAFE_ENTRY_ONLY_SESSION
     private class SessionRevoked : IOException("Session revoked")
     private class Session(val token: String, val fixture: String, val epoch: Long, val lease: ExperimentalStorageCoordinator.Lease,
         val enrollment: String? = null, val storeId: ByteArray? = null, val rootGeneration: Long? = null) {
@@ -68,7 +70,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         if(screenReceiver != null)return
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                if (intent?.action == Intent.ACTION_SCREEN_OFF && !entryOnlySession) {
                     foreground.set(false)
                     if (::privateViews.isInitialized) privateViews.revokeAll {}
                     revokeSession()
@@ -87,6 +89,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var privateViews: ExperimentalPrivateViewBridge
     private lateinit var archives: ExperimentalArchiveDestinationBridge
     private lateinit var recoveryFiles:ExperimentalRecoveryFileBridge
+    private lateinit var shareTargets:ExperimentalShareTargetBridge
     private lateinit var originalTargets:ExperimentalOriginalTargetBridge
     private lateinit var archiveHandoff:ExperimentalArchiveHandoffBridge
     private lateinit var restoreFiles:ExperimentalRestoreFileBridge
@@ -100,7 +103,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage)
+        rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage).also { it.entryOnlySession = entryOnlySession }
         archives = ExperimentalArchiveDestinationBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.archive_destination"),rootBridge)
         recoveryFiles=ExperimentalRecoveryFileBridge(this,
@@ -110,9 +113,10 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.archive_handoff"),
             rootBridge,archives::authorizePublishedRead,
             admitted=true) // Generated-wallet debug target only; no production/source admission.
+        shareTargets=ExperimentalShareTargetBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.share_target"),rootBridge)
         originalTargets=ExperimentalOriginalTargetBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.original_target"),
-            rootBridge) // Default off: destination/provider/device admission pending.
+            rootBridge, admitted=BuildConfig.DOCSAFE_SOURCE_PILOT) // Explicit debug pilot only.
         restoreFiles=ExperimentalRestoreFileBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.restore_files"),
             admitted=true) // Generated-only reviewed restore; no production/physical admission.
@@ -122,7 +126,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         documentSources = ExperimentalDocumentSourceBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.experimental.document_source"),rootBridge)
         privateViews = ExperimentalPrivateViewBridge(this,
-            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.private_view"),rootBridge)
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.private_view"),rootBridge).also { it.entryOnlySession = entryOnlySession }
         thread = HandlerThread("DocSafe ciphertext storage").apply { start() }
         io = Handler(thread.looper)
         registerScreenLock()
@@ -369,6 +373,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onActivityResult(requestCode,resultCode,data)
     }
     override fun onPause() {
+        if(entryOnlySession) { super.onPause(); return }
         val sensitiveView = ::privateViews.isInitialized && privateViews.hasOwnedView()
         if(::originalTargets.isInitialized)originalTargets.pause()
         if(::localRepair.isInitialized)localRepair.pause()
@@ -401,6 +406,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         screenReceiver?.let { try { unregisterReceiver(it) } catch (_: IllegalArgumentException) {} }
         screenReceiver = null
         if(::originalTargets.isInitialized)originalTargets.destroy()
+        if(::shareTargets.isInitialized)shareTargets.destroy()
         if(::localRepair.isInitialized)localRepair.destroy()
         if(::restoreFiles.isInitialized)restoreFiles.destroy()
         if(::archiveHandoff.isInitialized)archiveHandoff.destroy()

@@ -1,5 +1,6 @@
 import 'package:docorg/dev/enrolled_wallet_page.dart';
 import 'package:docorg/main.dart';
+import 'package:docorg/dev/profile_photos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
@@ -42,7 +43,12 @@ void main() {
   });
   Future<void> show(WidgetTester tester) async {
     await tester.pumpWidget(
-      DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
+      DocSafeApp(
+        home: ExperimentalEnrolledWalletPage(
+          requireSavedProfile: false,
+          controller: wallet,
+        ),
+      ),
     );
     await tester.tap(find.byTooltip('Add generated document'));
     await tester.pumpAndSettle();
@@ -74,7 +80,9 @@ void main() {
         find.byKey(const ValueKey('generatedFriendlyName')),
         'Fictional shared policy',
       );
-      final relative = find.widgetWithText(FilterChip, 'Fictional relative');
+      final relative = find.byWidgetPredicate(
+        (w) => w is DocSafePerson && w.personId == 'family',
+      );
       await tester.ensureVisible(relative);
       await tester.pumpAndSettle();
       await tester.tap(relative);
@@ -160,7 +168,9 @@ void main() {
     (tester) async {
       await show(tester);
       await choose(tester, 'Insurance');
-      final relative = find.widgetWithText(FilterChip, 'Fictional relative');
+      final relative = find.byWidgetPredicate(
+        (w) => w is DocSafePerson && w.personId == 'family',
+      );
       await tester.ensureVisible(relative);
       await tester.pumpAndSettle();
       await tester.tap(relative);

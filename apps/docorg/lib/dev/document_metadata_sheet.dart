@@ -2,6 +2,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+
+import 'profile_photos.dart';
+
 import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_document_file_metadata.dart';
@@ -386,15 +389,20 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                         runSpacing: 8,
                         children: [
                           for (final person in widget.people.entries)
-                            FilterChip(
-                              label: Text(person.value),
+                            DocSafePerson(
+                              wallet: widget.wallet,
+                              personId: person.key,
+                              name: person.value,
                               selected: people.contains(person.key),
-                              onSelected:
+                              onTap:
                                   people.length >= 32 &&
                                       !people.contains(person.key) &&
                                       !kind.isPersonalIdentity
                                   ? null
-                                  : (value) => setState(() {
+                                  : () => setState(() {
+                                      final value = !people.contains(
+                                        person.key,
+                                      );
                                       if (kind.isPersonalIdentity) {
                                         people
                                           ..clear()

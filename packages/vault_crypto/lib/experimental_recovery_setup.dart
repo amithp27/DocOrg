@@ -61,7 +61,9 @@ final class ExperimentalRecoverySetup {
     required this.cancelSelection,
     required this.waitForForeground,
     this.onChanged,
+    this.reauthenticate = true,
   });
+  final bool reauthenticate;
   final ExperimentalWalletController wallet;
   final Future<ExperimentalKitDestination?> Function() chooseDestination;
   final Future<void> Function() cancelSelection, waitForForeground;
@@ -211,7 +213,7 @@ final class ExperimentalRecoverySetup {
     Object? operationError;
     var outcome = ExperimentalRecoverySetupOutcome.cancelled;
     try {
-      await wallet.lock();
+      if (reauthenticate) await wallet.lock();
       _check();
       _state(ExperimentalRecoverySetupPhase.choosing);
       _check();
@@ -224,7 +226,8 @@ final class ExperimentalRecoverySetup {
       _check();
       _state(ExperimentalRecoverySetupPhase.unlocking);
       _check();
-      await wallet.unlock();
+      if (reauthenticate || wallet.phase == ExperimentalWalletPhase.locked)
+        await wallet.unlock();
       _check();
       final listing = wallet.reviewedListing;
       if (listing == null || wallet.phase != ExperimentalWalletPhase.ready)

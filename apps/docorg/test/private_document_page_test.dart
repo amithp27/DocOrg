@@ -77,6 +77,8 @@ void main() {
     await tester.pumpWidget(
       DocSafeApp(
         home: ExperimentalEnrolledWalletPage(
+          requireSavedProfile: false,
+          workflowLocking: true,
           controller: wallet,
           privateViewFactory: () => ExperimentalAndroidPrivateView(
             enrollment: memory.enrollmentId!,
