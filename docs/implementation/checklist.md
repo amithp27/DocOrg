@@ -350,6 +350,6 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Quiet bottom timestamps, keyboard-free type dropdown with explicit search, distinct ID icons, native wallet NoTitleBar theme. Documents show their actual Created date; a new Updated field still needs a versioned schema extension.
 - [x] Recheck brief app-switch grace against View/device-lock/active-IO boundaries in relevant regressions; short new/saved-trip switches pass on S24. Complete physical matrix remains open.
 - [x] Full 327 Flutter / 716 crypto checks, responsive rendered inspection, 500-session-cycle stress, 10k metadata benchmark and seven supported Amith host workloads. P18/P19 are explicitly skipped; full product/device acceptance remains open.
-- [x] Refresh localhost and replace the delivered APK with the tested build. Trip/card UI APK installed on S24; final 200%-text correction is ready locally after disconnection.
+- [x] Refresh localhost and replace the delivered APK with the tested build. Final tested APK including the 200%-text correction installed on S24; matching APK copied to Downloads. Installed/local/Downloads SHA256 all verified.
 - [x] Foreground plain-language safety diagram and add source-traced technical key/chunk/storage/upload/decryption/recovery diagrams in README.
 - [ ] Validate final text fix and the complete lifecycle/provider/export matrix on physical devices when available; keep current capacity guards until persistent paging/migrations are admitted.
