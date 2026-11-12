@@ -324,17 +324,20 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Unify wallet/trip search, visible family/type/sort menus, clear/reset, narrow-screen reflow and explicit keyboard focus. Avoid repeated trip result sorting during one build.
 - [x] Integrate portable session index into actual wallet controller; refresh on authenticated listing changes and clear synchronously on lock. Search includes standard/custom type labels.
 - [x] Verify new encrypted-wallet creation UI success, exact cleanup retry and authentication/background lifecycle; core 12 cases and VM/browser portability pass.
-- [ ] Complete full regression, 100k metadata measurement, 500-cycle encrypted session stress and current supported Amith host workloads; record exact scope and unsupported cases.
-- [ ] Rebuild and visually inspect the shared localhost UI at narrow/wide sizes; refresh user preview.
+- [x] Complete full regression (321 Flutter / 716 crypto / 60 focused browser crypto), 100k metadata measurement, 500-cycle and 15-minute encrypted-session stress, plus supported Amith host workloads. P18/P19 remain unsupported; no full app/device acceptance inferred.
+- [x] Rebuild the shared localhost UI and inspect rendered phone/desktop layouts; HTTP 200/no-store verified. Browser-control host unavailable; inspection used actual shared-widget renders, not a live browser walkthrough.
 - [ ] Finish persistent encrypted paging/history adoption and preservation/migrations before increasing catalog guards or claiming high-capacity app acceptance.
 - [ ] Configure/test real Google/Apple using owned registrations (not set up), finish real provider/phone intake/exports, then full app stress/soak/device acceptance. No recurring security-review schedule.
 
 
-## Additional UX corrections — 12 November, in progress
+## Additional UX corrections — 12 November
 
-- [ ] Show only existing saved document/custom types in folder filters (scope includes family selection); keep the new-document type chooser able to add new types.
-- [ ] Implement/test two-minute idle metadata/form grace in Flutter and Android; preserve drafts on brief app switches, deny background IO, revoke private View, active work, screen-off, manual lock/logout and expiry. Preserve exact failed cleanup.
-- [ ] Bottom fingerprint unlock action; native OS retains real biometric prompt/sensor control.
-- [ ] Trip Edit/Delete right aligned; document name/action groups centered, including narrow/large-text layouts.
+- [x] Show only existing saved document/custom types in folder filters (scope includes family selection); keep the new-document type chooser able to add new types.
+- [x] Implement two-minute idle metadata/form grace and pass Flutter lifecycle/native deadline checks plus Android compilation; physical validation remains pending. Preserve drafts on brief app switches, deny background IO, revoke private View, active work, screen-off, manual lock/logout and expiry. Preserve exact failed cleanup.
+- [x] Bottom fingerprint unlock action; native OS retains real biometric prompt/sensor control.
+- [x] Trip Edit/Delete right aligned; document name/action groups centered, including narrow/large-text layouts.
 - [x] Add plain Mermaid upload/encryption/storage/decryption/download workflow to README; explicitly distinguish encrypted vault copies from decrypted exports/source originals.
-- [ ] Rebuild preview/APKs and run focused/full lifecycle/UX regressions plus native grace-deadline proof after the running15-minute core soak. Earlier315 tests and APK do not validate this new policy.
+- [x] Rebuild preview; pass new full lifecycle/UX regressions and native 14-case deadline proof after the 15-minute core soak. Earlier strict-policy evidence was not reused as new-policy acceptance.
+- [x] Add real encrypted document-name Edit; preserve file IDs/bytes, ownership, type, dates and trip links, reject stale heads, and refresh indexed lookup.
+- [x] Finish labelled pilot/normal APK artifacts; copied launchers, BuildConfig and actual compiled intake gates match expectations, with normal output restored.
+- [ ] Perform S24/Pixel validation of grace, device lock, View, real picker/camera and export/recovery when available.

@@ -95,6 +95,14 @@ void main() {
         await save('trip-search-${size.width.toInt()}');
         await tester.tap(find.byType(BackButton).first);
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Family insurance'));
+        await save('document-${size.width.toInt()}');
+        await tester.tap(find.byTooltip('Edit document name'));
+        await save('document-edit-${size.width.toInt()}');
+        await tester.tapAt(const Offset(10, 100));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(BackButton).first);
+        await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Lock wallet'));
         await save('locked-${size.width.toInt()}');
         await tester.pumpWidget(const SizedBox.shrink());
