@@ -195,7 +195,9 @@ public final class ShareProbeActivity extends Activity {
                 while(SystemClock.elapsedRealtime()<expiredAfter)Thread.sleep(10);
                 check(SystemClock.elapsedRealtime()>before+2500);deniedRead(expiry,proxy);
                 expiry.close();current=null;groups++;
-                status="PASS_SHARE_PROXY_BUFFER";
+                phase="private-control-codec";
+                new ShareControlCodecProof(this::check).run();groups++;
+                status="PASS_SHARE_COMPONENTS";
             }catch(Throwable error){status="INCONCLUSIVE_OR_FAILED";failure=error.getClass().getSimpleName();}
             finally {
                 try{if(current!=null){current.close();current=null;}}
@@ -212,13 +214,15 @@ public final class ShareProbeActivity extends Activity {
                 JSONObject result=new JSONObject();
                 synchronized(lock) {
                     result.put("status",status);result.put("run_nonce",nonce);result.put("groups",groups);
-                    result.put("assertions",assertions);result.put("phase",status.equals("PASS_SHARE_PROXY_BUFFER")?"complete":phase);
+                    result.put("assertions",assertions);result.put("phase",status.equals("PASS_SHARE_COMPONENTS")?"complete":phase);
                     result.put("deadline_expired",expired);result.put("failure_class",failure);
                 }
                 result.put("cleanup_pending",current!=null||callbacks.isAlive());
                 result.put("pending_proxies",current==null?0:1);
                 result.put("ownership_model","application-owned");result.put("real_share_admitted",false);
                 result.put("actual_provider_and_uri_grants","NOT_RUN");result.put("actual_sqlite_jni_keys","NOT_RUN");
+                result.put("private_control_codec",groups==5?"PASS":"NOT_RUN");
+                result.put("private_control_cross_uid","NOT_RUN");
                 result.put("production_ui_lifecycle","NOT_RUN");
                 Log.i("DocSafeShareProbeResult",result.toString());
             }catch(Exception error){Log.i("DocSafeShareProbeResult","PUBLIC_RESULT_UNAVAILABLE");}

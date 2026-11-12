@@ -25,9 +25,10 @@ def probe_sources(root):
     fixture = root / 'tools/source-metadata-proof'
     files.update({name: fixture / name for name in ['MetadataFixtureProvider.java', 'MetadataProbeActivity.java']})
     share = root / 'apps/docorg/android/app/src/debug/java/dev/docorg/docorg'
-    files.update({name: share / 'share' / name for name in ['ExperimentalShareLease.java', 'ExperimentalShareReadCallback.java']})
+    files.update({name: share / 'share' / name for name in ['ExperimentalShareLease.java', 'ExperimentalShareReadCallback.java', 'ExperimentalShareControl.java']})
     files['ExperimentalPrivateViewBuffer.java'] = share / 'view/ExperimentalPrivateViewBuffer.java'
     files['ShareProbeActivity.java'] = root / 'tools/share-proof/ShareProbeActivity.java'
+    files['ShareControlCodecProof.java'] = root / 'tools/share-proof/ShareControlCodecProof.java'
     return files
 
 

@@ -44,7 +44,7 @@ The generated wallet already supports trips/traveler-linked IDs and typed docume
 
 Supporting older phones depends on their updated OS and the tested dependency intersection, not release year alone. The current coordination prototype requires Android API 26+; the shell's API 24 minimum is not a completed security support promise. iOS has not been built or run.
 
-Controlled Share now has a bounded lease and read-only proxy candidate. Policy21 and SDK callback16 host groups pass; a separate generated Android run passes four groups/185 assertions for sealed memory, independent readers, read-only access, revocation/expiry and release. No live Share provider or URI grants exist yet; application/recipient/device admission remains pending. [Tests, limits and evidence](docs/implementation/original-share-lease.md).
+Controlled Share now has a bounded lease and read-only proxy candidate. Policy22 and SDK callback16 host groups pass; a separate generated Android run passes five groups/285 assertions for sealed memory, independent readers, read-only access, revocation/expiry, release and private Parcel codec behavior. Cross-UID authorization remains unvalidated. No live Share provider or URI grants exist yet; application/recipient/device admission remains pending. [Tests, limits and evidence](docs/implementation/original-share-lease.md).
 
 ## View the current app
 

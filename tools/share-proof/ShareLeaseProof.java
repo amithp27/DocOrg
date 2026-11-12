@@ -152,6 +152,26 @@ public final class ShareLeaseProof {
         }
         groups++;
 
+        var holdClock=new AtomicLong();var clockEntered=new CountDownLatch(1);var clockRelease=new CountDownLatch(1);
+        var independent=new ExperimentalShareLease(TOKEN,1,100,()->{
+            if(holdClock.get()==1) {
+                clockEntered.countDown();
+                try{if(!clockRelease.await(5,TimeUnit.SECONDS))throw new IllegalStateException("Held clock timeout");}
+                catch(InterruptedException error){Thread.currentThread().interrupt();throw new IllegalStateException("Held clock interrupted");}
+            }
+            return 0;
+        });
+        independent.activateVerifiedBuffer();var clockReader=independent.acquire(TOKEN);holdClock.set(1);
+        var threadError=new AtomicReference<Throwable>();
+        var sampling=new Thread(()->{try{refused(clockReader::size);}catch(Throwable error){threadError.set(error);}});
+        sampling.start();check(clockEntered.await(5,TimeUnit.SECONDS));
+        var revokedWithoutJoin=new CountDownLatch(1);
+        var revoking=new Thread(()->{independent.revoke();revokedWithoutJoin.countDown();});revoking.start();
+        boolean revokedPromptly=revokedWithoutJoin.await(1,TimeUnit.SECONDS);
+        clockRelease.countDown();sampling.join(5000);revoking.join(5000);
+        check(revokedPromptly&&!sampling.isAlive()&&!revoking.isAlive()&&threadError.get()==null);
+        clockReader.release();independent.close();groups++;
+
         var concurrent=lease(time);
         var accepted=new ConcurrentLinkedQueue<ExperimentalShareLease.Reader>();
         var errors=new ConcurrentLinkedQueue<Throwable>();

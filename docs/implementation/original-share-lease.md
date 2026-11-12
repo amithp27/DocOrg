@@ -53,3 +53,25 @@ Actual run `.local/verification/index-worker-emulator-20261112T001558771246Z-747
 Owners are reserved before allocation; uncertain buffer/proxy outcomes remain retained. Callback thread join, package/process removal, sync, awake restoration to1 and owned emulator stop are verified. Independent saved-evidence QA checks one nonce/UID10149/time-bound result, all13 source hashes, installed APK hashes and teardown. Thirteen host runner guards pass. This is not an independent emulator replay, app/phone/authentication or provider/grant acceptance.
 
 Next: dedicated nonexported provider/process and private control IPC, strict URI/mode/read-grant checks, parent/worker cleanup/death, then the portable application journey. Preparation requires same-UID checks both at provider.call and every Binder transaction. Anonymous MIME lookup must reveal nothing; query/type/open require published/live state and an exact read grant. Publication requires complete source-bound verification and acknowledged vault locking. Cancellation/parent death/uncertain replies forbid publication. Revocation/worker termination must not depend on the callback or preparation queue. This separately reviewed architecture is a code direction, not runtime admission; no provider or live grant exists yet.
+
+## Private control transport and independent revocation
+
+The lease now revokes through an atomic flag without waiting for the lease/clock monitor. Cleanup still joins and retains readers. Policy22 groups pass `.local/verification/share-lease-host-20261112T002916654561Z-75083/report.json`, including revocation while a clock operation is held. SDK callback16 groups pass against this delta in `share-callback-host-20261112T004204434065Z-75236`. Independent bounded source review found no additional confirmed P1/P2; this is not an independent runtime replay.
+
+`ExperimentalShareControl` is a private Binder transport, not the provider/backend or an authentication proof. It checks the exact app UID before parsing or descriptor metadata, rejects FD-bearing/oversized frames, bounds payloads to64KiB and requires synchronous acknowledgements for preparation. Request headers bind stage/generation/request; BEGIN freezes bounded opaque enrollment/store/head129/document/payload/digest32 context. These bytes are not keys and do not authenticate themselves. A trusted coordinator must supply authenticated source context and acknowledge complete verified preparation/vault locking before publication. Header bounds do not implement replay protection; the backend must enforce its sequence and irreversible states.
+
+Incoming arrays clear on parse/operation failure and dispatch return. Readback arrays transfer to the transport, serialize into the reply and then clear. A malformed partial reply resets before a generic uncertainty error; observers cannot defeat final clearing. Revocation/termination dispatch is separate from preparation, but an accepted control request is not proof of joined cleanup or exact process death. Parcel/kernel copies are outside these working-array guarantees. There is no backend, provider or live grant yet.
+
+The actual Android local Binder/Parcel experiment adds:
+
+| Codec test | Intent |
+| --- | --- |
+| Bounded source binding and snapshots | Preserve exact opaque context and refuse malformed parent/size/duration/media. |
+| APPEND/CONFIRM input ownership | Clear nonzero decoded inputs while preserving caller-owned input. |
+| Readback serialization | Preserve returned copies while clearing the transferred working array. |
+| Invalid frames and uncertain dispatch | Refuse oversized/mismatched/trailing fields, clear failed input/output and report generic uncertainty. |
+| Separate control dispatch | Route revoke/terminate without preparation dispatch and reject one-way APPEND. |
+
+Final APK build004402363881Z-75290:106893bytes,15 pinned sources, SHA256 `dbcade6324a4e3d56da32659ff8294d2d39a880ed439cb5cb10ffaba717d9dbb`, nine steps exit0. Actual run `.local/verification/index-worker-emulator-20261112T004602197561Z-75348/report.json`: **5 groups/285 assertions PASS_SHARE_COMPONENTS_ONLY**, combining the four buffer/proxy groups and this codec group. Cleanup/awake1 restoration/package/process removal/emulator join pass. Independent saved QA checks one UID10149/time/nonce-bound result, all15 current source hashes and installed hashes before/after. Thirteen runner guards pass. Existing javac notes remain.
+
+The local codec test does **not** prove foreign-UID rejection or remote backend lifecycle. Its marker explicitly keeps `private_control_cross_uid` and provider/grants `NOT_RUN`. A different-UID recipient/adversary and the actual provider/process backend remain the next implementation/validation boundary. No actual wallet/phone, root keys or source files were used, and Share remains disabled.

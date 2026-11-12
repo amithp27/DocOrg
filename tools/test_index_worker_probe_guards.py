@@ -61,12 +61,14 @@ class ProbeGuards(unittest.TestCase):
 
     def test_share_scope_is_separate_and_cannot_admit_grants_or_application(self):
         value = self.result()
-        value.update(status='PASS_SHARE_PROXY_BUFFER', groups=4, pending_proxies=0,
-                     real_share_admitted=False, actual_provider_and_uri_grants='NOT_RUN')
+        value.update(status='PASS_SHARE_COMPONENTS', groups=5, pending_proxies=0,
+                     real_share_admitted=False, actual_provider_and_uri_grants='NOT_RUN',
+                     private_control_codec='PASS', private_control_cross_uid='NOT_RUN')
         probe.validate_result(value, 'a' * 32, share=True)
         with self.assertRaises(RuntimeError): probe.validate_result(value, 'a' * 32)
         with self.assertRaises(RuntimeError): probe.validate_result(value, 'a' * 32, metadata=True, share=True)
         for key, wrong in [('real_share_admitted', True), ('actual_provider_and_uri_grants', 'PASS'),
+                           ('private_control_codec', 'NOT_RUN'), ('private_control_cross_uid', 'PASS'),
                            ('pending_proxies', 1), ('pending_proxies', False)]:
             changed = dict(value); changed[key] = wrong
             with self.subTest(key=key), self.assertRaises(RuntimeError):

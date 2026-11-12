@@ -23,7 +23,7 @@ from probe_sqlcipher_owned_emulator import atomic_json, ROOT, SERIAL, AVD, SDK, 
 from build_index_worker_probe import probe_sources
 
 PACKAGE = 'dev.docsafe.indexworkerprobe'
-APK_SHA = '8b651ffec9017e0d8c675c4afe6fe060ad71229628a5521405be2945b9a3d322'
+APK_SHA = 'dbcade6324a4e3d56da32659ff8294d2d39a880ed439cb5cb10ffaba717d9dbb'
 
 
 def package_present(code, output):
@@ -91,8 +91,8 @@ def load_build(path):
 def validate_result(value, nonce, metadata=False, share=False):
     if metadata and share:
         raise RuntimeError('Generated API probe scopes cannot be combined')
-    expected_status = 'PASS_SHARE_PROXY_BUFFER' if share else 'PASS_SOURCE_METADATA_QUERY' if metadata else 'PASS_BINDER_SIMULATION'
-    count = 4 if metadata or share else 3
+    expected_status = 'PASS_SHARE_COMPONENTS' if share else 'PASS_SOURCE_METADATA_QUERY' if metadata else 'PASS_BINDER_SIMULATION'
+    count = 5 if share else 4 if metadata else 3
     pending = 'pending_proxies' if share else 'pending_queries' if metadata else 'pending_bindings'
     if (value.get('run_nonce') != nonce or value.get('status') != expected_status or
             type(value.get('groups')) is not int or value['groups'] != count or
@@ -106,7 +106,9 @@ def validate_result(value, nonce, metadata=False, share=False):
     if metadata and value.get('real_intake_admitted') is not False:
         raise RuntimeError('Generated metadata result cannot admit real intake')
     if share and (value.get('real_share_admitted') is not False or
-                  value.get('actual_provider_and_uri_grants') != 'NOT_RUN'):
+                  value.get('actual_provider_and_uri_grants') != 'NOT_RUN' or
+                  value.get('private_control_codec') != 'PASS' or
+                  value.get('private_control_cross_uid') != 'NOT_RUN'):
         raise RuntimeError('Generated proxy result cannot admit real sharing or URI grants')
 
 
@@ -302,12 +304,12 @@ def main():
         finally:
             if emulator_log is not None: emulator_log.close()
             if state['status'] == 'TEST_PASS_TEARDOWN_PENDING':
-                state['status'] = (('PASS_SHARE_PROXY_BUFFER_ONLY' if share else 'PASS_SOURCE_METADATA_QUERY_ONLY' if metadata else 'PASS_BINDER_SIMULATION_ONLY') if not state['package_cleanup_required']
+                state['status'] = (('PASS_SHARE_COMPONENTS_ONLY' if share else 'PASS_SOURCE_METADATA_QUERY_ONLY' if metadata else 'PASS_BINDER_SIMULATION_ONLY') if not state['package_cleanup_required']
                     and not state['awake_restore_required'] and state.get('owned_emulator_stopped') else 'FAIL')
             atomic_json(report, state)
             signal.signal(signal.SIGTERM, previous)
             print(state['status'], str(report.relative_to(ROOT)), flush=True)
-        if state['status'] not in ('PASS_BINDER_SIMULATION_ONLY', 'PASS_SOURCE_METADATA_QUERY_ONLY', 'PASS_SHARE_PROXY_BUFFER_ONLY') and sys.exc_info()[0] is None:
+        if state['status'] not in ('PASS_BINDER_SIMULATION_ONLY', 'PASS_SOURCE_METADATA_QUERY_ONLY', 'PASS_SHARE_COMPONENTS_ONLY') and sys.exc_info()[0] is None:
             raise RuntimeError('Owned Binder probe teardown incomplete')
 
 

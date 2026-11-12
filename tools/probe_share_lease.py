@@ -37,11 +37,11 @@ def main():
             state['steps'].append({'name': name, 'exit': code, 'log': str(log.relative_to(ROOT))})
             if code:
                 raise RuntimeError('Share policy check failed; see retained ' + name + ' log')
-        if log.read_text().strip() != 'PASS_SHARE_LEASE_POLICY groups=21 provider_and_app_admission=false':
+        if log.read_text().strip() != 'PASS_SHARE_LEASE_POLICY groups=22 provider_and_app_admission=false':
             raise RuntimeError('Expected exact share policy result missing')
         if any(sha(ROOT / name) != digest for name, digest in state['inputs'].items()):
             raise RuntimeError('Share policy input changed during execution')
-        state.update(status='PASS_POLICY_ONLY', groups=21)
+        state.update(status='PASS_POLICY_ONLY', groups=22)
     except BaseException as error:
         state.update(status='FAIL', failure_type=type(error).__name__)
         raise

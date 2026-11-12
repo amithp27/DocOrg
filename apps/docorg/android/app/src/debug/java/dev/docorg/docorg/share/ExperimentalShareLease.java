@@ -6,6 +6,7 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 import java.util.Objects;
 import java.util.function.LongSupplier;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Debug candidate admission/ownership policy only. No bytes, keys, URI grants
  * or Android caller authentication. Platform owners must verify/seal the exact
@@ -22,6 +23,7 @@ public final class ExperimentalShareLease implements AutoCloseable {
     private final LongSupplier monotonicMillis;
     private final Set<Reader> readers=Collections.newSetFromMap(new IdentityHashMap<>());
     private State state=State.PREPARING;
+    private final AtomicBoolean revoked=new AtomicBoolean();
     private boolean samplingClock;
     private long lastClock=-1,deadline;
     private int totalOpens;
@@ -34,33 +36,33 @@ public final class ExperimentalShareLease implements AutoCloseable {
         this.monotonicMillis=Objects.requireNonNull(monotonicMillis);
     }
     private IOException unavailable(){return new IOException("Shared copy unavailable");}
+    private IOException revokeState(){
+        revoked.set(true);if(state!=State.CLOSED)state=State.REVOKED;return unavailable();
+    }
     private long now()throws IOException {
-        if(samplingClock){if(state!=State.CLOSED)state=State.REVOKED;throw unavailable();}
+        if(samplingClock)throw revokeState();
         State expected=state;
         final long value;
         samplingClock=true;
         try{value=monotonicMillis.getAsLong();}
-        catch(RuntimeException error){if(state!=State.CLOSED)state=State.REVOKED;throw unavailable();}
-        catch(Error error){if(state!=State.CLOSED)state=State.REVOKED;throw error;}
+        catch(RuntimeException error){throw revokeState();}
+        catch(Error error){revokeState();throw error;}
         finally{samplingClock=false;}
         // The monitor is reentrant: a clock callback must not resurrect a
         // revoked/closed lease or admit work after changing its state.
-        if(state!=expected||value<0||value<lastClock){
-            if(state!=State.CLOSED)state=State.REVOKED;
-            throw unavailable();
-        }
+        if(revoked.get()||state!=expected||value<0||value<lastClock)throw revokeState();
         lastClock=value;return value;
     }
     /** Trusted preparation acknowledgement, not an AEAD/permission verifier. */
     public synchronized void activateVerifiedBuffer()throws IOException {
-        if(state!=State.PREPARING)throw unavailable();
+        if(revoked.get()||state!=State.PREPARING)throw unavailable();
         long current=now();
-        if(current>Long.MAX_VALUE-duration){state=State.REVOKED;throw unavailable();}
+        if(current>Long.MAX_VALUE-duration)throw revokeState();
         deadline=current+duration;state=State.AVAILABLE;
     }
     private void live()throws IOException {
-        if(state!=State.AVAILABLE)throw unavailable();
-        if(now()>=deadline){state=State.REVOKED;throw unavailable();}
+        if(revoked.get()||state!=State.AVAILABLE)throw unavailable();
+        if(now()>=deadline)throw revokeState();
     }
     private void token(String supplied)throws IOException {
         if(!token.equals(supplied))throw unavailable();
@@ -130,14 +132,17 @@ public final class ExperimentalShareLease implements AutoCloseable {
         }
     }
     /** Immediate policy revocation; does not release platform resources. */
-    public synchronized void revoke(){if(state!=State.CLOSED)state=State.REVOKED;}
+    public void revoke(){revoked.set(true);}
     public synchronized boolean hasPendingReaders(){return !readers.isEmpty();}
     /** Retains pending readers. Parent buffer/grant cleanup is separate and
      * must also acknowledge before its process-wide slot can be retired. */
-    @Override public synchronized void close()throws IOException {
-        if(state==State.CLOSED)return;
-        state=State.REVOKED;
-        if(!readers.isEmpty())throw unavailable();
-        state=State.CLOSED;
+    @Override public void close()throws IOException {
+        revoke();
+        synchronized(this) {
+            if(state==State.CLOSED)return;
+            state=State.REVOKED;
+            if(!readers.isEmpty())throw unavailable();
+            state=State.CLOSED;
+        }
     }
 }
