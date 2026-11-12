@@ -19,12 +19,15 @@ class DocSafeDocumentSearch extends StatelessWidget {
     this.type,
     this.onTypeChanged,
     this.trailing,
+    this.filterAlignment = WrapAlignment.center,
+    this.compactFilters = false,
   });
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final Key? searchKey;
   final String hint;
-  final bool enabled, newestFirst;
+  final bool enabled, newestFirst, compactFilters;
+  final WrapAlignment filterAlignment;
   final ValueChanged<bool> onSortChanged;
   final Map<String, String> people, types;
   final String? personId, type;
@@ -69,13 +72,13 @@ class DocSafeDocumentSearch extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      _SearchControls(
+        alignment: filterAlignment,
+        singleLine: compactFilters,
         children: [
           if (onPersonChanged != null)
             _SearchFilter(
+              compact: compactFilters,
               tooltip: 'Filter by family member',
               icon: Icons.people_alt_outlined,
               label: people[personId] ?? 'Everyone',
@@ -88,6 +91,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
             ),
           if (onTypeChanged != null)
             _SearchFilter(
+              compact: compactFilters,
               tooltip: 'Filter document type',
               icon: Icons.description_outlined,
               label: types[type] ?? 'All types',
@@ -99,6 +103,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
                   : (value) => onTypeChanged!(value.isEmpty ? null : value),
             ),
           _SearchFilter(
+            compact: compactFilters,
             tooltip: 'Sort documents',
             icon: Icons.sort_rounded,
             label: newestFirst ? 'Newest first' : 'Oldest first',
@@ -135,12 +140,13 @@ class _SearchFilter extends StatelessWidget {
     required this.choices,
     required this.onSelected,
     this.active = false,
+    this.compact = false,
   });
   final String tooltip, label, value;
   final IconData icon;
   final Map<String, String> choices;
   final ValueChanged<String>? onSelected;
-  final bool active;
+  final bool active, compact;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -160,16 +166,57 @@ class _SearchFilter extends StatelessWidget {
       ],
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48, maxWidth: 240),
-        child: Chip(
-          avatar: Icon(icon, size: 18),
-          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-          backgroundColor: active
-              ? colors.secondaryContainer
-              : colors.surfaceContainerHigh,
-          side: BorderSide.none,
-          labelStyle: const TextStyle(fontSize: 12),
-        ),
+        child: compact
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 20),
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 9),
+                  ),
+                ],
+              )
+            : Chip(
+                avatar: Icon(icon, size: 18),
+                label: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                backgroundColor: active
+                    ? colors.secondaryContainer
+                    : colors.surfaceContainerHigh,
+                side: BorderSide.none,
+                labelStyle: const TextStyle(fontSize: 12),
+              ),
       ),
     );
   }
+}
+
+class _SearchControls extends StatelessWidget {
+  const _SearchControls({
+    required this.alignment,
+    required this.singleLine,
+    required this.children,
+  });
+  final WrapAlignment alignment;
+  final bool singleLine;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => singleLine
+      ? Row(children: [for (final child in children) Expanded(child: child)])
+      : Wrap(
+          alignment: alignment,
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: children,
+        );
 }

@@ -57,7 +57,11 @@ void main() {
         });
       }
 
-      for (final size in [const Size(390, 844), const Size(1280, 900)]) {
+      for (final size in [
+        const Size(390, 844),
+        const Size(411, 891),
+        const Size(1280, 900),
+      ]) {
         tester.view.physicalSize = size;
         await tester.pumpWidget(
           RepaintBoundary(

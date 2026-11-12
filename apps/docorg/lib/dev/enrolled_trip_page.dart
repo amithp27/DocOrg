@@ -2,13 +2,17 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
+import 'package:vault_crypto/experimental_wallet_intake.dart';
 
+import 'trip_document_picker.dart';
+
+import '../widgets/document_kind_icon.dart';
 import '../main.dart' show DocSafeIconAction, accent, muted, panel;
 import '../widgets/compact_timestamp.dart';
 import '../widgets/document_search_toolbar.dart';
@@ -24,6 +28,16 @@ String _typeKey(ExperimentalStoredDocument doc) =>
 String tripDocumentKindLabel(ExperimentalDocumentKind kind) =>
     kind.displayLabel;
 
+enum _TripAddChoice { wallet, select, capture }
+
+/// A saved trip continues into a new-file flow only after its route closes.
+/// This avoids accepting arbitrary head changes inside a stale trip editor.
+class ExperimentalTripDocumentRequest {
+  const ExperimentalTripDocumentRequest(this.tripId, [this.source]);
+  final String tripId;
+  final ExperimentalIntakeRoute? source;
+}
+
 class ExperimentalEnrolledTripPage extends StatefulWidget {
   const ExperimentalEnrolledTripPage({
     super.key,
@@ -31,11 +45,13 @@ class ExperimentalEnrolledTripPage extends StatefulWidget {
     required this.revision,
     required this.openDocument,
     this.trip,
+    this.canUpload = false,
   });
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
   final Future<void> Function(ExperimentalStoredDocument) openDocument;
   final ExperimentalPrivateTrip? trip;
+  final bool canUpload;
   @override
   State<ExperimentalEnrolledTripPage> createState() => _TripState();
 }
@@ -137,7 +153,10 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     });
   }
 
-  Future<void> save() async {
+  Future<void> save({
+    bool reopen = false,
+    ExperimentalIntakeRoute? source,
+  }) async {
     if (!current || pending) return;
     try {
       final now = DateTime.now().toUtc();
@@ -158,7 +177,10 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
       );
       if (mounted) {
         setState(() => dirty = false);
-        Navigator.pop(context);
+        Navigator.pop(
+          context,
+          reopen ? ExperimentalTripDocumentRequest(tripId, source) : null,
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -169,6 +191,112 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     } finally {
       if (mounted) setState(() => pending = false);
     }
+  }
+
+  Future<void> addDocuments() async {
+    if (!current || pending) return;
+    final choice = await showModalBottomSheet<_TripAddChoice>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 24,
+            runSpacing: 16,
+            children: [
+              DocSafeIconAction(
+                icon: Icons.folder_copy_outlined,
+                label: 'Wallet',
+                tooltip: 'Choose wallet documents',
+                onPressed: () => Navigator.pop(sheet, _TripAddChoice.wallet),
+              ),
+              DocSafeIconAction(
+                icon: Icons.folder_open_rounded,
+                label: 'Select',
+                tooltip: 'Select a new trip file',
+                onPressed: widget.canUpload
+                    ? () => Navigator.pop(sheet, _TripAddChoice.select)
+                    : null,
+              ),
+              DocSafeIconAction(
+                icon: Icons.photo_camera_outlined,
+                label: 'Capture',
+                tooltip: 'Capture a new trip photo',
+                onPressed: widget.canUpload
+                    ? () => Navigator.pop(sheet, _TripAddChoice.capture)
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || !current || choice == null) return;
+    if (choice == _TripAddChoice.wallet) {
+      final values = await showModalBottomSheet<Set<String>>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => ExperimentalTripDocumentPicker(
+          documents: available,
+          alreadyLinked: Set.of(documents),
+          people: people,
+          revision: widget.revision,
+          isCurrent: () => mounted && current,
+        ),
+      );
+      if (!mounted || !current || values == null || values.isEmpty) return;
+      final wasEditing = editing;
+      setState(() {
+        documents.addAll(values);
+        dirty = true;
+        search.clear();
+        typeFilter = null;
+        personFilter = null;
+      });
+      if (!wasEditing) await save(reopen: true);
+    } else {
+      if (name.text.trim().isEmpty) {
+        setState(
+          () => error = 'Give your trip a name before adding a new file.',
+        );
+        return;
+      }
+      await save(
+        reopen: true,
+        source: choice == _TripAddChoice.select
+            ? ExperimentalIntakeRoute.select
+            : ExperimentalIntakeRoute.capture,
+      );
+    }
+  }
+
+  Future<void> chooseMembers() async {
+    if (!current || pending) return;
+    final values = await showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ExperimentalTripMemberPicker(
+        people: people,
+        selected: Set.of(travelers),
+        revision: widget.revision,
+        isCurrent: () => mounted && current,
+      ),
+    );
+    if (!mounted ||
+        !current ||
+        values == null ||
+        setEquals(values, travelers)) {
+      return;
+    }
+    final wasEditing = editing;
+    setState(() {
+      travelers
+        ..clear()
+        ..addAll(values);
+      dirty = true;
+    });
+    if (!wasEditing) await save(reopen: true);
   }
 
   Future<void> remove() async {
@@ -292,251 +420,306 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
             : Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),
-                  child: ListView(
-                    padding: const EdgeInsets.all(24),
-                    children: [
-                      if (editing)
-                        TextField(
-                          key: const ValueKey('tripName'),
-                          controller: name,
-                          maxLength: 120,
-                          enabled: !pending,
-                          decoration: const InputDecoration(
-                            labelText: 'Trip name',
-                          ),
-                          onChanged: (_) => setState(() => dirty = true),
-                        )
-                      else
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Tooltip(
-                                message: name.text,
-                                child: Text(
-                                  name.text,
-                                  key: const ValueKey('tripHeading'),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w700,
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.all(24),
+                        sliver: SliverList(
+                          delegate: SliverChildListDelegate([
+                            if (editing)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      key: const ValueKey('tripName'),
+                                      controller: name,
+                                      maxLength: 120,
+                                      enabled: !pending,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Trip name',
+                                      ),
+                                      onChanged: (_) =>
+                                          setState(() => dirty = true),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                              )
+                            else
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Tooltip(
+                                      message: name.text,
+                                      child: Text(
+                                        name.text,
+                                        key: const ValueKey('tripHeading'),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  DocSafeIconAction(
+                                    compact: true,
+                                    icon: Icons.edit_outlined,
+                                    label: 'Edit',
+                                    tooltip: 'Edit trip',
+                                    onPressed: pending
+                                        ? null
+                                        : () => setState(() => editing = true),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  DocSafeIconAction(
+                                    compact: true,
+                                    icon: Icons.delete_outline_rounded,
+                                    label: 'Delete',
+                                    tooltip: 'Delete trip',
+                                    onPressed: pending ? null : remove,
+                                  ),
+                                ],
+                              ),
+                            const SizedBox(height: 24),
+                            ExpansionTile(
+                              key: const ValueKey('tripTravelers'),
+                              tilePadding: EdgeInsets.zero,
+                              title: const Text('Traveller IDs'),
+                              subtitle: Text(
+                                travelers.isEmpty
+                                    ? 'No members selected'
+                                    : travelers
+                                          .map((id) => people[id] ?? 'Member')
+                                          .join(', '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              children: [
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: DocSafeIconAction(
+                                    compact: true,
+                                    icon: Icons.person_add_alt_1_outlined,
+                                    label: 'Member',
+                                    tooltip: 'Manage trip members',
+                                    onPressed: pending ? null : chooseMembers,
                                   ),
                                 ),
-                              ),
+                                for (final person in travelers)
+                                  ExpansionTile(
+                                    key: ValueKey('trip-person-$person'),
+                                    title: Text(
+                                      people[person] ?? 'Family member',
+                                    ),
+                                    children: [
+                                      for (final doc in available.where(
+                                        (d) =>
+                                            d.personIds.contains(person) &&
+                                            {
+                                              ExperimentalDocumentKind.passport,
+                                              ExperimentalDocumentKind.taxPan,
+                                              ExperimentalDocumentKind.aadhaar,
+                                            }.contains(d.kind),
+                                      ))
+                                        ListTile(
+                                          leading: Icon(
+                                            docSafeDocumentIcon(doc.kind),
+                                          ),
+                                          title: Text(doc.name),
+                                          subtitle: Text(
+                                            doc.customTypeName ??
+                                                doc.kind.displayLabel,
+                                          ),
+                                          onTap: () => widget.openDocument(doc),
+                                        ),
+                                      if (!available.any(
+                                        (d) =>
+                                            d.personIds.contains(person) &&
+                                            {
+                                              ExperimentalDocumentKind.passport,
+                                              ExperimentalDocumentKind.taxPan,
+                                              ExperimentalDocumentKind.aadhaar,
+                                            }.contains(d.kind),
+                                      ))
+                                        const ListTile(
+                                          title: Text(
+                                            'No saved IDs for this member',
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                              ],
                             ),
-                            const SizedBox(width: 16),
-                            DocSafeIconAction(
-                              icon: Icons.edit_outlined,
-                              label: 'Edit',
-                              tooltip: 'Edit trip',
-                              onPressed: pending
+                            const SizedBox(height: 28),
+                            DocSafeDocumentSearch(
+                              searchKey: const ValueKey('tripDocumentSearch'),
+                              compactFilters: true,
+                              trailing: DocSafeIconAction(
+                                compact: true,
+                                icon: Icons.note_add_outlined,
+                                label: 'Document',
+                                tooltip: 'Add documents to trip',
+                                onPressed: pending ? null : addDocuments,
+                              ),
+                              controller: search,
+                              enabled: !pending,
+                              onChanged: (_) => setState(() {}),
+                              people: people,
+                              personId: personFilter,
+                              onPersonChanged: (value) => setState(() {
+                                personFilter = value;
+                                if (typeFilter != null &&
+                                    !available.any(
+                                      (doc) =>
+                                          (editing ||
+                                              documents.contains(
+                                                _hex(doc.documentId),
+                                              )) &&
+                                          (value == null ||
+                                              doc.personIds.contains(value)) &&
+                                          _typeKey(doc) == typeFilter,
+                                    )) {
+                                  typeFilter = null;
+                                }
+                              }),
+                              types: Map.fromEntries(orderedTypes),
+                              type: typeFilter,
+                              onTypeChanged: types.isEmpty
                                   ? null
-                                  : () => setState(() => editing = true),
+                                  : (value) =>
+                                        setState(() => typeFilter = value),
+                              newestFirst: newest,
+                              onSortChanged: (value) =>
+                                  setState(() => newest = value),
                             ),
-                            const SizedBox(width: 8),
-                            DocSafeIconAction(
-                              icon: Icons.delete_outline_rounded,
-                              label: 'Delete',
-                              tooltip: 'Delete trip',
-                              onPressed: pending ? null : remove,
-                            ),
-                          ],
-                        ),
-                      if (widget.trip != null) ...[
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 18,
-                          runSpacing: 8,
-                          children: [
-                            DocSafeTimestamp(label: 'Created', date: created),
-                            DocSafeTimestamp(
-                              label: 'Updated',
-                              date: widget.trip!.updatedAtUtc,
-                            ),
-                          ],
-                        ),
-                      ],
-                      const SizedBox(height: 24),
-                      const Text(
-                        'Travelers',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 12),
-                      if (editing)
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final person in people.entries)
-                              FilterChip(
-                                label: Text(person.value),
-                                selected: travelers.contains(person.key),
-                                onSelected: pending
-                                    ? null
-                                    : (value) => setState(() {
-                                        if (value) {
-                                          travelers.add(person.key);
-                                        } else {
-                                          travelers.remove(person.key);
-                                        }
-                                        dirty = true;
-                                      }),
-                              ),
-                          ],
-                        )
-                      else if (travelers.isEmpty)
-                        const Text(
-                          'No travelers selected',
-                          style: TextStyle(color: muted),
-                        )
-                      else ...[
-                        for (final person in travelers)
-                          ExpansionTile(
-                            title: Text(people[person] ?? 'Family member'),
-                            subtitle: const Text(
-                              'Linked IDs',
-                              style: TextStyle(fontSize: 12, color: muted),
-                            ),
-                            children: [
-                              for (final doc in available.where(
-                                (d) =>
-                                    d.personIds.contains(person) &&
-                                    {
-                                      ExperimentalDocumentKind.passport,
-                                      ExperimentalDocumentKind.taxPan,
-                                      ExperimentalDocumentKind.aadhaar,
-                                    }.contains(d.kind),
-                              ))
-                                ListTile(
+                            const SizedBox(height: 12),
+                            if (editing) ...[
+                              for (final doc in results)
+                                CheckboxListTile(
+                                  value: documents.contains(
+                                    _hex(doc.documentId),
+                                  ),
                                   title: Text(doc.name),
                                   subtitle: Text(
                                     (doc.customTypeName ??
                                         tripDocumentKindLabel(doc.kind)),
                                   ),
-                                  onTap: () => widget.openDocument(doc),
+                                  onChanged: pending
+                                      ? null
+                                      : (value) => setState(() {
+                                          final id = _hex(doc.documentId);
+                                          if (value == true) {
+                                            documents.add(id);
+                                          } else {
+                                            documents.remove(id);
+                                          }
+                                          dirty = true;
+                                        }),
                                 ),
-                            ],
-                          ),
-                      ],
-                      const SizedBox(height: 28),
-                      DocSafeDocumentSearch(
-                        searchKey: const ValueKey('tripDocumentSearch'),
-                        controller: search,
-                        enabled: !pending,
-                        onChanged: (_) => setState(() {}),
-                        people: people,
-                        personId: personFilter,
-                        onPersonChanged: (value) => setState(() {
-                          personFilter = value;
-                          if (typeFilter != null &&
-                              !available.any(
-                                (doc) =>
-                                    (editing ||
-                                        documents.contains(
-                                          _hex(doc.documentId),
-                                        )) &&
-                                    (value == null ||
-                                        doc.personIds.contains(value)) &&
-                                    _typeKey(doc) == typeFilter,
-                              )) {
-                            typeFilter = null;
-                          }
-                        }),
-                        types: Map.fromEntries(orderedTypes),
-                        type: typeFilter,
-                        onTypeChanged: types.isEmpty
-                            ? null
-                            : (value) => setState(() => typeFilter = value),
-                        newestFirst: newest,
-                        onSortChanged: (value) =>
-                            setState(() => newest = value),
-                      ),
-                      const SizedBox(height: 20),
-                      if (editing) ...[
-                        for (final doc in results)
-                          CheckboxListTile(
-                            value: documents.contains(_hex(doc.documentId)),
-                            title: Text(doc.name),
-                            subtitle: Text(
-                              (doc.customTypeName ??
-                                  tripDocumentKindLabel(doc.kind)),
-                            ),
-                            onChanged: pending
-                                ? null
-                                : (value) => setState(() {
-                                    final id = _hex(doc.documentId);
-                                    if (value == true) {
-                                      documents.add(id);
-                                    } else {
-                                      documents.remove(id);
-                                    }
-                                    dirty = true;
-                                  }),
-                          ),
-                      ] else if (results.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            search.text.isNotEmpty ||
-                                    typeFilter != null ||
-                                    personFilter != null
-                                ? 'No matching documents. Try another search or reset filters.'
-                                : 'No linked documents',
-                            style: TextStyle(color: muted),
-                          ),
-                        )
-                      else
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: results.length,
-                          gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 240,
-                                childAspectRatio: 1,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                              ),
-                          itemBuilder: (context, index) {
-                            final doc = results[index];
-                            return Card(
-                              color: panel,
-                              child: InkWell(
-                                onTap: () => widget.openDocument(doc),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.description_outlined,
-                                        color: accent,
+                            ] else if (results.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text(
+                                  search.text.isNotEmpty ||
+                                          typeFilter != null ||
+                                          personFilter != null
+                                      ? 'No matching documents. Try another search or reset filters.'
+                                      : 'No linked documents',
+                                  style: TextStyle(color: muted),
+                                ),
+                              )
+                            else
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: results.length,
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: max(
+                                        1,
+                                        ((min(
+                                                      MediaQuery.sizeOf(context)
+                                                          .width,
+                                                      640,
+                                                    ) -
+                                                    48) /
+                                                (150 *
+                                                    MediaQuery.textScalerOf(
+                                                      context,
+                                                    ).scale(1).clamp(1, 2)))
+                                            .floor(),
                                       ),
-                                      const SizedBox(height: 12),
-                                      Text(
-                                        doc.name,
-                                        maxLines: 3,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      Text(
-                                        (doc.customTypeName ??
-                                            tripDocumentKindLabel(doc.kind)),
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: muted,
+                                      childAspectRatio: 1,
+                                      crossAxisSpacing: 12,
+                                      mainAxisSpacing: 12,
+                                    ),
+                                itemBuilder: (context, index) {
+                                  final doc = results[index];
+                                  return Card(
+                                    color: panel,
+                                    child: InkWell(
+                                      onTap: () => widget.openDocument(doc),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(16),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              docSafeDocumentIcon(doc.kind),
+                                              color: accent,
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Text(
+                                              doc.name,
+                                              maxLines: 3,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                            Text(
+                                              (doc.customTypeName ??
+                                                  tripDocumentKindLabel(
+                                                    doc.kind,
+                                                  )),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: muted,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ),
+                                    ),
+                                  );
+                                },
                               ),
-                            );
-                          },
+                            if (error != null)
+                              Text(
+                                error!,
+                                style: const TextStyle(color: muted),
+                              ),
+                          ]),
                         ),
-                      if (error != null)
-                        Text(error!, style: const TextStyle(color: muted)),
+                      ),
+                      if (widget.trip != null)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+                            child: Align(
+                              alignment: Alignment.bottomRight,
+                              child: DocSafeRecordDates(
+                                created: created,
+                                updated: widget.trip!.updatedAtUtc,
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),

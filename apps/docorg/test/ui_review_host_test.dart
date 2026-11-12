@@ -202,7 +202,9 @@ void main() {
       await show(tester);
       await tester.tap(find.byTooltip('Filter by family member'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'Anaya Example'));
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Anaya Example'),
+      );
       await tester.pumpAndSettle();
       expect(find.widgetWithText(Chip, 'Anaya Example'), findsOneWidget);
       final controller = tester
@@ -211,7 +213,7 @@ void main() {
           )
           .controller;
       expect(controller.documents.length, 2);
-      expect(find.text('Sample Kerala trip'), findsNothing);
+      expect(find.text('Sample Kerala trip'), findsOneWidget);
       await tester.enterText(
         find.byKey(const ValueKey('storedDocumentSearch')),
         'insurance',
@@ -223,7 +225,7 @@ void main() {
         'no such document',
       );
       await tester.pumpAndSettle();
-      expect(find.text('No matching documents'), findsOneWidget);
+      expect(find.text('No matching results'), findsOneWidget);
       await tester.tap(find.byTooltip('Clear search'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Reset filters'));
@@ -232,6 +234,59 @@ void main() {
       expect(find.byTooltip('Reset filters'), findsNothing);
       await close(tester);
       expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'universal search finds trips and family while document actions form centered square cards',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await show(tester);
+      final search = find.byKey(const ValueKey('storedDocumentSearch'));
+      await tester.enterText(search, 'kerala');
+      await tester.pumpAndSettle();
+      expect(find.text('Sample Kerala trip'), findsOneWidget);
+      await tester.enterText(search, 'Anaya');
+      await tester.pumpAndSettle();
+      expect(find.text('Sample Kerala trip'), findsOneWidget);
+      await tester.enterText(search, 'Family insurance');
+      await tester.pumpAndSettle();
+      expect(find.text('Sample Kerala trip'), findsNothing);
+      await tester.tap(find.text('Family insurance', findRichText: false).last);
+      await tester.pumpAndSettle();
+      final actions = find.descendant(
+        of: find.byKey(const ValueKey('documentActions')),
+        matching: find.byType(DocSafeIconAction),
+      );
+      expect(actions, findsNWidgets(6));
+      for (final width in [320.0, 390.0, 411.0, 1280.0]) {
+        tester.view.physicalSize = Size(width, 900);
+        await tester.pumpAndSettle();
+        final slots = [
+          for (final element in actions.evaluate())
+            tester.getRect(find.byWidget(element.widget)),
+        ];
+        final grid = tester.getRect(
+          find.byKey(const ValueKey('documentActions')),
+        );
+        expect(grid.center.dx, closeTo(width / 2, .1));
+        for (var i = 0; i < slots.length; i++) {
+          expect(slots[i].width, greaterThanOrEqualTo(48));
+          expect(slots[i].height, closeTo(slots[i].width, .1));
+          expect(slots[i].top, closeTo(slots[i < 3 ? 0 : 3].top, .1));
+        }
+        expect(slots[3].top, greaterThan(slots[0].bottom));
+        expect(slots[2].right, closeTo(grid.right, .1));
+        expect(slots[3].left, closeTo(grid.left, .1));
+      }
+      tester.view.physicalSize = const Size(320, 740);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await close(tester);
     },
   );
   testWidgets(
@@ -258,8 +313,21 @@ void main() {
       expect(edit.left, greaterThan(heading.right));
       expect(delete.left, greaterThan(edit.left));
       expect(edit.top, lessThan(heading.bottom));
-      expect(find.textContaining(RegExp(r'^Created .* · ')), findsOneWidget);
-      expect(find.textContaining(RegExp(r'^Updated .* · ')), findsOneWidget);
+      await tester.scrollUntilVisible(find.byTooltip('Add documents to trip'), 140,scrollable:find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      final addY=tester.getCenter(find.byTooltip('Add documents to trip')).dy;
+      for(final tooltip in ['Filter by family member','Filter document type','Sort documents']) {
+        expect(tester.getCenter(find.byTooltip(tooltip)).dy, closeTo(addY,2));
+      }
+
+      await tester.scrollUntilVisible(
+        find.textContaining(RegExp(r'^Created ')),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining(RegExp(r'^Created ')), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Updated ')), findsOneWidget);
       expect(
         find.byWidgetPredicate(
           (widget) =>

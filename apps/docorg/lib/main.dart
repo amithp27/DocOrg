@@ -532,7 +532,9 @@ class DocSafeIconAction extends StatelessWidget {
     required this.tooltip,
     required this.icon,
     this.onPressed,
+    this.compact = false,
   });
+  final bool compact;
   final String label, tooltip;
   final IconData icon;
   final VoidCallback? onPressed;
@@ -548,19 +550,28 @@ class DocSafeIconAction extends StatelessWidget {
           onTap: onPressed,
           borderRadius: BorderRadius.circular(14),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
+            constraints: BoxConstraints(
+              minWidth: compact ? 48 : 64,
+              minHeight: 48,
+            ),
             child: SizedBox(
-              width: 64,
+              width: compact ? 48 : 64,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: onPressed == null ? muted : null, size: 24),
+                  Icon(
+                    icon,
+                    color: onPressed == null ? muted : null,
+                    size: compact ? 20 : 24,
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     label,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: muted, fontSize: 10),
+                    maxLines: compact ? 1 : 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: muted, fontSize: compact ? 9 : 10, height:1.15),
                   ),
                 ],
               ),
@@ -727,6 +738,7 @@ class _DocumentAction extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) => DocSafeIconAction(
+    compact: true,
     icon: icon,
     label: label,
     tooltip: '$label available after upload',

@@ -1,9 +1,10 @@
+import 'dart:math' show min;
 // Controlled generated-data UI. Never imported by normal main.dart.
 import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_document_media.dart';
 import 'package:vault_core/experimental_account_session.dart';
@@ -26,6 +27,8 @@ import 'original_download_services.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 
 import '../widgets/compact_timestamp.dart';
+import '../widgets/document_kind_icon.dart';
+import '../widgets/action_grid.dart';
 import '../main.dart' show accent, muted, panel, DocSafeMark, DocSafeIconAction;
 
 String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
@@ -50,6 +53,9 @@ String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
 
 /// Owns this exact controller until route disposal; use a distinct key for a
 /// replacement controller. Returned metadata strings are not securely erasable.
+String _id(Uint8List value) =>
+    value.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
 class ExperimentalEnrolledWalletPage extends StatefulWidget {
   const ExperimentalEnrolledWalletPage({
     super.key,
@@ -386,6 +392,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
 
   Future<bool> _chooseSource({
     ExperimentalStoredDocument? replacing,
+    ExperimentalIntakeRoute? directRoute,
     Uint8List? reviewedHead,
     ExperimentalWalletAction? action,
   }) async {
@@ -395,37 +402,41 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       setState(() => _inputProblem = true);
       return false;
     }
-    final route = await showModalBottomSheet<ExperimentalIntakeRoute>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 24,
-            runSpacing: 16,
-            children: [
-              DocSafeIconAction(
-                icon: Icons.folder_open_rounded,
-                label: 'Select',
-                tooltip: 'Select file',
-                onPressed: () =>
-                    Navigator.pop(sheetContext, ExperimentalIntakeRoute.select),
+    final route =
+        directRoute ??
+        await showModalBottomSheet<ExperimentalIntakeRoute>(
+          context: context,
+          builder: (sheetContext) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 24,
+                runSpacing: 16,
+                children: [
+                  DocSafeIconAction(
+                    icon: Icons.folder_open_rounded,
+                    label: 'Select',
+                    tooltip: 'Select file',
+                    onPressed: () => Navigator.pop(
+                      sheetContext,
+                      ExperimentalIntakeRoute.select,
+                    ),
+                  ),
+                  DocSafeIconAction(
+                    icon: Icons.photo_camera_outlined,
+                    label: 'Capture',
+                    tooltip: 'Capture photo',
+                    onPressed: () => Navigator.pop(
+                      sheetContext,
+                      ExperimentalIntakeRoute.capture,
+                    ),
+                  ),
+                ],
               ),
-              DocSafeIconAction(
-                icon: Icons.photo_camera_outlined,
-                label: 'Capture',
-                tooltip: 'Capture photo',
-                onPressed: () => Navigator.pop(
-                  sheetContext,
-                  ExperimentalIntakeRoute.capture,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
+        );
     if (!mounted || route == null) return false;
     try {
       final outcome = replacing == null
@@ -618,19 +629,107 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     );
   }
 
+  ExperimentalPrivateTrip? _savedTrip(String id) {
+    for (final trip
+        in wallet.reviewedListing?.trips?.trips ??
+            const <ExperimentalPrivateTrip>[]) {
+      if (trip.id == id) return trip;
+    }
+    return null;
+  }
+
+  bool _sameTrip(ExperimentalPrivateTrip a, ExperimentalPrivateTrip b) =>
+      a.id == b.id &&
+      a.name == b.name &&
+      a.createdAtUtc == b.createdAtUtc &&
+      a.updatedAtUtc == b.updatedAtUtc &&
+      setEquals(a.travelerIds, b.travelerIds) &&
+      setEquals(a.documentIds, b.documentIds);
+
   Future<void> _trip([ExperimentalPrivateTrip? trip]) async {
-    if (wallet.phase != ExperimentalWalletPhase.ready) return;
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ExperimentalEnrolledTripPage(
-          wallet: wallet,
-          revision: _revision,
-          trip: trip,
-          openDocument: _open,
+    var next = trip;
+    while (wallet.phase == ExperimentalWalletPhase.ready) {
+      if (!mounted) return;
+      final request = await Navigator.push<ExperimentalTripDocumentRequest>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ExperimentalEnrolledTripPage(
+            wallet: wallet,
+            revision: _revision,
+            trip: next,
+            openDocument: _open,
+            canUpload: _intake != null,
+          ),
         ),
-      ),
-    );
+      );
+      if (!mounted ||
+          request == null ||
+          wallet.phase != ExperimentalWalletPhase.ready) {
+        return;
+      }
+      final savedTrip = _savedTrip(request.tripId);
+      if (savedTrip == null) return;
+      if (request.source != null && _intake != null) {
+        final action = wallet.beginAction();
+        final oldIds = wallet.reviewedListing!.documents
+            .map((d) => _id(d.documentId))
+            .toSet();
+        final saved = await _chooseSource(directRoute: request.source);
+        if (!mounted || wallet.phase != ExperimentalWalletPhase.ready) return;
+        if (saved) {
+          final added = wallet.reviewedListing!.documents
+              .where((d) => !oldIds.contains(_id(d.documentId)))
+              .toList();
+          final latest = _savedTrip(savedTrip.id);
+          if (wallet.isCurrentAction(action) &&
+              added.length == 1 &&
+              latest != null &&
+              _sameTrip(savedTrip, latest)) {
+            final now = DateTime.now().toUtc();
+            try {
+              await wallet.putTrip(
+                trip: ExperimentalPrivateTrip(
+                  id: latest.id,
+                  name: latest.name,
+                  createdAtUtc: latest.createdAtUtc,
+                  updatedAtUtc: now.isBefore(latest.updatedAtUtc)
+                      ? latest.updatedAtUtc
+                      : now,
+                  travelerIds: latest.travelerIds,
+                  documentIds: {
+                    ...latest.documentIds,
+                    _id(added.single.documentId),
+                  },
+                ),
+                reviewedHead: wallet.reviewedListing!.head,
+                action: action,
+              );
+            } catch (_) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'The file is saved in your wallet. Reopen the trip to check its links.',
+                    ),
+                  ),
+                );
+              }
+            }
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Document saved in your wallet. Add it from the trip when ready.',
+                ),
+              ),
+            );
+          }
+        }
+      }
+      if (wallet.phase != ExperimentalWalletPhase.ready) return;
+      next = _savedTrip(request.tripId);
+      if (next == null) return;
+    }
   }
 
   @override
@@ -641,14 +740,16 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       final trips =
           [...?wallet.reviewedListing?.trips?.trips].where((trip) {
             final query = wallet.query.trim().toLowerCase();
-            return trip.name.toLowerCase().contains(query) ||
-                trip.travelerIds.any(
-                  (id) =>
-                      (wallet.reviewedListing?.household?.people[id] ??
-                              (id == 'self' ? 'Myself' : ''))
-                          .toLowerCase()
-                          .contains(query),
-                );
+            return (wallet.personFilter == null ||
+                    trip.travelerIds.contains(wallet.personFilter)) &&
+                (trip.name.toLowerCase().contains(query) ||
+                    trip.travelerIds.any(
+                      (id) =>
+                          (wallet.reviewedListing?.household?.people[id] ??
+                                  (id == 'self' ? 'Myself' : ''))
+                              .toLowerCase()
+                              .contains(query),
+                    ));
           }).toList()..sort((a, b) {
             final time = a.createdAtUtc.compareTo(b.createdAtUtc);
             final order = time != 0 ? time : a.id.compareTo(b.id);
@@ -763,11 +864,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                     const SizedBox(height: 20),
                     if (wallet.phase == ExperimentalWalletPhase.working)
                       const LinearProgressIndicator(),
-                    for (final trip
-                        in (wallet.query.trim().isEmpty &&
-                                wallet.personFilter == null
-                            ? trips
-                            : const <ExperimentalPrivateTrip>[]))
+                    for (final trip in trips)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Card(
@@ -790,16 +887,13 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                           ),
                         ),
                       ),
-                    if (wallet.documents.isEmpty &&
-                        (trips.isEmpty ||
-                            wallet.query.trim().isNotEmpty ||
-                            wallet.personFilter != null))
+                    if (wallet.documents.isEmpty && trips.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 44),
                         child: Text(
                           wallet.query.isEmpty && wallet.personFilter == null
                               ? 'No documents yet'
-                              : 'No matching documents',
+                              : 'No matching results',
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: muted),
                         ),
@@ -814,8 +908,8 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                               horizontal: 20,
                               vertical: 12,
                             ),
-                            leading: const Icon(
-                              Icons.description_outlined,
+                            leading: Icon(
+                              docSafeDocumentIcon(doc.kind),
                               color: accent,
                             ),
                             title: Text(doc.name),
@@ -959,6 +1053,8 @@ class _WalletSearchTools extends StatelessWidget {
         if (entry.key != 'self') entry.key: entry.value,
     };
     return DocSafeDocumentSearch(
+      filterAlignment: WrapAlignment.center,
+      hint: 'Search documents, family or trips',
       searchKey: const ValueKey('storedDocumentSearch'),
       controller: controller,
       enabled: active,
@@ -1204,119 +1300,153 @@ class _PersistedDetailState extends State<_PersistedDetail> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  if (!visible)
-                    Text(
-                      wallet.phase == ExperimentalWalletPhase.ready ||
-                              wallet.phase == ExperimentalWalletPhase.working
-                          ? 'Reopen this document'
-                          : 'Wallet locked',
-                    )
-                  else ...[
-                    Text(
-                      document.name,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
+              child: LayoutBuilder(
+                builder: (context, constraints) => CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                      sliver: SliverToBoxAdapter(
+                        child: !visible
+                            ? Text(
+                                wallet.phase == ExperimentalWalletPhase.ready ||
+                                        wallet.phase ==
+                                            ExperimentalWalletPhase.working
+                                    ? 'Reopen this document'
+                                    : 'Wallet locked',
+                              )
+                            : Text(
+                                document.name,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                       ),
                     ),
-                    const SizedBox(height: 28),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 16,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        DocSafeIconAction(
-                          icon: Icons.visibility_outlined,
-                          label: 'View',
-                          tooltip: widget.createView == null
-                              ? 'Private viewer not connected'
-                              : 'View document',
-                          onPressed:
-                              widget.createView == null ||
-                                  viewStarting ||
-                                  replacementStarting ||
-                                  downloadStarting ||
-                                  wallet.phase !=
-                                      ExperimentalWalletPhase.ready ||
-                                  document.fileCount != 1
-                              ? null
-                              : () => _view(),
+                    if (visible)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: Center(
+                                  child: DocSafeActionGrid(
+                                    width: min(360, constraints.maxWidth - 32),
+                                    key: const ValueKey('documentActions'),
+                                    children: [
+                                      DocSafeIconAction(
+                                        icon: Icons.visibility_outlined,
+                                        label: 'View',
+                                        tooltip: widget.createView == null
+                                            ? 'Private viewer not connected'
+                                            : 'View document',
+                                        onPressed:
+                                            widget.createView == null ||
+                                                viewStarting ||
+                                                replacementStarting ||
+                                                downloadStarting ||
+                                                wallet.phase !=
+                                                    ExperimentalWalletPhase
+                                                        .ready ||
+                                                document.fileCount != 1
+                                            ? null
+                                            : () => _view(),
+                                      ),
+                                      DocSafeIconAction(
+                                        icon: Icons.edit_outlined,
+                                        label: 'Edit',
+                                        tooltip: 'Edit document name',
+                                        onPressed:
+                                            wallet.phase ==
+                                                    ExperimentalWalletPhase
+                                                        .ready &&
+                                                !viewStarting &&
+                                                !replacementStarting &&
+                                                !downloadStarting
+                                            ? _editName
+                                            : null,
+                                      ),
+                                      const DocSafeIconAction(
+                                        icon: Icons.share_outlined,
+                                        label: 'Share',
+                                        tooltip: 'Sharing not connected',
+                                      ),
+                                      DocSafeIconAction(
+                                        icon: Icons.download_outlined,
+                                        label: 'Download',
+                                        tooltip: widget.download == null
+                                            ? 'Download not connected'
+                                            : 'Download original document',
+                                        onPressed:
+                                            widget.download == null ||
+                                                downloadStarting ||
+                                                viewStarting ||
+                                                replacementStarting ||
+                                                document.fileCount != 1 ||
+                                                wallet.phase !=
+                                                    ExperimentalWalletPhase
+                                                        .ready
+                                            ? null
+                                            : _downloadOriginal,
+                                      ),
+                                      DocSafeIconAction(
+                                        icon: Icons.delete_outline_rounded,
+                                        label: 'Delete',
+                                        tooltip: 'Delete document',
+                                        onPressed:
+                                            wallet.phase ==
+                                                    ExperimentalWalletPhase
+                                                        .ready &&
+                                                !downloadStarting
+                                            ? () => _delete(context)
+                                            : null,
+                                      ),
+                                      DocSafeIconAction(
+                                        icon: Icons.upload_file_outlined,
+                                        label: 'Re-upload',
+                                        tooltip: widget.replace == null
+                                            ? 'File selection not connected'
+                                            : 'Replace document file',
+                                        onPressed:
+                                            widget.replace != null &&
+                                                document.fileCount == 1 &&
+                                                wallet.phase ==
+                                                    ExperimentalWalletPhase
+                                                        .ready &&
+                                                !viewStarting &&
+                                                !replacementStarting &&
+                                                !downloadStarting
+                                            ? _replace
+                                            : null,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                '${document.fileCount} encrypted file',
+                                style: const TextStyle(
+                                  color: muted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: DocSafeRecordDates(
+                                  created: document.createdAtUtc,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        DocSafeIconAction(
-                          icon: Icons.edit_outlined,
-                          label: 'Edit',
-                          tooltip: 'Edit document name',
-                          onPressed:
-                              wallet.phase == ExperimentalWalletPhase.ready &&
-                                  !viewStarting &&
-                                  !replacementStarting &&
-                                  !downloadStarting
-                              ? _editName
-                              : null,
-                        ),
-                        const DocSafeIconAction(
-                          icon: Icons.share_outlined,
-                          label: 'Share',
-                          tooltip: 'Sharing not connected',
-                        ),
-                        DocSafeIconAction(
-                          icon: Icons.download_outlined,
-                          label: 'Download',
-                          tooltip: widget.download == null
-                              ? 'Download not connected'
-                              : 'Download original document',
-                          onPressed:
-                              widget.download == null ||
-                                  downloadStarting ||
-                                  viewStarting ||
-                                  replacementStarting ||
-                                  document.fileCount != 1 ||
-                                  wallet.phase != ExperimentalWalletPhase.ready
-                              ? null
-                              : _downloadOriginal,
-                        ),
-                        DocSafeIconAction(
-                          icon: Icons.delete_outline_rounded,
-                          label: 'Delete',
-                          tooltip: 'Delete document',
-                          onPressed:
-                              wallet.phase == ExperimentalWalletPhase.ready &&
-                                  !downloadStarting
-                              ? () => _delete(context)
-                              : null,
-                        ),
-                        DocSafeIconAction(
-                          icon: Icons.upload_file_outlined,
-                          label: 'Re-upload',
-                          tooltip: widget.replace == null
-                              ? 'File selection not connected'
-                              : 'Replace document file',
-                          onPressed:
-                              widget.replace != null &&
-                                  document.fileCount == 1 &&
-                                  wallet.phase ==
-                                      ExperimentalWalletPhase.ready &&
-                                  !viewStarting &&
-                                  !replacementStarting &&
-                                  !downloadStarting
-                              ? _replace
-                              : null,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 32),
-                    DocSafeTimestamp(
-                      label: 'Added',
-                      date: document.createdAtUtc,
-                    ),
-                    const SizedBox(height: 12),
-                    Text('${document.fileCount} encrypted file'),
+                      ),
                   ],
-                ],
+                ),
               ),
             ),
           ),

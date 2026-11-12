@@ -54,6 +54,8 @@ void main() {
     await tester.ensureVisible(field);
     await tester.pumpAndSettle();
     await tester.tap(field);
+    await tester.tap(find.byTooltip('Search document types'));
+    await tester.pumpAndSettle();
     await tester.enterText(field, type);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(MenuItemButton, type));
@@ -95,6 +97,8 @@ void main() {
       await show(tester);
       final menu = find.byKey(const ValueKey('storedDocumentType'));
       final field = find.descendant(of: menu, matching: find.byType(TextField));
+      await tester.tap(find.byTooltip('Search document types'));
+      await tester.pumpAndSettle();
       await tester.enterText(field, 'Rental agreement');
       await tester.pumpAndSettle();
       expect(find.byTooltip('Add document type'), findsOneWidget);
@@ -122,6 +126,8 @@ void main() {
       await tester.tap(find.byTooltip('Add generated document'));
       await tester.pumpAndSettle();
       final nextMenu = find.byKey(const ValueKey('storedDocumentType'));
+      await tester.tap(find.byTooltip('Search document types'));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(of: nextMenu, matching: find.byType(TextField)),
         'rental AGREEMENT',

@@ -2,13 +2,50 @@
 
 A personal document wallet for keeping identity and travel documents close at hand, with encrypted local storage as the first product milestone. Android comes first; shared code and ciphertext compatibility across Android, iOS and web are requirements. Account identity stays separate from vault unlock; optional cloud storage remains disabled.
 
+## Safety and encryption, explained simply
+
+**Safety is the main product goal:** private documents should stay private, even when someone obtains a copy of the wallet files. The current implementation is an experimental Android developer target; production security validation remains open.
+
+Think of each saved file as a locked box. DocSafe gives each file its own random key, then protects those file keys with the wallet's master key. On Android, the phone's protected key store guards access to that master key. Your Google or Apple login is separate from these keys.
+
+| Protection | What it means for you |
+| --- | --- |
+| Encryption before storage | Saved document contents and personal metadata are unreadable without the required keys. |
+| A different random key for each file | One shared password is not reused to encrypt every document. |
+| Tamper detection | Changed, incomplete or damaged encrypted files are rejected by verification. |
+| Protected local keys | The Android prototype uses authenticated OS key custody; keys are not hardcoded into the APK or supplied by Google/Apple login. |
+| Separate recovery | Moving to a new phone requires a usable encrypted backup and its separately protected recovery secret. |
+
+
+```mermaid
+flowchart TD
+    A[Select a file or take a photo] --> B[Choose its name, type and family members]
+    B --> C[App locks a copy using a random file key]
+    C --> D[Check that the encrypted copy is complete]
+    D --> E[Save the locked copy in private app storage]
+    K[Phone protects the wallet key] --> L[Wallet key protects the individual file keys]
+    L --> E
+    E --> F[You choose a saved document]
+    F --> G[Authenticate when required]
+    G --> H[Check the file has not been changed or damaged]
+    H --> I[Unlock only the selected file]
+    I --> J[View privately inside DocSafe]
+    I --> N[Download a normal, readable copy to your chosen location]
+```
+
+- **Upload:** stores an encrypted copy. Your original file stays where it was; DocSafe does not delete it.
+- **View:** decrypts the selected document for temporary private viewing. It does not unlock every saved original.
+- **Download or Share:** intentionally produces a **decrypted, readable copy** outside the wallet. That copy no longer has the wallet's encryption protection. Native Download/Share are still gated pending complete validation.
+
+File contents, names, family details and trip links are encrypted at rest. Search uses metadata in memory while the wallet is unlocked; it does not decrypt every original file. The app does not embed your wallet key in its code or send it to an account provider. Recovery uses a separate saved secret. The technical implementation uses authenticated, streaming **XChaCha20-Poly1305** encryption; the algorithm/key details and prototype limitations are described in [Encryption direction and evidence](#encryption-direction-and-evidence) and in the linked security documents.
+
 ## Current status — 12 November 2026
 
 **Development only: use fictional files and identities. The browser is a RAM-only UI review; Android has a separate encrypted-wallet developer target. This is not a production-ready document wallet.**
 
 | Area | Current state |
 | --- | --- |
-| UI and navigation | Shared wallet, details, trips, family, profile and recovery screens. Wallet/trip search uses one rounded input plus visible family/type/sort filters, clear/reset and keyboard-capable menus. |
+| UI and navigation | Shared wallet, details, trips, family, profile and recovery screens. Universal wallet search matches documents, family names and trip names. Wallet and trip filter controls are centered below search. Six square document action cards form a centered 3×2 grid; trip Edit/Delete align right, and Document shares the centered filter row below search. Traveller IDs nest by member; a trip can link wallet files or Select/Capture new files. |
 | Login and local profile | Google adapter is configuration-gated; owned Google/Apple registrations are not set up. **User → Skip login** enables local encrypted profile/family editing without claiming provider login. Cloud remains disabled. |
 | Document storage | Authenticated streaming and encrypted catalog, retained enrollment, generated import/reopen/delete, private View and recovery are implemented experimentally. S24 evidence includes generated save/View and 250 MiB streaming. |
 | Select / Capture | Explicit Android debug input pilot is built separately. First-run encrypted-wallet setup is wired and the pilot compiles; real-provider/device validation remains pending. Ordinary/release builds stay disabled. |
@@ -50,7 +87,7 @@ Replace `<device-id>` with the listed Android ID. This installs/runs the preview
 
 ### Generated persisted wallet — Android developer target
 
-This is separate from the browser preview and uses only generated bytes. The default generated target uses an existing test enrollment. The explicit input pilot adds first-run creation; partial/incompatible wallets are preserved rather than reset. The new screen starts locked and requests authentication only when **Unlock** is tapped. **Document → document type → optional friendly name → Belongs to → Save** creates and stores a fixed fictional gold-and-white image (the name is only its label, not an image-generation prompt); search, details, confirmation before delete and lock/reopen use the encrypted catalog. The native generated source is now a valid fictional JPEG. The encrypted home now includes Trip; trips link existing wallet documents and traveler IDs without copying them. **View** locks/re-authenticates through the existing root-custody flow, verifies the exact reviewed document revision and renders privately with bounded image/PDF pages. The generated-image flow now passes on S24 Ultra, including fresh authentication, expiry and background locking; broader device/cancellation/credential-fallback and real-intake admission remain. Select, Capture, Share, Download and Re-upload remain disabled for real data. User opens unconfigured provider choices; profile/family UI is connected to encrypted persistence but needs an admitted real sign-in adapter. Test-only fictional provider adapters are never supplied by the app.
+This is separate from the browser preview and uses only generated bytes. The default generated target uses an existing test enrollment. The explicit input pilot adds first-run creation; partial/incompatible wallets are preserved rather than reset. The screen starts locked. Ordinary metadata browsing and creation allow a two-minute app-switch grace; return before expiry to continue your draft. Private View, screen-off/device lock, manual Lock, expiry and active sensitive IO revoke access. Private View and exports have separate authentication requirements; the OS controls its biometric prompt. App termination or memory eviction may also require another unlock. **Document → document type → optional friendly name → Belongs to → Save** creates and stores a fixed fictional gold-and-white image (the name is only its label, not an image-generation prompt); search, details, confirmation before delete and lock/reopen use the encrypted catalog. The native generated source is now a valid fictional JPEG. The encrypted home includes Trip. Within a trip, **Document → Wallet** links existing files without copying; the explicit input pilot also offers Select/Capture. Expand **Traveller IDs → Member** to manage travelers from your profile family list, then expand a person for linked IDs. Trip creation is saved before selecting a new file, so cancelling the picker keeps the named trip. A successfully uploaded file stays in the wallet if linking cannot be confirmed. **View** locks/re-authenticates through the existing root-custody flow, verifies the exact reviewed document revision and renders privately with bounded image/PDF pages. The generated-image flow now passes on S24 Ultra, including fresh authentication, expiry and background locking; broader device/cancellation/credential-fallback and real-intake admission remain. Select, Capture, Share, Download and Re-upload remain disabled for real data. User opens unconfigured provider choices; Skip login enables local encrypted profile/family editing; provider login needs owned Google/Apple registrations. Test-only fictional provider adapters are never supplied by the app.
 
 **Recovery:** User → Backup & recovery offers Key/Check/Backup/Restore/Recover. Recover uses the selected wallet’s encrypted files on this phone and your saved key; it does not need the old hardware key. Legacy untracked history asks for a storage update, keeping originals/key. Save your key separately from the encrypted backup. Restore chooses key then archive and requests authentication for a new enrollment; only after complete verification and cleanup does **Open** select that separate wallet, which starts locked. No old device key/account is required. With no loaded wallet, use Restore on the entry screen. Uncertain/failed cleanup preserves sources and may need reconciliation; do not reset or erase a wallet. This remains generated-data testing, with physical provider/authentication validation pending.
 
@@ -70,6 +107,8 @@ If multiple phones are connected, add `-s <device-id>` after `adb`. If multiple 
 Install that build's APK, then tap the **DocSafe app icon** or use the launcher command above. Only this developer target enables the debug launcher alias; the normal preview keeps MainActivity and release has no debug alias. This target and the normal preview share APK output paths/package data; the normal output is restored to `main.dart` after verification. Local review APKs are not included in Git/source bundles.
 
 ### Explicit Android input pilot
+
+Prepared local APK: `build/DocSafe-android-debug.apk` (about 150 MB, Android ARM64 debug wallet with Select/Capture enabled). `build/DocSafe-android-debug.json` records source and SHA256. These ignored artifacts are development-only; use fictional files. Live Google/Apple and native Share/Download remain disabled.
 
 For controlled fictional-file testing only, build from `apps/docorg`:
 
@@ -98,7 +137,7 @@ Brand colors and launcher composition have one source at [brand.json](assets/bra
 
 ## Encryption direction and evidence
 
-These choices are the implementation direction, **not a claim that the current app securely stores documents**.
+These algorithms are implemented in experimental components and the Android developer wallet. The evidence below is scoped development testing; independent production security validation remains outstanding.
 
 | Algorithm/control | Intended use and reason | Current evidence |
 | --- | --- | --- |
@@ -111,29 +150,123 @@ These choices are the implementation direction, **not a claim that the current a
 
 We will not routinely stack AES and XChaCha over every document. Extra cipher layers add key/nonce/format complexity and do not fix exposed keys, weak recovery or a compromised unlocked device. Purpose-separated keys, authenticated context, complete-file checks, hardware-backed access where available and a reviewed recovery design matter more. Platform-local key wrapping may use platform-supported primitives while keeping the portable document format consistent.
 
-### Encryption in plain language
+### Technical deep dive: keys, chunks and storage
+
+This section describes the **current experimental Android developer wallet and shared crypto code**, not a frozen production format. Public identifiers, headers and nonces are not secrets. Possession of ciphertext and this description does not supply the keys. iOS custody and a persistent browser vault are still pending.
 
 ```mermaid
 flowchart TD
-    A[Select a file or capture a photo] --> B[Review its name, type and family links]
-    B --> C[Generate a random 256-bit key for this file]
-    C --> D[Encrypt and authenticate bounded chunks with XChaCha20-Poly1305]
-    D --> E[Verify the complete encrypted file and metadata]
-    E --> F[Publish ciphertext and encrypted metadata in private app storage]
-    K[Vault root protected by the phone's OS key store] --> M[Protect file keys inside encrypted metadata]
-    M --> F
-    F --> U[Unlock the wallet with phone authentication]
-    U --> R[Recover the required file key in memory]
-    R --> V[Authenticate and decrypt the selected file]
-    V --> W[Private View: bounded temporary rendering]
-    V --> X[Download: write a decrypted copy to the chosen destination]
+    AUTH[Android strong biometric or device credential] --> KD[Non-exportable Android Keystore AES-256 key]
+    KD -->|AES-256-GCM wraps / unwraps| ROOT[Random 32-byte vault root: K_root]
+    ROOT -->|BLAKE2b KDF: DSCATA01, id 0| KC[32-byte K_catalog]
+    ROOT -->|BLAKE2b KDF: DSHEAD01, id 0| KH[32-byte K_head]
+    ROOT -->|BLAKE2b KDF: DSINV001, id 1| KI[32-byte backup inventory key]
+    RNG[libsodium secureRandom: 32 bytes per new payload] --> KF[K_file]
+    KF -->|secretstream XChaCha20-Poly1305| FILE[Authenticated encrypted document chunks]
+    KF --> ENTRY[File key plus payload ID, byte count and ciphertext digest]
+    ENTRY --> CAT[Catalog: documents, file keys, family, profile and trip links]
+    KC -->|XChaCha20-Poly1305 AEAD| CAT
+    CAT --> CIPHER[Encrypted catalog object]
+    CIPHER --> HASH[32-byte BLAKE2b catalog digest]
+    HASH --> HEAD[Head plaintext: snapshot ID, catalog ID, length and digest]
+    KH -->|XChaCha20-Poly1305 AEAD| HEAD
+    REC[Independent random 32-byte recovery secret] -->|XChaCha20-Poly1305 wraps K_root| RE[Portable recovery envelope]
+    ROOT --> RE
+    KI -->|XChaCha20-Poly1305 authenticates and encrypts| INV[Backup inventory]
 ```
 
-File contents and names are encrypted at rest. Search uses metadata in memory while unlocked; it does not decrypt every original. The app does not embed the wallet key in its code or send it to an account provider. Recovery uses its separately saved secret. A selected source file remains in its original location; encryption does not delete it. A downloaded/shared copy is intentionally **decrypted** and is outside the wallet's protection. Native Download/Share admission is still unfinished.
+`K_file` is stored **inside the encrypted catalog**, rather than beside the file as a plaintext key. `K_catalog` and `K_head` are derived on unlock; they are not separately saved as plaintext files. The local AES key wraps only `K_root`; it is not a second encryption pass over every document. A file replacement creates a fresh payload key/identity while the logical document can retain its ID and links. Account provider tokens do not participate in this hierarchy.
+
+| Layer | Exact current construction | What it binds/protects |
+| --- | --- | --- |
+| Device root envelope | AES-256-GCM; provider-generated 12-byte IV; 16-byte tag; 32-byte root; 100-byte encoded envelope | AAD is `DSLROOT` + version 1 + 16-byte vault ID + 16-byte local key ID. The wrapping key stays in Android Keystore; runtime checks require supported hardware backing. |
+| Catalog key | Libsodium BLAKE2b KDF, 32-byte output, context `DSCATA01`, subkey ID 0 | Document metadata, file keys, profile, family, trips and recovery registrations. |
+| Head key | Same KDF, context `DSHEAD01`, subkey ID 0 | The selected catalog's ID, snapshot, length and BLAKE2b digest. |
+| Catalog AEAD | XChaCha20-Poly1305; fresh random 24-byte nonce; 16-byte tag | Header/AAD contains `DSWC`, format version, vault ID, snapshot ID, catalog object ID and nonce. Payload includes each file's key, ciphertext digest and length. |
+| Head AEAD | XChaCha20-Poly1305; fresh random 24-byte nonce; 16-byte tag; 129-byte encoded head | Header/AAD contains `DSWH`, version 1, vault ID and nonce. The 68-byte encrypted body binds snapshot/catalog IDs, catalog length and digest. |
+| File encryption | Independent random 32-byte key; libsodium XChaCha20-Poly1305 secretstream | Stateful authenticated frame ordering, authenticated final tag and trusted vault/document/payload context. |
+| Recovery envelope | Independent 32-byte recovery secret; XChaCha20-Poly1305; random 24-byte nonce; 16-byte tag | Wraps the 32-byte root, binding `DSRE` version/suite/purpose, vault ID and envelope ID. Current encoded size is 111 bytes. The secret must be stored separately from the archive. |
+| Backup inventory | KDF context `DSINV001`, subkey ID 1; XChaCha20-Poly1305 AEAD | The selected backup's object IDs, types, lengths and ciphertext digests. The archive transports already encrypted objects; its public transport framing is not itself authentication. |
+
+#### The 64 KiB chunk format
+
+Provider input can arrive in smaller pieces. The shared pipeline normalizes it into **65,536-byte plaintext chunks**, with a shorter last chunk. A one-chunk lookahead marks the actual last chunk `TAG_FINAL`, including exact multiples of 64 KiB; it does not add a separate empty final frame to a nonempty document. The low-level primitive represents an empty stream with one final frame, but document intake rejects empty files. Current intake bounds are 250 MiB per file.
+
+```mermaid
+flowchart LR
+    P[Source byte stream] --> N[Normalize into at most 65536 plaintext bytes per chunk]
+    N --> C1[Chunk 1: MESSAGE]
+    N --> C2[Chunk 2: MESSAGE]
+    N --> CN[Last chunk: FINAL]
+    K[Same per-payload K_file plus secretstream state] --> C1
+    K --> C2
+    K --> CN
+    C1 --> E1[Ciphertext chunk plus 17 bytes]
+    C2 --> E2[Ciphertext chunk plus 17 bytes]
+    CN --> EN[Ciphertext chunk plus 17 bytes]
+    E1 --> F[DSSF container]
+    E2 --> F
+    EN --> F
+```
+
+```text
+DSSF v1 payload container (integers below are big-endian)
+┌──────────────────────────────────────────────────────────────┐
+│ "DSSF" + version 1                                  5 bytes │
+│ uint32(24) + libsodium secretstream header           4 + 24  │
+│ uint32(cipher_length_1) + encrypted frame 1          4 + P1+17│
+│ uint32(cipher_length_2) + encrypted frame 2          4 + P2+17│
+│ ...                                                         │
+│ uint32(cipher_length_N) + encrypted FINAL frame     4 + PN+17│
+│ uint32(0): container terminator                     4 bytes │
+└──────────────────────────────────────────────────────────────┘
+```
+
+The 17-byte secretstream overhead includes the encrypted message tag and authenticator; the FINAL tag is authenticated, not a trusted cleartext flag. The 24-byte stream header initializes the stream state. A complete full-size encrypted frame is 65,553 bytes; it may be split across bounded storage/channel messages. **An IO message boundary is not an encryption frame boundary.**
+
+Each frame authenticates the same trusted AAD: `DSSF v1 || uint16(context_length) || DSCX context`. The current 55-byte `DSCX` context contains its magic/version/suite/purpose followed by three fixed 16-byte IDs: vault, document and payload. Expected IDs come from the authenticated catalog/session, not blindly from the input file. The decoder rejects unsupported framing, oversize lengths, truncation, duplicate/reordered frames, missing FINAL and trailing input. Parsing a valid header alone establishes no authenticity.
+
+For `P` plaintext bytes, normalized framing takes `P + 37 + 21 × max(1, ceil(P / 65536))` bytes. The 37 fixed bytes are the magic/version, stream-header record and terminator; each data frame adds a 4-byte length and 17-byte authenticated-encryption overhead. Catalog, history, backup and temporary-space costs are additional; see [Storage and compute costs](#storage-and-compute-costs).
+
+#### Upload, publication, viewing and export
+
+```mermaid
+sequenceDiagram
+    participant UI as UI / source adapter
+    participant Core as Unlocked wallet session
+    participant Crypto as Shared crypto pipeline
+    participant Store as Android private ciphertext store
+    participant Dest as Private viewer / authorized destination
+    UI->>Core: Import name/type/owners + source stream + reviewed head
+    Core->>Core: Check current action, exact head, bounds and fresh IDs/key
+    Core->>Crypto: Stream source in normalized 64 KiB chunks
+    Crypto->>Store: Unpublished encrypted payload; accumulate ciphertext digest
+    Core->>Store: Install encrypted catalog containing payload key/reference
+    Store-->>Core: Read back proposed catalog and referenced ciphertext
+    Core->>Crypto: Authenticate complete proposed state and files
+    Core->>Store: CAS expected head; fsync; atomic head replacement; fsync directory
+    Note over Store: New objects become visible through the published authenticated head
+    UI->>Core: View / approved export of an exact reviewed document
+    Core->>Core: Required fresh authentication and current-scope checks
+    Store-->>Core: Authenticated head/catalog and selected ciphertext
+    Core->>Crypto: Verify file identity, length/digest, all frames and final/EOF
+    Crypto->>Dest: Private verified rendering or guarded verified replay
+    Note over Dest: Export is plaintext outside the wallet; native export admission remains gated
+```
+
+On Android the current developer storage adapter uses `Context.noBackupFilesDir` with separate opaque `docsafe-enrolled-store-<store-id>` and `docsafe-enrollment-proof-<enrollment-id>` directories. The store has opaque `<object-id>.enc` files, `head.enc`, its coordination lock and transient staging files. Names are not the user's original filenames. Enrollment records contain a **wrapped root**, not the Keystore AES key. This deliberately excludes the private store from ordinary OS app backup; it does not replace an explicit verified wallet backup.
+
+New ciphertext is installed before switching the head; expected-head comparison rejects cooperating stale writers. Publication syncs files/directories and uses atomic head replacement. A crash or lost reply around that switch can leave an **uncertain** result: reopen and reconcile, preserve originals, and do not blindly retry or erase objects. These are tested candidate protocols, not a guarantee against every hardware/power-loss failure or privileged rollback attack. Authenticated hashes do not by themselves prove that a snapshot is the newest one.
+
+Private viewing uses private quarantine/rendering, with complete verification before display. The export candidate verifies the complete source first, then checks frame digests/context during replay to the approved destination. This avoids holding a whole large plaintext document in Dart memory. Partial plaintext/quarantines are not accepted as a completed document. Cancellation, lock, stale action/head, source mismatch and cleanup failures retain their explicit failure/reconciliation paths. A compromised unlocked app/device remains outside the ordinary other-app threat model; managed-memory wiping is best effort, not a mathematical erasure guarantee.
+
+The optional Argon2id passphrase-envelope proof is separate from the current random recovery-key workflow; it is **not** an extra cipher layer applied to every file. Core format review, scalable preservation/migrations, full physical export/recovery and independent production assessment remain open.
+
+Source references: [root envelope](apps/docorg/android/app/src/debug/java/dev/docorg/docorg/keys/ExperimentalLocalRootEnvelope.java), [catalog and head](packages/vault_crypto/lib/experimental_wallet_catalog.dart), [payload context](packages/vault_crypto/lib/experimental_context.dart), [stream encryption](packages/vault_crypto/lib/experimental_stream_encryption.dart), [framing](packages/vault_crypto/lib/experimental_stream_framing.dart), [decryption/replay](packages/vault_crypto/lib/experimental_stream_decryption.dart), [publication coordinator](apps/docorg/android/app/src/debug/java/dev/docorg/docorg/storage/ExperimentalStorageCoordinator.java), [recovery envelope](packages/vault_crypto/lib/experimental_recovery_envelope.dart) and [retained backup](packages/vault_crypto/lib/experimental_retained_backup.dart).
 
 ### Locking and app switching
 
-The updated policy allows a two-minute grace period for idle metadata, new-trip forms and document review, so a brief switch to another app need not discard a draft or request another unlock. Background reads/writes remain denied. Actual document viewing, active sensitive work, device screen lock, logout, manual Lock and grace expiry revoke access immediately. Flutter lifecycle regressions, native deadline checks and Android compilation pass for this policy. Its real-device behavior still needs validation; earlier strict-background phone results do not qualify the new grace policy. Android supplies the real biometric dialog and hardware sensor placement; the app's fingerprint action is positioned near the bottom. See [Android's biometric guidance](https://developer.android.com/identity/sign-in/biometric-auth).
+The updated policy allows a two-minute grace period for idle metadata, new-trip forms and document review, so a brief switch to another app need not discard a draft or request another unlock. Background reads/writes remain denied. Actual document viewing, active sensitive work, device screen lock, logout, manual Lock and grace expiry revoke access immediately. Flutter lifecycle regressions, native deadline checks and Android compilation pass for this policy. Brief Home-and-return checks now pass on the S24 from an empty new-trip form and a saved trip. Full grace expiry, screen-off, active-work and other-device validation remain pending; these short checks do not establish every lifecycle case. Android supplies the real biometric dialog and hardware sensor placement; the app's fingerprint action is positioned near the bottom. See [Android's biometric guidance](https://developer.android.com/identity/sign-in/biometric-auth).
 
 ### Planned key custody and recovery
 

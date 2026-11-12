@@ -34,3 +34,37 @@ class DocSafeTimestamp extends StatelessWidget {
     );
   }
 }
+
+/// Quiet date-only footer; tooltips retain the exact local timestamp and zone.
+class DocSafeRecordDates extends StatelessWidget {
+  const DocSafeRecordDates({super.key, required this.created, this.updated});
+  final DateTime created;
+  final DateTime? updated;
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant
+        .withValues(alpha: .75);
+    Widget stamp(String label, DateTime date) {
+      final local = date.toLocal();
+      final value =
+          '${MaterialLocalizations.of(context).formatShortMonthDay(local)} ${local.year}';
+      return Tooltip(
+        message: '$label ${local.toIso8601String()} (${local.timeZoneName})',
+        child: Text(
+          '$label $value',
+          style: TextStyle(color: color, fontSize: 10),
+        ),
+      );
+    }
+
+    return Wrap(
+      alignment: WrapAlignment.end,
+      spacing: 12,
+      runSpacing: 4,
+      children: [
+        stamp('Created', created),
+        if (updated != null) stamp('Updated', updated!),
+      ],
+    );
+  }
+}

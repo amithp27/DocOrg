@@ -7,6 +7,7 @@ import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
+import '../widgets/document_kind_icon.dart';
 import '../main.dart' show DocSafeIconAction, muted;
 import 'enrolled_trip_page.dart' show tripDocumentKindLabel;
 
@@ -42,7 +43,8 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
   final people = <String>{'self'};
   var kind = ExperimentalDocumentKind.custom, revoked = false;
   String? error, customTypeName;
-  bool typeRefreshScheduled = false;
+  bool typeRefreshScheduled = false, searchingType = false;
+  final typeFocus = FocusNode();
   bool get current =>
       !revoked &&
       widget.wallet.phase == ExperimentalWalletPhase.ready &&
@@ -112,6 +114,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
     name.dispose();
     typeSearch.removeListener(typeChanged);
     typeSearch.dispose();
+    typeFocus.dispose();
     super.dispose();
   }
 
@@ -220,32 +223,70 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                           ),
                         ),
                       const SizedBox(height: 24),
-                      DropdownMenu<ExperimentalDocumentKind>(
-                        key: const ValueKey('storedDocumentType'),
-                        controller: typeSearch,
-                        initialSelection: kind,
-                        enableFilter: true,
-                        enableSearch: true,
-                        requestFocusOnTap: true,
-                        expandedInsets: EdgeInsets.zero,
-                        label: const Text('Document type'),
-                        dropdownMenuEntries: [
-                          for (final choice in choices)
-                            DropdownMenuEntry(
-                              value: choice,
-                              label: tripDocumentKindLabel(choice),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Listener(
+                              onPointerDown: (_) {
+                                if (!searchingType) {
+                                  FocusManager.instance.primaryFocus?.unfocus();
+                                }
+                              },
+                              child: DropdownMenu<ExperimentalDocumentKind>(
+                                key: const ValueKey('storedDocumentType'),
+                                controller: typeSearch,
+                                initialSelection: kind,
+                                enableFilter: true,
+                                enableSearch: true,
+                                requestFocusOnTap: searchingType,
+                                selectOnly: !searchingType,
+                                focusNode: typeFocus,
+                                menuHeight: 320,
+                                expandedInsets: EdgeInsets.zero,
+                                label: const Text('Document type'),
+                                dropdownMenuEntries: [
+                                  for (final choice in choices)
+                                    DropdownMenuEntry(
+                                      value: choice,
+                                      leadingIcon: Icon(
+                                        docSafeDocumentIcon(choice),
+                                      ),
+                                      label: tripDocumentKindLabel(choice),
+                                    ),
+                                ],
+                                onSelected: (value) {
+                                  if (value == null) return;
+                                  typeFocus.unfocus();
+                                  setState(() {
+                                    searchingType = false;
+                                    kind = value;
+                                    customTypeName = null;
+                                    if (kind.isPersonalIdentity &&
+                                        people.length != 1) {
+                                      people.clear();
+                                    }
+                                  });
+                                },
+                              ),
                             ),
+                          ),
+                          IconButton(
+                            tooltip: 'Search document types',
+                            icon: const Icon(Icons.search_rounded),
+                            onPressed: () {
+                              setState(() => searchingType = true);
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted && current) {
+                                  typeFocus.requestFocus();
+                                  typeSearch.selection = TextSelection(
+                                    baseOffset: 0,
+                                    extentOffset: typeSearch.text.length,
+                                  );
+                                }
+                              });
+                            },
+                          ),
                         ],
-                        onSelected: (value) {
-                          if (value == null) return;
-                          setState(() {
-                            kind = value;
-                            customTypeName = null;
-                            if (kind.isPersonalIdentity && people.length != 1) {
-                              people.clear();
-                            }
-                          });
-                        },
                       ),
                       if (customTypeName != null) ...[
                         const SizedBox(height: 12),

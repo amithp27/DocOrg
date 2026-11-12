@@ -617,40 +617,44 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     for (final person in household!.members)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
                           children: [
-                            Text(
-                              person.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    person.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (person.relationship != null)
+                                    Text(
+                                      person.relationship!,
+                                      style: const TextStyle(color: muted),
+                                    ),
+                                ],
                               ),
                             ),
-                            if (person.relationship != null)
-                              Text(
-                                person.relationship!,
-                                style: const TextStyle(color: muted),
-                              ),
-                            Wrap(
-                              spacing: 16,
-                              children: [
-                                DocSafeIconAction(
-                                  icon: Icons.edit_outlined,
-                                  label: 'Edit',
-                                  tooltip: 'Edit family member',
-                                  onPressed: pending || dirty
-                                      ? null
-                                      : () => member(person),
-                                ),
-                                DocSafeIconAction(
-                                  icon: Icons.person_remove_outlined,
-                                  label: 'Remove',
-                                  tooltip: 'Remove family member',
-                                  onPressed: pending || dirty
-                                      ? null
-                                      : () => remove(person),
-                                ),
-                              ],
+                            const SizedBox(width: 8),
+                            DocSafeIconAction(
+                              compact: true,
+                              icon: Icons.edit_outlined,
+                              label: 'Edit',
+                              tooltip: 'Edit family member',
+                              onPressed: pending || dirty
+                                  ? null
+                                  : () => member(person),
+                            ),
+                            DocSafeIconAction(
+                              compact: true,
+                              icon: Icons.person_remove_outlined,
+                              label: 'Remove',
+                              tooltip: 'Remove family member',
+                              onPressed: pending || dirty
+                                  ? null
+                                  : () => remove(person),
                             ),
                           ],
                         ),

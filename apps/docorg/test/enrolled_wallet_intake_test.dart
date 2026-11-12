@@ -151,6 +151,9 @@ void main() {
         matching: find.byType(TextField),
       );
       await tester.tap(type);
+      expect(tester.testTextInput.isVisible, isFalse);
+      await tester.tap(find.byTooltip('Search document types'));
+      await tester.pumpAndSettle();
       await tester.enterText(type, 'Passport');
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(MenuItemButton, 'Passport'));
@@ -172,6 +175,83 @@ void main() {
     },
   );
 
+  for (final route in ExperimentalIntakeRoute.values) {
+    testWidgets(
+      'trip $route saves a new file once and links the reopened trip',
+      (tester) async {
+        await show(tester, openAdd: false);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Create trip'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('tripName')),
+          'Source holiday',
+        );
+        await tester.scrollUntilVisible(
+          find.byTooltip('Add documents to trip'),
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Add documents to trip'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byTooltip(
+            route == ExperimentalIntakeRoute.select
+                ? 'Select a new trip file'
+                : 'Capture a new trip photo',
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('generatedFriendlyName')),
+          'Fictional trip image',
+        );
+        await tester.tap(find.byTooltip('Save document'));
+        await tester.pumpAndSettle();
+        expect(source.reads, 1);
+        expect(source.closed, isTrue);
+        expect(wallet.reviewedListing!.documents.length, 1);
+        final trip = wallet.reviewedListing!.trips!.trips.single;
+        expect(trip.name, 'Source holiday');
+        expect(trip.documentIds.length, 1);
+        expect(find.text('Fictional trip image'), findsOneWidget);
+        expect(find.byTooltip('Add documents to trip'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  testWidgets(
+    'cancelling a new trip source keeps the named trip without reading bytes',
+    (tester) async {
+      await show(tester, openAdd: false, pick: (_) async => null);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Create trip'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('tripName')),
+        'Cancelled source holiday',
+      );
+      await tester.scrollUntilVisible(
+        find.byTooltip('Add documents to trip'),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add documents to trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Select a new trip file'));
+      await tester.pumpAndSettle();
+      expect(
+        wallet.reviewedListing!.trips!.trips.single.name,
+        'Cancelled source holiday',
+      );
+      expect(wallet.reviewedListing!.trips!.trips.single.documentIds, isEmpty);
+      expect(wallet.reviewedListing!.documents, isEmpty);
+      expect(source.reads, 0);
+      expect(find.byTooltip('Add documents to trip'), findsOneWidget);
+    },
+  );
   testWidgets(
     'unsupported renamed file shows actionable guidance and preserves the wallet',
     (tester) async {

@@ -10,7 +10,20 @@ This authority is DocSafe-only. Do not alter other projects, global execution se
 
 Heavy jobs must use tools/resource_job.py with the stable shared workspace lock, one worker/compiler, Gradle workers1/heap2GiB. Do not overlap TripMate, unlink the lock or kill unrelated processes. Normal sandbox escalation was needed for lock/process/memory/socket access and was granted. Several busy-lane deferrals were respected. No emulator or physical phone tests ran in this slice. Preserve the four untracked user color-reference PNGs; do not stage, delete or hash them. Keep legacy paths/package/signing identities for data preservation.
 
+## Active UI follow-up — in progress
+
+
+## 12 November — Latest UI install, documentation and stress queue
+
+User refined the final layout: center home and trip filters; put Document in the SAME centered trip filter row; use a centered 3×2 grid of square document action cards instead of the earlier single-line arrangement. No schema or encryption-code changes. Updated APK compiled and was installed with adb install -r on S24 without clearing app data: source-pilot-app-20261112T111338727970Z, SHA2569aea756467874d9c9272f27a6754d97f1642f651a37ec45b20d975c307f97be9. User explicitly asked to install first and run the full suite afterward. Phone wake setting restored successfully. Earlier short Home-and-return checks passed for an empty new-trip form and saved trip; these do not cover every native lifecycle case. Intermediate UI layouts were compiled/tested at327PASS, but later square-card revision's post-install suite was326PASS/1FAIL/1opt-inSKIP:320-wide/200% text caption overflow. Root bounded captions to two lines and set1.15 line height; this source correction has NOT yet been validated or rebuilt. Do not reuse the installed APK as evidence of that correction.
+
+README now foregrounds safety with a plain-language protection table and upload/view/download diagram, plus a separate source-traced technical key hierarchy,64KiB/DSSF framing breakdown, storage/publication/decryption/recovery flow and implementation boundaries. Revised docs preserve exact KDF contexts and distinguish encrypted file keys from Keystore keys. All4untracked color PNGs untouched.
+
+User additionally requests performance/stress/corner tests. Prepared .local/verification/run_post_ui_stress.py: focused grid+trip controls, analyzer/full app,500-cycle encrypted RAM controller test, supported native Amith workloads, captures/web and pilot/normal builds. Two actual attempts were deferred by shared heavy-job lock; no lock bypass. No new stress results claimed. Exact next action: guarded run of that script once shared lane is available; fix any failures from actual diagnostics, then replace delivered APK (and install if still connected), refresh preview, report scopes, update handoff/checkpoint. Current source is dirty WIP overe088; active tests/builds owned by this root are terminal. Preview server retained.
+
 ## Source and artifacts
+
+User-facing APK copy: `build/DocSafe-android-debug.apk`, with source/hash metadata in `build/DocSafe-android-debug.json`. Prepared from the verified matching pilot without recompilation; no phone installed or data changed. See project-log APK delivery entry.
 
 - Code checkpoint: c1cdf3d5ef21f7462860a130b4898021c0a9fc06, main. Later changes are documentation and the opt-in capture fixture; inspect actual Git HEAD/status before resuming.
 - Latest APK report: .local/verification/source-pilot-app-20261112T100005761121Z/report.json. Both compile successfully, with copied manifests, BuildConfig and actual compiled source-gate checks.

@@ -209,7 +209,7 @@ void main() {
         'missing',
       );
       await tester.pumpAndSettle();
-      expect(find.text('No matching documents'), findsOneWidget);
+      expect(find.text('No matching results'), findsOneWidget);
       await tester.enterText(
         find.byKey(const ValueKey('storedDocumentSearch')),
         'holiday',

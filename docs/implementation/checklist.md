@@ -341,3 +341,12 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 - [x] Add real encrypted document-name Edit; preserve file IDs/bytes, ownership, type, dates and trip links, reject stale heads, and refresh indexed lookup.
 - [x] Finish labelled pilot/normal APK artifacts; copied launchers, BuildConfig and actual compiled intake gates match expectations, with normal output restored.
 - [ ] Perform S24/Pixel validation of grace, device lock, View, real picker/camera and export/recovery when available.
+
+
+## Current responsive UI follow-up — 12 November
+
+- [ ] Centered 3×2 square document action cards; family controls same row/right; centered wallet/trip filters; trip Document in the same filter row, Edit/Delete at top right.
+- [ ] Universal document/family/trip search; trip wallet-link and Select/Capture flows; nested Traveller IDs/member management.
+- [ ] Quiet bottom timestamps, keyboard-free type dropdown with explicit search, distinct ID icons, native wallet NoTitleBar theme.
+- [ ] Recheck app-switch grace vs critical View/device-lock/active-IO boundaries with regressions; phone deferred.
+- [ ] Focused/full app checks, responsive rendered inspection, refreshed localhost and replacement verified APK.

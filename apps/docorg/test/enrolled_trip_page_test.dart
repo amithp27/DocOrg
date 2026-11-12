@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:docorg/dev/enrolled_wallet_page.dart';
+import 'package:docorg/dev/trip_document_picker.dart';
 import 'package:docorg/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -218,9 +219,21 @@ void main() {
         find.byKey(const ValueKey('tripName')),
         'Fictional Holiday',
       );
-      await tester.tap(find.widgetWithText(FilterChip, 'Fictional traveler'));
+      await tester.tap(find.byKey(const ValueKey('tripTravelers')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Manage trip members'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(CheckboxListTile, 'Fictional traveler'),
+      );
+      await tester.tap(find.byTooltip('Save trip members'));
+      await tester.pumpAndSettle();
       final stay = find.widgetWithText(CheckboxListTile, 'Fictional Stay');
-      await tester.ensureVisible(stay);
+      await tester.scrollUntilVisible(
+        stay,
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(stay);
       await tester.pumpAndSettle();
@@ -245,15 +258,103 @@ void main() {
       );
       expect(find.text('Fictional Stay'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.widgetWithText(ExpansionTile, 'Myself'),
+        find.byKey(const ValueKey('tripTravelers')),
         -200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.widgetWithText(ExpansionTile, 'Myself'));
+      await tester.tap(find.byKey(const ValueKey('tripTravelers')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('trip-person-self')),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('trip-person-self')));
       await tester.pumpAndSettle();
       expect(find.text('Fictional Passport'), findsOneWidget);
       expect(wallet.reviewedListing!.documents.length, 2);
       expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'saved trip adds existing documents without copying and manages members',
+    (tester) async {
+      await show(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('tripName')),
+        'Linked holiday',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Save trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Linked holiday'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byTooltip('Add documents to trip'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add documents to trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Choose wallet documents'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ExperimentalTripDocumentPicker),
+          matching: find.widgetWithText(CheckboxListTile, 'Fictional Stay'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add selected documents'));
+      await tester.pumpAndSettle();
+      expect(wallet.reviewedListing!.trips!.trips.single.documentIds.length, 1);
+      expect(wallet.reviewedListing!.documents.length, 2);
+      expect(find.text('Fictional Stay'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tripTravelers')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Manage trip members'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(CheckboxListTile, 'Fictional traveler'),
+      );
+      await tester.tap(find.byTooltip('Save trip members'));
+      await tester.pumpAndSettle();
+      expect(wallet.reviewedListing!.trips!.trips.single.travelerIds, {
+        'self',
+        'family',
+      });
+      expect(wallet.reviewedListing!.trips!.trips.single.documentIds.length, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'lock revokes an open trip attachment picker and clears selections',
+    (tester) async {
+      await show(tester);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Add documents to trip'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add documents to trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Choose wallet documents'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ExperimentalTripDocumentPicker),
+          matching: find.widgetWithText(CheckboxListTile, 'Fictional Stay'),
+        ),
+      );
+      await wallet.lock();
+      await wallet.unlock();
+      await tester.pumpAndSettle();
+      expect(find.text('Fictional Stay'), findsNothing);
+      expect(find.byTooltip('Add selected documents'), findsNothing);
+      expect(wallet.reviewedListing!.trips?.trips ?? [], isEmpty);
+      expect(wallet.reviewedListing!.documents.length, 2);
     },
   );
   testWidgets(
