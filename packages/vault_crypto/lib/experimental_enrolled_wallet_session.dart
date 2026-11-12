@@ -407,6 +407,28 @@ final class ExperimentalEnrolledWalletSession {
     );
   }
 
+  Future<void> renameDocument({
+    required Uint8List documentId,
+    required Uint8List reviewedHead,
+    required String name,
+  }) {
+    final document = Uint8List.fromList(documentId),
+        head = Uint8List.fromList(reviewedHead);
+    return _run(
+      () => renameExperimentalDocument(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+        store: _store,
+        expectedHead: head,
+        documentId: document,
+        name: name,
+        registerKeyRevocation: _childRegistration,
+      ),
+      mutating: true,
+    );
+  }
+
   Future<ExperimentalImportedDocument> replaceDocumentAsset({
     required Stream<Uint8List> plaintext,
     required Uint8List documentId,

@@ -12,6 +12,8 @@ import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
+import 'package:vault_core/experimental_metadata_index.dart';
+import 'package:vault_core/vault_core.dart' show OperationEpoch;
 
 import 'experimental_enrolled_wallet_session.dart';
 import 'experimental_archive_acquisition.dart';
@@ -68,6 +70,9 @@ final class ExperimentalWalletController {
   final _failedOpenings = <ExperimentalOpeningWalletCleanup, Object>{};
   final _reportedOpeningFailures = <ExperimentalOpeningWalletCleanup>{};
   ExperimentalDocumentList? _listing;
+  final _metadataEpoch = OperationEpoch();
+  ExperimentalMetadataIndex? _metadataIndex;
+  final Map<String, ExperimentalStoredDocument> _indexedDocuments = {};
   List<ExperimentalStoredDocument> _visible = const [];
   void Function()? _revoke;
   Future<void> Function()? _cancelInput;
@@ -133,8 +138,48 @@ final class ExperimentalWalletController {
       throw StateError('Wallet UI operation revoked');
   }
 
+  void _indexListing() {
+    _metadataIndex?.close();
+    _metadataIndex = null;
+    _indexedDocuments.clear();
+    _metadataEpoch.invalidate();
+    final index = ExperimentalMetadataIndex(_metadataEpoch);
+    try {
+      final people = <String, String>{
+        'self': 'Myself',
+        ...?_listing?.household?.people,
+      };
+      for (final person in people.entries) {
+        index.setPerson(person.key, person.value);
+      }
+      for (final doc
+          in _listing?.documents ?? const <ExperimentalStoredDocument>[]) {
+        final id = doc.documentId
+            .map((b) => b.toRadixString(16).padLeft(2, '0'))
+            .join();
+        index.upsert(
+          ExperimentalMetadataRecord(
+            document: ExperimentalDocumentDraft(
+              id: id,
+              kind: doc.kind,
+              name: doc.name,
+              personIds: doc.personIds,
+            ),
+            createdAtUtc: doc.createdAtUtc,
+            typeLabel: doc.customTypeName ?? doc.kind.displayLabel,
+          ),
+        );
+        _indexedDocuments[id] = doc;
+      }
+      _metadataIndex = index;
+    } catch (_) {
+      index.close();
+      _indexedDocuments.clear();
+      rethrow;
+    }
+  }
+
   void _filter() {
-    final query = _query.trim().toLowerCase();
     final people = <String, String>{
       'self': 'Myself',
       ...?_listing?.household?.people,
@@ -144,28 +189,23 @@ final class ExperimentalWalletController {
         !people.containsKey(_personFilter)) {
       _personFilter = null;
     }
-    final selected =
-        (_listing?.documents ?? const <ExperimentalStoredDocument>[])
-            .where(
-              (doc) =>
-                  (_personFilter == null ||
-                      doc.personIds.contains(_personFilter)) &&
-                  (doc.name.toLowerCase().contains(query) ||
-                      (doc.customTypeName?.toLowerCase().contains(query) ??
-                          false) ||
-                      doc.personIds.any(
-                        (id) =>
-                            (people[id] ?? '').toLowerCase().contains(query),
-                      )),
-            )
-            .toList();
-    String id(ExperimentalStoredDocument doc) =>
-        doc.documentId.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-    selected.sort((a, b) {
-      final time = a.createdAtUtc.compareTo(b.createdAtUtc);
-      final order = time == 0 ? id(a).compareTo(id(b)) : time;
-      return _newestFirst ? -order : order;
-    });
+    final selected = <ExperimentalStoredDocument>[];
+    final index = _metadataIndex;
+    if (index != null) {
+      ExperimentalMetadataCursor? cursor;
+      do {
+        final page = index.search(
+          query: _query,
+          personId: _personFilter,
+          newestFirst: _newestFirst,
+          cursor: cursor,
+        );
+        selected.addAll(
+          page.records.map((record) => _indexedDocuments[record.document.id]!),
+        );
+        cursor = page.next;
+      } while (cursor != null);
+    }
     _visible = List.unmodifiable(selected);
   }
 
@@ -253,6 +293,7 @@ final class ExperimentalWalletController {
       final listing = await opened.documents();
       _check(generation);
       _listing = listing;
+      _indexListing();
       _filter();
       _phase = ExperimentalWalletPhase.ready;
       _notify();
@@ -315,6 +356,7 @@ final class ExperimentalWalletController {
       final listing = await session.documents();
       _check(generation);
       _listing = listing;
+      _indexListing();
       _filter();
       _phase = ExperimentalWalletPhase.ready;
       _notify();
@@ -541,6 +583,24 @@ final class ExperimentalWalletController {
     }, cancelInput: cancelSource);
   }
 
+  Future<void> renameDocument({
+    required Uint8List documentId,
+    required Uint8List reviewedHead,
+    required String name,
+    required ExperimentalWalletAction action,
+  }) {
+    requireAction(action);
+    final document = Uint8List.fromList(documentId),
+        head = Uint8List.fromList(reviewedHead);
+    return _operation(
+      (session) => session.renameDocument(
+        documentId: document,
+        reviewedHead: head,
+        name: name,
+      ),
+    );
+  }
+
   Future<void> deleteDocument({
     required Uint8List documentId,
     required Uint8List reviewedHead,
@@ -614,6 +674,10 @@ final class ExperimentalWalletController {
         cancelInput = _cancelInput;
     _revoke = null;
     _listing = null;
+    _metadataEpoch.invalidate();
+    _metadataIndex?.close();
+    _metadataIndex = null;
+    _indexedDocuments.clear();
     _visible = const [];
     _query = '';
     _personFilter = null;

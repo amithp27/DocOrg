@@ -4,8 +4,10 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
+import 'package:vault_crypto/experimental_wallet_creation.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_crypto/experimental_user_backup.dart';
@@ -24,6 +26,7 @@ import 'dev/experimental_android_restore_files.dart';
 import 'dev/experimental_android_local_repair.dart';
 import 'dev/android_original_download_services.dart';
 import 'dev/recovery_page.dart';
+import 'dev/wallet_creation_page.dart';
 
 import 'dev/enrolled_wallet_page.dart';
 import 'dev/google_account_adapter.dart';
@@ -46,6 +49,8 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   List<String>? _enrollments;
   bool _failed = false;
   bool _unsupportedFormat = false;
+  bool _discoverAfterCreationCleanup = false;
+  String? _creationGuidance;
   ExperimentalWalletController? _controller;
   ExperimentalAndroidRootCustody? _custody;
   ExperimentalAndroidRootCustody? _restoreCustody;
@@ -55,6 +60,9 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ExperimentalWalletCreationPage.creationChanges.addListener(
+      _creationChanged,
+    );
     unawaited(_discover());
   }
 
@@ -76,6 +84,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         throw const FormatException('Invalid enrollment discovery');
       }
       setState(() => _enrollments = List.unmodifiable(entries));
+      if (ExperimentalWalletCreationPage.hasPendingCreation) return;
       // A missing explicitly requested wallet must never select a different one.
       if (requested != null) {
         if (requested is! String || !entries.contains(requested)) {
@@ -170,16 +179,23 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   Future<ExperimentalIntakeSource?> _pickSource(
     ExperimentalIntakeRoute route,
   ) async {
+    final controller = _controller;
+    final expectedStore = _custody?.storeId;
+    if (!mounted || controller == null || expectedStore == null) {
+      throw StateError('No selected source wallet');
+    }
     final source = route == ExperimentalIntakeRoute.select
         ? await ExperimentalAndroidDocumentSource.select()
         : await ExperimentalAndroidDocumentSource.capture();
     if (source == null) return null;
     return _AndroidIntakeSource(source, () {
       // Resolve only after returning to the app and authenticating again.
-      final controller = _controller, store = _custody?.storeId;
+      final custody = _custody, store = custody?.storeId;
       if (!mounted ||
-          controller == null ||
+          !identical(_controller, controller) ||
+          custody?.enrollmentId != controller.locator ||
           store == null ||
+          !listEquals(store, expectedStore) ||
           !{
             ExperimentalWalletPhase.ready,
             ExperimentalWalletPhase.working,
@@ -382,7 +398,10 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   }
 
   Future<void> _restoreWithoutWallet() async {
-    if (_controller != null) return;
+    if (_controller != null ||
+        ExperimentalWalletCreationPage.hasPendingCreation) {
+      return;
+    }
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => ExperimentalRecoveryPage(
@@ -397,8 +416,75 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     );
   }
 
+  void _creationChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_discoverAfterCreationCleanup &&
+        !ExperimentalWalletCreationPage.hasPendingCreation) {
+      _discoverAfterCreationCleanup = false;
+      unawaited(_discover());
+    }
+  }
+
+  Future<void> _createWallet() async {
+    if (_controller != null ||
+        _failed ||
+        _enrollments?.isEmpty != true ||
+        !ExperimentalAndroidDocumentSource.developerIntakePilot ||
+        ExperimentalWalletCreationPage.hasPendingCreation) {
+      return;
+    }
+    ExperimentalAndroidRootCustody? custody;
+    final locator = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => ExperimentalWalletCreationPage(
+          authenticationOwnsFocus: () =>
+              custody?.awaitingAuthentication == true,
+          create: (changed) {
+            final port = ExperimentalAndroidRootCustody(
+              createEnrollment: true,
+              waitForForeground: _foreground,
+            );
+            custody = port;
+            return ExperimentalWalletCreation(port: port, onChanged: changed);
+          },
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (ExperimentalWalletCreationPage.hasPendingCreation) {
+      setState(() => _discoverAfterCreationCleanup = true);
+    } else if (locator != null) {
+      // An explicit completed creation selects its exact published wallet.
+      await _openRestored(locator);
+    } else {
+      await _discover();
+    }
+  }
+
+  Future<void> _finishCreation() async {
+    _discoverAfterCreationCleanup = false;
+    try {
+      await ExperimentalWalletCreationPage.finishPendingCleanup();
+      if (mounted) {
+        setState(() => _creationGuidance = null);
+        await _discover();
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _creationGuidance =
+              'Wallet setup cleanup is still pending. Your files were kept.',
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
+    ExperimentalWalletCreationPage.creationChanges.removeListener(
+      _creationChanged,
+    );
     WidgetsBinding.instance.removeObserver(this);
     if (_foregroundReady?.isCompleted == false) {
       _foregroundReady!.completeError(StateError('Wallet view closed'));
@@ -467,7 +553,9 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         ),
         importGenerated: _importGenerated,
         sourceIntakeAvailable:
-            ExperimentalAndroidDocumentSource.realIntakeAdmitted,
+            ExperimentalAndroidDocumentSource.sourceIntakeEnabledForBuild,
+        developerInputPilot:
+            ExperimentalAndroidDocumentSource.developerIntakePilot,
         pickSource: _pickSource,
         cancelSourceSelection:
             ExperimentalAndroidDocumentSource.cancelSelection,
@@ -521,11 +609,31 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
                 else if (_enrollments == null)
                   const CircularProgressIndicator()
                 else if (_enrollments!.isEmpty)
-                  const Text(
-                    'No generated test wallet yet. Prepare an enrollment with the storage probe first.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: muted),
-                  )
+                  if (ExperimentalAndroidDocumentSource.developerIntakePilot)
+                    Column(
+                      children: [
+                        const Text(
+                          'Create your encrypted wallet on this phone.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 20),
+                        DocSafeIconAction(
+                          icon: Icons.lock_outline_rounded,
+                          label: 'Create',
+                          tooltip: 'Create encrypted wallet',
+                          onPressed:
+                              ExperimentalWalletCreationPage.hasPendingCreation
+                              ? null
+                              : _createWallet,
+                        ),
+                      ],
+                    )
+                  else
+                    const Text(
+                      'No generated test wallet yet. Prepare an enrollment with the storage probe first.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: muted),
+                    )
                 else ...[
                   const Text('Choose the exact test wallet'),
                   const SizedBox(height: 24),
@@ -540,13 +648,24 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
                       ),
                     ),
                 ],
+                if (_creationGuidance != null)
+                  Text(_creationGuidance!, textAlign: TextAlign.center),
+                if (ExperimentalWalletCreationPage.hasPendingCreation)
+                  DocSafeIconAction(
+                    icon: Icons.refresh_rounded,
+                    label: 'Finish',
+                    tooltip: 'Finish wallet setup cleanup',
+                    onPressed: _finishCreation,
+                  ),
                 if (_enrollments != null || _failed) ...[
                   const SizedBox(height: 24),
                   DocSafeIconAction(
                     icon: Icons.restore_rounded,
                     label: 'Restore',
                     tooltip: 'Restore a separate wallet',
-                    onPressed: _restoreWithoutWallet,
+                    onPressed: ExperimentalWalletCreationPage.hasPendingCreation
+                        ? null
+                        : _restoreWithoutWallet,
                   ),
                 ],
               ],

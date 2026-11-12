@@ -93,6 +93,7 @@ void main() {
     WidgetTester tester, {
     Future<ExperimentalIntakeSource?> Function(ExperimentalIntakeRoute)? pick,
     bool openAdd = true,
+    bool pilot = false,
   }) async {
     resume(tester);
     await tester.pumpWidget(
@@ -100,10 +101,12 @@ void main() {
         home: ExperimentalEnrolledWalletPage(
           controller: wallet,
           sourceIntakeAvailable: true,
+          developerInputPilot: pilot,
+          showDevelopmentNotice: !pilot,
           pickSource:
               pick ??
               (route) async {
-                expect(wallet.phase, ExperimentalWalletPhase.locked);
+                expect(wallet.phase, ExperimentalWalletPhase.ready);
                 return source;
               },
           cancelSourceSelection: () async {},
@@ -119,13 +122,28 @@ void main() {
   }
 
   testWidgets(
-    'selected source is reviewed after fresh unlock and saved with typed metadata',
+    'input pilot keeps its notice visible and opens both intake routes',
+    (tester) async {
+      await show(tester, openAdd: false, pilot: true);
+      expect(
+        find.text('Developer test · fictional files only'),
+        findsOneWidget,
+      );
+      expect(find.text('Development · Generated documents only'), findsNothing);
+      await tester.tap(find.byTooltip('Add document'));
+      await tester.pumpAndSettle();
+      expect(find.text('Select'), findsOneWidget);
+      expect(find.text('Capture'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'selected source is reviewed without redundant unlock and saved with typed metadata',
     (tester) async {
       final before = unlocks;
       await show(tester);
       await tester.tap(find.byTooltip('Select file'));
       await tester.pumpAndSettle();
-      expect(unlocks, before + 1);
+      expect(unlocks, before);
       expect(source.reads, 0);
       expect(find.text(source.displayName), findsOneWidget);
       final type = find.descendant(
@@ -213,7 +231,7 @@ void main() {
     },
   );
   testWidgets(
-    'background closes replacement confirmation and preserves the previous file',
+    'brief app switch keeps replacement review and preserves the previous file',
     (tester) async {
       await wallet.importDocument(
         plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
@@ -235,14 +253,14 @@ void main() {
       expect(tester.binding.lifecycleState, AppLifecycleState.resumed);
       background(tester);
       await tester.pumpAndSettle();
-      expect(wallet.phase, ExperimentalWalletPhase.locked);
-      expect(find.text('Replace file?'), findsNothing);
-      expect(source.closed, isTrue);
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
+      expect(find.text('Replace file?'), findsOneWidget);
+      expect(source.closed, isFalse);
       expect(source.reads, 0);
-      expect(wallet.phase, ExperimentalWalletPhase.locked);
-      expect(find.text(before.name), findsNothing);
       resume(tester);
-      await wallet.unlock();
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+      expect(source.closed, isTrue);
       expect(wallet.reviewedListing!.head, head);
       expect(
         wallet.documents.single.payloadIds.single,
@@ -252,20 +270,20 @@ void main() {
     },
   );
   testWidgets(
-    'capture cancellation leaves wallet locked without consuming a source',
+    'capture cancellation keeps the idle wallet without consuming a source',
     (tester) async {
       final before = unlocks;
       await show(
         tester,
         pick: (route) async {
           expect(route, ExperimentalIntakeRoute.capture);
-          expect(wallet.phase, ExperimentalWalletPhase.locked);
+          expect(wallet.phase, ExperimentalWalletPhase.ready);
           return null;
         },
       );
       await tester.tap(find.byTooltip('Capture photo'));
       await tester.pumpAndSettle();
-      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
       expect(unlocks, before);
       expect(source.reads, 0);
       expect(find.byTooltip('Save document'), findsNothing);
@@ -273,7 +291,7 @@ void main() {
   );
 
   testWidgets(
-    'background during metadata review closes input and removes the stale form',
+    'document draft survives a brief app switch and saves after return',
     (tester) async {
       await show(tester);
       await tester.tap(find.byTooltip('Select file'));
@@ -284,16 +302,15 @@ void main() {
       );
       background(tester);
       await tester.pumpAndSettle();
-      expect(source.closed, isTrue);
+      expect(source.closed, isFalse);
       expect(source.reads, 0);
-      expect(wallet.phase, ExperimentalWalletPhase.locked);
-      expect(find.text('Fictional private draft'), findsNothing);
-      expect(find.byTooltip('Save document'), findsNothing);
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
+      expect(find.text('Fictional private draft'), findsOneWidget);
       resume(tester);
-      await wallet.unlock();
+      await tester.tap(find.byTooltip('Save document'));
       await tester.pumpAndSettle();
-      expect(wallet.documents, isEmpty);
-      expect(find.byTooltip('Save document'), findsNothing);
+      expect(source.closed, isTrue);
+      expect(wallet.documents.single.name, 'Fictional private draft');
       expect(tester.takeException(), isNull);
     },
   );

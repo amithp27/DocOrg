@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:docorg/dev/experimental_android_document_source.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_core/experimental_document_media.dart';
 
@@ -19,6 +20,26 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  test('input pilot requires an explicit Android debug build; admission stays false', () {
+    try {
+      for (final platform in TargetPlatform.values) {
+        debugDefaultTargetPlatformOverride = platform;
+        final enabled =
+            kDebugMode &&
+            !kIsWeb &&
+            const bool.fromEnvironment('DOCSAFE_SOURCE_PILOT') &&
+            platform == TargetPlatform.android;
+        expect(ExperimentalAndroidDocumentSource.realIntakeAdmitted, false);
+        expect(ExperimentalAndroidDocumentSource.developerIntakePilot, enabled);
+        expect(
+          ExperimentalAndroidDocumentSource.sourceIntakeEnabledForBuild,
+          enabled,
+        );
+      }
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
   test(
     'source media hints are optional allowlisted immutable facts only',
     () async {

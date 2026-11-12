@@ -1,0 +1,175 @@
+import 'package:flutter/material.dart';
+
+/// Shared search interaction for the wallet and folders. Filters stay visible
+/// outside the input, with an accessible label and a 48-pixel minimum target.
+class DocSafeDocumentSearch extends StatelessWidget {
+  const DocSafeDocumentSearch({
+    super.key,
+    required this.controller,
+    required this.onChanged,
+    required this.newestFirst,
+    required this.onSortChanged,
+    this.searchKey,
+    this.hint = 'Search documents or family',
+    this.enabled = true,
+    this.people = const {},
+    this.personId,
+    this.onPersonChanged,
+    this.types = const {},
+    this.type,
+    this.onTypeChanged,
+    this.trailing,
+  });
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final Key? searchKey;
+  final String hint;
+  final bool enabled, newestFirst;
+  final ValueChanged<bool> onSortChanged;
+  final Map<String, String> people, types;
+  final String? personId, type;
+  final ValueChanged<String?>? onPersonChanged, onTypeChanged;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        key: searchKey,
+        controller: controller,
+        enabled: enabled,
+        maxLength: 256,
+        textInputAction: TextInputAction.search,
+        onChanged: onChanged,
+        decoration: InputDecoration(
+          hintText: hint,
+          counterText: '',
+          prefixIcon: const Icon(Icons.search_rounded),
+          filled: true,
+          border: const OutlineInputBorder(
+            borderSide: BorderSide.none,
+            borderRadius: BorderRadius.all(Radius.circular(20)),
+          ),
+          suffixIcon: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) => value.text.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: !enabled
+                        ? null
+                        : () {
+                            controller.clear();
+                            onChanged('');
+                          },
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (onPersonChanged != null)
+            _SearchFilter(
+              tooltip: 'Filter by family member',
+              icon: Icons.people_alt_outlined,
+              label: people[personId] ?? 'Everyone',
+              value: personId ?? '',
+              choices: {'': 'Everyone', ...people},
+              active: personId != null,
+              onSelected: !enabled
+                  ? null
+                  : (value) => onPersonChanged!(value.isEmpty ? null : value),
+            ),
+          if (onTypeChanged != null)
+            _SearchFilter(
+              tooltip: 'Filter document type',
+              icon: Icons.description_outlined,
+              label: types[type] ?? 'All types',
+              value: type ?? '',
+              choices: {'': 'All types', ...types},
+              active: type != null,
+              onSelected: !enabled
+                  ? null
+                  : (value) => onTypeChanged!(value.isEmpty ? null : value),
+            ),
+          _SearchFilter(
+            tooltip: 'Sort documents',
+            icon: Icons.sort_rounded,
+            label: newestFirst ? 'Newest first' : 'Oldest first',
+            value: newestFirst ? 'new' : 'old',
+            choices: const {'new': 'Newest first', 'old': 'Oldest first'},
+            onSelected: !enabled
+                ? null
+                : (value) => onSortChanged(value == 'new'),
+          ),
+          if (personId != null || type != null)
+            IconButton(
+              tooltip: 'Reset filters',
+              icon: const Icon(Icons.filter_alt_off_outlined, size: 20),
+              onPressed: !enabled
+                  ? null
+                  : () {
+                      onPersonChanged?.call(null);
+                      onTypeChanged?.call(null);
+                    },
+            ),
+          ?trailing,
+        ],
+      ),
+    ],
+  );
+}
+
+class _SearchFilter extends StatelessWidget {
+  const _SearchFilter({
+    required this.tooltip,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.choices,
+    required this.onSelected,
+    this.active = false,
+  });
+  final String tooltip, label, value;
+  final IconData icon;
+  final Map<String, String> choices;
+  final ValueChanged<String>? onSelected;
+  final bool active;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return PopupMenuButton<String>(
+      tooltip: tooltip,
+      requestFocus: true,
+      enabled: onSelected != null,
+      initialValue: value,
+      onSelected: onSelected,
+      itemBuilder: (_) => [
+        for (final entry in choices.entries)
+          CheckedPopupMenuItem(
+            value: entry.key,
+            checked: entry.key == value,
+            child: Text(entry.value),
+          ),
+      ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48, maxWidth: 240),
+        child: Chip(
+          avatar: Icon(icon, size: 18),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          backgroundColor: active
+              ? colors.secondaryContainer
+              : colors.surfaceContainerHigh,
+          side: BorderSide.none,
+          labelStyle: const TextStyle(fontSize: 12),
+        ),
+      ),
+    );
+  }
+}

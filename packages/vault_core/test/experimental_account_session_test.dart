@@ -28,6 +28,46 @@ final class _FakeAdapter implements ExperimentalAccountAdapter {
 }
 
 void main() {
+  test(
+    'skip login grants local profile mode without provider identity',
+    () async {
+      final session = ExperimentalAccountSession();
+      session.skipLogin();
+      expect(session.canAccessProfile, isTrue);
+      expect(session.isLocalOnly, isTrue);
+      expect(session.isSignedIn, isFalse);
+      expect(session.provider, isNull);
+      await expectLater(session.signIn(_RecordingAdapter()), throwsStateError);
+      await session.signOut();
+      expect(session.canAccessProfile, isFalse);
+      expect(session.isLocalOnly, isFalse);
+      await session.signIn(_RecordingAdapter());
+      expect(session.isSignedIn, isTrue);
+      expect(session.isLocalOnly, isFalse);
+      expect(session.skipLogin, throwsStateError);
+      await session.dispose();
+    },
+  );
+  test(
+    'skip cannot supersede pending consent, revocation or disposal',
+    () async {
+      final session = ExperimentalAccountSession();
+      final result = Completer<ExperimentalAccountIdentity?>();
+      final pending = session.signIn(
+        _FakeAdapter(ExperimentalAccountProvider.google, result.future),
+      );
+      expect(session.skipLogin, throwsStateError);
+      session.clearLocalSession();
+      expect(session.skipLogin, throwsStateError);
+      result.complete(null);
+      await pending;
+      session.skipLogin();
+      session.clearLocalSession();
+      expect(session.canAccessProfile, isFalse);
+      await session.dispose();
+      expect(session.skipLogin, throwsStateError);
+    },
+  );
   test('reentrant observer revocation cannot start or accept a superseded provider flow', () async {
     for (final beforeProvider in [true, false]) {
       final session = ExperimentalAccountSession();

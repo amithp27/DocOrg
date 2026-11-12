@@ -75,6 +75,7 @@ class DocSafeApp extends StatelessWidget {
       ),
       iconTheme: const IconThemeData(color: accent),
       appBarTheme: const AppBarTheme(
+        centerTitle: true,
         backgroundColor: ink,
         foregroundColor: Color(0xFFF3F0EA),
         iconTheme: IconThemeData(color: accent),
@@ -629,6 +630,7 @@ class DetailPage extends StatelessWidget {
               const SizedBox(height: 28),
               Text(
                 doc.title,
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
@@ -641,6 +643,7 @@ class DetailPage extends StatelessWidget {
               ),
               const SizedBox(height: 28),
               const Wrap(
+                alignment: WrapAlignment.center,
                 spacing: 4,
                 runSpacing: 8,
                 children: [
@@ -961,7 +964,9 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
                 ),
               const SizedBox(height: 16),
               DocumentTypePicker(
-                types: documents,
+                types: widget.trip.emptyTrip
+                    ? const <SampleDocument>[]
+                    : documents,
                 allowCustom: false,
                 onSelected: (doc) => setState(() => selectedType = doc.title),
               ),

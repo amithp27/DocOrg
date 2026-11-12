@@ -282,6 +282,53 @@ Future<void> deleteExperimentalDocument({
 
 /// Atomically encrypt profile/family metadata in the same catalog head as all
 /// active references. This does not sign in a provider or delete retained history.
+/// Rename only: preserve identity, owners, type, dates, keys, payloads and links.
+Future<void> renameExperimentalDocument({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Uint8List expectedHead,
+  required Uint8List documentId,
+  required String name,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+}) {
+  if (documentId.length != 16 || name.trim().isEmpty)
+    throw ArgumentError('Document rename bounds');
+  final id = _hex(Uint8List.fromList(documentId)), chosen = name.trim();
+  return _rewriteExperimentalWallet(
+    sodium: sodium,
+    rootKey: rootKey,
+    vaultId: vaultId,
+    store: store,
+    expectedHead: expectedHead,
+    registerKeyRevocation: registerKeyRevocation,
+    rewrite: (documents, household, trips) {
+      if (!documents.any((doc) => _hex(doc.documentId) == id))
+        throw StateError('Document changed');
+      return (
+        documents: [
+          for (final doc in documents)
+            if (_hex(doc.documentId) != id)
+              doc
+            else
+              ExperimentalCatalogDocument(
+                documentId: doc.documentId,
+                name: chosen,
+                kind: doc.kind,
+                createdAtUtc: doc.createdAtUtc,
+                personIds: doc.personIds,
+                assets: doc.assets,
+                customTypeName: doc.customTypeName,
+              ),
+        ],
+        household: household,
+        trips: trips,
+      );
+    },
+  );
+}
+
 Future<void> updateExperimentalPrivateHousehold({
   required SodiumSumo sodium,
   required SecureKey rootKey,

@@ -316,3 +316,25 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 
 - [x] Implement/test a separate generated same-UID Binder worker simulation: three actual API35 groups/56 assertions, bounded queues, owner-before-death registration, explicit revocation, joined/idempotent close, late output refusal, pending replacement refusal and client/worker death. Eleven mock guards independently replayed. Exact package/process cleanup, awake restoration and emulator join pass. Not keyed JNI/SQLite, production UI lifecycle or forced-recreation acceptance. [Evidence](evidence/2026-11-12-index-worker-binder.md).
 - [x] Extract the actual shared metadata helper and add source-owned cursor/query cleanup. Ten host policy groups and four actual API35 provider groups/138 assertions pass, including projection rejection, honored/ignored cancellation, late cursor cleanup and replacement refusal. Independent saved-evidence QA/twelve mock guards pass. Both Android debug targets compile and18 focused source/intake widgets pass; full bridge epoch/Activity, cursor-close faults and real-provider/physical intake remain separate. [Contract/evidence](source-metadata-query.md).
+
+
+## Current priority — user direction, 12 November
+
+- [x] Add explicit Skip login with local encrypted profile/family access, separate from provider identity and vault unlock. Live OAuth still requires owned configuration.
+- [x] Unify wallet/trip search, visible family/type/sort menus, clear/reset, narrow-screen reflow and explicit keyboard focus. Avoid repeated trip result sorting during one build.
+- [x] Integrate portable session index into actual wallet controller; refresh on authenticated listing changes and clear synchronously on lock. Search includes standard/custom type labels.
+- [x] Verify new encrypted-wallet creation UI success, exact cleanup retry and authentication/background lifecycle; core 12 cases and VM/browser portability pass.
+- [ ] Complete full regression, 100k metadata measurement, 500-cycle encrypted session stress and current supported Amith host workloads; record exact scope and unsupported cases.
+- [ ] Rebuild and visually inspect the shared localhost UI at narrow/wide sizes; refresh user preview.
+- [ ] Finish persistent encrypted paging/history adoption and preservation/migrations before increasing catalog guards or claiming high-capacity app acceptance.
+- [ ] Configure/test real Google/Apple using owned registrations (not set up), finish real provider/phone intake/exports, then full app stress/soak/device acceptance. No recurring security-review schedule.
+
+
+## Additional UX corrections — 12 November, in progress
+
+- [ ] Show only existing saved document/custom types in folder filters (scope includes family selection); keep the new-document type chooser able to add new types.
+- [ ] Implement/test two-minute idle metadata/form grace in Flutter and Android; preserve drafts on brief app switches, deny background IO, revoke private View, active work, screen-off, manual lock/logout and expiry. Preserve exact failed cleanup.
+- [ ] Bottom fingerprint unlock action; native OS retains real biometric prompt/sensor control.
+- [ ] Trip Edit/Delete right aligned; document name/action groups centered, including narrow/large-text layouts.
+- [x] Add plain Mermaid upload/encryption/storage/decryption/download workflow to README; explicitly distinguish encrypted vault copies from decrypted exports/source originals.
+- [ ] Rebuild preview/APKs and run focused/full lifecycle/UX regressions plus native grace-deadline proof after the running15-minute core soak. Earlier315 tests and APK do not validate this new policy.

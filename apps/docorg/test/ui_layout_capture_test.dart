@@ -1,0 +1,109 @@
+// Opt-in rendered shared-widget review; fictional RAM wallet only.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:docorg/dev/enrolled_wallet_page.dart';
+import 'package:docorg/dev/ui_review_host.dart';
+import 'package:docorg/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final enabled = Platform.environment['DOCSAFE_LAYOUT_CAPTURE'] == '1';
+  testWidgets(
+    'render wallet, login, local profile and trip at phone and desktop widths',
+    (tester) async {
+      final output = Directory(Platform.environment['DOCSAFE_LAYOUT_OUTPUT']!);
+      output.createSync(recursive: true);
+      final regular = File(
+        '../../.toolchains/flutter/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
+      );
+      final font = FontLoader(
+        'sans-serif',
+      )..addFont(Future.value(ByteData.sublistView(regular.readAsBytesSync())));
+      await tester.runAsync(font.load);
+      final icons = FontLoader('MaterialIcons')
+        ..addFont(
+          Future.value(
+            ByteData.sublistView(
+              File(
+                '../../.toolchains/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+              ).readAsBytesSync(),
+            ),
+          ),
+        );
+      await tester.runAsync(icons.load);
+      final capture = GlobalKey();
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      Future<void> save(String name) async {
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final boundary =
+            capture.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 1);
+          try {
+            final data = await image.toByteData(format: ui.ImageByteFormat.png);
+            File('${output.path}/$name.png')
+                .writeAsBytesSync(data!.buffer.asUint8List());
+          } finally {
+            image.dispose();
+          }
+        });
+      }
+
+      for (final size in [const Size(390, 844), const Size(1280, 900)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: capture,
+            child: const DocSafeApp(home: UiReviewHost()),
+          ),
+        );
+        for (
+          var i = 0;
+          i < 150 &&
+              find.byType(ExperimentalEnrolledWalletPage).evaluate().isEmpty;
+          i++
+        ) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(find.byType(ExperimentalEnrolledWalletPage), findsOneWidget);
+        await save('wallet-${size.width.toInt()}');
+        await tester.tap(find.byTooltip('User'));
+        await save('login-${size.width.toInt()}');
+        await tester.ensureVisible(find.byKey(const ValueKey('skipLogin')));
+        await tester.tap(find.byKey(const ValueKey('skipLogin')));
+        await save('profile-${size.width.toInt()}');
+        await tester.tap(find.byType(BackButton).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Sample Kerala trip'));
+        await save('trip-${size.width.toInt()}');
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('tripDocumentSearch')),
+          140,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await save('trip-search-${size.width.toInt()}');
+        await tester.tap(find.byType(BackButton).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Lock wallet'));
+        await save('locked-${size.width.toInt()}');
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    },
+    skip: !enabled,
+  );
+}

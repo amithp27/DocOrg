@@ -2,6 +2,12 @@ package dev.docorg.docorg
 
 import android.os.Build
 import android.content.Intent
+import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.app.KeyguardManager
+import android.os.SystemClock
+import dev.docorg.docorg.storage.ExperimentalIdleSessionGrace
 import android.view.WindowManager
 import android.os.Handler
 import android.os.HandlerThread
@@ -38,6 +44,42 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private val foreground = AtomicBoolean(false)
     private val foregroundEpoch = AtomicLong(0)
     private val main = Handler(Looper.getMainLooper())
+    private var idleGrace: ExperimentalIdleSessionGrace? = null
+    private var idleExpiry: Runnable? = null
+    private var screenReceiver: BroadcastReceiver? = null
+    private fun clearIdleGrace() {
+        idleExpiry?.let { main.removeCallbacks(it) }
+        idleExpiry = null
+        idleGrace = null
+    }
+    private fun revokeSession() {
+        clearIdleGrace()
+        if(::documentSources.isInitialized)documentSources.revokeAllSources{}
+        foregroundEpoch.incrementAndGet()
+        current.get()?.let { session ->
+            session.cancelled.set(true)
+            session.lease.requestCancellation()
+            if (::channel.isInitialized) channel.invokeMethod("revoked", session.token)
+            io.post { try { session.lease.invalidateAndAwait(); closeSession(session) } catch (_: Exception) { /* Retain exact failed owner. */ } }
+        }
+        if (::rootBridge.isInitialized) rootBridge.pause()
+    }
+    private fun registerScreenLock() {
+        if(screenReceiver != null)return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                    foreground.set(false)
+                    if (::privateViews.isInitialized) privateViews.revokeAll {}
+                    revokeSession()
+                }
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED)
+        else registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        screenReceiver = receiver
+    }
+
     private lateinit var thread: HandlerThread
     private lateinit var io: Handler
     private lateinit var rootBridge: ExperimentalRootKeyBridge
@@ -83,6 +125,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.private_view"),rootBridge)
         thread = HandlerThread("DocSafe ciphertext storage").apply { start() }
         io = Handler(thread.looper)
+        registerScreenLock()
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.catalog_store")
         channel.setMethodCallHandler { call, result ->
             if (Build.VERSION.SDK_INT < 26) { result.error("unsupported", "Android API 26 required for this probe", null); return@setMethodCallHandler }
@@ -303,7 +346,20 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
         return null
     }
-    override fun onResume() { super.onResume(); foreground.set(true); if (::rootBridge.isInitialized) rootBridge.resume();if(::recoveryFiles.isInitialized)recoveryFiles.resume();if(::archiveHandoff.isInitialized)archiveHandoff.resume();if(::restoreFiles.isInitialized)restoreFiles.resume();if(::localRepair.isInitialized)localRepair.resume();if(::originalTargets.isInitialized)originalTargets.resume() }
+    override fun onResume() {
+        super.onResume()
+        val grace = idleGrace
+        val deviceLocked = (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isDeviceLocked != false
+        if(grace != null && (deviceLocked || !grace.canResume(current.get(), SystemClock.elapsedRealtime()))) revokeSession()
+        clearIdleGrace()
+        foreground.set(true)
+        if (::rootBridge.isInitialized) rootBridge.resume()
+        if(::recoveryFiles.isInitialized)recoveryFiles.resume()
+        if(::archiveHandoff.isInitialized)archiveHandoff.resume()
+        if(::restoreFiles.isInitialized)restoreFiles.resume()
+        if(::localRepair.isInitialized)localRepair.resume()
+        if(::originalTargets.isInitialized)originalTargets.resume()
+    }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if(::originalTargets.isInitialized&&originalTargets.activityResult(requestCode,resultCode,data))return
         if(::restoreFiles.isInitialized&&restoreFiles.activityResult(requestCode,resultCode,data))return
@@ -313,6 +369,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onActivityResult(requestCode,resultCode,data)
     }
     override fun onPause() {
+        val sensitiveView = ::privateViews.isInitialized && privateViews.hasOwnedView()
         if(::originalTargets.isInitialized)originalTargets.pause()
         if(::localRepair.isInitialized)localRepair.pause()
         if(::restoreFiles.isInitialized)restoreFiles.pause()
@@ -321,17 +378,28 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         if(::archives.isInitialized)archives.pause()
         if(::privateViews.isInitialized)privateViews.revokeAll{}
         if(::documentSources.isInitialized)documentSources.pause()
-        if (::rootBridge.isInitialized) rootBridge.pause()
-        foreground.set(false)
-        foregroundEpoch.incrementAndGet()
-        current.get()?.let { session ->
-            session.cancelled.set(true); session.lease.requestCancellation()
-            if (::channel.isInitialized) channel.invokeMethod("revoked", session.token)
-            io.post { try { session.lease.invalidateAndAwait(); closeSession(session) } catch (_: Exception) { /* Retain failed ownership. */ } }
-        }
+        val session = current.get()
+        val deviceUnlocked = (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isDeviceLocked == false
+        val idle = session != null && !session.cancelled.get() && !pending.get() &&
+            !cancellationPending.get() && session.reader == null && session.writer == null &&
+            !sensitiveView && (!::privateViews.isInitialized || !privateViews.hasOwnedView())
+        foreground.set(false) // Deny EVERY read/write while the app is away.
+        if(idle && deviceUnlocked && rootBridge.pauseIdleSession()) {
+            val grace = ExperimentalIdleSessionGrace.begin(session!!, SystemClock.elapsedRealtime())
+            clearIdleGrace()
+            idleGrace = grace
+            val expiry = Runnable {
+                if(idleGrace === grace && grace.owns(current.get())) revokeSession()
+            }
+            idleExpiry = expiry
+            main.postDelayed(expiry, ExperimentalIdleSessionGrace.GRACE_MILLIS)
+        } else revokeSession()
         super.onPause()
     }
     override fun onDestroy() {
+        clearIdleGrace()
+        screenReceiver?.let { try { unregisterReceiver(it) } catch (_: IllegalArgumentException) {} }
+        screenReceiver = null
         if(::originalTargets.isInitialized)originalTargets.destroy()
         if(::localRepair.isInitialized)localRepair.destroy()
         if(::restoreFiles.isInitialized)restoreFiles.destroy()

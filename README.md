@@ -4,38 +4,20 @@ A personal document wallet for keeping identity and travel documents close at ha
 
 ## Current status — 12 November 2026
 
-**This is an early development project. The normal app is a fictional preview; a separate Android developer UI saves/reopens generated documents. Real-file intake and login are disabled. Do not use real documents.**
+**Development only: use fictional files and identities. The browser is a RAM-only UI review; Android has a separate encrypted-wallet developer target. This is not a production-ready document wallet.**
 
-| Milestone | Current state |
+| Area | Current state |
 | --- | --- |
-| Clickable UI | Working fictional-data preview: wallet/search, document details, custom types, family filters, named trips, traveler-linked sample IDs and sorting. Normal preview data is temporary; a separate generated-data UI now connects retained encrypted storage. |
-| Portable encryption | Tested primitives, authenticated streaming, key envelopes and synthetic 250 MiB processing. Production format/key custody remain open. |
-| Android storage foundation | Synthetic process coordination and eight publication restart boundaries pass on S24 Ultra and Pixel 6a. Production wallet integration is in progress. |
-| Encrypted catalog/storage bridge | Candidate metadata/file verification and host publication integration pass. S24 generated save/reopen, background rejection, 250 MiB bridge and retained authenticated enrollment/document restart pass; broader device coverage remains. |
-| Backup/recovery | Generated Key/Check/Backup/Restore/Recover and native adapters are connected. Complete implemented retained history/current/deleted originals and profile/family/trip data are verified before separate restore publication. Local key-loss recovery needs the matching saved key and intact ciphertext/public wrapper; physical/production admission, legacy preservation and scalable migrations remain open. Declared MIME/source facts are hints; content validation and safe native export naming remain separate. |
-| Local document application services | Generated streamed import, authenticated list/search/sort and revision-bound logical delete pass native/browser checks; 250 MiB native-host import/reopen passes. A separate generated-data wallet UI connects unlock/import/list/search/delete and relocking. Encrypted profile/family persistence and account-gated UI now pass component tests. Generated private viewing is connected; actual file/camera admission, real providers, production/physical recovery admission and scalable indexing remain open. |
-| Later platforms/services | iOS adapters, full browser vault, login, translations and OCR remain. Cloud and government integrations are future work; full payment-card images are deferred. |
+| UI and navigation | Shared wallet, details, trips, family, profile and recovery screens. Wallet/trip search uses one rounded input plus visible family/type/sort filters, clear/reset and keyboard-capable menus. |
+| Login and local profile | Google adapter is configuration-gated; owned Google/Apple registrations are not set up. **User → Skip login** enables local encrypted profile/family editing without claiming provider login. Cloud remains disabled. |
+| Document storage | Authenticated streaming and encrypted catalog, retained enrollment, generated import/reopen/delete, private View and recovery are implemented experimentally. S24 evidence includes generated save/View and 250 MiB streaming. |
+| Select / Capture | Explicit Android debug input pilot is built separately. First-run encrypted-wallet setup is wired; latest integrated APK and real-provider/device validation remain pending. Ordinary/release builds stay disabled. |
+| Download / Share | Download composition and Share transport/lease components exist. Complete real-provider export/sharing admission remains unfinished; normal buttons stay disabled. |
+| Indexing | Wallet controller now uses the portable **unlocked-session** metadata index, rebuilt from authenticated catalog data and cleared on lock. No plaintext index is persisted. Encrypted persistent paging/migrations remain unfinished; the 128-record prototype guard is unchanged. |
+| Testing | Domain/controller/UI and browser checks pass within recorded scopes. Larger metadata benchmarks and encrypted-session stress are in progress. These do not establish full P01–P25 app/device acceptance. |
+| Remaining platform work | iOS adapters/runtime validation, persistent browser vault, OCR/manual correction, translations and production-scale storage. Cloud/government integrations and full payment-card images remain deferred. |
 
-Latest update: localhost now has an explicit **UI review** mode using the same wallet, account, trip and document screens as the Android developer application. You can try fictional Select/Capture, save/re-upload/delete, named trips, family search/filter/sort, profile editing, private View and the simulated Download journey. Google/Apple and external file operations are explicitly simulated; nothing persists after refresh. The shared UI now has compact adjacent account cards, Edit/Delete beside the trip name, readable dates with exact-time tooltips and a visible family filter beside search. Real/native intake, Download/Share and live provider admission remain pending. Heavy jobs are serialized across DocSafe/TripMate; phone validation stays last.
-
-New [encrypted file metadata/custom types](docs/implementation/document-file-metadata.md) preserve original source name, declared media hint and import time separately from the friendly name, and persist custom classifications through relock, metadata changes, re-upload and host backup/restore. The picker explicitly adds/reuses types from search. Current combined regressions pass: domain137VM/Chrome, crypto702VM (9 opt-in workloads skipped), focused intake26VM/Chrome and app307. Catalog6 retains existing1–5 reads; no mass migration or real-source/export admission follows. Trip and document dates now share a compact local display with exact-time tooltips.
-
-The [Android original Download candidate](docs/implementation/android-original-target.md) has an owned Dart protocol and default-off native bridge, with bounded safe filename/type suggestions bound to the exact reviewed file. Concrete Android service wiring now rechecks the exact wallet/store and retains target cleanup; eight composition cases and an integrated UI/channel copy pass (35 focused regressions). Both admission flags remain false. Earlier scoped checks pass: domain137, Download journey21 on VM/Chrome, focused hints25 on Chrome, full307-test Flutter suite, native validation and Android compilation. Runtime destination/provider/fresh-auth faults remain to be validated before enabling exports. The [performance execution order](docs/implementation/performance-and-longevity.md) retains the complete user acceptance scope, including five- and ten-year history (P24/P25), plus mixed-size, cancellation, restart and sustained-memory checks. No full application stress pass is claimed.
-
-Optional PDF/JPEG/PNG source hints now persist inside encrypted metadata after a matching header preflight; unknown sources remain conservative, and conflicts refuse before publication without replacing the old document. Safe download names preserve readable Unicode while removing paths and hidden controls. These changes do not enable real input or exports.
-
-Native destination progress: the decoded native write buffer now clears on refusal and completion. Twenty actual compiled-bridge host cases plus a separate retained-failure case pass, with generated files and explicit Android/auth/provider/codec shims. Both Android targets compile; normal output is restored. Independent source/artifact QA confirms hashes and launcher flags. Actual original-bridge provider/fresh-authentication, blocked writes, OS lifecycle and physical admission remain open; real downloads stay disabled. [Case names, intent and limitations](docs/implementation/android-original-target.md). Earlier generated local-provider save/readback/cancel evidence retains its [component scope](docs/implementation/evidence/2026-11-11-original-destination-probe.md).
-
-Encrypted-index feasibility: pinned SQLCipher Community source passes isolated CommonCrypto encryption/reopen/wrong-key/tamper checks on this Mac and compiles an iOS arm64 object with Xcode15.4. A public-fixture standalone Android emulator run now passes six groups; an independent CommonCrypto reader verifies its output and rejects wrong-key/tampered copies. Portable logical metadata records pass137 domain tests on VM/Chrome, with26 focused intake/metadata integration tests on each. It is **not an app dependency or admitted index**; complete entropy-fault coverage, native key lifetime, authoritative paging, iOS linking/runtime and scalable storage remain open. [Android evidence](docs/implementation/evidence/2026-11-12-android-sqlcipher-reference.md), [portable contracts](docs/implementation/persistent-index-projection.md).
-
-The owned C-only index reference now excludes the legacy entropy fallback and passes actual combined OS-source-denial tests before/after initialization on the emulator. Its SQLite/LTC symbols are hidden and vendor Java/C++ wrappers are omitted. Native worker/JNI ownership, wider fault classes and app admission remain pending; document encryption is unchanged. [Exact source, test and cleanup evidence](docs/implementation/evidence/2026-11-12-owned-index-source.md).
-
-A separate generated Binder probe now passes three groups/56 assertions for joined close, blocked-work revocation, late-result rejection and exact client/worker death. Its package/processes are removed after testing. This is an application-owned simulation, not keyed JNI/SQLite or production UI-lifecycle admission. [Evidence](docs/implementation/evidence/2026-11-12-index-worker-binder.md).
-
-The Select metadata path now retains failed cursor cleanup and shares its actual query helper with provider tests. Ten host policy groups, four Android provider groups/138 assertions, both Android debug builds and18 focused source/intake widgets pass. Real intake remains disabled pending the remaining integration/physical gates. [Contract and evidence](docs/implementation/source-metadata-query.md).
-
-The generated wallet already supports trips/traveler-linked IDs and typed document metadata. Real Select/Capture and Google/Apple login remain gated; owned provider configuration is absent. Source admission, scalable encrypted indexing and broader migration/device validation remain open; the [Amith scenario ledger](docs/implementation/evidence/2026-11-10-amith-tests.md) records scoped results and gaps. Phone validation stays last. The isolated Android emulator passes entry/unsupported-format preservation checks, but refuses protected-root enrollment because its key authentication is not hardware-backed. The hardware requirement remains unchanged; emulator tests cannot replace physical key-custody validation.
-
+Latest focus (12 November): optional login with Skip, usable and consistent search, actual index integration, and measured stress/performance. Periodic security-review loops are stopped; relevant implementation tests and integration/release checks remain. Heavy jobs are serialized with TripMate. See the [checklist](docs/implementation/checklist.md), [test ledger](docs/implementation/evidence/2026-11-10-amith-tests.md), [index scope](docs/implementation/persistent-index-projection.md), and [provider setup boundary](docs/implementation/provider-login.md).
 
 | Test device | Observed OS | Completed evidence |
 | --- | --- | --- |
@@ -68,7 +50,7 @@ Replace `<device-id>` with the listed Android ID. This installs/runs the preview
 
 ### Generated persisted wallet — Android developer target
 
-This is separate from the browser preview and uses only generated bytes. Prepare a test enrollment with the storage probe first; missing/partial wallets are preserved rather than recreated. The new screen starts locked and requests authentication only when **Unlock** is tapped. **Document → document type → optional friendly name → Belongs to → Save** creates and stores a fixed fictional gold-and-white image (the name is only its label, not an image-generation prompt); search, details, confirmation before delete and lock/reopen use the encrypted catalog. The native generated source is now a valid fictional JPEG. The encrypted home now includes Trip; trips link existing wallet documents and traveler IDs without copying them. **View** locks/re-authenticates through the existing root-custody flow, verifies the exact reviewed document revision and renders privately with bounded image/PDF pages. The generated-image flow now passes on S24 Ultra, including fresh authentication, expiry and background locking; broader device/cancellation/credential-fallback and real-intake admission remain. Select, Capture, Share, Download and Re-upload remain disabled for real data. User opens unconfigured provider choices; profile/family UI is connected to encrypted persistence but needs an admitted real sign-in adapter. Test-only fictional provider adapters are never supplied by the app.
+This is separate from the browser preview and uses only generated bytes. The default generated target uses an existing test enrollment. The explicit input pilot adds first-run creation; partial/incompatible wallets are preserved rather than reset. The new screen starts locked and requests authentication only when **Unlock** is tapped. **Document → document type → optional friendly name → Belongs to → Save** creates and stores a fixed fictional gold-and-white image (the name is only its label, not an image-generation prompt); search, details, confirmation before delete and lock/reopen use the encrypted catalog. The native generated source is now a valid fictional JPEG. The encrypted home now includes Trip; trips link existing wallet documents and traveler IDs without copying them. **View** locks/re-authenticates through the existing root-custody flow, verifies the exact reviewed document revision and renders privately with bounded image/PDF pages. The generated-image flow now passes on S24 Ultra, including fresh authentication, expiry and background locking; broader device/cancellation/credential-fallback and real-intake admission remain. Select, Capture, Share, Download and Re-upload remain disabled for real data. User opens unconfigured provider choices; profile/family UI is connected to encrypted persistence but needs an admitted real sign-in adapter. Test-only fictional provider adapters are never supplied by the app.
 
 **Recovery:** User → Backup & recovery offers Key/Check/Backup/Restore/Recover. Recover uses the selected wallet’s encrypted files on this phone and your saved key; it does not need the old hardware key. Legacy untracked history asks for a storage update, keeping originals/key. Save your key separately from the encrypted backup. Restore chooses key then archive and requests authentication for a new enrollment; only after complete verification and cleanup does **Open** select that separate wallet, which starts locked. No old device key/account is required. With no loaded wallet, use Restore on the entry screen. Uncertain/failed cleanup preserves sources and may need reconciliation; do not reset or erase a wallet. This remains generated-data testing, with physical provider/authentication validation pending.
 
@@ -86,6 +68,16 @@ If multiple phones are connected, add `-s <device-id>` after `adb`. If multiple 
 ```
 
 Install that build's APK, then tap the **DocSafe app icon** or use the launcher command above. Only this developer target enables the debug launcher alias; the normal preview keeps MainActivity and release has no debug alias. This target and the normal preview share APK output paths/package data; the normal output is restored to `main.dart` after verification. Local review APKs are not included in Git/source bundles.
+
+### Explicit Android input pilot
+
+For controlled fictional-file testing only, build from `apps/docorg`:
+
+```sh
+python3 ../../tools/resource_job.py -- ../../tools/flutterw build apk --debug --no-pub --target-platform android-arm64 -t lib/enrolled_wallet_main.dart --dart-define=DOCSAFE_SOURCE_PILOT=true
+```
+
+On the pilot, an empty compatible namespace offers **Create encrypted wallet**; Android authentication is genuine. Existing wallets open locked. After unlock, **Document → Select / Capture** follows the shared encrypted intake path. This define is rejected for the wrong debug target; it does not enable release intake, exports, OAuth or software-key fallback. The latest creation UI still needs an updated APK/device run. Never replace an existing signing key/package or clear app data to install a test.
 
 ## Technology and rationale
 
@@ -118,6 +110,30 @@ These choices are the implementation direction, **not a claim that the current a
 | Android Keystore / iOS Keychain adapters | Platform-protected local key access and user-presence controls. | Isolated S24 debug wrap/unwrap and authentication-cancellation checks pass. Joined S24 debug root/catalog authentication, reopen and cancellation pass; retained enrollment/document restart pass on S24; Pixel authentication and production/iOS custody remain pending. |
 
 We will not routinely stack AES and XChaCha over every document. Extra cipher layers add key/nonce/format complexity and do not fix exposed keys, weak recovery or a compromised unlocked device. Purpose-separated keys, authenticated context, complete-file checks, hardware-backed access where available and a reviewed recovery design matter more. Platform-local key wrapping may use platform-supported primitives while keeping the portable document format consistent.
+
+### Encryption in plain language
+
+```mermaid
+flowchart TD
+    A[Select a file or capture a photo] --> B[Review its name, type and family links]
+    B --> C[Generate a random 256-bit key for this file]
+    C --> D[Encrypt and authenticate bounded chunks with XChaCha20-Poly1305]
+    D --> E[Verify the complete encrypted file and metadata]
+    E --> F[Publish ciphertext and encrypted metadata in private app storage]
+    K[Vault root protected by the phone's OS key store] --> M[Protect file keys inside encrypted metadata]
+    M --> F
+    F --> U[Unlock the wallet with phone authentication]
+    U --> R[Recover the required file key in memory]
+    R --> V[Authenticate and decrypt the selected file]
+    V --> W[Private View: bounded temporary rendering]
+    V --> X[Download: write a decrypted copy to the chosen destination]
+```
+
+File contents and names are encrypted at rest. Search uses metadata in memory while unlocked; it does not decrypt every original. The app does not embed the wallet key in its code or send it to an account provider. Recovery uses its separately saved secret. A selected source file remains in its original location; encryption does not delete it. A downloaded/shared copy is intentionally **decrypted** and is outside the wallet's protection. Native Download/Share admission is still unfinished.
+
+### Locking and app switching
+
+The updated policy allows a two-minute grace period for idle metadata, new-trip forms and document review, so a brief switch to another app need not discard a draft or request another unlock. Background reads/writes remain denied. Actual document viewing, active sensitive work, device screen lock, logout, manual Lock and grace expiry revoke access immediately. The native and Flutter changes are under validation; earlier strict-background test results do not qualify this new policy. Android supplies the real biometric dialog and hardware sensor placement; the app's fingerprint action is positioned near the bottom. See [Android's biometric guidance](https://developer.android.com/identity/sign-in/biometric-auth).
 
 ### Planned key custody and recovery
 
@@ -173,6 +189,10 @@ Private viewer/capture candidate budgets are separate from document storage: sel
 
 ## Performance over months and years
 
+Latest host measurements (12 November): the session index is now connected to the wallet controller. A100k metadata-only/ten-year workload built in276ms; first-page p95 was0.067ms and no-hit p9589.787ms. The15-minute encrypted-session RAM-store soak completed8,575 cycles,343 unlocks and172 verified views with unchanged saved head/names; query/filter/sort-plus-oracle p953.019ms and sampled post-setup RSS near210MiB. This is developer Dart VM memory, not release-app size, native-child memory or a device battery/thermal measurement. The run compiled before the later lifecycle/name-edit changes; those need separate regression checks.
+
+The refreshed native-filesystem Amith run passes six supported workloads and the128-history boundary (462 generated imports); P18/P19 require150 documents with the current15 allowed types and remain unsupported. Larger encrypted storage, full applicationP01–P25, two-hour soak, low-space/device and upgrade matrices remain pending. Existing verification was preserved; no capacity guard was raised to obtain a pass.
+
 DocSafe must stay responsive as its collection grows. The design separates encrypted originals from protected metadata/indexes, uses paged/incremental loading and virtualized lists, and organizes results by document/type, family member, trip and time. Searching must not decrypt or parse original files. Changing a trip/person link should update metadata without re-encrypting the original document.
 
 A session-only metadata index now passes 1,000/10,000/50,000-record host workloads over five-year timelines, with bounded pages and stable UTC/ID sorting. Rare/no-hit substring queries still scan the collection; protected persistence and mobile performance remain open. These are workloads, not promised capacity. The current small catalog prototype has 128-record/64 KiB bounds for security experiments; **that is not the intended wallet limit or final whole-wallet index design**. Protected persistent indexing, cache budgets, old-version migrations and full recovery must pass before that format is admitted. See the [performance and longevity plan](docs/implementation/performance-and-longevity.md).
@@ -216,6 +236,11 @@ Current executable coverage and scenario gaps are in the [Amith execution ledger
 
 | Test area | Intent |
 | --- | --- |
+| Skip login and provider separation | Allow local encrypted profile/family editing without fabricating a provider identity; reject pending/revoked flows and preserve saved data. |
+| Shared search and existing-type filters | Combine family/name/type/sort, clear/reset, keyboard use and narrow/large-text reflow; list only actual folder types. |
+| Creation and name edits | Verify first-run cleanup/publication and preserve document identity, file bytes, links and creation time when renaming. |
+| Idle grace and critical lock boundaries | Preserve brief-switch drafts, reject background IO, expire exact owners, and conceal/lock document views immediately. |
+| Encrypted-session stress and soak | Exercise repeated indexed queries, unlocks and verified views while checking saved-head/content integrity and sampled memory. |
 | Shared UI review and responsive layouts | Exercise fictional account/profile, document View/Download, family filter plus search, compact account cards and trip title/date alignment at narrow widths and large text. |
 | Review-entry boundaries | Reject fictional adapter imports from normal/Android developer entry points and require debug builds for the sample entry/root. |
 | Encryption, framing and vectors | Check interoperability, bounded streaming, authentication and rejection of altered or incomplete data. |

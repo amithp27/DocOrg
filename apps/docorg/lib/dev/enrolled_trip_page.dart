@@ -11,29 +11,18 @@ import 'package:vault_crypto/experimental_wallet_documents.dart';
 
 import '../main.dart' show DocSafeIconAction, accent, muted, panel;
 import '../widgets/compact_timestamp.dart';
+import '../widgets/document_search_toolbar.dart';
 
 String _hex(Uint8List bytes) =>
     bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
-String tripDocumentKindLabel(ExperimentalDocumentKind kind) => switch (kind) {
-  ExperimentalDocumentKind.passport => 'Passport',
-  ExperimentalDocumentKind.drivingLicence => 'Driving licence',
-  ExperimentalDocumentKind.taxPan => 'PAN',
-  ExperimentalDocumentKind.aadhaar => 'Aadhar',
-  ExperimentalDocumentKind.voterId => 'Voter ID',
-  ExperimentalDocumentKind.workOrEducationId => 'Work / education ID',
-  ExperimentalDocumentKind.insurance => 'Insurance',
-  ExperimentalDocumentKind.property => 'Property',
-  ExperimentalDocumentKind.vehicleRegistration => 'Vehicle RC',
-  ExperimentalDocumentKind.visa => 'VISA',
-  ExperimentalDocumentKind.travelDocument => 'Travel tickets',
-  ExperimentalDocumentKind.flights => 'Flights',
-  ExperimentalDocumentKind.stays => 'Stays',
-  ExperimentalDocumentKind.cabsRentals => 'Cabs/Rentals',
-  ExperimentalDocumentKind.custom => 'Custom document',
-  ExperimentalDocumentKind.creditCardPlaceholder => 'Credit card',
-  ExperimentalDocumentKind.debitCardPlaceholder => 'Debit card',
-};
+String _typeKey(ExperimentalStoredDocument doc) =>
+    doc.kind == ExperimentalDocumentKind.custom && doc.customTypeName != null
+    ? 'custom:${doc.customTypeName}'
+    : doc.kind.name;
+
+String tripDocumentKindLabel(ExperimentalDocumentKind kind) =>
+    kind.displayLabel;
 
 class ExperimentalEnrolledTripPage extends StatefulWidget {
   const ExperimentalEnrolledTripPage({
@@ -62,7 +51,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
   List<ExperimentalStoredDocument> available = [];
   bool editing = false, dirty = false, pending = false, revoked = false;
   String? error;
-  ExperimentalDocumentKind? kind;
+  String? typeFilter;
+  String? personFilter;
   bool newest = true;
   bool get current =>
       !revoked &&
@@ -229,10 +219,12 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         .where(
           (doc) =>
               (editing || documents.contains(_hex(doc.documentId))) &&
-              (kind == null || doc.kind == kind) &&
+              (typeFilter == null || _typeKey(doc) == typeFilter) &&
+              (personFilter == null || doc.personIds.contains(personFilter)) &&
               (doc.name.toLowerCase().contains(query) ||
-                  (doc.customTypeName?.toLowerCase().contains(query) ??
-                      false) ||
+                  (doc.customTypeName ?? doc.kind.displayLabel)
+                      .toLowerCase()
+                      .contains(query) ||
                   doc.personIds.any(
                     (id) => (people[id] ?? '').toLowerCase().contains(query),
                   )),
@@ -251,6 +243,17 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
   @override
   Widget build(BuildContext context) {
     final visible = current;
+    final results = visible ? selected : <ExperimentalStoredDocument>[];
+    final types = <String, String>{
+      for (final doc in available.where(
+        (doc) =>
+            (editing || documents.contains(_hex(doc.documentId))) &&
+            (personFilter == null || doc.personIds.contains(personFilter)),
+      ))
+        _typeKey(doc): doc.customTypeName ?? doc.kind.displayLabel,
+    };
+    final orderedTypes = types.entries.toList()
+      ..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
     return PopScope(
       canPop: !editing || !visible,
       onPopInvokedWithResult: (didPop, _) async {
@@ -307,7 +310,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Flexible(
+                            Expanded(
                               child: Tooltip(
                                 message: name.text,
                                 child: Text(
@@ -417,74 +420,41 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                           ),
                       ],
                       const SizedBox(height: 28),
-                      TextField(
+                      DocSafeDocumentSearch(
+                        searchKey: const ValueKey('tripDocumentSearch'),
                         controller: search,
-                        maxLength: 256,
-                        decoration: const InputDecoration(
-                          hintText: 'Search documents',
-                          counterText: '',
-                          prefixIcon: Icon(Icons.search),
-                        ),
+                        enabled: !pending,
                         onChanged: (_) => setState(() {}),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child:
-                                DropdownButtonFormField<
-                                  ExperimentalDocumentKind
-                                >(
-                                  initialValue: kind,
-                                  isExpanded: true,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Document type',
-                                  ),
-                                  items: [
-                                    const DropdownMenuItem(
-                                      value: null,
-                                      child: Text('All types'),
-                                    ),
-                                    for (final choice
-                                        in ExperimentalDocumentKind.values
-                                            .where(
-                                              (v) => !v.isDeferredPaymentCard,
-                                            ))
-                                      DropdownMenuItem(
-                                        value: choice,
-                                        child: Text(
-                                          tripDocumentKindLabel(choice),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                  ],
-                                  onChanged: (value) =>
-                                      setState(() => kind = value),
-                                ),
-                          ),
-                          PopupMenuButton<bool>(
-                            tooltip: 'Sort trip documents',
-                            initialValue: newest,
-                            onSelected: (value) =>
-                                setState(() => newest = value),
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: true,
-                                child: Text('Newest first'),
-                              ),
-                              PopupMenuItem(
-                                value: false,
-                                child: Text('Oldest first'),
-                              ),
-                            ],
-                            icon: const Icon(Icons.sort),
-                          ),
-                        ],
+                        people: people,
+                        personId: personFilter,
+                        onPersonChanged: (value) => setState(() {
+                          personFilter = value;
+                          if (typeFilter != null &&
+                              !available.any(
+                                (doc) =>
+                                    (editing ||
+                                        documents.contains(
+                                          _hex(doc.documentId),
+                                        )) &&
+                                    (value == null ||
+                                        doc.personIds.contains(value)) &&
+                                    _typeKey(doc) == typeFilter,
+                              )) {
+                            typeFilter = null;
+                          }
+                        }),
+                        types: Map.fromEntries(orderedTypes),
+                        type: typeFilter,
+                        onTypeChanged: types.isEmpty
+                            ? null
+                            : (value) => setState(() => typeFilter = value),
+                        newestFirst: newest,
+                        onSortChanged: (value) =>
+                            setState(() => newest = value),
                       ),
                       const SizedBox(height: 20),
                       if (editing) ...[
-                        for (final doc in selected)
+                        for (final doc in results)
                           CheckboxListTile(
                             value: documents.contains(_hex(doc.documentId)),
                             title: Text(doc.name),
@@ -504,11 +474,15 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                     dirty = true;
                                   }),
                           ),
-                      ] else if (selected.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(24),
+                      ] else if (results.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(24),
                           child: Text(
-                            'No linked documents',
+                            search.text.isNotEmpty ||
+                                    typeFilter != null ||
+                                    personFilter != null
+                                ? 'No matching documents. Try another search or reset filters.'
+                                : 'No linked documents',
                             style: TextStyle(color: muted),
                           ),
                         )
@@ -516,7 +490,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                         GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          itemCount: selected.length,
+                          itemCount: results.length,
                           gridDelegate:
                               const SliverGridDelegateWithMaxCrossAxisExtent(
                                 maxCrossAxisExtent: 240,
@@ -525,7 +499,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                 mainAxisSpacing: 12,
                               ),
                           itemBuilder: (context, index) {
-                            final doc = selected[index];
+                            final doc = results[index];
                             return Card(
                               color: panel,
                               child: InkWell(

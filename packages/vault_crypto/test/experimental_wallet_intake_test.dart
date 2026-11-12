@@ -367,10 +367,10 @@ void main() {
       },
     );
   }
-  test('locks before external selection and reads only after fresh unlock and metadata review', () async {
+  test('idle selection avoids repeated unlock and reads only after metadata review', () async {
     var reviewed = false;
     pick = (route) async {
-      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
       expect(source.reads, 0);
       return source;
     };

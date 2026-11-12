@@ -154,6 +154,12 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         } else finish(p, code)
     }
     fun resume() { resumed = true }
+    /** Retain only an already-idle session. Pending authentication is revoked. */
+    fun pauseIdleSession(): Boolean {
+        if(destroyed || pending != null || !resumed) return false
+        resumed = false
+        return true
+    }
     fun pause() { resumed = false; cancel() }
     fun cancel(complete: ((Exception?) -> Unit)? = null) {
         generation++

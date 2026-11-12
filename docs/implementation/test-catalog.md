@@ -2,6 +2,8 @@
 
 Names and intent for the current automated test cases and completed manual/probe checks. Individual results, dates, environments and limitations are in the [project log](../project-log.md); a listed test is not a claim that it passed in every environment. Tests use fictional or synthetic data.
 
+12 November additions: local Skip/provider separation; shared search keyboard/clear/reset/narrow reflow; first-run creation and retained cleanup; document-name edits preserving file identity and refreshing indexed lookup; brief-switch draft retention, exact two-minute expiry, stale-timeout rejection, late-background IO rejection and immediate private-view concealment; existing-only trip/custom-type filters and bottom unlock placement. The new lifecycle/native changes are still being validated; see current checklist/RESUME rather than historical totals.
+
 | Test name | Intent |
 | --- | --- |
 | Resource lease child/termination5 | Validate exact inherited inode, refuse absent/stdio/foreign leases, retain ownership after parent SIGKILL and join owned SIGTERM/timeout cleanup on disposable processes. |

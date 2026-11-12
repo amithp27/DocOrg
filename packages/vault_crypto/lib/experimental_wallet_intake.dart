@@ -72,8 +72,9 @@ final class ExperimentalIntakeCleanupRequired implements Exception {
 }
 
 /// One owned selection/import at a time. The UI must call cancel on disposal or
-/// unrelated lifecycle loss; the owned external picker/camera transition itself
-/// runs with the vault already locked. All cancellation acknowledgements join
+/// unrelated sensitive lifecycle loss. Idle picker/review transitions may use
+/// the bounded metadata-session grace policy; no source is read in background.
+/// All cancellation acknowledgements join
 /// late selection results and exact source cleanup. Failed cleanup retains busy.
 final class ExperimentalWalletIntake {
   ExperimentalWalletIntake({
@@ -95,8 +96,12 @@ final class ExperimentalWalletIntake {
   Future<void>? _cancelling;
   Completer<void>? _revoked;
   int _generation = 0;
-  bool _busy = false, _disposed = false, _importStarted = false;
+  bool _busy = false,
+      _disposed = false,
+      _importStarted = false,
+      _reviewing = false;
   bool get isBusy => _busy;
+  bool get isReviewing => _busy && _reviewing && _cancelling == null;
   bool get awaitingExternalSource =>
       _busy && _source == null && _cancelling == null;
   void _check(int generation) {
@@ -178,8 +183,8 @@ final class ExperimentalWalletIntake {
   ) async {
     Object? operationError;
     try {
-      // Do not keep the old vault unlocked behind a provider or camera UI.
-      await wallet.lock();
+      // Native/Dart lifecycle owners bound an idle metadata session's grace.
+      // Reading/encrypting remains a foreground-only operation.
       _check(generation);
       _source = await pick(route);
       // Even a result returned after cancellation remains owned until closed.
@@ -213,9 +218,14 @@ final class ExperimentalWalletIntake {
       );
       ExperimentalDocumentIntakeMetadata? metadata;
       if (replacement == null) {
-        metadata = await _untilRevoked<ExperimentalDocumentIntakeMetadata?>(
-          review(sourceName, action, Uint8List.fromList(head), people),
-        );
+        _reviewing = true;
+        try {
+          metadata = await _untilRevoked<ExperimentalDocumentIntakeMetadata?>(
+            review(sourceName, action, Uint8List.fromList(head), people),
+          );
+        } finally {
+          _reviewing = false;
+        }
         _check(generation);
         if (metadata == null) return ExperimentalIntakeOutcome.cancelled;
         if (!people.keys.toSet().containsAll(metadata.personIds))
@@ -232,14 +242,20 @@ final class ExperimentalWalletIntake {
             )) {
           throw StateError('Reviewed document file unavailable');
         }
-        final confirmed = await _untilRevoked(
-          confirmReplacement!(
-            selected.single.name,
-            sourceName,
-            action,
-            Uint8List.fromList(head),
-          ),
-        );
+        _reviewing = true;
+        bool? confirmed;
+        try {
+          confirmed = await _untilRevoked(
+            confirmReplacement!(
+              selected.single.name,
+              sourceName,
+              action,
+              Uint8List.fromList(head),
+            ),
+          );
+        } finally {
+          _reviewing = false;
+        }
         _check(generation);
         if (confirmed != true) return ExperimentalIntakeOutcome.cancelled;
       }

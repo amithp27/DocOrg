@@ -92,6 +92,7 @@ void main() {
     expect(account.canAccessProfile, isFalse);
     expect(account.isPending, isTrue);
     await expectLater(account.restore(adapter), throwsStateError);
+    expect(account.skipLogin, throwsStateError);
     await Future<void>.delayed(Duration.zero);
     expect(adapter.logouts, 1);
     adapter.logout!.complete();

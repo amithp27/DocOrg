@@ -16,8 +16,8 @@ class DocSafeActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final side = MediaQuery.textScalerOf(context).scale(11) > 16.5
-        ? 136.0
-        : 112.0;
+        ? 128.0
+        : 100.0;
     final foreground = onPressed == null
         ? colors.onSurface.withValues(alpha: 0.38)
         : colors.primary;

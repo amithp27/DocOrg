@@ -38,6 +38,8 @@ import java.util.concurrent.atomic.AtomicReference
 class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,private val channel: MethodChannel,
     private val roots: ExperimentalRootKeyBridge) {
     companion object { const val REQUEST=0x5D31; const val CAPTURE_REQUEST=0x5D32; private const val ADMITTED=false; private const val MAX=262144000L
+        // Explicit debug wallet pilot only. Default/release admission is unchanged.
+        private val INPUT_ENABLED get() = ADMITTED || BuildConfig.DOCSAFE_SOURCE_PILOT
         private val detached=ExperimentalDetachedSourceCleanup()
     }
     private class Source(val id:String,val uri:Uri?,val generated:ExperimentalGeneratedSource?=null,
@@ -103,13 +105,39 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
         }
     }
     fun revokeReaders(complete:((Exception?)->Unit)?=null) {
-        val selected=sources.values.filter{it.opened.get()}
+        val selected=sources.values.filter{it.opened.get() || it.cancelled.get()}
         val groups=selected.map { source -> ExperimentalJoinedInvalidation.Group { done ->
             cancel(source){done.complete(it)}
         }}
         ExperimentalJoinedInvalidation.join(groups){error->complete?.invoke(error)}
     }
     fun pause()=revokeReaders()
+    /** Expiry/device lock also retires unopened capture/picker drafts. */
+    private fun cancelSelection(complete:(Exception?)->Unit) {
+        pickerEpoch++;picker?.error("cancelled","Selection cancelled",null);picker=null
+        val pendingSource=pickerSource
+        val ticket=captureTicket
+        if(ticket!=null){try{activity.finishActivity(CAPTURE_REQUEST)}catch(_:Exception){}}
+        awaitingCapture=false
+        fun afterCapture(cameraError:Exception?) {
+            if(cameraError!=null){complete(cameraError);return}
+            if(captureTicket==ticket)captureTicket=null
+            if(pendingSource==null){complete(null);return}
+            cancel(pendingSource){error->
+                if(error==null && pickerSource===pendingSource)pickerSource=null
+                complete(error)
+            }
+        }
+        if(ticket==null)afterCapture(null)else ExperimentalCaptureActivity.cancelPending(ticket,::afterCapture)
+    }
+    fun revokeAllSources(complete:((Exception?)->Unit)?=null) {
+        cancelSelection { selectionError ->
+            val groups=sources.values.map { source -> ExperimentalJoinedInvalidation.Group { done ->
+                cancel(source){done.complete(it)}
+            }}
+            ExperimentalJoinedInvalidation.join(groups){error->complete?.invoke(selectionError?:error)}
+        }
+    }
     fun destroy(){
         val owned=synchronized(ownership) {
             if(destroyed)return
@@ -224,7 +252,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
     private fun handle(call:MethodCall,result:MethodChannel.Result) {
         val admission=call.method in setOf("select","capture","createGenerated","createGeneratedImage")
         if(admission && destroyed){result.error("cancelled","Source owner closed",null);return}
-        if(admission && (ADMITTED || call.method.startsWith("createGenerated"))) {
+        if(admission && (INPUT_ENABLED || call.method.startsWith("createGenerated"))) {
             if(detached.hasPending()) {
                 detached.retry { error -> activity.runOnUiThread {
                     if(error!=null || detached.hasPending())result.error("source_cleanup_failed","Previous document input cleanup pending",null)
@@ -243,20 +271,10 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             return
         }
         if(call.method=="cancelSelection") {
-            pickerEpoch++;picker?.error("cancelled","Selection cancelled",null);picker=null
-            val pendingSource=pickerSource
-            val ticket=captureTicket
-            if(ticket!=null){try{activity.finishActivity(CAPTURE_REQUEST)}catch(_:Exception){}};awaitingCapture=false
-            fun afterCapture(cameraError:Exception?) {
-                if(cameraError!=null){result.error("source_cleanup_failed","Capture cleanup pending",null);return}
-                if(captureTicket==ticket)captureTicket=null
-                if(pendingSource==null){result.success(null);return}
-                cancel(pendingSource){error->
-                    if(error==null){if(pickerSource===pendingSource)pickerSource=null;result.success(null)}
-                    else result.error("source_cleanup_failed","Selection release failed",null)
-                }
+            cancelSelection { error ->
+                if(error==null)result.success(null)
+                else result.error("source_cleanup_failed","Selection release pending",null)
             }
-            if(ticket==null)afterCapture(null)else ExperimentalCaptureActivity.cancelPending(ticket,::afterCapture)
             return
         }
         if(destroyed){result.error("cancelled","Source owner closed",null);return}
@@ -264,7 +282,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
         if(call.method=="createGenerated") {createGenerated(call,result);return}
         if(call.method=="createGeneratedImage") {createGeneratedImage(result);return}
         if(call.method=="capture") {
-            if(!ADMITTED){result.error("not_admitted","Camera intake awaits device/security admission",null);return}
+            if(!INPUT_ENABLED){result.error("not_admitted","Camera intake awaits device/security admission",null);return}
             if(picker!=null || pickerSource!=null || awaitingSystemPicker || awaitingCapture || captureTicket!=null || sources.size>=2){result.error("busy","A source operation is active",null);return}
             picker=result;pickerEpoch++;awaitingCapture=true
             try {
@@ -282,7 +300,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             return
         }
         if(call.method=="select") {
-            if(!ADMITTED){result.error("not_admitted","Real document intake awaits device/security admission",null);return}
+            if(!INPUT_ENABLED){result.error("not_admitted","Real document intake awaits device/security admission",null);return}
             if(picker!=null || pickerSource!=null || awaitingSystemPicker || awaitingCapture || captureTicket!=null || sources.size>=2){result.error("busy","A source operation is active",null);return}
             picker=result;pickerEpoch++;awaitingSystemPicker=true
             val intent=Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -295,7 +313,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             return
         }
         val source=try{sources[token(call)] ?: error("Unknown source")}catch(_:Exception){result.error("source_closed","Unknown source",null);return}
-        if(!ADMITTED && source.generated==null && !source.syntheticCapture){result.error("not_admitted","Real source reader not admitted",null);return}
+        if(!INPUT_ENABLED && source.generated==null && !source.syntheticCapture){result.error("not_admitted","Real source reader not admitted",null);return}
         if(!busy.compareAndSet(false,true)){result.error("busy","Source IO active",null);return}
         io.execute {
             var value:Any?=null;var failure:Exception?=null
@@ -365,7 +383,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
             val result=picker;val epoch=pickerEpoch;val ticket=captureTicket
             val returnedTicket=data?.getStringExtra("docsafe.capture.ticket")
             val size=data?.getLongExtra("docsafe.capture.bytes",-1) ?: -1
-            fun current()=!destroyed && !detached.hasPending() && result!=null && picker===result && epoch==pickerEpoch && ADMITTED && sources.size<2
+            fun current()=!destroyed && !detached.hasPending() && result!=null && picker===result && epoch==pickerEpoch && INPUT_ENABLED && sources.size<2
             fun afterCapture(descriptor:ParcelFileDescriptor?,error:Exception?) {
                 // claimPending checks current after joining and before transfer;
                 // no asynchronous gap exists between claim and adoption below.
@@ -376,7 +394,7 @@ class ExperimentalDocumentSourceBridge(private val activity: FlutterActivity,pri
                 if(code!=Activity.RESULT_OK){result.success(null);return}
                 var source:Source?=null
                 try {
-                    check(descriptor!=null && ADMITTED && sources.size<2)
+                    check(descriptor!=null && INPUT_ENABLED && sources.size<2)
                     val owned=Source(UUID.randomUUID().toString().replace("-",""),null,capture=descriptor)
                     source=owned
                     synchronized(ownership){check(!destroyed && sources.size<2);sources[owned.id]=owned}

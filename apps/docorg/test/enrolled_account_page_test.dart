@@ -120,6 +120,36 @@ void main() {
       isNull,
     );
   });
+  testWidgets('skip login saves local profile without configuring a provider', (
+    tester,
+  ) async {
+    await open(tester, configured: false);
+    await tester.tap(find.byKey(const ValueKey('skipLogin')));
+    await tester.pumpAndSettle();
+    expect(find.text('On this device · no account connected'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('Preferred name (optional)')),
+      'Local fictional user',
+    );
+    await visible(tester, find.byTooltip('Save encrypted profile'));
+    await tester.tap(find.byTooltip('Save encrypted profile'));
+    await tester.pumpAndSettle();
+    expect(
+      wallet.reviewedListing!.household!.profile.preferredName,
+      'Local fictional user',
+    );
+    await visible(tester, find.byTooltip('Open sign-in options'));
+    await tester.tap(find.byTooltip('Open sign-in options'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byKey(const ValueKey('skipLogin')), findsOneWidget);
+    expect(wallet.phase, ExperimentalWalletPhase.locked);
+    await wallet.unlock();
+    expect(
+      wallet.reviewedListing!.household!.profile.preferredName,
+      'Local fictional user',
+    );
+  });
   testWidgets(
     'authenticated fixture saves encrypted profile and family without provider-prefill',
     (tester) async {

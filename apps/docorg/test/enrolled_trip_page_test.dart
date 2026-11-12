@@ -66,6 +66,151 @@ void main() {
   }
 
   testWidgets(
+    'new trip filters only existing types and keeps a brief-switch draft',
+    (tester) async {
+      await show(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('tripName')),
+        'Fictional trip draft',
+      );
+      await tester.scrollUntilVisible(
+        find.byTooltip('Filter document type'),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byTooltip('Filter document type'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Passport'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Stays'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'PAN'),
+        findsNothing,
+      );
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Stays'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(CheckboxListTile, 'Fictional Stay'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(CheckboxListTile, 'Fictional Passport'),
+        findsNothing,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(seconds: 15));
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('tripName')),
+        -160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Fictional trip draft'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'custom-type filters are distinct and follow the selected family scope',
+    (tester) async {
+      for (final entry in [
+        ('Rental agreement', 'Generated rent', 'self'),
+        ('Medical certificate', 'Generated medical', 'family'),
+      ]) {
+        await wallet.importDocument(
+          plaintext: Stream.value(Uint8List.fromList([7])),
+          sourceDisplayName: 'generated.bin',
+          friendlyName: entry.$2,
+          customTypeName: entry.$1,
+          kind: ExperimentalDocumentKind.custom,
+          personIds: {entry.$3},
+          knownPeople: {'self', 'family'},
+        );
+      }
+      await show(tester);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Filter document type'),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byTooltip('Filter document type'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Rental agreement'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(
+          CheckedPopupMenuItem<String>,
+          'Medical certificate',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Custom document'),
+        findsNothing,
+      );
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Rental agreement'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(CheckboxListTile, 'Generated rent'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(CheckboxListTile, 'Generated medical'),
+        findsNothing,
+      );
+      await tester.tap(find.byTooltip('Filter by family member'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Fictional traveler'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(CheckboxListTile, 'Generated medical'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(CheckboxListTile, 'Generated rent'),
+        findsNothing,
+      );
+      await tester.tap(find.byTooltip('Filter document type'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Rental agreement'),
+        findsNothing,
+      );
+      expect(
+        find.widgetWithText(
+          CheckedPopupMenuItem<String>,
+          'Medical certificate',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.widgetWithText(
+          CheckedPopupMenuItem<String>,
+          'Medical certificate',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'Trip creates encrypted links, survives relock and exposes traveler IDs without copies',
     (tester) async {
       await show(tester);

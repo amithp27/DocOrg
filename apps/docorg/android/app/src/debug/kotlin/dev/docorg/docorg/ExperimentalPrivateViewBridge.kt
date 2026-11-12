@@ -26,6 +26,7 @@ class ExperimentalPrivateViewBridge(private val activity:FlutterActivity,
     }
     private val main=Handler(Looper.getMainLooper())
     private var stage:Stage?=null
+    fun hasOwnedView():Boolean = stage != null
     private var destroyed=false
     private val expiry=Runnable { revokeAll {} }
     init { channel.setMethodCallHandler(::handle) }

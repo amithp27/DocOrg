@@ -4,6 +4,10 @@ Updated 10 November 2026. Private profile/family UI, encrypted persistence, port
 
 The portable account session handles sign-in/restoration, cancellation/supersession/provider mismatch, SDK-reported invalidation and joined observer cleanup. Stream changes can revoke access, never silently adopt another account or unlock the vault. The generated UI supplies **no adapters by default**. Both provider choices remain disabled; there is no fabricated fallback. Tests inject explicitly fictional SDK ports only in test code. Provider sign-in may background the app: vault keys relock, and private profile access requires a fresh vault unlock. Provider identity never silently fills profile fields.
 
+## Optional local access — 12 November update
+
+User → **Skip login** now grants an explicit session-local profile mode without a provider identity. `isLocalOnly` and `isSignedIn` distinguish the states; the vault must still be unlocked before fields load or changes persist. Pending consent, outstanding provider sign-out and disposed sessions cannot be skipped. **Sign in** leaves local mode, conceals drafts and locks the wallet while preserving saved data. Local mode does not invent tokens, cloud permission or account restoration; account-free wallet creation/recovery remain independent. Google/Apple choices remain disabled when their adapter is missing. All earlier provider-only profile statements below are superseded by this section.
+
 ## Concrete external configuration still required
 
 | Provider | Configuration and trusted adapter work remaining |

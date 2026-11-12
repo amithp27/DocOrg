@@ -64,6 +64,26 @@ enum ExperimentalDocumentKind {
 }
 
 extension ExperimentalDocumentKindPolicy on ExperimentalDocumentKind {
+  String get displayLabel => switch (this) {
+    ExperimentalDocumentKind.passport => 'Passport',
+    ExperimentalDocumentKind.drivingLicence => 'Driving licence',
+    ExperimentalDocumentKind.taxPan => 'PAN',
+    ExperimentalDocumentKind.aadhaar => 'Aadhar',
+    ExperimentalDocumentKind.voterId => 'Voter ID',
+    ExperimentalDocumentKind.workOrEducationId => 'Work / education ID',
+    ExperimentalDocumentKind.insurance => 'Insurance',
+    ExperimentalDocumentKind.property => 'Property',
+    ExperimentalDocumentKind.vehicleRegistration => 'Vehicle RC',
+    ExperimentalDocumentKind.visa => 'VISA',
+    ExperimentalDocumentKind.travelDocument => 'Travel tickets',
+    ExperimentalDocumentKind.custom => 'Custom document',
+    ExperimentalDocumentKind.creditCardPlaceholder => 'Credit card',
+    ExperimentalDocumentKind.debitCardPlaceholder => 'Debit card',
+    ExperimentalDocumentKind.flights => 'Flights',
+    ExperimentalDocumentKind.stays => 'Stays',
+    ExperimentalDocumentKind.cabsRentals => 'Cabs/Rentals',
+  };
+
   /// Card image handling is deferred pending its own design and review.
   bool get isDeferredPaymentCard =>
       this == ExperimentalDocumentKind.creditCardPlaceholder ||

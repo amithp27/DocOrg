@@ -247,7 +247,7 @@ void main() {
     expect(find.text('Generated family record'), findsOneWidget);
     expect(memory.wraps, 1);
   });
-  testWidgets('background clears metadata in an open persisted detail screen', (
+  testWidgets('idle detail survives a brief switch but grace expiry locks', (
     tester,
   ) async {
     await show(tester);
@@ -256,14 +256,76 @@ void main() {
     await tester.tap(find.text('Generated family record'));
     await tester.pumpAndSettle();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    expect(wallet.documents, isEmpty);
-    expect(wallet.reviewedListing, isNull);
-    await tester.pumpAndSettle();
-    expect(find.text('Generated family record'), findsNothing);
-    expect(find.text('Wallet locked'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
+    expect(wallet.phase, ExperimentalWalletPhase.ready);
+    expect(find.text('Generated family record'), findsOneWidget);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
+    expect(wallet.phase, ExperimentalWalletPhase.ready);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump(const Duration(minutes: 2));
+    await tester.pumpAndSettle();
     expect(wallet.phase, ExperimentalWalletPhase.locked);
+    expect(wallet.documents, isEmpty);
+    expect(find.text('Generated family record'), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+  });
+  testWidgets(
+    'late work cannot consume input while the idle wallet is backgrounded',
+    (tester) async {
+      await show(tester);
+      var consumed = false;
+      Stream<Uint8List> source() async* {
+        consumed = true;
+        yield Uint8List.fromList([7]);
+      }
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await expectLater(
+        wallet.importDocument(
+          plaintext: source(),
+          sourceDisplayName: 'fictional.bin',
+          kind: ExperimentalDocumentKind.custom,
+          personIds: {'self'},
+          knownPeople: {'self'},
+        ),
+        throwsStateError,
+      );
+      expect(consumed, isFalse);
+      await tester.pumpAndSettle();
+      expect(wallet.phase, ExperimentalWalletPhase.locked);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    },
+  );
+  testWidgets('manual lock invalidates an older background timeout', (
+    tester,
+  ) async {
+    await show(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await wallet.lock();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await wallet.unlock();
+    await tester.pump(const Duration(minutes: 2));
+    expect(wallet.phase, ExperimentalWalletPhase.ready);
+  });
+  testWidgets('fingerprint action stays near the bottom of a locked phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.byTooltip('Unlock wallet')).dy,
+      greaterThan(700),
+    );
+    expect(tester.takeException(), isNull);
   });
   testWidgets(
     'lock clears an unfinished friendly name and cannot save a late form',

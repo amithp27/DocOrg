@@ -145,13 +145,30 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
       error = null;
     });
     try {
-      await widget.account.signIn(adapter);
-      if (mounted) _load();
+      final outcome = await widget.account.signIn(adapter);
+      if (mounted) {
+        if (outcome == ExperimentalSignInOutcome.signedIn) {
+          _load();
+        } else if (outcome == ExperimentalSignInOutcome.cancelled) {
+          error = 'Sign-in cancelled. Try again or skip login.';
+        }
+      }
     } catch (_) {
       if (mounted) error = 'Sign-in could not be completed. Try again.';
     } finally {
       if (mounted) setState(() => pending = false);
     }
+  }
+
+  void skipLogin() {
+    if (pending ||
+        widget.account.isPending ||
+        widget.account.needsProviderSignOut) {
+      return;
+    }
+    widget.account.skipLogin();
+    _load();
+    setState(() => error = null);
   }
 
   Future<void> restore(ExperimentalManagedAccountAdapter adapter) async {
@@ -446,6 +463,18 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       child: Text(error!, style: const TextStyle(color: muted)),
                     ),
                   if (!signedIn) ...[
+                    Text(
+                      'Your wallet, your choice',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Use an account or continue on this device. Your documents stay local.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: muted),
+                    ),
+                    const SizedBox(height: 24),
                     Wrap(
                       alignment: WrapAlignment.center,
                       spacing: 12,
@@ -487,8 +516,23 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     if (widget.adapters.isEmpty)
                       const Text(
                         'Account sign-in is awaiting provider configuration.',
+                        textAlign: TextAlign.center,
                         style: TextStyle(color: muted),
                       ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: TextButton.icon(
+                        key: const ValueKey('skipLogin'),
+                        onPressed:
+                            pending ||
+                                widget.account.isPending ||
+                                widget.account.needsProviderSignOut
+                            ? null
+                            : skipLogin,
+                        icon: const Icon(Icons.phone_android_outlined),
+                        label: const Text('Skip login'),
+                      ),
+                    ),
                   ] else if (!current || household == null) ...[
                     const Text(
                       'Unlock your wallet to open your private profile.',
@@ -503,6 +547,25 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       ),
                     ),
                   ] else ...[
+                    if (widget.account.isLocalOnly) ...[
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.phone_android_outlined,
+                            size: 18,
+                            color: muted,
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'On this device · no account connected',
+                              style: TextStyle(color: muted, fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                     field(preferred, 'Preferred name (optional)'),
                     field(official, 'Official name (optional)'),
                     field(birth, 'Birth date (YYYY-MM-DD)', max: 10),
@@ -641,11 +704,17 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     const SizedBox(height: 24),
                     Center(
                       child: DocSafeIconAction(
-                        icon: Icons.logout_rounded,
+                        icon: widget.account.isLocalOnly
+                            ? Icons.login_rounded
+                            : Icons.logout_rounded,
                         label: widget.account.needsProviderSignOut
                             ? 'Retry'
+                            : widget.account.isLocalOnly
+                            ? 'Sign in'
                             : 'Logout',
-                        tooltip: 'Sign out of account',
+                        tooltip: widget.account.isLocalOnly
+                            ? 'Open sign-in options'
+                            : 'Sign out of account',
                         onPressed: pending || widget.account.isPending
                             ? null
                             : signOut,

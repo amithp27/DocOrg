@@ -201,6 +201,7 @@ void main() {
     );
     await tester.tap(find.byTooltip('User'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byTooltip('Continue with Google'), 80);
     expect(find.byTooltip('Continue with Google'), findsOneWidget);
     expect(find.byTooltip('Continue with Apple'), findsOneWidget);
     await tester.scrollUntilVisible(

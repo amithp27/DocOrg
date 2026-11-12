@@ -183,3 +183,18 @@ Reviewed intake adds stale-head refusal before source consumption, nine portable
 ## 12 November Download component continuation
 
 S03/S08/S09/S10 remain **Partial**, not full application acceptance. Concrete Android Download composition passes35 focused and307 full Flutter cases; a UI test crosses consent, fresh simulated unlock, concrete channel, actual controller/crypto and a simulated destination. The compiled native bridge/capability plus actual file owner pass20 ordinary generated-host cases and one separate intentional failed-close retention case. Android/auth/provider/codec are shims. The failed owner stays unresolved until the disposable JVM exits; no native close acknowledgement is claimed. Both Android targets compile, and both real-export admission flags remain false. [Names, intent, reports and retained fixture failures](../android-original-target.md). No new P01–P25 stress/performance or full device acceptance is credited.
+
+
+## 12 November rerun — supported host cases and session soak
+
+Raw reports: `.local/verification/amith-host-20261112-login-index.json`, `wallet-session-stress-500.json`, `wallet-session-soak-15min.json`, `index-before-10000.jsonl`, `index-after-100000.log`. Root observed exit0 and explicit terminalPASS messages; no independent QA or phone acceptance is claimed. Source was the f0648c1-based working candidate with session-index integration; the soak compiled before subsequent lifecycle and rename additions and does not validate them. Complete source freeze was not recorded at soak start, so these are development observations, not a release benchmark.
+
+| Case | Result and scope |
+| --- | --- |
+| P01/P02/P05/P06/P09/P17 | Six synthetic native-Java/fsync/CAS filesystem workloads pass;335 imported files in these cases. Actual UI/providers/hardware/large-file/migration acceptance remains pending. |
+| 128-history boundary |127 imports pass, then excess import/profile/delete refuse without publication or source consumption;127+335=462 generated imports overall. |
+| P18/P19 |SKIPPED:15 current allowed types require150 files each, beyond the128-record catalog. Not an acceptance pass. |
+| P12/P24/P25 metadata scope |100k/ten-year and10k/ten-year portable index measurements only; no corresponding large encrypted wallet or old-format migration claim.100k first-page p950.067ms; no-hit89.787ms;10k no-hit6.608ms. |
+| P23 component scope |500-cycle trial passed, followed by900.076s/8,575-cycle RAM encrypted-controller soak:343 relocks/unlocks,172 digest-checked private views, saved head/names preserved. Query-cyclep953.019ms, unlock16.290ms, view22.147ms; sampled RSS~210MiB, parent peak241.2MiB. No UI/native children/real files/thermal/battery/full fault matrix or2hsoak acceptance. |
+
+Native100-file importp95~306–352ms and boundaryp95478.692ms meet the predeclared host500ms budget, but show retained-verification growth. Do not extrapolate to many250MiB files. User requested flexible creation backgrounding after these runs: earlier strict-background S08/component assertions are superseded only for idle metadata/forms. New critical-view/IO/device-lock/expiry behavior requires fresh validation and later physical checks; noS08 pass is inferred from the new code.

@@ -128,6 +128,69 @@ void main() {
     personIds: {'self'},
     knownPeople: {'self'},
   );
+  test(
+    'indexed type search survives relock and rejects locked queries',
+    () async {
+      await controller.unlock();
+      await controller.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+        sourceDisplayName: 'generated.bin',
+        friendlyName: 'Generated record',
+        kind: ExperimentalDocumentKind.insurance,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      controller.setQuery('insurance');
+      expect(controller.documents.single.name, 'Generated record');
+      controller.setQuery('nonexistent');
+      expect(controller.documents, isEmpty);
+      controller.setQuery('');
+      await controller.lock();
+      expect(controller.documents, isEmpty);
+      expect(() => controller.setQuery('insurance'), throwsStateError);
+      await controller.unlock();
+      controller.setQuery('insurance');
+      expect(controller.documents.length, 1);
+    },
+  );
+  test(
+    'rename keeps file identity, ownership, creation time and indexed lookup',
+    () async {
+      await controller.unlock();
+      await add('Old fictional label');
+      final before = controller.documents.single,
+          head = controller.reviewedListing!.head;
+      await controller.renameDocument(
+        documentId: before.documentId,
+        reviewedHead: head,
+        name: '  New fictional label  ',
+        action: controller.beginAction(),
+      );
+      final renamed = controller.documents.single;
+      expect(renamed.documentId, before.documentId);
+      expect(renamed.payloadIds, before.payloadIds);
+      expect(renamed.personIds, before.personIds);
+      expect(renamed.createdAtUtc, before.createdAtUtc);
+      controller.setQuery('old fictional');
+      expect(controller.documents, isEmpty);
+      controller.setQuery('new fictional');
+      expect(controller.documents.single.name, 'New fictional label');
+      await controller.lock();
+      await controller.unlock();
+      expect(controller.documents.single.name, 'New fictional label');
+      await expectLater(
+        controller.renameDocument(
+          documentId: before.documentId,
+          reviewedHead: head,
+          name: 'Stale replacement',
+          action: controller.beginAction(),
+        ),
+        throwsStateError,
+      );
+      await controller.unlock();
+      expect(controller.documents.single.name, 'New fictional label');
+    },
+  );
   test('family filter uses stable ownership and combines with dynamic search and sort', () async {
     await controller.unlock();
     await controller.updateHousehold(

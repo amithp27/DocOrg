@@ -1,13 +1,26 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val sourcePilotValues = project.findProperty("dart-defines")?.toString()
+    ?.split(',')?.filter { it.isNotBlank() }?.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }?.filter { it.startsWith("DOCSAFE_SOURCE_PILOT=") }.orEmpty()
+check(sourcePilotValues.size <= 1) { "Duplicate document-input pilot configuration" }
+check(sourcePilotValues.all { it == "DOCSAFE_SOURCE_PILOT=true" || it == "DOCSAFE_SOURCE_PILOT=false" }) {
+    "Document-input pilot must be explicitly true or false"
+}
+val sourcePilotRequested = sourcePilotValues.singleOrNull() == "DOCSAFE_SOURCE_PILOT=true"
+
 android {
     namespace = "dev.docorg.docorg"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
+    buildFeatures { buildConfig = true }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -15,6 +28,7 @@ android {
     }
 
     defaultConfig {
+        buildConfigField("boolean", "DOCSAFE_SOURCE_PILOT", "false")
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "dev.docorg.docorg"
         // You can update the following values to match your application needs.
@@ -35,6 +49,10 @@ android {
             // Normal preview/debug probes keep MainActivity as their default launcher.
             val generatedWallet = project.findProperty("target")?.toString()
                 ?.replace('\\', '/')?.substringAfterLast('/') == "enrolled_wallet_main.dart"
+            check(!sourcePilotRequested || generatedWallet) {
+                "Document-input pilot requires the enrolled wallet developer target"
+            }
+            buildConfigField("boolean", "DOCSAFE_SOURCE_PILOT", (sourcePilotRequested && generatedWallet).toString())
             manifestPlaceholders["docSafeMainEnabled"] = (!generatedWallet).toString()
             manifestPlaceholders["docSafeWalletLauncherEnabled"] = generatedWallet.toString()
         }

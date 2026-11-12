@@ -57,13 +57,26 @@ final class ExperimentalAccountSession {
   ExperimentalManagedAccountAdapter? _logoutRequired;
   StreamSubscription<ExperimentalAccountIdentity?>? _subscription;
   final _retired = <Future<void>>[], _cleanupErrors = <Object>[];
-  bool _pending = false, _disposed = false;
+  bool _pending = false, _disposed = false, _localOnly = false;
   Completer<void>? _operationDone;
 
-  bool get canAccessProfile => _identity != null;
+  /// Profile data still requires an unlocked encrypted wallet. Skipping account
+  /// login never creates a provider identity, token or cloud authorization.
+  bool get canAccessProfile => _identity != null || _localOnly;
+  bool get isLocalOnly => _localOnly;
+  bool get isSignedIn => _identity != null;
   bool get isPending => _pending;
   bool get needsProviderSignOut => _logoutRequired != null;
   ExperimentalAccountProvider? get provider => _identity?.provider;
+
+  void skipLogin() {
+    if (_disposed || _pending || _identity != null || _logoutRequired != null) {
+      throw StateError('Account flow unavailable');
+    }
+    _epoch.invalidate();
+    _localOnly = true;
+    _notify();
+  }
 
   Future<ExperimentalSignInOutcome> signIn(
     ExperimentalAccountAdapter adapter,
@@ -98,7 +111,11 @@ final class ExperimentalAccountSession {
     ExperimentalAccountAdapter adapter,
     Future<ExperimentalAccountIdentity?> Function() authenticate,
   ) async {
-    if (_disposed || _pending || _identity != null || _logoutRequired != null)
+    if (_disposed ||
+        _pending ||
+        _identity != null ||
+        _localOnly ||
+        _logoutRequired != null)
       throw StateError('Account flow unavailable');
     _pending = true;
     final done = Completer<void>();
@@ -171,6 +188,7 @@ final class ExperimentalAccountSession {
   void clearLocalSession() {
     _epoch.invalidate();
     _identity = null;
+    _localOnly = false;
     _managed = null;
     final sub = _subscription;
     _subscription = null;

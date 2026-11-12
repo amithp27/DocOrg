@@ -32,7 +32,8 @@ class ExperimentalPrivateDocumentPage extends StatefulWidget {
       _PrivateDocumentState();
 }
 
-class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage> {
+class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage>
+    with WidgetsBindingObserver {
   ExperimentalPrivateDocumentView? sink;
   ExperimentalDocumentViewLease? lease;
   ui.Image? image;
@@ -46,10 +47,25 @@ class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.revision.addListener(changed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !disposing) unawaited(open());
+      if (mounted && !disposing) {
+        final state = WidgetsBinding.instance.lifecycleState;
+        if (state != null && state != AppLifecycleState.resumed) {
+          didChangeAppLifecycleState(state);
+        } else {
+          unawaited(open());
+        }
+      }
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) return;
+    conceal();
+    unawaited(widget.wallet.lock().catchError((Object _) {}));
   }
 
   void conceal() {
@@ -172,6 +188,7 @@ class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     disposing = true;
     widget.revision.removeListener(changed);
     conceal();

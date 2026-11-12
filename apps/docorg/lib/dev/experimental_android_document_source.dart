@@ -3,6 +3,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart'
+    show kDebugMode, kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:vault_core/experimental_document_media.dart';
 import 'package:vault_crypto/experimental_stream_encryption.dart';
 
@@ -21,6 +23,15 @@ final class ExperimentalAndroidDocumentSource {
   // Must stay false until physical picker/camera, lifecycle and cleanup gates
   // pass. Native ADMITTED independently rejects real input; UI is no bypass.
   static const realIntakeAdmitted = false;
+
+  /// Explicit Android developer build; does not assert production admission.
+  static bool get developerIntakePilot =>
+      kDebugMode &&
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      const bool.fromEnvironment('DOCSAFE_SOURCE_PILOT');
+  static bool get sourceIntakeEnabledForBuild =>
+      realIntakeAdmitted || developerIntakePilot;
   static const maxBytes = ExperimentalStreamEncryption.maxFileBytes;
   static final _id = RegExp(r'^[0-9a-f]{32}$');
   final MethodChannel _channel;

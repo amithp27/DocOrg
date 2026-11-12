@@ -174,14 +174,37 @@ void main() {
     },
   );
   testWidgets(
+    'document title/actions center and Edit persists a friendly-name change',
+    (tester) async {
+      await show(tester);
+      await findPassport(tester);
+      await tester.tap(find.text('Sample passport'));
+      await tester.pumpAndSettle();
+      final title = tester.widget<Text>(find.text('Sample passport'));
+      expect(title.textAlign, TextAlign.center);
+      await tester.tap(find.byTooltip('Edit document name'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('editDocumentName')),
+        'My fictional passport',
+      );
+      await tester.tap(find.byTooltip('Save document name'));
+      await tester.pumpAndSettle();
+      expect(find.text('My fictional passport'), findsOneWidget);
+      expect(find.text('Sample passport'), findsNothing);
+      await close(tester);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'family filter combines name search, shows selection and handles no matches',
     (tester) async {
       await show(tester);
       await tester.tap(find.byTooltip('Filter by family member'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Anaya Example'));
+      await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'Anaya Example'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(InputChip, 'Anaya Example'), findsOneWidget);
+      expect(find.widgetWithText(Chip, 'Anaya Example'), findsOneWidget);
       final controller = tester
           .widget<ExperimentalEnrolledWalletPage>(
             find.byType(ExperimentalEnrolledWalletPage),
@@ -203,10 +226,10 @@ void main() {
       expect(find.text('No matching documents'), findsOneWidget);
       await tester.tap(find.byTooltip('Clear search'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Show everyone'));
+      await tester.tap(find.byTooltip('Reset filters'));
       await tester.pumpAndSettle();
       expect(controller.documents.length, 3);
-      expect(find.byType(InputChip), findsNothing);
+      expect(find.byTooltip('Reset filters'), findsNothing);
       await close(tester);
       expect(tester.takeException(), isNull);
     },
