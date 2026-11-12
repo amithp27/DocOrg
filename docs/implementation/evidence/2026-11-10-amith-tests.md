@@ -1,3 +1,21 @@
+# Latest scoped rerun — 12 November 2026
+
+Source checkpoint 1961760 plus the caption-format/test-fixture correction, frozen in .local/verification/post-ui-stress-20261112T113332Z/report.json. One worker under the shared resource guard after TripMate released the lane. Seven supported host cases pass, 462 generated imports; P18/P19 remain unsupported and skipped. Actual shared crypto plus macOS Java filesystem publication; no phone/UI/OAuth/real-media/production capacity acceptance. Existing provisional 500 ms import / 100 ms metadata / 100 ms small-asset budgets met. No controlled before/after speedup inferred.
+
+| Case | Files | Result | Import p95 ms | Metadata p95 ms | Asset verify p95 ms |
+| --- | ---: | --- | ---: | ---: | ---: |
+| BOUND_HISTORY128 | 127 | Scoped host pass | 426.279 | 3.700 | 9.352 |
+| P01 | 10 | Scoped host pass | 42.926 | 0.745 | 1.592 |
+| P02 | 100 | Scoped host pass | 291.063 | 2.569 | 7.456 |
+| P05 | 10 | Scoped host pass | 37.939 | 0.795 | 1.676 |
+| P06 | 100 | Scoped host pass | 299.370 | 2.571 | 7.107 |
+| P09 | 100 | Scoped host pass | 348.410 | 2.894 | 7.208 |
+| P17 | 15 | Scoped host pass | 45.103 | 1.086 | 2.258 |
+| P18 | 150 | Unsupported; skipped | — | — | — |
+| P19 | 150 | Unsupported; skipped | — | — | — |
+
+The separate 500-cycle RAM controller/crypto test passes with 100 generated 4 KiB files and 10 people, 20 re-unlocks, 10 verified views, exact saved head and names retained. Query/filter/sort+oracle p95 0.558 ms; sampled-process peak 238.3 MiB, excluding native children. 10k metadata/100people/10-year benchmark: build 51 ms, recent first-page p95 0.064 ms, no-hit p95 6.479 ms; ten warmups / 100 measurements per mode. This does not raise encrypted-wallet guards.327Flutter/716crypto regressions pass (one/ten opt-in skips); responsive 320-wide / 200%-text and same-row trip action tests pass. A caption overflow and an off-screen logout fixture tap were corrected before these results. New UI captures, web runtime and pilot/normal builds pass. Older evidence below retains its original scope/date.
+
 # Aggregate-preflight rerun — 11 November 2026
 
 Seven executed / two explicitly unsupported, 462 generated files. Exact authenticated metadata accounting now unwraps historical catalog keys before mutation, without reading historical payload bytes. This run overlapped local regressions and is not a controlled cipher-only comparison.
@@ -18,7 +36,7 @@ Seven executed / two explicitly unsupported, 462 generated files. Exact authenti
 
 # Latest execution update — 11 November2026
 
-The current document-type set is15. P18/P19 now each require150 documents and exceed the128-document prototype; they are explicitly NOT EXECUTED/UNSUPPORTED, despite historical12-type runs below. Rerun: six feasible user scenarios plus the new history boundary executed462 generated files across isolated native host stores; two unsupported cases were marked skipped, never acceptance passes. App E2E/device acceptance remains pending.
+The current document-type set is15. P18/P19 now each require 150 documents and exceed the128-document prototype; they are explicitly NOT EXECUTED/UNSUPPORTED, despite historical12-type runs below. Rerun: six feasible user scenarios plus the new history boundary executed462 generated files across isolated native host stores; two unsupported cases were marked skipped, never acceptance passes. App E2E/device acceptance remains pending.
 
 | Case | Files | Result | Import p95 ms | Metadata p95 ms | Asset verify p95 ms |
 | --- | ---: | --- | ---: | ---: | ---: |
@@ -193,7 +211,7 @@ Raw reports: `.local/verification/amith-host-20261112-login-index.json`, `wallet
 | --- | --- |
 | P01/P02/P05/P06/P09/P17 | Six synthetic native-Java/fsync/CAS filesystem workloads pass;335 imported files in these cases. Actual UI/providers/hardware/large-file/migration acceptance remains pending. |
 | 128-history boundary |127 imports pass, then excess import/profile/delete refuse without publication or source consumption;127+335=462 generated imports overall. |
-| P18/P19 |SKIPPED:15 current allowed types require150 files each, beyond the128-record catalog. Not an acceptance pass. |
+| P18/P19 |SKIPPED:15 current allowed types require 150 files each, beyond the128-record catalog. Not an acceptance pass. |
 | P12/P24/P25 metadata scope |100k/ten-year and10k/ten-year portable index measurements only; no corresponding large encrypted wallet or old-format migration claim.100k first-page p950.067ms; no-hit89.787ms;10k no-hit6.608ms. |
 | P23 component scope |500-cycle trial passed, followed by900.076s/8,575-cycle RAM encrypted-controller soak:343 relocks/unlocks,172 digest-checked private views, saved head/names preserved. Query-cyclep953.019ms, unlock16.290ms, view22.147ms; sampled RSS~210MiB, parent peak241.2MiB. No UI/native children/real files/thermal/battery/full fault matrix or2hsoak acceptance. |
 

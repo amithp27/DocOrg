@@ -571,7 +571,11 @@ class DocSafeIconAction extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: compact ? 1 : 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: muted, fontSize: compact ? 9 : 10, height:1.15),
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: compact ? 9 : 10,
+                      height: 1.15,
+                    ),
                   ),
                 ],
               ),

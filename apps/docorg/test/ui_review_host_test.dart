@@ -313,11 +313,19 @@ void main() {
       expect(edit.left, greaterThan(heading.right));
       expect(delete.left, greaterThan(edit.left));
       expect(edit.top, lessThan(heading.bottom));
-      await tester.scrollUntilVisible(find.byTooltip('Add documents to trip'), 140,scrollable:find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Add documents to trip'),
+        140,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
-      final addY=tester.getCenter(find.byTooltip('Add documents to trip')).dy;
-      for(final tooltip in ['Filter by family member','Filter document type','Sort documents']) {
-        expect(tester.getCenter(find.byTooltip(tooltip)).dy, closeTo(addY,2));
+      final addY = tester.getCenter(find.byTooltip('Add documents to trip')).dy;
+      for (final tooltip in [
+        'Filter by family member',
+        'Filter document type',
+        'Sort documents',
+      ]) {
+        expect(tester.getCenter(find.byTooltip(tooltip)).dy, closeTo(addY, 2));
       }
 
       await tester.scrollUntilVisible(

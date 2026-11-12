@@ -51,10 +51,10 @@ File contents, names, family details and trip links are encrypted at rest. Searc
 | Select / Capture | Explicit Android debug input pilot is built separately. First-run encrypted-wallet setup is wired and the pilot compiles; real-provider/device validation remains pending. Ordinary/release builds stay disabled. |
 | Download / Share | Download composition and Share transport/lease components exist. Complete real-provider export/sharing admission remains unfinished; normal buttons stay disabled. |
 | Indexing | Wallet controller now uses the portable **unlocked-session** metadata index, rebuilt from authenticated catalog data and cleared on lock. No plaintext index is persisted. Encrypted persistent paging/migrations remain unfinished; the 128-record prototype guard is unchanged. |
-| Testing | Domain/controller/UI and browser checks pass within recorded scopes. Larger metadata benchmarks and a 15-minute encrypted-session stress run have completed within their documented scopes. These do not establish full P01–P25 app/device acceptance. |
+| Testing | Latest: 327 Flutter / 716 crypto checks pass;500-cycle encrypted-session stress, 10k metadata and seven supported Amith host workloads pass. Earlier 15-minute soak remains separately scoped. Full P01–P25 app/device acceptance is unfinished. |
 | Remaining platform work | iOS adapters/runtime validation, persistent browser vault, OCR/manual correction, translations and production-scale storage. Cloud/government integrations and full payment-card images remain deferred. |
 
-Latest focus (12 November): optional login with Skip, usable and consistent search, actual index integration, and measured stress/performance. Periodic security-review loops are stopped; relevant implementation tests and integration/release checks remain. Heavy jobs are serialized with TripMate. See the [checklist](docs/implementation/checklist.md), [test ledger](docs/implementation/evidence/2026-11-10-amith-tests.md), [index scope](docs/implementation/persistent-index-projection.md), and [provider setup boundary](docs/implementation/provider-login.md).
+Latest update (12 November): responsive trip/document controls, universal search, trip attachments/member management, source-traced encryption diagrams and a fresh serialized regression/stress run. The phone has the trip/card UI update; the newest local APK also fixes 320-wide / 200%-text captions. Periodic security-review loops are stopped; relevant implementation tests and integration/release checks remain. Heavy jobs are serialized with TripMate. See the [checklist](docs/implementation/checklist.md), [test ledger](docs/implementation/evidence/2026-11-10-amith-tests.md), [index scope](docs/implementation/persistent-index-projection.md), and [provider setup boundary](docs/implementation/provider-login.md).
 
 | Test device | Observed OS | Completed evidence |
 | --- | --- | --- |
@@ -334,7 +334,7 @@ A session-only metadata index now passes 1,000/10,000/50,000-record host workloa
 
 See [device and metadata measurements](docs/implementation/evidence/2026-11-10-bridge-and-index.md) for the 100 MiB debug run (about 9 seconds for the complete multi-pass probe), sampled memory and host search limitations.
 
-An earlier host rerun executed 462 generated small files across six feasible scenarios plus a 127-document history boundary. Import p95 was 45–448 ms; metadata-query p95 was 0.764–7.016 ms. Profile/delete writes for 100-document wallets took about 358–482 ms. Full retained metadata parsing adds mutation work; this run overlapped regressions, so it is not a controlled cipher-only comparison. P18/P19 each require 150 documents across 15 permitted types and were explicitly skipped as unsupported. Historical eight-case total: 572, not 672. See the [scenario ledger](docs/implementation/evidence/2026-11-10-amith-tests.md). These backend measurements are not phone UI, actual-media, thermal or product-capacity evidence. Metadata-only tests cover 10k/100k records, but the encrypted app remains bounded to 128 documents/512 assets/64 KiB catalog and 128 retained snapshots; scaling needs persisted encrypted paging and preservation migration.
+The latest serialized host run completed **462 generated imports across seven supported workloads** (six Amith cases plus the history boundary); P18/P19 require 150 records and remain explicitly skipped. Actual native-store import p95 ranged37.9–426.3 ms. The separate encrypted RAM-session test completed 500 query/filter/sort cycles, 20 re-unlocks and 10 verified views across 100 files / 10 people, preserving the saved head and names. Query-cycle p95 was 0.558 ms; measured-process peak RSS was 238.3 MiB. A 10,000-record / 100-person / ten-year metadata-only workload built in 51 ms; recent first-page p95 0.064 ms and no-hit p95 6.479 ms. These are warm host/component observations, **not phone UI, battery, real-media or product-capacity promises**. There is no controlled before/after speedup claim. Full 327 Flutter / 716 crypto regressions pass; opt-in skips and scope details are in the [scenario ledger](docs/implementation/evidence/2026-11-10-amith-tests.md). The app still has 128-document / 512-asset / 64 KiB catalog / 128-history prototype guards; encrypted persistent paging and preservation migration remain open.
 
 Local key-loss repair performs full retained verification and independent isolated-restore verification, retaining the original and writing a separate destination. It can require roughly another retained wallet of free space; partial destinations also remain for reconciliation. It adds no document cipher layer. Device timing and production admission remain open. See [repair costs](docs/implementation/local-repair.md).
 
@@ -368,6 +368,15 @@ The [complete test catalog](docs/implementation/test-catalog.md) lists individua
 
 Current executable coverage and scenario gaps are in the [Amith execution ledger](docs/implementation/evidence/2026-11-10-amith-tests.md). Native captured-FD/renderer and separate-app tests use an emulator; real providers, live phone capture and broader fresh-auth cancellation/device coverage remain pending. Earlier S24 generated-image fresh-auth View/expiry/background checks pass; the new SDK manifest surface still needs attack-surface/device validation. No unsupported workload is counted as an application pass.
 
+
+| New UI / stress test | Intent |
+| --- | --- |
+| Trip wallet links and Select/Capture | Save each new payload once, link its exact trip, and retain a named trip when selection is cancelled. |
+| Traveller member picker and revoked draft | Manage existing family links and prevent a locked or stale picker from saving. |
+| Universal search | Match documents, family and trip names with consistent filtering and no-hit feedback. |
+| Responsive action cards / trip controls | Keep six centered square cards and same-row trip actions usable at 320/390/411/1280 widths and 200% text. |
+| Type chooser focus | Keep the keyboard closed for dropdown selection while retaining explicit type search/custom types. |
+| Encrypted-session stress | Check repeated indexed reads, fresh unlock scopes, verified file views and preservation of saved state. |
 
 | Test area | Intent |
 | --- | --- |

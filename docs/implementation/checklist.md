@@ -345,8 +345,11 @@ User explicitly requested continuing without waiting for phone/input, finishing 
 
 ## Current responsive UI follow-up — 12 November
 
-- [ ] Centered 3×2 square document action cards; family controls same row/right; centered wallet/trip filters; trip Document in the same filter row, Edit/Delete at top right.
-- [ ] Universal document/family/trip search; trip wallet-link and Select/Capture flows; nested Traveller IDs/member management.
-- [ ] Quiet bottom timestamps, keyboard-free type dropdown with explicit search, distinct ID icons, native wallet NoTitleBar theme.
-- [ ] Recheck app-switch grace vs critical View/device-lock/active-IO boundaries with regressions; phone deferred.
-- [ ] Focused/full app checks, responsive rendered inspection, refreshed localhost and replacement verified APK.
+- [x] Centered 3×2 square document action cards; compact family controls on the same row/right; centered wallet/trip filters; trip Document in the same filter row, Edit/Delete at top right.
+- [x] Universal document/family/trip search; trip wallet-link and Select/Capture flows; nested Traveller IDs/member management.
+- [x] Quiet bottom timestamps, keyboard-free type dropdown with explicit search, distinct ID icons, native wallet NoTitleBar theme. Documents show their actual Created date; a new Updated field still needs a versioned schema extension.
+- [x] Recheck brief app-switch grace against View/device-lock/active-IO boundaries in relevant regressions; short new/saved-trip switches pass on S24. Complete physical matrix remains open.
+- [x] Full 327 Flutter / 716 crypto checks, responsive rendered inspection, 500-session-cycle stress, 10k metadata benchmark and seven supported Amith host workloads. P18/P19 are explicitly skipped; full product/device acceptance remains open.
+- [x] Refresh localhost and replace the delivered APK with the tested build. Trip/card UI APK installed on S24; final 200%-text correction is ready locally after disconnection.
+- [x] Foreground plain-language safety diagram and add source-traced technical key/chunk/storage/upload/decryption/recovery diagrams in README.
+- [ ] Validate final text fix and the complete lifecycle/provider/export matrix on physical devices when available; keep current capacity guards until persistent paging/migrations are admitted.
