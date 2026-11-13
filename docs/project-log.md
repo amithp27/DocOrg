@@ -1400,3 +1400,8 @@ Final analyzer clean;372appPASS/2opt-inSKIP in regression-20261113T123747Z. Deli
 Fresh disposable API35emulator:14ordinary separate-UID denial/control checks plus native source/private view/camera capture/cancel/permission-denial PASS. Known generated canaries existed before attack and hashes unchanged after; own-cache control succeeded. Probe,canaries and disposable AVDremoved; owned emulatorjoined0; original AVDs/data untouched. Earlier memory/prerequisite attempts are not PASS. Legitimate grant/recipient/rooted/remote/key-extraction acceptance not claimed. Final native22APKentries match the tested944cb6b8APK.
 
 Local public APK replaced atomically with4f15d57a98db905f2077d1011ad60a8f30c03e9473a365c23429a368f0df03d4,150412771bytes. Phone absent,so no install/Downloads copy and prior2dad3142unchanged;no phonewake setting changed. Web rebuilt/staged;localhost8765HTTP200/no-store. Actual profile/traveller390renders inspected;all390/411/1280captures pass. README/status/checklist/testcatalog/Amithledger/controlcoverage updated. Root validation is not independent QA. Finalreport and exact next physical action are saved in RESUME;checkpoint is local,not off-device backup. No agents,quota tracking,cloud messages or changes to keys/signing identity.
+
+
+### Phone validation deferred by user
+
+User explicitly requested keeping phone checks for later. No device polling, installation or authentication requested. Prepared APK and completed automated/emulator evidence remain saved; physical validation is NOT_RUN/deferred. RESUME/checklist updated so a later session does not immediately request the phone again.

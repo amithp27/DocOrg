@@ -388,6 +388,6 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 - [x] Current UI stress, 500-cycle encrypted session stress, seven supported Amith host cases, 10k five/ten-year metadata measurement with correctness oracles and declared budgets.
 - [x] Four ciphertext-only attack tests and 14 ordinary separate-app checks; generated native source/view and camera capture/cancel/denial. Disposable emulator/probe/canaries cleaned up and process joined.
 - [x] Final local APK 4f15d57a… replaces prior public artifact; current localhost rebuilt/staged/HTTP 200. Native evidence matched against 22 unchanged final APK entries.
-- [ ] Install this APK and copy to phone Downloads; no phone connected during final checks. Preserve existing wallet; genuine entry prompt requires user.
+- [ ] Install this APK and copy to phone Downloads — explicitly deferred by the user until later. Preserve existing wallet; genuine entry prompt requires user.
 - [ ] Physical photo-provider/camera/trip/export matrix, authorized recipient read-through and grant-bearing traversal; current native evidence is component/emulator only.
 - [ ] Full high-capacity P01–P25 app/device acceptance and production persistence/migrations; prototype 128-record/history guard remains. OAuth registrations/iOS/browser vault/translations and independent release gates remain open.
