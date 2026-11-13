@@ -1,3 +1,5 @@
+import 'support/wallet_actions.dart';
+
 import 'dart:typed_data';
 
 import 'package:docorg/dev/enrolled_wallet_page.dart';
@@ -62,9 +64,35 @@ void main() {
       DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Create trip'));
+    await tapWalletAction(tester, 'Create trip');
     await tester.pumpAndSettle();
   }
+
+  testWidgets('trip Save remains above the keyboard and publishes the draft', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+    await show(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('tripName')),
+      'Keyboard trip',
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byTooltip('Save trip')).bottom,
+      lessThanOrEqualTo(544),
+    );
+    await tester.tap(find.byTooltip('Save trip'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tripName')), findsNothing);
+    expect(wallet.reviewedListing!.trips!.trips.single.name, 'Keyboard trip');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'new trip filters only existing types and keeps a brief-switch draft',
@@ -415,7 +443,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Create trip'));
+    await tapWalletAction(tester, 'Create trip');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byTooltip('Save trip'),

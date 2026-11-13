@@ -1,3 +1,5 @@
+import 'support/wallet_actions.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -6,6 +8,7 @@ import 'package:docorg/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_private_trips.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
@@ -116,7 +119,7 @@ void main() {
       ),
     );
     if (!openAdd) return;
-    await tester.tap(find.byTooltip('Add document'));
+    await tapWalletAction(tester, 'Add document');
     await tester.pumpAndSettle();
     expect(find.text('Select'), findsOneWidget);
     expect(find.text('Capture'), findsOneWidget);
@@ -131,7 +134,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Development · Generated documents only'), findsNothing);
-      await tester.tap(find.byTooltip('Add document'));
+      await tapWalletAction(tester, 'Add document');
       await tester.pumpAndSettle();
       expect(find.text('Select'), findsOneWidget);
       expect(find.text('Capture'), findsOneWidget);
@@ -182,7 +185,7 @@ void main() {
       (tester) async {
         await show(tester, openAdd: false);
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Create trip'));
+        await tapWalletAction(tester, 'Create trip');
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const ValueKey('tripName')),
@@ -227,7 +230,7 @@ void main() {
     (tester) async {
       await show(tester, openAdd: false, pick: (_) async => null);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Create trip'));
+      await tapWalletAction(tester, 'Create trip');
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('tripName')),
@@ -300,7 +303,7 @@ void main() {
       expect(find.byKey(const ValueKey('generatedFriendlyName')), findsNothing);
       await tester.tap(find.widgetWithText(TextButton, 'Replace'));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Add document'), findsOneWidget);
+      expect(find.byTooltip('Add to wallet'), findsOneWidget);
       expect(wallet.documents.single.documentId, before.documentId);
       expect(
         wallet.documents.single.payloadIds.single,
@@ -311,6 +314,80 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  for (final mutation in ['replace', 'rename', 'delete']) {
+    testWidgets('trip reopens from current metadata after child $mutation', (
+      tester,
+    ) async {
+      await wallet.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+        sourceDisplayName: 'Linked original',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      final document = wallet.documents.single;
+      final id = document.documentId
+          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+          .join();
+      await wallet.putTrip(
+        trip: ExperimentalPrivateTrip(
+          id: '1234567890abcdef1234567890abcdef',
+          name: 'Linked holiday',
+          createdAtUtc: DateTime.utc(2026),
+          updatedAtUtc: DateTime.utc(2026),
+          travelerIds: {'self'},
+          documentIds: {id},
+        ),
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      await show(tester, openAdd: false);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Linked holiday'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(document.name));
+      await tester.pumpAndSettle();
+      if (mutation == 'replace') {
+        await tester.tap(find.byTooltip('Replace document file'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Select file'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Replace'));
+      } else if (mutation == 'rename') {
+        await tester.tap(find.byTooltip('Edit document name'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('editDocumentName')),
+          'Linked renamed',
+        );
+        await tester.tap(find.byTooltip('Save document changes'));
+      } else {
+        await tester.tap(find.byTooltip('Delete document'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      }
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Wallet changed or locked. Reopen this trip.'),
+        findsNothing,
+      );
+      expect(find.byTooltip('Add documents to trip'), findsOneWidget);
+      expect(find.text('Linked holiday'), findsOneWidget);
+      if (mutation == 'delete') {
+        expect(wallet.documents, isEmpty);
+        expect(
+          wallet.reviewedListing!.trips!.trips.single.documentIds,
+          isEmpty,
+        );
+      } else {
+        expect(wallet.documents.single.documentId, document.documentId);
+        expect(wallet.reviewedListing!.trips!.trips.single.documentIds, {id});
+        expect(find.text(wallet.documents.single.name), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'brief app switch keeps replacement review and preserves the previous file',
     (tester) async {

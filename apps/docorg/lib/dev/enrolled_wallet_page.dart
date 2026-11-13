@@ -33,8 +33,10 @@ import 'package:vault_core/experimental_private_trips.dart';
 
 import '../widgets/compact_timestamp.dart';
 import '../widgets/document_kind_icon.dart';
+import '../widgets/wallet_add_menu.dart';
 import '../widgets/action_grid.dart';
-import '../main.dart' show accent, muted, panel, DocSafeMark, DocSafeIconAction;
+import '../main.dart'
+    show accent, ink, muted, panel, DocSafeMark, DocSafeIconAction;
 
 String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
   ExperimentalDocumentKind.passport => 'Passport',
@@ -478,6 +480,42 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         action: action,
         reviewedHead: listing.head,
       );
+    }
+  }
+
+  bool _creationMenuOpen = false;
+  Future<void> _chooseCreation() async {
+    if (_creationMenuOpen) return;
+    _creationMenuOpen = true;
+    try {
+      await waitForProfilePortraits(wallet);
+      if (!mounted || wallet.phase != ExperimentalWalletPhase.ready) return;
+      final action = wallet.beginAction();
+      final choice = await showDialog<String>(
+        context: context,
+        barrierLabel: 'Close add menu',
+        builder: (dialog) => ValueListenableBuilder<int>(
+          valueListenable: _revision,
+          builder: (context, _, child) => DocSafeWalletCreateMenu(
+            documentTooltip: _intake == null
+                ? 'Add generated document'
+                : 'Add document',
+            onDocument: wallet.isCurrentAction(action)
+                ? () => Navigator.pop(dialog, 'document')
+                : null,
+            onTrip: wallet.isCurrentAction(action)
+                ? () => Navigator.pop(dialog, 'trip')
+                : null,
+          ),
+        ),
+      );
+      if (!mounted || !wallet.isCurrentAction(action)) return;
+      if (choice == 'document') await _add();
+      if (choice == 'trip') await _trip();
+    } catch (_) {
+      // Joining a revoked session never starts a new creation workflow.
+    } finally {
+      _creationMenuOpen = false;
     }
   }
 
@@ -1041,16 +1079,39 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         return;
       }
       if (!mounted) return;
+      final tripHead = wallet.reviewedListing!.head;
+      final displayedTrip = next;
       final request = await Navigator.push<ExperimentalTripDocumentRequest>(
         context,
         MaterialPageRoute(
-          builder: (_) => ExperimentalEnrolledTripPage(
+          builder: (tripContext) => ExperimentalEnrolledTripPage(
             wallet: wallet,
             revision: _revision,
-            trip: next,
-            initialDocumentIds: next == null ? initialDocumentIds : const {},
+            trip: displayedTrip,
+            initialDocumentIds: displayedTrip == null
+                ? initialDocumentIds
+                : const {},
             folder: folder,
-            openDocument: _open,
+            openDocument: (document) async {
+              if (!listEquals(tripHead, wallet.reviewedListing?.head)) return;
+              final action = wallet.beginAction();
+              await _open(document);
+              // A child edit/delete/replacement invalidates this read-only
+              // collection snapshot. Close it and let the outer loop create a
+              // fresh route; never refresh an editor against a different head.
+              if (!tripContext.mounted ||
+                  displayedTrip == null ||
+                  wallet.phase != ExperimentalWalletPhase.ready ||
+                  !wallet.isCurrentAction(action) ||
+                  listEquals(tripHead, wallet.reviewedListing?.head) ||
+                  ModalRoute.of(tripContext)?.isCurrent != true) {
+                return;
+              }
+              Navigator.pop(
+                tripContext,
+                ExperimentalTripDocumentRequest(displayedTrip.id),
+              );
+            },
             canUpload: _intake != null,
           ),
         ),
@@ -1297,6 +1358,18 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
             return wallet.newestFirst ? -order : order;
           });
       return Scaffold(
+        floatingActionButton:
+            ready && MediaQuery.viewInsetsOf(context).bottom == 0
+            ? Padding(
+                padding: EdgeInsets.only(
+                  right: ((MediaQuery.sizeOf(context).width - 560) / 2).clamp(
+                    0.0,
+                    double.infinity,
+                  ),
+                ),
+                child: DocSafeWalletAddButton(onPressed: _chooseCreation),
+              )
+            : null,
         bottomNavigationBar: wallet.phase == ExperimentalWalletPhase.locked
             ? SafeArea(
                 child: Padding(
@@ -1304,9 +1377,16 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(
+                      IconButton.filled(
                         tooltip: 'Unlock wallet',
-                        iconSize: 52,
+                        style: IconButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: ink,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                        iconSize: 36,
                         constraints: const BoxConstraints(
                           minWidth: 72,
                           minHeight: 72,
@@ -1328,7 +1408,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 112),
                 children: [
                   Row(
                     children: [
@@ -1353,20 +1433,6 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                                   ),
                                 ),
                         ),
-                      ),
-                      DocSafeIconAction(
-                        icon: Icons.flight_takeoff_rounded,
-                        label: 'Trip',
-                        tooltip: 'Create trip',
-                        onPressed: ready ? () => _trip() : null,
-                      ),
-                      DocSafeIconAction(
-                        icon: Icons.add_rounded,
-                        label: 'Document',
-                        tooltip: _intake == null
-                            ? 'Add generated document'
-                            : 'Add document',
-                        onPressed: ready ? _add : null,
                       ),
                       DocSafeIconAction(
                         icon: Icons.person_outline_rounded,
@@ -1423,12 +1489,6 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                     ..._results(trips, ready),
                   ] else ...[
                     const SizedBox(height: 64),
-                    const Icon(
-                      Icons.lock_outline_rounded,
-                      size: 52,
-                      color: accent,
-                    ),
-                    const SizedBox(height: 20),
                     const Text(
                       'Your wallet is locked',
                       textAlign: TextAlign.center,
@@ -1560,6 +1620,7 @@ class _WalletSearchTools extends StatelessWidget {
       compactFilters: true,
       showPersonFilter: false,
       sortIconOnly: true,
+      sortLast: true,
       hint: 'Search names, file types, members or trips',
       searchKey: const ValueKey('storedDocumentSearch'),
       controller: controller,
@@ -2024,6 +2085,7 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                                 alignment: Alignment.centerRight,
                                 child: DocSafeRecordDates(
                                   created: document.createdAtUtc,
+                                  updated: document.updatedAtUtc,
                                 ),
                               ),
                             ],

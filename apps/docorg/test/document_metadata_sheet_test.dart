@@ -1,3 +1,5 @@
+import 'support/wallet_actions.dart';
+
 import 'package:docorg/dev/enrolled_wallet_page.dart';
 import 'package:docorg/main.dart';
 import 'package:docorg/dev/profile_photos.dart';
@@ -50,7 +52,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byTooltip('Add generated document'));
+    await tapWalletAction(tester, 'Add generated document');
     await tester.pumpAndSettle();
   }
 
@@ -70,6 +72,36 @@ void main() {
 
   Finder save() => find.byWidgetPredicate(
     (w) => w is DocSafeIconAction && w.tooltip == 'Save generated document',
+  );
+  testWidgets(
+    'Android Back closes the type menu before discarding the document draft',
+    (tester) async {
+      await show(tester);
+      final name = find.byKey(const ValueKey('generatedFriendlyName'));
+      await tester.enterText(name, 'Keep this draft');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final type = find.descendant(
+        of: find.byKey(const ValueKey('storedDocumentType')),
+        matching: find.byType(TextField),
+      );
+      await tester.ensureVisible(type);
+      await tester.tap(type);
+      await tester.pumpAndSettle();
+      expect(find.byType(MenuItemButton), findsWidgets);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(name, findsOneWidget);
+      expect(
+        tester.widget<TextField>(name).controller!.text,
+        'Keep this draft',
+      );
+      expect(find.byType(MenuItemButton), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(name, findsNothing);
+      expect(wallet.documents, isEmpty);
+    },
   );
   testWidgets(
     'searched document type, friendly name and shared family owners persist encrypted',
@@ -131,7 +163,7 @@ void main() {
       expect(wallet.documents.single.name, 'Our agreement');
       wallet.setQuery('');
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Add generated document'));
+      await tapWalletAction(tester, 'Add generated document');
       await tester.pumpAndSettle();
       final nextMenu = find.byKey(const ValueKey('storedDocumentType'));
       await tester.tap(find.byTooltip('Search document types'));

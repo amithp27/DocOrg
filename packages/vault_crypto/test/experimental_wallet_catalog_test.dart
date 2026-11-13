@@ -921,6 +921,61 @@ void main() {
     }
   }
 
+  test('authenticated V7 bad update markers, dates, truncation and downgrade refuse without changing the valid catalog', () {
+    sealed = session.seal(
+      snapshotId: id(11),
+      catalogId: id(2),
+      documents: [
+        ExperimentalCatalogDocument(
+          documentId: document.documentId,
+          name: document.name,
+          kind: document.kind,
+          createdAtUtc: document.createdAtUtc,
+          updatedAtUtc: DateTime.utc(2027),
+          personIds: document.personIds,
+          assets: document.assets,
+        ),
+      ],
+    );
+    expect(sealed.catalog[4], 7);
+    final original = Uint8List.fromList(sealed.catalog);
+    const marker = 1 + 2 + 16 + 8; // base byte, count, ID, creation.
+    for (final mutate in <Uint8List Function(Uint8List)>[
+      (bytes) => Uint8List.fromList(bytes)..[marker] = 2,
+      (bytes) => Uint8List.fromList(bytes)..[marker] = 0,
+      (bytes) {
+        final out = Uint8List.fromList(bytes);
+        ByteData.sublistView(out).setUint64(
+          marker + 1,
+          document.createdAtUtc.millisecondsSinceEpoch - 1,
+          Endian.big,
+        );
+        return out;
+      },
+      (bytes) {
+        final out = Uint8List.fromList(bytes);
+        ByteData.sublistView(out)
+            .setUint64(marker + 1, 253402300800000, Endian.big);
+        return out;
+      },
+      (bytes) => Uint8List.fromList(bytes.sublist(0, marker + 4)),
+      (bytes) => Uint8List.fromList([...bytes, 0]),
+    ]) {
+      final bad = authenticatedMutation(mutate);
+      expect(
+        () => session.openCatalog(session.openHead(bad.head), bad.catalog),
+        throwsFormatException,
+      );
+      expect(session.documents(open()).single.updatedAtUtc, DateTime.utc(2027));
+    }
+    final bad = authenticatedMutation(Uint8List.fromList, catalogVersion: 6);
+    expect(
+      () => session.openCatalog(session.openHead(bad.head), bad.catalog),
+      throwsFormatException,
+    );
+    expect(sealed.catalog, original);
+  });
+
   test('authenticated V6 malformed facts, base version, downgrade and trailing fields fail closed', () {
     sealed = session.seal(
       snapshotId: id(11),
@@ -1009,7 +1064,7 @@ void main() {
 
   test('authenticated unknown catalog version is refused without rewriting legacy bytes', () {
     final original = Uint8List.fromList(sealed.catalog);
-    final future = authenticatedMutation(Uint8List.fromList, catalogVersion: 7);
+    final future = authenticatedMutation(Uint8List.fromList, catalogVersion: 8);
     expect(
       () => session.openCatalog(session.openHead(future.head), future.catalog),
       throwsFormatException,

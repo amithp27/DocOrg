@@ -1,40 +1,39 @@
-# Resume DocSafe — 13 November workflow slice validated locally
+# Resume DocSafe — active S24 validation, 13 November 2026
 
-## Authority, ownership and state
+## Authority and safety
 
-User authorized listed profile/trip/intake/portrait fixes, thorough control/CRUD regressions, stress/performance, isolated invasive tests, then final verification. Root sole writer on `main`, starting `4edb60c`; source/docs/tests/tools are checkpointed by the commit containing this handoff. No managed team/agents, quota monitoring, paid service or new OAuth configuration. Existing user data/signing identity/four color PNGs preserved. Shared memory lock remains mandatory; one worker, no emulator/compiler/build overlap. Project policy is still local-only Android-first; portable Android/iOS/web core.
+User explicitly requested continuing phone tests. Root is sole source writer on main; prior checkpoint ae36a13. Current changes are not yet committed. User data/signing/package and ignored color references preserved. No managed workers/quota checks/paid services/cloud messages. Memory panic history: inspect processes/pressure and run heavy work through tools/resource_job.py, one worker; do not overlap TripMate/build/emulator/browser jobs or stop other projects.
 
-## Completed
+S24 RZCXA0ZBSNL authorized. Original stay_on_while_plugged_in0; temporary3 active. **Restore0/read back on pause/end.** Session `.local/verification/physical-workflows-20261113/session.json`; only one UI driver at a time. Never retry an uncertain save/install without reconciling processes/log/current.xml. Normal app contains personal data: only owned QA records may be opened/modified/exported. Separate test UID contains fictional data only; recovery testing must stay there. A prior15-minute deadline was superseded by explicit continue.
 
-- 36 dp traveller faces; separated profile/family/preferences; 700 ms name autosave, latest-edit/Back/invalid/uncertain-save handling and no-op normalization. Initial profile uses Continue after persisted name; later entries go home.
-- Optional family Select/Capture photo staged before Save; encrypted internal portraits hidden from ordinary documents, same logical portrait replaced, immediate new decoded pixels/no extra unwrap. Portrait-only removal works; linked real data still protects member removal.
-- Reproduced/fixed slow portrait-read intake closure and reserved internal custom-type invisibility. Wait-for-idle joins work without unlocking. Metadata Save remains head/generation-bound.
-- New/saved trip Wallet(existing files) vs Select/Capture(device input); saved file/link/reopen/cancel. New family master IDs stay under Traveller IDs, old explicit nontraveller links retained.
-- VISA optionally skips/links existing/creates trip; abandoning new trip preserves saved VISA. Lock icon + Tap to unlock and Save icons consistent. Requested entry-only policy unchanged; automatic workflow/background/view timeout locks remain disabled.
+## Implemented/current source
 
-## Actual evidence (author checks, not independent QA)
+- One bold64dp gold bottom-right Add menu (Document/Trip icon captions); header logo/User, scope order Trips/Documents/Members/Sort; clear filled lock and Tap to unlock; quieter profile status/name decoration.
+- First-use Continue above IME; metadata type menu Back closes menu first.
+- Optional encrypted Updated timestamps/catalogV7; monotonic edits/replacement frozen preflight, no-op/old-record preservation, V1–V6 reads, V8/invalid refusal, backup/restore/copy tests. Old readers refuse7 preserving bytes; no usable downgrade promise. ADR decisions/document-update-timestamps.md; bounded read-only architect advice found no substantive issue, not executed QA.
+- Distinct debug dev.docorg.docorg.workflowtest test mode for user-authorized unattended generated-data QA; exact-package/native/build guards, normal test-auth=false. No personal wallet bypass.
+- Phone-found trip Save IME overlap fixed; child rename/re-upload/delete return now closes revoked read-only route and reopens saved trip from current authenticated metadata. Unsaved editors remain fail-closed.
 
-Detailed criterion/control mapping: [workflow validation](implementation/workflow-validation-2026-11-13.md).
+## Verified evidence (author-run, not independent QA)
 
-- Final `regression-20261113T123747Z`: analyzer clean, 372 app PASS / 2 opt-in SKIP.30 targeted journeys included; separate extra-negative first compile failure retained, corrected getter/selector retest30 PASS / 1 SKIP.
-- `delivery-20261113T123151Z`: current-source UIstressPASS, responsive capturesPASS390/411/1280 (actual PNGs inspected), web/APKbuild0. All production hashes identical to final regression.
-- `run-20261113T111848Z`:140 core PASS / 721 crypto PASS / 10 opt-in SKIP, seven supported Amith host workloadsPASS/two unsupported SKIP,500-cycle session stress and 10k five/ten-year metadata timings.All 83 shared-library hashes still match final source. Earlier interrupted UIstress report is explicitly incomplete, not PASS; successful fresh UIstress supersedes it only in that scope.
-- Final UIstress500queries/100rapid name edits/15portraits,40originals preserved,one current portrait,zero extra auth; p9512.674ms/peak386.7MiB(test host). Session query p95 3.415 ms / 100 files; full phone/FPS/CPU/thermal/battery unmeasured.128-record/history guard unchanged; full P01–P25 capacity acceptance open.
-- Four offline ciphertext tests:129 wrong keys, correct-key positive control, wrong context, 108 mutations, encrypted catalog markers/wrong-root refusal. Bounded tests,not cryptographic unbreakability proof.
-- `emulator-20261113T120952Z`:14 ordinary separate-UID checks PASS, no permissions; known target canaries/hash invariance and own-IO control. Native source/view/camera capture/cancel/denial PASS. Probe/canaries removed; owned fresh 1 GiB API35 emulator joined and AVD removed; existing AVDs/phone untouched. Earlier memory/prerequisite failures retained, not counted as denial passes.
+Raw ignored folder `.local/verification/physical-workflows-20261113/`; physical report in docs/implementation/physical-workflows-2026-11-13.md.
 
-All raw logs/reports remain ignored under `.local/verification/workflow-validation-20261113/`. Preserve them; local checkpoint/evidence is not an off-device backup.
+- Final383appPASS/2opt-inSKIP in post-child-app.log; analyzer clean in phonefix-20261113T161453Z. Targeted RED/GREEN keyboard and3child-mutation tests;22 focused intake/tripPASS. Test-only formatting since full run, no semantic change.
+- Earlier final-20261113T153818Z140core/732cryptoPASS/10SKIP; separate UIstress/captures(30renders)/web/test+normal buildsPASS. Previous native emulator14ordinaryUID/source/view/camera evidence retained within unchanged native components. Current normal manifest/Dex/libs/shareXML22entries identical to prior8f33 APK (phonefix-native-reuse.json).
+- Normal S24 N01–N25: user confirmed genuine auth, new FAB/menu/scopes, actual native PNG Select/Save/View/name edit/Created+Updated, Download hash equality, real Share chooser cancellation, trip Wallet link/save/reopen/deviceSelect, re-upload cancel/replace/View, delete cancel/confirm/link cleanup, trip-delete cancel, trip-name search, local profile/cloud disabled, staged family photo/blank validation/edit/save/cancel/rename/remove/cancel. N08 initial draft-name oracle insufficient; N08b establishes publication.
+- N25 permissionless QA receiver read exact generated PNG; write/persist grants denied and second read unchanged. No external recipient/personal file sent. Receiver build source tools/source-proof/WorkflowShareReceiver.java; local disposable app still installed pending cleanup.
+- M12–M16 current isolated S24: actual Samsung keyboard above Save and successful draft publication; native trip import and child rename/re-upload/delete refresh pass. Lock/trip keyboard actual screenshots inspected. Test mode does not establish genuine biometrics.
+- ordinary-uid-phone.json:14actual S24 separate-app checksPASS; known canary pre/post hashes, private path/provider/component denial and attacker own-IO control. Probe and canaries cleanup verified. Hardware key extraction/rooted/remote/grant-bearing traversal not claimed.
+- Current localhost HTTP200/no-store/current index, existing server PID16274 retained. Failed restricted-loopback/duplicate-server attempts did not change it.
 
-## Artifacts, processes and open gates
+## Artifacts and current phone state
 
-Final local/public APK `build/DocSafe-android-debug.apk`,150,412,771 bytes, SHA256 `4f15d57a98db905f2077d1011ad60a8f30c03e9473a365c23429a368f0df03d4`. Metadata beside it; build report `.local/verification/current-ux/phone-20261113T123329Z/report.json`. Manifest/Dex/libs/provider XML (22 entries) and native source unchanged from emulator APK 944cb6b8; native evidence reused only for those components. No phone connected, so prior installed/Downloads2dad3142 remains unchanged. No phone wake setting changed this turn. No heavy job or emulator remains; existing lightweight localhost server serves refreshed RAM UI review (HTTP 200/no-store). Preview resets on refresh, not persistent web storage.
+Normal build `.local/verification/current-ux/phone-20261113T161543Z/DocSafe-android-debug.apk`, SHA256 f26ed3a7649bb4731bb577fe40e3f26593f3e90bd9404f9f69744cf146c77eb9,85,176,765bytes. Public build/DocSafe-android-debug.apk/json replaced atomically. **Normal phone/Downloads still8f33d08a until final install/copy.** Must install-r/copy/verify final; normal auth stays enabled.
 
-User explicitly deferred phone checks until later. Do not request connection or poll for a phone until the user resumes this validation.
-
-Pending physical checks: install-r preserving current wallet; genuine entry auth; actual device profile/family photo, trip Select/Capture/Wallet, VISA optional link/cancel, Download byte equality and legitimate-recipient read-through/grant isolation. Do not bypass prompts,inspect personal files,clear data,change signing keys or send shares to anyone. S24 serial RZCXA0ZBSNL; ADB `.toolchains/android-sdk/platform-tools/adb`.
-
-Other open product/release gates: owned Google/Apple OAuth registrations,encrypted persistent paging/preservation migrations and history compaction,iOS custody/runtime,persistent browser vault,OCR/translations,new-device/provider/recovery matrix,larger Amith/device workloads,independent QA/release. No full release or exhaustive-security claim.
+Updated isolated APK installed successfully (first installation auto-review timed out before process creation; one allowed retry succeeded). Current foreground test UID; ui.py PACKAGE points to test UID. Test wallet QA Owner/QA Family One/QA Family Passport and empty QA Keyboard Trip. Known files in /sdcard/Download/DocSafe-QA-20261113 only. Do not cat/pull recovery secrets.
 
 ## Exact next action
 
-Phone validation is deferred by the user's latest instruction. Preserve the prepared APK and existing evidence; do not install or request authentication now. For further implementation, select an independently ready item from the checklist and reconcile Git/process/memory state first. Once the user explicitly resumes phone testing, check ADB availability, verify final build/source hashes, and install in place without clearing data. Existing `.local/verification/current-ux/install_latest.py` expects an older validation schema and must not be run unchanged. Do not repeat completed stress/emulator checks without changed code or a concrete gap.
+Reconcile active recovery-save-key.py session/log and cases ledger. It selects a generated recovery-key destination QA-Recovery-20261113.txt in the owned QA folder, then Check. Do not duplicate Key setup. Continue native key-check/backup/isolated restore and remaining safe controls, recording actual failures/NOT_RUN. Uninstall only owned receiver/probe, remove only exact owned secret/archive after tests, restore wake0, install/copy/hash-verify final normal f26 APK and leave normal ready for genuine user unlock. Update README/checklist/physical report/project log with final state; scoped Git checkpoint, no vaults/keys/exports/fixtures. Local checkpoints are not off-device backups.
+
+Open product gates beyond this phone slice: complete provider/Capture/VISA/folder/recovery/large-device P01–P25 matrix, encrypted persistent paging/migrations/compaction (128-record/history guard unchanged), owned Google/Apple registrations, iOS runtime, persistent browser vault, OCR/translations, independent QA/release. No exhaustive flawless/unhackable claim.

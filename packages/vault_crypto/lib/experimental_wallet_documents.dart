@@ -28,6 +28,7 @@ final class ExperimentalStoredDocument {
       ]),
       kind = doc.kind,
       createdAtUtc = doc.createdAtUtc,
+      updatedAtUtc = doc.updatedAtUtc,
       personIds = Set.unmodifiable(doc.personIds),
       fileCount = doc.assets.length,
       _payloads = [for (final asset in doc.assets) asset.payloadId];
@@ -44,6 +45,7 @@ final class ExperimentalStoredDocument {
 
   final ExperimentalDocumentKind kind;
   final DateTime createdAtUtc;
+  final DateTime? updatedAtUtc;
   final Set<String> personIds;
   final int fileCount;
   Uint8List get documentId => Uint8List.fromList(_id);
@@ -282,7 +284,7 @@ Future<void> deleteExperimentalDocument({
 
 /// Atomically encrypt profile/family metadata in the same catalog head as all
 /// active references. This does not sign in a provider or delete retained history.
-/// Atomic name/owner edit; preserve identity, type, dates, keys, assets and links.
+/// Atomic name/owner edit; preserve creation, keys/assets/links and record Updated.
 Future<void> renameExperimentalDocument({
   required SodiumSumo sodium,
   required SecureKey rootKey,
@@ -311,6 +313,16 @@ Future<void> renameExperimentalDocument({
       final original = documents.singleWhere(
         (doc) => _hex(doc.documentId) == id,
       );
+      final changed =
+          chosen != original.name ||
+          (selectedPeople != null &&
+              (selectedPeople.length != original.personIds.length ||
+                  !selectedPeople.containsAll(original.personIds)));
+      final now = DateTime.now().toUtc();
+      final floor = original.updatedAtUtc ?? original.createdAtUtc;
+      final updated = changed
+          ? (now.isBefore(floor) ? floor : now)
+          : original.updatedAtUtc;
       if (selectedPeople != null) {
         ExperimentalDocumentDraft(
           id: id,
@@ -333,6 +345,7 @@ Future<void> renameExperimentalDocument({
                 name: chosen,
                 kind: doc.kind,
                 createdAtUtc: doc.createdAtUtc,
+                updatedAtUtc: updated,
                 personIds: selectedPeople ?? doc.personIds,
                 assets: doc.assets,
                 customTypeName: doc.customTypeName,

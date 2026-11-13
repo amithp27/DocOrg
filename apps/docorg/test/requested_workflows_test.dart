@@ -1,3 +1,7 @@
+import 'support/wallet_actions.dart';
+
+import 'package:docorg/widgets/compact_timestamp.dart';
+
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -257,12 +261,131 @@ void main() {
       },
     );
   }
+  testWidgets('first-use Continue stays above the Android keyboard', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 844);
+    addTearDown(t.view.resetDevicePixelRatio);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetViewInsets);
+    await show(t, initialSetup: true);
+    await t.enterText(
+      find.byKey(const ValueKey('Full name')),
+      'Fictional Owner',
+    );
+    await t.pump(const Duration(milliseconds: 800));
+    await t.pumpAndSettle();
+    t.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await t.pumpAndSettle();
+    expect(
+      t.getRect(find.byTooltip('Open wallet')).bottom,
+      lessThanOrEqualTo(544),
+    );
+    await t.tap(find.byTooltip('Open wallet'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('storedDocumentSearch')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+  testWidgets(
+    'floating Add exposes labelled Document and Trip choices and Back preserves the wallet',
+    (t) async {
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      t.view.viewPadding = const FakeViewPadding(bottom: 24);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetViewPadding);
+      await household();
+      await show(t);
+      final add = find.byTooltip('Add to wallet');
+      expect(t.getSize(add).shortestSide, greaterThanOrEqualTo(64));
+      expect(t.getRect(add).bottom, lessThanOrEqualTo(820));
+      expect(find.byTooltip('Create trip'), findsNothing);
+      await t.tap(add);
+      await t.pumpAndSettle();
+      expect(find.text('Document'), findsOneWidget);
+      expect(find.text('Trip'), findsOneWidget);
+      expect(find.byTooltip('Add generated document'), findsOneWidget);
+      expect(find.byTooltip('Create trip'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Create trip'), findsNothing);
+      expect(add, findsOneWidget);
+      expect(wallet.reviewedListing!.trips?.trips ?? [], isEmpty);
+      await tapWalletAction(t, 'Create trip');
+      expect(find.byKey(const ValueKey('tripName')), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await tapWalletAction(t, 'Add generated document');
+      expect(
+        find.byKey(const ValueKey('generatedFriendlyName')),
+        findsOneWidget,
+      );
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(wallet.documents, isEmpty);
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets('open Add menu cannot create after lock and a new unlock', (
+    t,
+  ) async {
+    await household();
+    await show(t);
+    await t.tap(find.byTooltip('Add to wallet'));
+    await t.pumpAndSettle();
+    await wallet.lock();
+    await wallet.unlock();
+    await t.pumpAndSettle();
+    final action = t.widget<DocSafeIconAction>(
+      find.byWidgetPredicate(
+        (w) => w is DocSafeIconAction && w.tooltip == 'Create trip',
+      ),
+    );
+    expect(action.onPressed, isNull);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tripName')), findsNothing);
+    expect(wallet.documents, isEmpty);
+    expect(t.takeException(), isNull);
+  });
+  for (final size in [
+    const Size(320, 800),
+    const Size(390, 844),
+    const Size(1280, 900),
+  ]) {
+    testWidgets('Add choices fit ${size.width} width with 200 percent text', (
+      t,
+    ) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = size;
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await household();
+      await show(t);
+      await t.tap(find.byTooltip('Add to wallet'));
+      await t.pumpAndSettle();
+      for (final label in ['Add generated document', 'Create trip']) {
+        final bounds = t.getRect(find.byTooltip(label));
+        expect(bounds.width, greaterThanOrEqualTo(48));
+        expect(bounds.height, greaterThanOrEqualTo(48));
+        expect(bounds.left, greaterThanOrEqualTo(0));
+        expect(bounds.right, lessThanOrEqualTo(size.width));
+        expect(bounds.bottom, lessThanOrEqualTo(size.height));
+      }
+      expect(t.takeException(), isNull);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Add to wallet'), findsOneWidget);
+    });
+  }
   testWidgets(
     'first-use profile remains until a name is saved and survives reopening',
     (t) async {
       await show(t, initialSetup: true);
       expect(find.byKey(const ValueKey('Full name')), findsOneWidget);
-      expect(find.byTooltip('Create trip'), findsNothing);
+      expect(find.byTooltip('Add to wallet'), findsNothing);
       expect(find.byTooltip('Add family member'), findsNothing);
       await t.enterText(find.byKey(const ValueKey('Full name')), '   ');
       await t.pump();
@@ -288,11 +411,11 @@ void main() {
         wallet.reviewedListing?.household?.profile.officialName,
         'Fictional Owner',
       );
-      expect(find.byTooltip('Create trip'), findsOneWidget);
+      expect(find.byTooltip('Add to wallet'), findsOneWidget);
       await wallet.lock();
       await wallet.unlock();
       await t.pumpAndSettle();
-      expect(find.byTooltip('Create trip'), findsOneWidget);
+      expect(find.byTooltip('Add to wallet'), findsOneWidget);
       await t.tap(find.byTooltip('User'));
       await t.pumpAndSettle();
       expect(find.byTooltip('Add family member'), findsOneWidget);
@@ -389,6 +512,18 @@ void main() {
       expect(changed.personIds, {'family'});
       expect(changed.documentId, original.documentId);
       expect(changed.payloadIds.single, original.payloadIds.single);
+      expect(changed.createdAtUtc, original.createdAtUtc);
+      expect(changed.updatedAtUtc, isNotNull);
+      await wallet.lock();
+      await wallet.unlock();
+      await t.pumpAndSettle();
+      await t.tap(find.text('New Passport'));
+      await t.pumpAndSettle();
+      final dates = t.widget<DocSafeRecordDates>(
+        find.byType(DocSafeRecordDates),
+      );
+      expect(dates.created, original.createdAtUtc);
+      expect(dates.updated, changed.updatedAtUtc);
     },
   );
   testWidgets(
@@ -481,13 +616,17 @@ void main() {
       expect(find.text('User'), findsOneWidget);
       expect(find.text('Members'), findsOneWidget);
       final controls = [
-        'Sort documents',
         'Search trips',
         'Search documents',
         'Search members',
+        'Sort documents',
       ];
       final y = t.getCenter(find.byTooltip(controls.first)).dy;
+      var previousX = -1.0;
       for (final tooltip in controls) {
+        final x = t.getCenter(find.byTooltip(tooltip)).dx;
+        expect(x, greaterThan(previousX));
+        previousX = x;
         expect(t.getCenter(find.byTooltip(tooltip)).dy, closeTo(y, 1));
         expect(
           t.getSize(find.byTooltip(tooltip)).width,
@@ -510,7 +649,7 @@ void main() {
     'expanded traveller sections do not add divider lines below a new trip name',
     (t) async {
       await show(t);
-      await t.tap(find.byTooltip('Create trip'));
+      await tapWalletAction(t, 'Create trip');
       await t.pumpAndSettle();
       final heading = find.text('Traveller IDs');
       final info = find.byTooltip('About traveller IDs');
@@ -548,7 +687,7 @@ void main() {
     'custom folder is inside Document menu and has member tags without traveller IDs',
     (t) async {
       await show(t, sources: true);
-      await t.tap(find.byTooltip('Add document'));
+      await tapWalletAction(t, 'Add document');
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('Create custom folder'));
       await t.pumpAndSettle();
@@ -572,7 +711,7 @@ void main() {
     'backgrounding a creation draft no longer locks even after the old grace interval',
     (t) async {
       await show(t);
-      await t.tap(find.byTooltip('Create trip'));
+      await tapWalletAction(t, 'Create trip');
       await t.pumpAndSettle();
       await t.enterText(
         find.byKey(const ValueKey('tripName')),

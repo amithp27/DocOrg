@@ -421,7 +421,12 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         bottomNavigationBar: visible && editing
             ? SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  padding: EdgeInsets.fromLTRB(
+                    0,
+                    12,
+                    0,
+                    12 + MediaQuery.viewInsetsOf(context).bottom,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

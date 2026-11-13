@@ -1,3 +1,5 @@
+import 'support/wallet_actions.dart';
+
 import 'dart:typed_data';
 
 import 'package:docorg/dev/enrolled_wallet_page.dart';
@@ -185,7 +187,7 @@ void main() {
     tester,
   ) async {
     await show(tester);
-    await tester.tap(find.byTooltip('Add generated document'));
+    await tapWalletAction(tester, 'Add generated document');
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('generatedFriendlyName')),
@@ -205,11 +207,11 @@ void main() {
       await show(tester);
       expect(find.text('No documents yet'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.byTooltip('Add generated document'),
+        find.byTooltip('Add to wallet'),
         -160,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.byTooltip('Add generated document'));
+      await tapWalletAction(tester, 'Add generated document');
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('generatedFriendlyName')),
@@ -324,7 +326,7 @@ void main() {
     await tester.pump(const Duration(minutes: 2));
     expect(wallet.phase, ExperimentalWalletPhase.ready);
   });
-  testWidgets('fingerprint action stays near the bottom of a locked phone', (
+  testWidgets('clear lock action stays near the bottom of a locked phone', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -352,11 +354,11 @@ void main() {
     (tester) async {
       await show(tester);
       await tester.scrollUntilVisible(
-        find.byTooltip('Add generated document'),
+        find.byTooltip('Add to wallet'),
         -160,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.byTooltip('Add generated document'));
+      await tapWalletAction(tester, 'Add generated document');
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('generatedFriendlyName'));
       await tester.enterText(field, 'Generated private title');
@@ -402,11 +404,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.scrollUntilVisible(
-        find.byTooltip('Add generated document'),
+        find.byTooltip('Add to wallet'),
         -160,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.byTooltip('Add generated document'));
+      await tapWalletAction(tester, 'Add generated document');
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },

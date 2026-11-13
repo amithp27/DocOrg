@@ -82,6 +82,10 @@ void main() {
         }
         expect(find.byType(ExperimentalEnrolledWalletPage), findsOneWidget);
         await save('wallet-${size.width.toInt()}');
+        await tester.tap(find.byTooltip('Add to wallet'));
+        await save('wallet-add-${size.width.toInt()}');
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('User'));
 
         await save('profile-${size.width.toInt()}');
@@ -107,6 +111,26 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byType(BackButton).first);
         await tester.pumpAndSettle();
+
+        final page = tester.widget<ExperimentalEnrolledWalletPage>(
+          find.byType(ExperimentalEnrolledWalletPage),
+        );
+        final original = page.controller.reviewedListing!.documents.singleWhere(
+          (doc) => doc.name == 'Family insurance',
+        );
+        await page.controller.renameDocument(
+          documentId: original.documentId,
+          reviewedHead: page.controller.reviewedListing!.head,
+          name: 'Family insurance updated',
+          action: page.controller.beginAction(),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Family insurance updated'));
+        await save('document-updated-${size.width.toInt()}');
+        await tester.tap(find.byType(BackButton).first);
+        await tester.pumpAndSettle();
+        await page.controller.lock();
+        await save('unlock-${size.width.toInt()}');
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.runAsync(

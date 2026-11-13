@@ -102,8 +102,9 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage).also { it.entryOnlySession = entryOnlySession }
+        // Synthetic test UID only: permit layout screenshots of generated data.
+        if (!rootBridge.isIsolatedWorkflowTest) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         archives = ExperimentalArchiveDestinationBridge(this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.archive_destination"),rootBridge)
         recoveryFiles=ExperimentalRecoveryFileBridge(this,

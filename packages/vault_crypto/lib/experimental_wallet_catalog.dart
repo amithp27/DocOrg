@@ -86,6 +86,7 @@ final class ExperimentalCatalogDocument {
     required this.name,
     required this.kind,
     required this.createdAtUtc,
+    this.updatedAtUtc,
     required Set<String> personIds,
     required List<ExperimentalCatalogAsset> assets,
     String? customTypeName,
@@ -103,6 +104,10 @@ final class ExperimentalCatalogDocument {
         !createdAtUtc.isUtc ||
         createdAtUtc.millisecondsSinceEpoch < 0 ||
         createdAtUtc.millisecondsSinceEpoch > 253402300799999 ||
+        (updatedAtUtc != null &&
+            (!updatedAtUtc!.isUtc ||
+                updatedAtUtc!.isBefore(createdAtUtc) ||
+                updatedAtUtc!.millisecondsSinceEpoch > 253402300799999)) ||
         personIds.isEmpty ||
         personIds.length > 32 ||
         (kind.isPersonalIdentity && personIds.length != 1) ||
@@ -115,6 +120,9 @@ final class ExperimentalCatalogDocument {
   final String name;
   final ExperimentalDocumentKind kind;
   final DateTime createdAtUtc;
+
+  /// Null for records whose last edit time was never captured.
+  final DateTime? updatedAtUtc;
   final String? customTypeName;
   final Set<String> personIds;
   final List<ExperimentalCatalogAsset> assets;
@@ -394,6 +402,7 @@ final class ExperimentalWalletCatalogSession {
   );
   static const maxPlaintextBytes = 65536, maxDocuments = 128, maxAssets = 512;
   static const headBytes = 129;
+  static const maximumCatalogVersion = 7;
   final SodiumSumo _sodium;
   final Uint8List _vault;
   final SecureKey _catalogKey, _headKey;
@@ -593,11 +602,14 @@ final class ExperimentalWalletCatalogSession {
         : household == null
         ? 1
         : 2;
-    final extended = documents.any(
-      (doc) =>
-          doc.customTypeName != null ||
-          doc.assets.any((asset) => asset.fileMetadata != null),
-    );
+    final updatedDates = documents.any((doc) => doc.updatedAtUtc != null);
+    final extended =
+        updatedDates ||
+        documents.any(
+          (doc) =>
+              doc.customTypeName != null ||
+              doc.assets.any((asset) => asset.fileMetadata != null),
+        );
     final output = _Writer();
     try {
       if (extended) output.u8(baseVersion);
@@ -632,6 +644,12 @@ final class ExperimentalWalletCatalogSession {
       for (final doc in documents) {
         output.bytes(doc._id);
         output.u64(doc.createdAtUtc.millisecondsSinceEpoch);
+        if (updatedDates) {
+          output.u8(doc.updatedAtUtc == null ? 0 : 1);
+          if (doc.updatedAtUtc != null) {
+            output.u64(doc.updatedAtUtc!.millisecondsSinceEpoch);
+          }
+        }
         output.u8(_kinds.indexOf(doc.kind) + 1);
         output.text(doc.name);
         if (extended) output.text(doc.customTypeName ?? '');
@@ -665,7 +683,11 @@ final class ExperimentalWalletCatalogSession {
           0x53,
           0x57,
           0x43,
-          extended ? 6 : baseVersion,
+          updatedDates
+              ? 7
+              : extended
+              ? 6
+              : baseVersion,
           ..._vault,
           ...snapshot,
           ...objectId,
@@ -774,10 +796,10 @@ final class ExperimentalWalletCatalogSession {
     rejectExperimentalFutureStorageHeader(
       bytes: encoded,
       magic: const [0x44, 0x53, 0x57, 0x43],
-      maximumVersion: 6,
+      maximumVersion: maximumCatalogVersion,
       component: ExperimentalStorageComponent.catalog,
     );
-    if (version < 1 || version > 6)
+    if (version < 1 || version > maximumCatalogVersion)
       throw const FormatException(
         'Unsupported catalog version; preserve wallet',
       );
@@ -816,7 +838,7 @@ final class ExperimentalWalletCatalogSession {
     final (version, plain) = _openCatalogPlain(head, encoded);
     try {
       final reader = _Reader(plain);
-      final baseVersion = version == 6 ? reader.u8() : version;
+      final baseVersion = version >= 6 ? reader.u8() : version;
       if (baseVersion < 1 || baseVersion > 5)
         throw const FormatException('Catalog base version');
       if (baseVersion < 4) {
@@ -876,7 +898,7 @@ final class ExperimentalWalletCatalogSession {
     final keys = <SecureKey>[];
     try {
       final reader = _Reader(plain);
-      final baseVersion = version == 6 ? reader.u8() : version;
+      final baseVersion = version >= 6 ? reader.u8() : version;
       if (baseVersion < 1 || baseVersion > 5)
         throw const FormatException('Catalog base version');
       ExperimentalPrivateHousehold? household;
@@ -937,13 +959,28 @@ final class ExperimentalWalletCatalogSession {
         throw const FormatException('Catalog document limit');
       final documents = <ExperimentalCatalogDocument>[];
       for (var i = 0; i < count; i++) {
-        final docId = reader.bytes(16), time = reader.u64(), kind = reader.u8();
+        final docId = reader.bytes(16), time = reader.u64();
+        DateTime? updated;
+        if (version >= 7) {
+          final marker = reader.u8();
+          if (marker != 0 && marker != 1) {
+            throw const FormatException('Document update marker');
+          }
+          if (marker == 1) {
+            final value = reader.u64();
+            if (value < time || value > 253402300799999) {
+              throw const FormatException('Document update bounds');
+            }
+            updated = DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
+          }
+        }
+        final kind = reader.u8();
         if (kind < 1 || kind > _kinds.length)
           throw const FormatException('Unknown document kind');
         if (baseVersion < 3 && kind > 12)
           throw const FormatException('Travel type requires new schema');
         final name = reader.text(480);
-        final customTypeName = version == 6 ? reader.optionalText(320) : '';
+        final customTypeName = version >= 6 ? reader.optionalText(320) : '';
         if (customTypeName.isNotEmpty &&
             customTypeName != experimentalDocumentTypeName(customTypeName))
           throw const FormatException('Noncanonical custom type');
@@ -976,7 +1013,7 @@ final class ExperimentalWalletCatalogSession {
             secret.fillRange(0, secret.length, 0);
           }
           ExperimentalDocumentFileMetadata? fileMetadata;
-          if (version == 6) {
+          if (version >= 6) {
             final length = reader.u32();
             if (length > ExperimentalDocumentFileMetadata.maxEncodedBytes)
               throw const FormatException('File metadata bounds');
@@ -1009,6 +1046,7 @@ final class ExperimentalWalletCatalogSession {
               time,
               isUtc: true,
             ),
+            updatedAtUtc: updated,
             personIds: people,
             assets: assets,
           ),

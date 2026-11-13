@@ -23,6 +23,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
     this.compactFilters = false,
     this.showPersonFilter = true,
     this.sortIconOnly = false,
+    this.sortLast = false,
     this.actions = const [],
   });
   final TextEditingController controller;
@@ -33,7 +34,8 @@ class DocSafeDocumentSearch extends StatelessWidget {
       newestFirst,
       compactFilters,
       showPersonFilter,
-      sortIconOnly;
+      sortIconOnly,
+      sortLast;
   final List<Widget> actions;
   final WrapAlignment filterAlignment;
   final ValueChanged<bool> onSortChanged;
@@ -41,6 +43,17 @@ class DocSafeDocumentSearch extends StatelessWidget {
   final String? personId, type;
   final ValueChanged<String?>? onPersonChanged, onTypeChanged;
   final Widget? trailing;
+
+  Widget get _sortControl => _SearchFilter(
+    compact: compactFilters,
+    tooltip: 'Sort documents',
+    iconOnly: sortIconOnly,
+    icon: Icons.sort_rounded,
+    label: newestFirst ? 'Newest first' : 'Oldest first',
+    value: newestFirst ? 'new' : 'old',
+    choices: const {'new': 'Newest first', 'old': 'Oldest first'},
+    onSelected: !enabled ? null : (value) => onSortChanged(value == 'new'),
+  );
 
   @override
   Widget build(BuildContext context) => Column(
@@ -110,18 +123,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
                   ? null
                   : (value) => onTypeChanged!(value.isEmpty ? null : value),
             ),
-          _SearchFilter(
-            compact: compactFilters,
-            tooltip: 'Sort documents',
-            iconOnly: sortIconOnly,
-            icon: Icons.sort_rounded,
-            label: newestFirst ? 'Newest first' : 'Oldest first',
-            value: newestFirst ? 'new' : 'old',
-            choices: const {'new': 'Newest first', 'old': 'Oldest first'},
-            onSelected: !enabled
-                ? null
-                : (value) => onSortChanged(value == 'new'),
-          ),
+          if (!sortLast) _sortControl,
           if (personId != null || type != null)
             IconButton(
               tooltip: 'Reset filters',
@@ -135,6 +137,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
             ),
           ...actions,
           ?trailing,
+          if (sortLast) _sortControl,
         ],
       ),
     ],

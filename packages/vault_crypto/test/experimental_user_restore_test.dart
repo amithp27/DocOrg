@@ -202,45 +202,103 @@ void main() {
             destination ?? anything,
           );
 
-  test('saved kit and single-pass archive restore a new enrollment without original root', () async {
-    original.root!.fillRange(0, 32, 0);
-    original.root = null;
-    original.record = null;
-    original.data!.files.clear();
-    original.data = null;
-    final job = create();
-    final locator = await job.start();
-    expect(locator, fresh.memory.enrollmentId);
-    expect(job.phase, ExperimentalUserRestorePhase.complete);
-    expect(fresh.memory.data!.head, head);
-    expect(fresh.received, everyElement(0));
-    expect(archive.opens, 1);
-    expect(archive.closes, 1);
-    expect(key.file, saved);
-    expect(job.isBusy, isFalse);
-    expect(fresh.memory.wraps, 1);
-    final reopened = MemoryPort()
-      ..root = Uint8List.fromList(fresh.memory.root!)
-      ..record = Uint8List.fromList(fresh.memory.record!)
-      ..data = fresh.memory.data;
-    try {
-      final session = await ExperimentalEnrolledWalletSession.unlock(
-        port: reopened,
-        locator: locator!,
-        registerKeyRevocation: (_) {},
-      );
-      try {
-        expect(
-          (await session.documents()).documents.single.name,
-          'Generated.bin',
-        );
-      } finally {
-        await session.close();
-      }
-    } finally {
-      reopened.dispose();
-    }
-  });
+  for (final withUpdate in [false, true]) {
+    test(
+      'saved kit and single-pass archive restore ${withUpdate ? 'V7 Updated' : 'legacy'} without original root',
+      () async {
+        DateTime? updated, created;
+        if (withUpdate) {
+          final session = await ExperimentalEnrolledWalletSession.unlock(
+            port: original,
+            locator: original.enrollmentId!,
+            registerKeyRevocation: (_) {},
+          );
+          try {
+            final before = await session.documents();
+            final doc = before.documents.single;
+            await session.renameDocument(
+              documentId: doc.documentId,
+              reviewedHead: before.head,
+              name: 'Updated generated document',
+            );
+            final listing = await session.documents();
+            updated = listing.documents.single.updatedAtUtc;
+            created = doc.createdAtUtc;
+            expect(updated, isNotNull);
+            head = Uint8List.fromList(listing.head);
+            final entry = listing.recovery!.entries.single;
+            final kit = ExperimentalRecoveryKitCodec.decode(
+              sodium: sodium,
+              encoded: saved,
+            );
+            final secret = kit.takeSecret(), destination = Destination();
+            kit.dispose();
+            try {
+              await session.exportRetainedArchive(
+                reviewedHead: head,
+                recoveryKey: secret,
+                envelopeId: entry.envelopeId,
+                recoveryEnvelope: entry.recoveryEnvelope,
+                requireRegisteredEnvelope: true,
+                createDestination:
+                    ({required isCurrent, required registerOwner}) async {
+                      registerOwner(destination);
+                      return destination;
+                    },
+              );
+              wire = destination.bytes;
+            } finally {
+              secret.dispose();
+            }
+          } finally {
+            await session.close();
+          }
+          await archive.close();
+          archive = Source(() => Stream.value(Uint8List.fromList(wire)));
+        }
+        original.root!.fillRange(0, 32, 0);
+        original.root = null;
+        original.record = null;
+        original.data!.files.clear();
+        original.data = null;
+        final job = create();
+        final locator = await job.start();
+        expect(locator, fresh.memory.enrollmentId);
+        expect(job.phase, ExperimentalUserRestorePhase.complete);
+        expect(fresh.memory.data!.head, head);
+        expect(fresh.received, everyElement(0));
+        expect(archive.opens, 1);
+        expect(archive.closes, 1);
+        expect(key.file, saved);
+        expect(job.isBusy, isFalse);
+        expect(fresh.memory.wraps, 1);
+        final reopened = MemoryPort()
+          ..root = Uint8List.fromList(fresh.memory.root!)
+          ..record = Uint8List.fromList(fresh.memory.record!)
+          ..data = fresh.memory.data;
+        try {
+          final session = await ExperimentalEnrolledWalletSession.unlock(
+            port: reopened,
+            locator: locator!,
+            registerKeyRevocation: (_) {},
+          );
+          try {
+            final restored = (await session.documents()).documents.single;
+            expect(
+              restored.name,
+              withUpdate ? 'Updated generated document' : 'Generated.bin',
+            );
+            expect(restored.updatedAtUtc, updated);
+            if (withUpdate) expect(restored.createdAtUtc, created);
+          } finally {
+            await session.close();
+          }
+        } finally {
+          reopened.dispose();
+        }
+      },
+    );
+  }
   test(
     'key picker cancellation never chooses archive or reads a key',
     () async {

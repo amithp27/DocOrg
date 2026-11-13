@@ -6,6 +6,14 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name / group | Intent |
 | --- | --- |
+| Floating Add menu geometry / Back / stale action | Keep one 64 dp Add action and labelled Document/Trip choices; preserve wallet on dismissal and refuse stale creation callbacks. |
+| First-use Continue and trip/folder Save keyboard geometry | Keep persistence/navigation controls above Android IME and verify actual publication. |
+| Type dropdown native Back | Close only the open menu before allowing the document draft to close. |
+| Child replace / rename / delete return to trip | Reopen saved collections from authenticated current metadata without reviving stale editors. |
+| Updated timestamp V7 / old wire / malformed inputs / restore | Persist monotonic edit times, retain V1–V6 reads, reject corrupt/future formats and preserve source bytes. |
+| Actual Gradle isolated-test guards | Permit only the explicit distinct debug test UID and refuse release/wrong entry/malformed/duplicate defines. |
+| Permissionless Share receiver | Verify real selected-recipient bytes, refused write/persist grants and unchanged readback using generated images only. |
+| S24 generated workflows | Verify real native input/View/Edit/Download bytes/Share chooser/trip/family controls, scoped by the physical ledger. |
 | Explicit lock action | Make the tappable entry control clear and request authentication once. |
 | Latest name / Back / failed save / uncertain acknowledgement / whitespace | Coalesce rapid edits, preserve committed data, reconcile against authenticated catalog state and avoid redundant history writes. |
 | Invalid profile edit Keep editing / Use saved name | Prevent accidental abandonment while providing an explicit way to cancel an invalid draft. |

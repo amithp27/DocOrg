@@ -48,6 +48,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
   String? error, customTypeName;
   bool typeRefreshScheduled = false, searchingType = false, saving = false;
   final typeFocus = FocusNode();
+  final typeMenu = MenuController();
   bool get current =>
       !revoked &&
       widget.wallet.isCurrentAction(widget.action) &&
@@ -193,295 +194,316 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
               return tripDocumentKindLabel(a)
                   .compareTo(tripDocumentKindLabel(b));
             });
-      return Padding(
-        padding: EdgeInsets.only(bottom: bottom),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: ((size.height - bottom) * .9)
-                .clamp(100.0, size.height)
-                .toDouble(),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.generated
-                            ? 'Add generated document'
-                            : 'Add document',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (widget.generated)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8),
-                          child: Text(
-                            'Save creates a fictional test image. The name is its label.',
-                            style: TextStyle(fontSize: 12, color: muted),
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          if (typeMenu.isOpen) {
+            typeMenu.close();
+            typeFocus.unfocus();
+          } else {
+            Navigator.pop(context);
+          }
+        },
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottom),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: ((size.height - bottom) * .9)
+                  .clamp(100.0, size.height)
+                  .toDouble(),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.generated
+                              ? 'Add generated document'
+                              : 'Add document',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      if (!widget.generated && widget.sourceName != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            widget.sourceName!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12, color: muted),
+                        if (widget.generated)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8),
+                            child: Text(
+                              'Save creates a fictional test image. The name is its label.',
+                              style: TextStyle(fontSize: 12, color: muted),
+                            ),
                           ),
-                        ),
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Listener(
-                              onPointerDown: (_) {
-                                if (!searchingType) {
-                                  FocusManager.instance.primaryFocus?.unfocus();
-                                }
-                              },
-                              child: DropdownMenu<ExperimentalDocumentKind>(
-                                key: const ValueKey('storedDocumentType'),
-                                controller: typeSearch,
-                                initialSelection: kind,
-                                enableFilter: true,
-                                enableSearch: true,
-                                requestFocusOnTap: searchingType,
-                                selectOnly: !searchingType,
-                                focusNode: typeFocus,
-                                menuHeight: 320,
-                                expandedInsets: EdgeInsets.zero,
-                                label: const Text('Document type'),
-                                dropdownMenuEntries: [
-                                  for (final choice in choices)
-                                    DropdownMenuEntry(
-                                      value: choice,
-                                      leadingIcon: Icon(
-                                        docSafeDocumentIcon(choice),
-                                      ),
-                                      label: tripDocumentKindLabel(choice),
-                                    ),
-                                ],
-                                onSelected: (value) {
-                                  if (value == null) return;
-                                  typeFocus.unfocus();
-                                  setState(() {
-                                    searchingType = false;
-                                    kind = value;
-                                    customTypeName = null;
-                                    if (kind.isPersonalIdentity &&
-                                        people.length != 1) {
-                                      people.clear();
-                                    }
-                                  });
+                        if (!widget.generated && widget.sourceName != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              widget.sourceName!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: muted,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 24),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Listener(
+                                onPointerDown: (_) {
+                                  if (!searchingType) {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
+                                  }
                                 },
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Search document types',
-                            icon: const Icon(Icons.search_rounded),
-                            onPressed: () {
-                              setState(() => searchingType = true);
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (mounted && current) {
-                                  typeFocus.requestFocus();
-                                  typeSearch.selection = TextSelection(
-                                    baseOffset: 0,
-                                    extentOffset: typeSearch.text.length,
-                                  );
-                                }
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                      if (customTypeName != null) ...[
-                        const SizedBox(height: 12),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: InputChip(
-                            label: Text(customTypeName!),
-                            onDeleted: () =>
-                                setState(() => customTypeName = null),
-                            deleteButtonTooltipMessage:
-                                'Clear custom document type',
-                          ),
-                        ),
-                      ],
-                      if (typeSearch.text.trim().isNotEmpty &&
-                          !choices.any(
-                            (choice) => tripDocumentKindLabel(choice)
-                                .toLowerCase()
-                                .contains(typeSearch.text.trim().toLowerCase()),
-                          )) ...[
-                        const SizedBox(height: 12),
-                        for (final label
-                            in ({
-                                      for (final doc
-                                          in widget
-                                              .wallet
-                                              .reviewedListing!
-                                              .documents)
-                                        if (doc.customTypeName != null &&
-                                            !isProfilePortrait(doc) &&
-                                            !isReservedPortraitType(
-                                              doc.customTypeName!,
-                                            ))
-                                          doc.customTypeName!,
-                                    }
-                                    .where(
-                                      (name) => name.toLowerCase().contains(
-                                        typeSearch.text.trim().toLowerCase(),
+                                child: DropdownMenu<ExperimentalDocumentKind>(
+                                  key: const ValueKey('storedDocumentType'),
+                                  controller: typeSearch,
+                                  menuController: typeMenu,
+                                  initialSelection: kind,
+                                  enableFilter: true,
+                                  enableSearch: true,
+                                  requestFocusOnTap: searchingType,
+                                  selectOnly: !searchingType,
+                                  focusNode: typeFocus,
+                                  menuHeight: 320,
+                                  expandedInsets: EdgeInsets.zero,
+                                  label: const Text('Document type'),
+                                  dropdownMenuEntries: [
+                                    for (final choice in choices)
+                                      DropdownMenuEntry(
+                                        value: choice,
+                                        leadingIcon: Icon(
+                                          docSafeDocumentIcon(choice),
+                                        ),
+                                        label: tripDocumentKindLabel(choice),
                                       ),
-                                    )
-                                    .toList()
-                                  ..sort())
-                                .take(5))
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: ActionChip(
-                              avatar: const Icon(
-                                Icons.label_outline_rounded,
-                                size: 18,
-                              ),
-                              label: Text(label),
-                              onPressed: () => selectCustomType(label),
-                            ),
-                          ),
-                        if (!widget.wallet.reviewedListing!.documents.any(
-                          (doc) =>
-                              !isProfilePortrait(doc) &&
-                              doc.customTypeName?.toLowerCase() ==
-                                  typeSearch.text.trim().toLowerCase(),
-                        ))
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'New type: ${typeSearch.text.trim()}',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: muted,
-                                  ),
+                                  ],
+                                  onSelected: (value) {
+                                    if (value == null) return;
+                                    typeFocus.unfocus();
+                                    setState(() {
+                                      searchingType = false;
+                                      kind = value;
+                                      customTypeName = null;
+                                      if (kind.isPersonalIdentity &&
+                                          people.length != 1) {
+                                        people.clear();
+                                      }
+                                    });
+                                  },
                                 ),
                               ),
-                              DocSafeIconAction(
-                                icon: Icons.add_rounded,
-                                label: 'Type',
-                                tooltip: 'Add document type',
-                                onPressed: () =>
-                                    selectCustomType(typeSearch.text),
-                              ),
-                            ],
-                          ),
-                      ],
-                      const SizedBox(height: 20),
-                      TextField(
-                        key: const ValueKey('generatedFriendlyName'),
-                        controller: name,
-                        maxLength: 120,
-                        decoration: const InputDecoration(
-                          labelText: 'Friendly name (optional)',
-                          counterText: '',
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      const Text(
-                        'Belongs to',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final person in widget.people.entries)
-                            DocSafePerson(
-                              wallet: widget.wallet,
-                              personId: person.key,
-                              name: person.value,
-                              selected: people.contains(person.key),
-                              onTap:
-                                  people.length >= 32 &&
-                                      !people.contains(person.key) &&
-                                      !kind.isPersonalIdentity
-                                  ? null
-                                  : () => setState(() {
-                                      final value = !people.contains(
-                                        person.key,
-                                      );
-                                      if (kind.isPersonalIdentity) {
-                                        people
-                                          ..clear()
-                                          ..add(person.key);
-                                      } else if (value) {
-                                        people.add(person.key);
-                                      } else {
-                                        people.remove(person.key);
-                                      }
-                                    }),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      if (widget.generated)
-                        const Wrap(
-                          spacing: 20,
-                          children: [
-                            DocSafeIconAction(
-                              icon: Icons.folder_open_rounded,
-                              label: 'Select',
-                              tooltip: 'File selection not connected',
-                            ),
-                            DocSafeIconAction(
-                              icon: Icons.photo_camera_outlined,
-                              label: 'Capture',
-                              tooltip: 'Camera not connected',
+                            IconButton(
+                              tooltip: 'Search document types',
+                              icon: const Icon(Icons.search_rounded),
+                              onPressed: () {
+                                setState(() => searchingType = true);
+                                WidgetsBinding.instance.addPostFrameCallback((
+                                  _,
+                                ) {
+                                  if (mounted && current) {
+                                    typeFocus.requestFocus();
+                                    typeSearch.selection = TextSelection(
+                                      baseOffset: 0,
+                                      extentOffset: typeSearch.text.length,
+                                    );
+                                  }
+                                });
+                              },
                             ),
                           ],
                         ),
-                      if (error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            error!,
-                            style: const TextStyle(color: muted),
+                        if (customTypeName != null) ...[
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: InputChip(
+                              label: Text(customTypeName!),
+                              onDeleted: () =>
+                                  setState(() => customTypeName = null),
+                              deleteButtonTooltipMessage:
+                                  'Clear custom document type',
+                            ),
+                          ),
+                        ],
+                        if (typeSearch.text.trim().isNotEmpty &&
+                            !choices.any(
+                              (choice) => tripDocumentKindLabel(choice)
+                                  .toLowerCase()
+                                  .contains(
+                                    typeSearch.text.trim().toLowerCase(),
+                                  ),
+                            )) ...[
+                          const SizedBox(height: 12),
+                          for (final label
+                              in ({
+                                        for (final doc
+                                            in widget
+                                                .wallet
+                                                .reviewedListing!
+                                                .documents)
+                                          if (doc.customTypeName != null &&
+                                              !isProfilePortrait(doc) &&
+                                              !isReservedPortraitType(
+                                                doc.customTypeName!,
+                                              ))
+                                            doc.customTypeName!,
+                                      }
+                                      .where(
+                                        (name) => name.toLowerCase().contains(
+                                          typeSearch.text.trim().toLowerCase(),
+                                        ),
+                                      )
+                                      .toList()
+                                    ..sort())
+                                  .take(5))
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: ActionChip(
+                                avatar: const Icon(
+                                  Icons.label_outline_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(label),
+                                onPressed: () => selectCustomType(label),
+                              ),
+                            ),
+                          if (!widget.wallet.reviewedListing!.documents.any(
+                            (doc) =>
+                                !isProfilePortrait(doc) &&
+                                doc.customTypeName?.toLowerCase() ==
+                                    typeSearch.text.trim().toLowerCase(),
+                          ))
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'New type: ${typeSearch.text.trim()}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: muted,
+                                    ),
+                                  ),
+                                ),
+                                DocSafeIconAction(
+                                  icon: Icons.add_rounded,
+                                  label: 'Type',
+                                  tooltip: 'Add document type',
+                                  onPressed: () =>
+                                      selectCustomType(typeSearch.text),
+                                ),
+                              ],
+                            ),
+                        ],
+                        const SizedBox(height: 20),
+                        TextField(
+                          key: const ValueKey('generatedFriendlyName'),
+                          controller: name,
+                          maxLength: 120,
+                          decoration: const InputDecoration(
+                            labelText: 'Friendly name (optional)',
+                            counterText: '',
                           ),
                         ),
-                    ],
+                        const SizedBox(height: 32),
+                        const Text(
+                          'Belongs to',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final person in widget.people.entries)
+                              DocSafePerson(
+                                wallet: widget.wallet,
+                                personId: person.key,
+                                name: person.value,
+                                selected: people.contains(person.key),
+                                onTap:
+                                    people.length >= 32 &&
+                                        !people.contains(person.key) &&
+                                        !kind.isPersonalIdentity
+                                    ? null
+                                    : () => setState(() {
+                                        final value = !people.contains(
+                                          person.key,
+                                        );
+                                        if (kind.isPersonalIdentity) {
+                                          people
+                                            ..clear()
+                                            ..add(person.key);
+                                        } else if (value) {
+                                          people.add(person.key);
+                                        } else {
+                                          people.remove(person.key);
+                                        }
+                                      }),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        if (widget.generated)
+                          const Wrap(
+                            spacing: 20,
+                            children: [
+                              DocSafeIconAction(
+                                icon: Icons.folder_open_rounded,
+                                label: 'Select',
+                                tooltip: 'File selection not connected',
+                              ),
+                              DocSafeIconAction(
+                                icon: Icons.photo_camera_outlined,
+                                label: 'Capture',
+                                tooltip: 'Camera not connected',
+                              ),
+                            ],
+                          ),
+                        if (error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(
+                              error!,
+                              style: const TextStyle(color: muted),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      DocSafeIconAction(
-                        icon: Icons.save_outlined,
-                        label: 'Save',
-                        tooltip: widget.generated
-                            ? 'Save generated document'
-                            : 'Save document',
-                        onPressed: people.isEmpty || saving ? null : save,
-                      ),
-                    ],
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        DocSafeIconAction(
+                          icon: Icons.save_outlined,
+                          label: 'Save',
+                          tooltip: widget.generated
+                              ? 'Save generated document'
+                              : 'Save document',
+                          onPressed: people.isEmpty || saving ? null : save,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );

@@ -16,6 +16,21 @@ check(sourcePilotValues.all { it == "DOCSAFE_SOURCE_PILOT=true" || it == "DOCSAF
 }
 val sourcePilotRequested = sourcePilotValues.singleOrNull() == "DOCSAFE_SOURCE_PILOT=true"
 
+// Explicitly authorized unattended tests: a DIFFERENT Android UID/data/Keystore.
+// Never enable this for the normal package, arbitrary entries or release tasks.
+val isolatedAuthValues = project.findProperty("dart-defines")?.toString()
+    ?.split(',')?.filter { it.isNotBlank() }?.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }?.filter { it.startsWith("DOCSAFE_ISOLATED_TEST_AUTH=") }.orEmpty()
+check(isolatedAuthValues.size <= 1 && isolatedAuthValues.all {
+    it == "DOCSAFE_ISOLATED_TEST_AUTH=true" || it == "DOCSAFE_ISOLATED_TEST_AUTH=false"
+}) { "Invalid isolated workflow authentication configuration" }
+val isolatedAuthRequested = isolatedAuthValues.singleOrNull() == "DOCSAFE_ISOLATED_TEST_AUTH=true"
+check(!isolatedAuthRequested || gradle.startParameter.taskNames.none {
+    it.contains("release", ignoreCase = true) || it.contains("profile", ignoreCase = true)
+}) { "Isolated workflow authentication is debug-only" }
+
+
 android {
     namespace = "dev.docorg.docorg"
     compileSdk = flutter.compileSdkVersion
@@ -29,6 +44,8 @@ android {
 
     defaultConfig {
         buildConfigField("boolean", "DOCSAFE_SOURCE_PILOT", "false")
+        buildConfigField("boolean", "DOCSAFE_ISOLATED_TEST_AUTH", "false")
+        manifestPlaceholders["docSafeLabel"] = "DocSafe"
         buildConfigField("boolean", "DOCSAFE_ENTRY_ONLY_SESSION", "false")
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "dev.docorg.docorg"
@@ -50,6 +67,14 @@ android {
             // Normal preview/debug probes keep MainActivity as their default launcher.
             val generatedWallet = project.findProperty("target")?.toString()
                 ?.replace('\\', '/')?.substringAfterLast('/') == "enrolled_wallet_main.dart"
+            check(!isolatedAuthRequested || (generatedWallet && sourcePilotRequested)) {
+                "Isolated workflow authentication requires the explicit source-pilot wallet target"
+            }
+            if (isolatedAuthRequested) {
+                applicationIdSuffix = ".workflowtest"
+                manifestPlaceholders["docSafeLabel"] = "DocSafe Test"
+            }
+            buildConfigField("boolean", "DOCSAFE_ISOLATED_TEST_AUTH", isolatedAuthRequested.toString())
             check(!sourcePilotRequested || generatedWallet) {
                 "Document-input pilot requires the enrolled wallet developer target"
             }

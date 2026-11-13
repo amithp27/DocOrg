@@ -15,7 +15,7 @@ Catalogs without these optional values retain the existing1–5 serialization. A
 
 No nested base6, unbounded optional text, trailing fields or inferred metadata is allowed. Existing64KiB total plaintext/document/asset/key/history limits still apply and win over individual field bounds. Preflight seals the same optional values before reading a large input, so a metadata-capacity refusal consumes no file bytes. The cipher, payload framing, random IDs, key derivation and publication protocol are unchanged.
 
-Readers retain versions1–5 and report absent facts as unknown. Versions above6 refuse through the existing compatibility path without creating/resetting a wallet. An older reader whose maximum is5 refuses6; this is not downgrade conversion. Authenticated ancestry inspection reads the base prefix before its existing bounded history fields and does not start reading historical payloads or unwrapping their content keys. Whole-body verification still validates all optional records.
+Readers retain versions1–5 and report absent facts as unknown. The current reader additionally accepts [V7 Updated timestamps](../decisions/document-update-timestamps.md); versions above7 refuse without creating/resetting a wallet. This section describes the original V6 addition. An older reader whose maximum is5 refuses6; this is not downgrade conversion. Authenticated ancestry inspection reads the base prefix before its existing bounded history fields and does not start reading historical payloads or unwrapping their content keys. Whole-body verification still validates all optional records.
 
 ## Preservation and user flows
 

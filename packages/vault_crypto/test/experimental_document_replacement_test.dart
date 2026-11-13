@@ -218,6 +218,12 @@ void main() {
       expect(doc.kind, ExperimentalDocumentKind.insurance);
       expect(doc.personIds, {'self', 'family'});
       expect(doc.createdAtUtc, created);
+      expect(doc.updatedAtUtc, isNotNull);
+      expect(doc.updatedAtUtc!.isBefore(created), isFalse);
+      expect(
+        docs.singleWhere((d) => hex(d.documentId) == hex(id(11))).updatedAtUtc,
+        isNull,
+      );
       expect(doc.assets.length, 2);
       expect(doc.assets[0].payloadId, isNot(id(101)));
       expect(

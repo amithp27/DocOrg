@@ -33,6 +33,11 @@ import javax.crypto.SecretKeyFactory
 class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private val channel: MethodChannel,
     private val invalidateStorage: (((Exception?) -> Unit) -> Unit) = { complete -> complete(null) }) {
     var entryOnlySession = false
+    // The ordinary app NEVER enters this branch. Separate UID and Keystore only.
+    private val isolatedWorkflowAuth = BuildConfig.DEBUG && BuildConfig.DOCSAFE_ISOLATED_TEST_AUTH &&
+        activity.packageName == "dev.docorg.docorg.workflowtest"
+
+    internal val isIsolatedWorkflowTest get() = isolatedWorkflowAuth
     companion object { private val instances = java.util.concurrent.atomic.AtomicInteger(0) }
     private data class Owned(val vault: ByteArray, val keyId: ByteArray, val alias: String, val backing: String,
         val enrollment: String? = null, val registry: ExperimentalEnrollmentRegistry? = null,
@@ -52,7 +57,10 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     @Volatile private var destroyed = false
     @Volatile private var resumed = false
     private val allowed: Int get() = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
-    init { instances.incrementAndGet(); channel.setMethodCallHandler(::handle) }
+    init {
+        check(!BuildConfig.DOCSAFE_ISOLATED_TEST_AUTH || isolatedWorkflowAuth)
+        instances.incrementAndGet(); channel.setMethodCallHandler(::handle)
+    }
 
     private fun id(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
     private fun bytes(call: MethodCall, field: String, length: Int): ByteArray {
@@ -109,7 +117,8 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     private fun backing(key: SecretKey): String {
         val info = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java) as KeyInfo
         android.util.Log.i("DocSafeRootProbe", "POLICY auth=${info.isUserAuthenticationRequired} seconds=${info.userAuthenticationValidityDurationSeconds} hardwareAuth=${info.isUserAuthenticationRequirementEnforcedBySecureHardware} types=${info.userAuthenticationType}")
-        ExperimentalLocalRootPolicy.requirePerOperation(info.isUserAuthenticationRequired,
+        if (isolatedWorkflowAuth) check(!info.isUserAuthenticationRequired)
+        else ExperimentalLocalRootPolicy.requirePerOperation(info.isUserAuthenticationRequired,
             info.userAuthenticationValidityDurationSeconds,
             info.isUserAuthenticationRequirementEnforcedBySecureHardware, info.userAuthenticationType)
         @Suppress("DEPRECATION")
@@ -120,6 +129,7 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         } else if (info.isInsideSecureHardware) "hardware" else error("Hardware backing required by this probe")
     }
     private fun requireUnauthenticatedDenial(key: SecretKey, vault: ByteArray, keyId: ByteArray) {
+        if (isolatedWorkflowAuth) return // No genuine-auth acceptance in this test UID.
         try {
             val cipher = ExperimentalLocalRootEnvelope.encryption(key, vault, keyId)
             ExperimentalLocalRootEnvelope.finishEncryption(cipher, ByteArray(32), vault, keyId)
@@ -194,6 +204,10 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     }
     private fun authenticate(p: Pending, cipher: Cipher, complete: (Cipher) -> Unit) {
         if (!valid(p)) return
+        if (isolatedWorkflowAuth) {
+            try { complete(cipher) } catch (_: Exception) { fail(p, "authentication_failed") }
+            return
+        }
         val signal = CancellationSignal(); p.signal = signal
         BiometricPrompt.Builder(activity).setTitle(if (p.creating) "Protect test vault" else "Unlock test vault")
             .setSubtitle("DocSafe · generated data only").setAllowedAuthenticators(allowed).build()
@@ -359,11 +373,13 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
                             check(!existing.containsAlias(alias)) { "Existing key; preserve and recover" }
                         }
                         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-                        generator.init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                        val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                             .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                            .setUserAuthenticationRequired(true).setUserAuthenticationParameters(0,
-                                KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL).build())
+                        if (isolatedWorkflowAuth) spec.setUserAuthenticationRequired(false)
+                        else spec.setUserAuthenticationRequired(true).setUserAuthenticationParameters(0,
+                            KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
+                        generator.init(spec.build())
                         val secret = generator.generateKey()
                         val secured = item.copy(backing = backing(secret),registry=registry,reservation=reservation)
                         requireUnauthenticatedDenial(secret, vault, keyId)

@@ -344,11 +344,12 @@ void main() {
           ExperimentalCatalogDocument(
             documentId: id(5),
             name: 'Generated shared policy',
-            kind: version == 6
+            kind: version >= 6
                 ? ExperimentalDocumentKind.custom
                 : ExperimentalDocumentKind.insurance,
-            customTypeName: version == 6 ? 'Shared policy' : null,
+            customTypeName: version >= 6 ? 'Shared policy' : null,
             createdAtUtc: DateTime.utc(2026, 1, 1),
+            updatedAtUtc: version >= 7 ? DateTime.utc(2026, 2, 3) : null,
             personIds: version >= 2 ? {'self', 'family'} : {'self'},
             assets: [
               ExperimentalCatalogAsset(
@@ -356,7 +357,7 @@ void main() {
                 ciphertextBytes: payload.length,
                 digest: sodium.crypto.genericHash(message: payload, outLen: 32),
                 contentKey: content,
-                fileMetadata: version == 6
+                fileMetadata: version >= 6
                     ? ExperimentalDocumentFileMetadata(
                         sourceName: 'Generated policy.pdf',
                         declaredMediaType: 'application/pdf',
@@ -408,7 +409,7 @@ void main() {
       final opened = keys.openCatalog(selected, bytes.takeBytes());
       final doc = keys.documents(opened).single;
       expect(doc.name, 'Generated shared policy');
-      if (version == 6) {
+      if (version >= 6) {
         expect(doc.customTypeName, 'Shared policy');
         expect(
           doc.assets.single.fileMetadata!.sourceName,
@@ -416,6 +417,7 @@ void main() {
         );
       }
       expect(doc.createdAtUtc, DateTime.utc(2026, 1, 1));
+      expect(doc.updatedAtUtc, version >= 7 ? DateTime.utc(2026, 2, 3) : null);
       expect(doc.personIds, version >= 2 ? {'self', 'family'} : {'self'});
       if (version >= 2) {
         expect(
@@ -442,7 +444,7 @@ void main() {
     }
   }
 
-  for (var version = 1; version <= 6; version++) {
+  for (var version = 1; version <= 7; version++) {
     test(
       'schema $version native pinned copy preserves actual ciphertext and metadata without publishing a head',
       () async {

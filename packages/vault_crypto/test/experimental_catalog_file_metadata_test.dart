@@ -34,16 +34,19 @@ void main() {
   ExperimentalCatalogDocument document({
     bool metadata = true,
     bool custom = true,
+    DateTime? updated,
+    int number = 4,
   }) => ExperimentalCatalogDocument(
-    documentId: id(4),
+    documentId: id(number),
     name: 'Fictional agreement',
     kind: ExperimentalDocumentKind.custom,
     createdAtUtc: DateTime.utc(2026),
+    updatedAtUtc: updated,
     personIds: {'self'},
     customTypeName: custom ? 'Rental agreement' : null,
     assets: [
       ExperimentalCatalogAsset(
-        payloadId: id(5),
+        payloadId: id(number + 1),
         ciphertextBytes: 100,
         digest: Uint8List(32),
         contentKey: content,
@@ -127,6 +130,102 @@ void main() {
       },
     );
   }
+  for (var base = 1; base <= 5; base++) {
+    test(
+      'V7 nullable Updated preserves base$base, source facts and ancestry',
+      () {
+        final genesis = session.seal(
+          snapshotId: id(10),
+          catalogId: id(11),
+          documents: [],
+          historyGenesis: true,
+        );
+        final date = DateTime.utc(2027, 2, 3, 4, 5, 6, 789);
+        final encoded = session.seal(
+          snapshotId: id(12),
+          catalogId: id(13),
+          documents: [
+            document(updated: date),
+            document(number: 6),
+          ],
+          household: base == 2
+              ? ExperimentalPrivateHousehold(
+                  profile: ExperimentalPrivateProfile(),
+                )
+              : null,
+          trips: base == 3 ? ExperimentalPrivateTrips([]) : null,
+          previousHead: base >= 4 ? genesis.head : null,
+          recovery: base == 5
+              ? ExperimentalRecoveryRegistry(vaultId: id(1), registrations: [])
+              : null,
+        );
+        expect(encoded.catalog[4], 7);
+        final opened = session.openCatalog(
+          session.openHead(encoded.head),
+          encoded.catalog,
+        );
+        final docs = session.documents(opened);
+        expect(docs[0].updatedAtUtc, date);
+        expect(docs[1].updatedAtUtc, isNull);
+        expect(docs[0].createdAtUtc, DateTime.utc(2026));
+        expect(docs[0].customTypeName, 'Rental agreement');
+        expect(
+          docs[0].assets.single.fileMetadata!.sourceName,
+          'Fictional agreement.pdf',
+        );
+        expect(
+          session
+              .inspectAuthenticatedAncestry(
+                session.openHead(encoded.head),
+                encoded.catalog,
+              )
+              .tracksHistory,
+          base >= 4,
+        );
+        final resealed = session.seal(
+          snapshotId: id(14),
+          catalogId: id(15),
+          documents: docs,
+          previousHead: encoded.head,
+          household: session.household(opened),
+          trips: session.trips(opened),
+          recovery: session.recovery(opened),
+        );
+        final again = session.openCatalog(
+          session.openHead(resealed.head),
+          resealed.catalog,
+        );
+        expect(session.documents(again)[0].updatedAtUtc, date);
+        expect(session.documents(again)[1].updatedAtUtc, isNull);
+      },
+    );
+  }
+  test(
+    'V7 Updated alone includes empty extended fields and rejects invalid dates',
+    () {
+      final value = DateTime.utc(2026, 2);
+      final encoded = session.seal(
+        snapshotId: id(10),
+        catalogId: id(11),
+        documents: [document(metadata: false, custom: false, updated: value)],
+      );
+      expect(encoded.catalog[4], 7);
+      final decoded = session
+          .documents(
+            session.openCatalog(
+              session.openHead(encoded.head),
+              encoded.catalog,
+            ),
+          )
+          .single;
+      expect(decoded.updatedAtUtc, value);
+      expect(decoded.customTypeName, isNull);
+      expect(decoded.assets.single.fileMetadata, isNull);
+      expect(() => document(updated: DateTime.utc(2025)), throwsArgumentError);
+      expect(() => document(updated: DateTime(2027)), throwsArgumentError);
+      expect(() => document(updated: DateTime.utc(10000)), throwsArgumentError);
+    },
+  );
   test('no optional metadata retains old wire version and absent facts remain unknown', () {
     final encoded = session.seal(
       snapshotId: id(10),

@@ -1405,3 +1405,49 @@ Local public APK replaced atomically with4f15d57a98db905f2077d1011ad60a8f30c03e9
 ### Phone validation deferred by user
 
 User explicitly requested keeping phone checks for later. No device polling, installation or authentication requested. Prepared APK and completed automated/emulator evidence remain saved; physical validation is NOT_RUN/deferred. RESUME/checklist updated so a later session does not immediately request the phone again.
+
+
+### Physical validation resumed — isolated unattended test install
+
+User connected S24 and requested all mobile workflows; then stated no fingerprint availability and explicitly permitted temporary fingerprint disabling. Normal app2dad3142 locked; no protected key/policy changed. Created distinct debug UID/package dev.docorg.docorg.workflowtest, generated data only; native exact-package flag guard, debug-only/required-target build restrictions. Test keys do not require presence; real storage/encryption/input/view/export remain wired. Normal defaults retain authentication and screenshot protection. Original USB wake0 saved before temporary3. No agent/quota work.
+
+Native encrypted create/autosave/update/reopen, empty-name rejection/family gating, actual Android Select, self portrait gold→blue replacement/cancel, family staged gold photo/name/relationship save and hidden internal photos verified. Physical screenshot inspected. ADB-generated files needed explicit media indexing; one driver failure was missing optional PIL, replaced by actual visual inspection. Family heading semantics cover entire row so coordinate center missed the right-aligned Member icon; corrected to visually observed icon position, not a product Save failure.
+
+Found two actual phone defects: keyboard covered first-use Continue (RED/GREEN regression; bottom inset fixed), and Android Back with type menu open closed entire Add document form (RED reproduced; menu-controller/PopScope fix under test). User additionally requested removing routine Saved on this device text and duplicate line below full name; source adjusted, existing autosave tests adapted without removing backend assertions. Physical final rechecks still pending.
+
+
+### Phone pause; latest UX instructions
+
+User requested disconnecting temporarily and finishing changes offline. Restored original stay_on_while_plugged_in0 and verified; stopped only owned isolated test app. Normal app/data still unchanged. Phone native import of generated PNG with type search and friendly name, private View, and atomic name/member edit passed (M09–M11). Actual private preview and blue self/gold family portrait screenshots inspected. ADB Ctrl+A did not replace existing dropdown text; driver changed to bounded actual-character deletion, distinguished from a product search bug.
+
+User approved one large bold champagne-gold bottom-right + with Document/Trip symbols and micro-captions. Header now logo/User; home order Trips/Documents/Members/Sort. Profile permanent saved confirmation and underline removed; filled gold lock + Tap to unlock chosen for clarity. Actual Gradle guard checks6PASS (two positive, four expected refusals), no release/authentication acceptance. Tests now traverse the visible Add menu, with Back/stale-scope/64dp geometry and key/metadata regressions. Full current suite running; do not claim all mobile tests complete.
+
+
+### 13 November — resumed regular phone, genuine authentication and trip keyboard defect
+
+User explicitly resumed phone testing; original wake0 retained, temporary3 active. Normal APK8f33d08a (85,176,169bytes) installed and copied to Downloads with matching SHA256/test-auth=false; genuine Android entry authentication confirmed. Generated PNG Save/View/name edit/persisted V7 Created+Updated/Download hash equality/real installed-app Share chooser pass. No recipient selected or personal file exported. New trip Wallet picker links existing QA document; initial N08 draft-name oracle insufficient, N08b proves publication after keyboard dismissed. Actual IME covered trip Save; RED geometry test, shared trip/folder bottom-inset fix, nine targeted tests GREEN; full app rerun ongoing. Earlier compile-error getter retained separately, not product RED. New APK/device retest still required. Root author checks, not independent QA. Full earlier current-source offline run140core/732crypto/379app plus opt-in stress/captures/builds PASS; V7 ADR and read-only architecture review saved. Continue from RESUME; do not mark incomplete physical matrix complete.
+
+
+### Phone trip return-path defect and fix
+
+Real trip Select imported/linked a second generated PNG. Re-upload cancel preserved data; confirmed replacement retained the logical document/name/both trip links. Returning from a changed child left the collection revoked (actual defect, not payload loss). Three RED regressions reproduced replacement/rename/delete; fix closes only the saved read-only trip route and reopens from verified latest catalog after child return. Captured action/head/current-route checks prevent stale-generation renewal; new/editing drafts are not refreshed.22 focused intake/trip tests pass. New full app rerun and current builds pending. Earlier380appPASS covered the keyboard fix before this return-path change. Phone View selector initially raced a temporarily disabled action; separate UI read confirmed eventual enabled state, no product failure inferred.
+
+
+### Current corrected build and expanded phone checks
+
+Full383appPASS/2SKIP on both trip fixes; analyzer clean. phonefix-20261113T161453Z serial web/staging/isolated/normal builds PASS. Normal f26ed3a7649bb4731bb577fe40e3f26593f3e90bd9404f9f69744cf146c77eb9,85,176,765bytes prepared (not yet installed). Normal phone8f33 checksN15–N24: deletion removes only selected QA link/file; trip delete cancellation; universal trip search; local profile fields/cloud disabled; family staged photo/blank validation/edit cancellation/rename/remove cancellation/portrait-only removal PASS. Added disposable permissionless local generated-image Share receiver; first build API33-only Parcelable overload corrected to API30-compatible call and rebuilt. No receiver-read acceptance yet. Localhost HTTP200/no-store/current index verified after restricted-loopback probe initially failed; existing server retained (no duplicate started). One debug S24 memory snapshotPSS365343/RSS399708KiB is observational, not production capacity/performance acceptance.
+
+
+### S24 legitimate Share recipient PASS
+
+N25: actual Android chooser selected local disposable permissionless DocSafe QA Receiver; exact generated PNG SHA matched, open-for-write and persistable grant denied, second readback unchanged. No external recipient/cloud/message selected, no personal file shared. Receiver compiles from tracked generated-only source under resource guard with ephemeral test signing key; raw build/report and physical XML retained. Real recipient acceptance now covers this generated file/UID; broader revoked/traversal/provider/remote/rooted cases remain separate. Isolated test-APK installation auto-review timed out before process creation; one explicitly permitted retry succeeded, no safety rejection or duplicate side effect inferred.
+
+
+### Corrected physical trip and ordinary-UID checks PASS
+
+M12 actual Samsung IME remained visible while Save published the trip above its touch region; screenshot inspected. M13 native Select/import/link, M14 child rename, M15 replacement and M16 deletion all reopen current trip without stale-route guidance on updated isolated test UID. Same current UI source as normal f26, generated test keys only; not genuine-auth acceptance. Actual S24 ordinary separate-UID14 checks PASS: known generated canaries existed and matched hashes before/after, path read/write/delete/copy/list/create and ungranted provider/private-component operations denied, attacker own-IO control succeeds. Probe/known canaries removed and cleanup verified. Scope excludes key extraction/rooted/remote attacks and grant-bearing traversal; legitimate granted read tested independently by N25. Physical adapted runner/evidence ignored and source-bound, original emulator-only runner guard unchanged. Recovery checks continuing on isolated wallet only.
+
+
+### Native key export/check work in progress
+
+M17 isolated generated wallet recovery-key export via Android destination/readback PASS. Key contents never printed/pulled/committed; QA-Recovery-20261113.txt is owned temporary fixture under the device QA folder. Check/backup/restore ongoing. Two Recovery selector attempts landed on an Align-expanded semantic box/partial clipped row; scrolling and targeting observed left icon opened the page. No product save failure inferred. Current foreground isolated test UID; normal8f33 and finalf26 public APK unchanged until final install. Wake3 must be restored0 on session end.

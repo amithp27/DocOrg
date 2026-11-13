@@ -391,3 +391,15 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 - [ ] Install this APK and copy to phone Downloads — explicitly deferred by the user until later. Preserve existing wallet; genuine entry prompt requires user.
 - [ ] Physical photo-provider/camera/trip/export matrix, authorized recipient read-through and grant-bearing traversal; current native evidence is component/emulator only.
 - [ ] Full high-capacity P01–P25 app/device acceptance and production persistence/migrations; prototype 128-record/history guard remains. OAuth registrations/iOS/browser vault/translations and independent release gates remain open.
+
+
+## 13 November — latest mobile UX and physical validation
+
+- [x] Bold gold bottom-right Add menu with Document/Trip symbols/captions; home scope order Trips/Documents/Members/Sort; quieter profile and clear filled lock action.
+- [x] First-use keyboard and metadata-dropdown Back fixes, responsive menu geometry/dismissal/stale-action regressions.
+- [x] Optional persisted document Updated timestamp/catalogV7; old-wire reads, refusal-only downgrade preservation, backup/restore/native-copy tests and architecture advice.
+- [x] Distinct generated-only debug test UID; six actual Gradle positive/refusal checks; normal authentication remains enabled.
+- [x] Real normal S24 generated Select/Save/View/Edit/Download hash equality/Share chooser, trip Wallet/device Select, delete cancel/confirm/link cleanup and family photo-before-Save.
+- [x] Phone-found trip Save keyboard overlap and child-edit return-path defects reproduced/fixed;383 appPASS/2SKIP, analyzer/builds pass. Unchanged core140/crypto732/10SKIP evidence retained.
+- [ ] Corrected-APK physical keyboard/return-path retests, recipient read-through, remaining provider/Capture/VISA/folder/recovery/phone performance matrix. See physical-workflows-2026-11-13.md; earlier deferred-device state above is historical.
+- [ ] Full capacity/persistence/platform/OAuth/release gates above remain open; no exhaustive flawless/security acceptance.

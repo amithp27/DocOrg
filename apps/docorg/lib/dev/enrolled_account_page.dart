@@ -578,6 +578,9 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
       decoration: InputDecoration(
         labelText: label,
         counterText: '',
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
         errorText: label == 'Full name' && nameError ? error : null,
         errorMaxLines: 3,
       ),
@@ -629,14 +632,19 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
       },
       child: Scaffold(
         bottomNavigationBar: widget.initialSetup
-            ? SafeArea(
-                child: Center(
-                  heightFactor: 1,
-                  child: DocSafeIconAction(
-                    icon: Icons.arrow_forward_rounded,
-                    label: 'Continue',
-                    tooltip: 'Open wallet',
-                    onPressed: pending ? null : finishSetup,
+            ? Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: SafeArea(
+                  child: Center(
+                    heightFactor: 1,
+                    child: DocSafeIconAction(
+                      icon: Icons.arrow_forward_rounded,
+                      label: 'Continue',
+                      tooltip: 'Open wallet',
+                      onPressed: pending ? null : finishSetup,
+                    ),
                   ),
                 ),
               )
@@ -789,20 +797,19 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     ),
                     const SizedBox(height: 16),
                     field(official, 'Full name'),
-                    Text(
-                      pending
-                          ? 'Saving…'
-                          : dirty
-                          ? 'Changes not saved yet'
-                          : household!.profile.officialName?.isNotEmpty ==
-                                    true ||
-                                household!.profile.preferredName?.isNotEmpty ==
-                                    true
-                          ? 'Saved on this device'
-                          : 'Enter your name to get started',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 11, color: muted),
-                    ),
+                    if (dirty ||
+                        (household!.profile.officialName?.isNotEmpty != true &&
+                            household!.profile.preferredName?.isNotEmpty !=
+                                true))
+                      Text(
+                        pending
+                            ? 'Saving…'
+                            : dirty
+                            ? 'Changes not saved yet'
+                            : 'Enter your name to get started',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 11, color: muted),
+                      ),
                     if (household!.profile.officialName?.isNotEmpty != true &&
                         household!.profile.preferredName?.isNotEmpty != true)
                       const Padding(

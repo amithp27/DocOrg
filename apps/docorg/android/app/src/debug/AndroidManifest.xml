@@ -31,7 +31,7 @@
         <activity-alias android:name=".GeneratedWalletLauncher"
             android:targetActivity=".CatalogBridgeProbeActivity"
             android:enabled="${docSafeWalletLauncherEnabled}"
-            android:exported="true" android:label="DocSafe">
+            android:exported="true" android:label="${docSafeLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

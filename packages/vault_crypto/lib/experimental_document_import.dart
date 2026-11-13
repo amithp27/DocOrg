@@ -332,6 +332,13 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
       rootKey: rootKey,
       vaultId: vault,
     );
+    // Capture once before exact-length preflight; final sealing must use the
+    // same schema and marker size even when the source takes a long time.
+    final editNow = DateTime.now().toUtc();
+    final priorUpdate = replacing?.updatedAtUtc ?? replacing?.createdAtUtc;
+    final replacementUpdated = priorUpdate == null
+        ? null
+        : (editNow.isBefore(priorUpdate) ? priorUpdate : editNow);
     ExperimentalCatalogDocument candidate(
       ExperimentalCatalogAsset asset,
       DateTime created,
@@ -343,6 +350,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
           ? replacing.customTypeName
           : newMetadata!.customTypeName,
       createdAtUtc: created,
+      updatedAtUtc: replacementUpdated,
       personIds: people,
       assets: replacing == null
           ? [asset]

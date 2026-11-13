@@ -1,3 +1,5 @@
+import 'support/wallet_actions.dart';
+
 // Full shared-widget journeys over an isolated encrypted memory wallet.
 // Picker/camera and root custody are explicit test doubles; native coverage is separate.
 import 'dart:typed_data';
@@ -343,7 +345,7 @@ void main() {
         ),
         findsNothing,
       );
-      expect(find.text('Saved on this device'), findsOneWidget);
+      expect(find.text('Saved on this device'), findsNothing);
     },
   );
   testWidgets(
@@ -395,7 +397,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 800));
       await t.pumpAndSettle();
       expect(gated.commits, before + 1);
-      expect(find.text('Saved on this device'), findsOneWidget);
+      expect(find.text('Saved on this device'), findsNothing);
     },
   );
   testWidgets(
@@ -407,7 +409,7 @@ void main() {
         owners: {'family'},
       );
       await show(t);
-      await t.tap(find.byTooltip('Create trip'));
+      await tapWalletAction(t, 'Create trip');
       await t.pumpAndSettle();
       expect(find.text('Family master passport'), findsNothing);
       await click(t, 'Add documents to trip');
@@ -620,7 +622,7 @@ void main() {
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(find.text('No documents yet'), findsOneWidget);
-      await t.tap(find.byTooltip('Create trip'));
+      await tapWalletAction(t, 'Create trip');
       await t.pumpAndSettle();
       await click(t, 'Add documents to trip');
       await t.tap(find.byTooltip('Choose wallet documents'));
@@ -640,7 +642,7 @@ void main() {
             await t.tap(find.text('Existing trip'));
             await t.pumpAndSettle();
           } else {
-            await t.tap(find.byTooltip('Create trip'));
+            await tapWalletAction(t, 'Create trip');
             await t.pumpAndSettle();
             await t.enterText(
               find.byKey(const ValueKey('tripName')),
@@ -688,7 +690,7 @@ void main() {
     (t) async {
       cancelPicker = true;
       await show(t);
-      await t.tap(find.byTooltip('Create trip'));
+      await tapWalletAction(t, 'Create trip');
       await t.pumpAndSettle();
       await t.enterText(
         find.byKey(const ValueKey('tripName')),
@@ -711,7 +713,7 @@ void main() {
           .map((d) => hex(d.payloadIds.single))
           .toSet();
       await show(t);
-      await t.tap(find.byTooltip('Create trip'));
+      await tapWalletAction(t, 'Create trip');
       await t.pumpAndSettle();
       await t.enterText(find.byKey(const ValueKey('tripName')), 'Linked trip');
       expect(find.text('Tagged passport'), findsNothing);
@@ -745,7 +747,7 @@ void main() {
       (t) async {
         if (choice == 'existing') await trip();
         await show(t);
-        await t.tap(find.byTooltip('Add document'));
+        await tapWalletAction(t, 'Add document');
         await t.pumpAndSettle();
         await t.tap(find.byTooltip('Select file'));
         await t.pumpAndSettle();
@@ -859,7 +861,7 @@ void main() {
     'F09 cancelling a VISA new-trip draft preserves the already saved original',
     (t) async {
       await show(t);
-      await t.tap(find.byTooltip('Add document'));
+      await tapWalletAction(t, 'Add document');
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('Select file'));
       await t.pumpAndSettle();
@@ -873,10 +875,7 @@ void main() {
         await t.tap(find.text('Discard'));
         await t.pumpAndSettle();
       }
-      expect(
-        wallet.reviewedListing!.documents.single.name,
-        'VISA stays saved',
-      );
+      expect(wallet.reviewedListing!.documents.single.name, 'VISA stays saved');
       expect(wallet.reviewedListing!.trips?.trips ?? [], isEmpty);
       expect(find.byKey(const ValueKey('tripName')), findsNothing);
       expect(t.takeException(), isNull);
@@ -901,7 +900,7 @@ void main() {
         ),
       );
       await show(t);
-      await t.tap(find.byTooltip('Add document'));
+      await tapWalletAction(t, 'Add document');
       await t.pumpAndSettle();
       final started = Completer<void>(), release = Completer<void>();
       gated.beforeRead = () async {
@@ -948,7 +947,7 @@ void main() {
     'F07 internal portrait types cannot be created through the custom-document picker',
     (t) async {
       await show(t);
-      await t.tap(find.byTooltip('Add document'));
+      await tapWalletAction(t, 'Add document');
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('Select file'));
       await t.pumpAndSettle();
