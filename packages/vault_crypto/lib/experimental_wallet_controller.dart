@@ -328,6 +328,16 @@ final class ExperimentalWalletController {
     }
   }
 
+  /// Join an existing operation without unlocking, retrying or changing its result.
+  Future<void> waitForIdle() async {
+    while (_operationSettled != null) {
+      await _operationSettled!.future;
+    }
+    if (_disposed || _phase != ExperimentalWalletPhase.ready) {
+      throw StateError('Wallet is not ready');
+    }
+  }
+
   Future<T> _operation<T>(
     Future<T> Function(ExperimentalEnrolledWalletSession) work, {
     Future<void> Function()? cancelInput,

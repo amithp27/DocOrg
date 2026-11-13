@@ -1,6 +1,6 @@
 # DocSafe implementation checklist
 
-Last updated: 12 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
+Last updated: 13 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
 
 User-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Covers adversarial access, corruption/recovery, family/trip scale, multi-year history and user messages; per-case executed, partial, unsupported and pending outcomes are recorded in the [execution ledger](evidence/2026-11-10-amith-tests.md).
 
@@ -372,3 +372,22 @@ Latest follow-ups complete: first-use profile until a saved name, Members scope 
 - [x] Replace local/public APK, install on S24 and copy to Downloads; installed/local/Downloads SHA2562dad3142faa1aa2108647d61fc80044195625ff7bea952617c4568b572e4e20c match. No app data clear; wake setting restored0.
 - [x] Generated PNG Select/save/reopen, native Download/source hash equality, Share app chooser observed and cancelled without sending.
 - [ ] User review of final installed layout; first-run setup on physical device, recipient read-through, real camera and remaining provider/recovery matrix. Independent production QA remains open.
+
+## Workflow corrections and comprehensive validation — 13 November
+
+Acceptance and finite control inventory: [workflow validation](workflow-validation-2026-11-13.md). Root-authored checks; no independent QA claim.
+
+- [x] Smaller 36dp trip portraits; gold captions and compact ID selection. New trip attachment choices omit known member master IDs; older explicit links remain preserved.
+- [x] Family creation stages optional Select/Capture photo before Save; cancel/invalid/oversized inputs create no hidden record. Portrait-only member removal preserves other documents.
+- [x] Separate profile/family/preferences; debounced full-name autosave, first-use Continue after persistence, Back flush, failed/uncertain-save reconciliation and whitespace/no-op preservation.
+- [x] Immediate encrypted portrait display without extra unlock; same logical portrait replaced and previous cached bytes retired; internal/legacy portrait records hidden from document lists/types/pickers.
+- [x] Reproduce/fix slow portrait-read trip intake race and custom internal-type visibility defect; RED/GREEN tests retained.
+- [x] Wallet means existing DocSafe documents; Select/Capture means native intake. New/saved trip import/link/reopen/cancel tested; optional VISA skip/existing/new/abandoned draft preserves original.
+- [x] Explicit tappable lock icon and caption; consistent Save icon. Initial entry authentication retained, requested relaxed workflow policy unchanged.
+- [x] Full app regression, 140 core/721 crypto checks, responsive captures and web/APK builds. Extra workflow/negative tests and current-source hashes recorded in validation report.
+- [x] Current UI stress, 500-cycle encrypted session stress, seven supported Amith host cases, 10k five/ten-year metadata measurement with correctness oracles and declared budgets.
+- [x] Four ciphertext-only attack tests and 14 ordinary separate-app checks; generated native source/view and camera capture/cancel/denial. Disposable emulator/probe/canaries cleaned up and process joined.
+- [x] Final local APK 4f15d57a… replaces prior public artifact; current localhost rebuilt/staged/HTTP 200. Native evidence matched against 22 unchanged final APK entries.
+- [ ] Install this APK and copy to phone Downloads; no phone connected during final checks. Preserve existing wallet; genuine entry prompt requires user.
+- [ ] Physical photo-provider/camera/trip/export matrix, authorized recipient read-through and grant-bearing traversal; current native evidence is component/emulator only.
+- [ ] Full high-capacity P01–P25 app/device acceptance and production persistence/migrations; prototype 128-record/history guard remains. OAuth registrations/iOS/browser vault/translations and independent release gates remain open.

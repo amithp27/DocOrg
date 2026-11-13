@@ -892,4 +892,37 @@ void main() {
     await controller.unlock();
     expect(controller.phase, ExperimentalWalletPhase.ready);
   });
+  test('waitForIdle joins existing work without unlocking or starting a second operation', () async {
+    await expectLater(controller.waitForIdle(), throwsStateError);
+    expect(controller.phase, ExperimentalWalletPhase.locked);
+    await controller.unlock();
+    final started = Completer<void>(), release = Completer<void>();
+    Stream<Uint8List> source() async* {
+      started.complete();
+      await release.future;
+      yield Uint8List.fromList([7, 8, 9]);
+    }
+
+    final work = controller.importDocument(
+      plaintext: source(),
+      sourceDisplayName: 'generated.bin',
+      kind: ExperimentalDocumentKind.insurance,
+      personIds: {'self'},
+      knownPeople: {'self'},
+    );
+    await started.future;
+    var idle = false;
+    final joined = controller.waitForIdle().then((_) => idle = true);
+    await Future<void>.delayed(Duration.zero);
+    expect(idle, isFalse);
+    expect(controller.phase, ExperimentalWalletPhase.working);
+    release.complete();
+    await work;
+    await joined;
+    expect(idle, isTrue);
+    expect(controller.documents.length, 1);
+    expect(controller.phase, ExperimentalWalletPhase.ready);
+    await controller.lock();
+    await expectLater(controller.waitForIdle(), throwsStateError);
+  });
 }

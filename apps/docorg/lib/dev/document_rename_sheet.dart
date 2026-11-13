@@ -57,7 +57,7 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
     super.dispose();
   }
 
-  void save() {
+  Future<void> save() async {
     if (!current || submitted) {
       return;
     }
@@ -69,8 +69,17 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
       setState(() => error = 'Choose who this document belongs to.');
       return;
     }
-    submitted = true;
-    Navigator.pop(context, (name: name.text.trim(), personIds: selected));
+    final submittedName = name.text.trim(),
+        submittedPeople = Set<String>.of(selected);
+    setState(() => submitted = true);
+    try {
+      await waitForProfilePortraits(widget.wallet);
+    } catch (_) {
+      if (mounted) setState(() => submitted = false);
+      return;
+    }
+    if (!mounted || !current) return;
+    Navigator.pop(context, (name: submittedName, personIds: submittedPeople));
   }
 
   @override
@@ -93,6 +102,7 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
             const SizedBox(height: 20),
             TextField(
               key: const ValueKey('editDocumentName'),
+              enabled: !submitted,
               controller: name,
               maxLength: 120,
               autofocus: true,
@@ -115,24 +125,28 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
                     personId: person.key,
                     name: person.value,
                     selected: selected.contains(person.key),
-                    onTap: () => setState(() {
-                      final value = !selected.contains(person.key);
-                      if (widget.kind.isPersonalIdentity) {
-                        selected
-                          ..clear()
-                          ..add(person.key);
-                      } else if (value) {
-                        if (selected.length < 32) selected.add(person.key);
-                      } else {
-                        selected.remove(person.key);
-                      }
-                    }),
+                    onTap: submitted
+                        ? null
+                        : () => setState(() {
+                            final value = !selected.contains(person.key);
+                            if (widget.kind.isPersonalIdentity) {
+                              selected
+                                ..clear()
+                                ..add(person.key);
+                            } else if (value) {
+                              if (selected.length < 32) {
+                                selected.add(person.key);
+                              }
+                            } else {
+                              selected.remove(person.key);
+                            }
+                          }),
                   ),
               ],
             ),
             const SizedBox(height: 16),
             DocSafeIconAction(
-              icon: Icons.check_rounded,
+              icon: Icons.save_outlined,
               label: 'Save',
               tooltip: 'Save document changes',
               onPressed: save,

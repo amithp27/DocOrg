@@ -140,8 +140,7 @@ void main() {
       find.byKey(const ValueKey('Full name')),
       'Local fictional user',
     );
-    await visible(tester, find.byTooltip('Save encrypted profile'));
-    await tester.tap(find.byTooltip('Save encrypted profile'));
+    await tester.pump(const Duration(milliseconds: 800));
     await tester.pumpAndSettle();
     expect(
       wallet.reviewedListing!.household!.profile.officialName,
@@ -179,8 +178,7 @@ void main() {
         find.byKey(const ValueKey('Full name')),
         'Fictional official',
       );
-      await visible(tester, find.byTooltip('Save encrypted profile'));
-      await tester.tap(find.byTooltip('Save encrypted profile'));
+      await tester.pump(const Duration(milliseconds: 800));
       await tester.pumpAndSettle();
       expect(
         wallet.reviewedListing!.household!.profile.officialName,
@@ -266,8 +264,7 @@ void main() {
         find.byKey(const ValueKey('Full name')),
         'Fictional Owner',
       );
-      await visible(tester, find.byTooltip('Save encrypted profile'));
-      await tester.tap(find.byTooltip('Save encrypted profile'));
+      await tester.pump(const Duration(milliseconds: 800));
       await tester.pumpAndSettle();
       await visible(tester, find.byTooltip('Add family member'));
       await tester.tap(find.byTooltip('Add family member'));
@@ -289,31 +286,25 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets(
-    'Back requires consent before discarding unsaved profile changes',
-    (tester) async {
-      await open(tester);
-      await signIn(tester);
-      await tester.enterText(
-        find.byKey(const ValueKey('Full name')),
-        'Unsaved fictional profile',
-      );
-      await tester.pump();
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('Discard unsaved changes?'), findsOneWidget);
-      await tester.tap(find.text('Keep editing'));
-      await tester.pumpAndSettle();
-      expect(find.text('Unsaved fictional profile'), findsWidgets);
-      expect(wallet.reviewedListing!.household, isNull);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Discard'));
-      await tester.pumpAndSettle();
-      expect(find.text('Unsaved fictional profile'), findsNothing);
-      expect(wallet.reviewedListing!.household, isNull);
-    },
-  );
+  testWidgets('Back flushes a valid pending profile change before leaving', (
+    tester,
+  ) async {
+    await open(tester);
+    await signIn(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('Full name')),
+      'Autosaved fictional profile',
+    );
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard unsaved changes?'), findsNothing);
+    expect(
+      wallet.reviewedListing!.household!.profile.officialName,
+      'Autosaved fictional profile',
+    );
+    expect(find.byTooltip('User'), findsOneWidget);
+  });
   testWidgets(
     'account revocation conceals profile immediately and retains encrypted data',
     (tester) async {

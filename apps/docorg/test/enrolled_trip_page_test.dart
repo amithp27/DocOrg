@@ -83,7 +83,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.widgetWithText(CheckedPopupMenuItem<String>, 'Passport'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.widgetWithText(CheckedPopupMenuItem<String>, 'Stays'),

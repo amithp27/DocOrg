@@ -5,10 +5,40 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_original_document_copy.dart';
+import 'package:vault_crypto/experimental_wallet_documents.dart';
+import 'package:vault_core/experimental_document_draft.dart';
 
 /// Small portraits are ordinary encrypted image documents, tagged to one person.
 /// No plaintext photo path, extra household format or inline catalog image bytes.
-const profilePhotoType = 'Profile photo';
+const profilePhotoType = 'DocSafe profile portrait';
+bool isReservedPortraitType(String name) => {
+  profilePhotoType.toLowerCase(),
+  'profile photo',
+}.contains(name.trim().toLowerCase());
+bool isProfilePortrait(ExperimentalStoredDocument doc) =>
+    doc.kind == ExperimentalDocumentKind.custom &&
+    doc.personIds.length == 1 &&
+    (doc.customTypeName == profilePhotoType ||
+        (doc.customTypeName == 'Profile photo' &&
+            doc.fileCount == 1 &&
+            doc.metadataFor(doc.payloadIds.single)?.sourceName ==
+                'Profile photo.png'));
+
+Future<void> waitForProfilePortraits(
+  ExperimentalWalletController wallet,
+) async {
+  final repo = _repositories[wallet];
+  if (repo != null) {
+    var tail = repo.tail;
+    while (true) {
+      await tail;
+      if (identical(tail, repo.tail)) break;
+      tail = repo.tail;
+    }
+  }
+  await wallet.waitForIdle();
+}
+
 const maxPortraitBytes = 64 * 1024;
 final _repositories = Expando<_PortraitRepository>();
 
@@ -30,13 +60,26 @@ class _PortraitRepository {
   _PortraitRepository(this.wallet);
   final ExperimentalWalletController wallet;
   final cache = <String, Future<Uint8List?>>{};
+  final personKeys = <String, String>{};
+  void retire(String? key) {
+    if (key == null) return;
+    final bytes = cache.remove(key);
+    if (bytes != null) {
+      unawaited(
+        bytes.then((data) {
+          data?.fillRange(0, data.length, 0);
+        }),
+      );
+    }
+  }
+
   Future<void> tail = Future.value();
   Future<Uint8List?> load(String person) {
     final candidates =
         wallet.reviewedListing?.documents
             .where(
               (d) =>
-                  d.customTypeName == profilePhotoType &&
+                  isProfilePortrait(d) &&
                   d.personIds.length == 1 &&
                   d.personIds.contains(person) &&
                   d.fileCount == 1,
@@ -49,20 +92,31 @@ class _PortraitRepository {
           ? t
           : b.documentId.toString().compareTo(a.documentId.toString());
     });
-    if (candidates.isEmpty) return Future.value();
+    if (candidates.isEmpty) {
+      retire(personKeys.remove(person));
+      return Future.value();
+    }
     final doc = candidates.first;
     final key = '${doc.documentId}:${doc.payloadIds.single}';
+    if (personKeys[person] != key) retire(personKeys[person]);
+    personKeys[person] = key;
     return cache.putIfAbsent(key, () {
       final result = Completer<Uint8List?>();
       tail = tail.then((_) async {
         final target = _PortraitTarget();
         try {
-          if (wallet.phase != ExperimentalWalletPhase.ready) {
+          await wallet.waitForIdle();
+          final listing = wallet.reviewedListing!;
+          if (!listing.documents.any(
+            (d) =>
+                d.documentId.toString() == doc.documentId.toString() &&
+                d.payloadIds.single.toString() ==
+                    doc.payloadIds.single.toString(),
+          )) {
             result.complete();
             cache.remove(key);
             return;
           }
-          final listing = wallet.reviewedListing!;
           await wallet.copyOriginalDocument(
             documentId: doc.documentId,
             payloadId: doc.payloadIds.single,

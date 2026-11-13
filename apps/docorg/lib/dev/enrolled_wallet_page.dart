@@ -142,6 +142,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   ExperimentalUserOriginalDownload? _download;
   String? _downloadGuidance;
   String _searchScope = 'all';
+  bool _initialProfileActive = false;
   bool _inputProblem = false;
   String? _inputGuidance;
   ExperimentalWalletController get wallet => widget.controller;
@@ -181,6 +182,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       unawaited(_safely(wallet.lock));
     }
     if (!hasMetadata) {
+      clearProfilePortraits(wallet);
       _search.clear();
       _clearBackgroundGrace();
     }
@@ -281,11 +283,15 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   }
 
   Future<void> _photo(String personId) async {
-    if (widget.pickSource == null ||
-        wallet.phase != ExperimentalWalletPhase.ready) {
+    if (widget.pickSource == null) {
       return;
     }
-    final action = wallet.beginAction(), head = wallet.reviewedListing!.head;
+    try {
+      await waitForProfilePortraits(wallet);
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
     final route = await showModalBottomSheet<ExperimentalIntakeRoute>(
       context: context,
       builder: (sheet) => SafeArea(
@@ -314,7 +320,19 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         ),
       ),
     );
-    if (route == null || !mounted || !wallet.isCurrentAction(action)) return;
+    if (route == null || !mounted) return;
+    final bytes = await _pickPortrait(route);
+    if (bytes == null) return;
+    try {
+      await _storePortrait(personId, bytes);
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
+  }
+
+  Future<Uint8List?> _pickPortrait(ExperimentalIntakeRoute route) async {
+    await waitForProfilePortraits(wallet);
+    final action = wallet.beginAction(), head = wallet.reviewedListing!.head;
     ExperimentalIntakeSource? source;
     final input = BytesBuilder(copy: true);
     Uint8List? bytes, png;
@@ -324,7 +342,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     ui.Image? image;
     try {
       source = await widget.pickSource!(route);
-      if (source == null) return;
+      if (source == null) return null;
       await widget.waitForSourceForeground?.call();
       if (!wallet.isCurrentAction(action) ||
           !listEquals(head, wallet.reviewedListing?.head)) {
@@ -392,25 +410,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
           !listEquals(head, wallet.reviewedListing?.head)) {
         throw StateError('Profile changed');
       }
-      final people =
-          wallet.reviewedListing?.household?.people ?? {'self': 'Myself'};
-      if (!people.containsKey(personId)) throw StateError('Member changed');
-      await wallet.importDocument(
-        plaintext: Stream.value(png),
-        sourceDisplayName: 'Profile photo.png',
-        friendlyName: '${people[personId]} photo',
-        customTypeName: profilePhotoType,
-        kind: ExperimentalDocumentKind.custom,
-        personIds: {personId},
-        knownPeople: people.keys.toSet(),
-        fileMetadata: ExperimentalDocumentFileMetadata(
-          sourceName: 'Profile photo.png',
-          declaredMediaType: 'image/png',
-          importedAtUtc: DateTime.now().toUtc(),
-        ),
-        action: action,
-        reviewedHead: head,
-      );
+      return Uint8List.fromList(png);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -421,6 +421,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
           ),
         );
       }
+      return null;
     } finally {
       try {
         await source?.close();
@@ -437,8 +438,56 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     }
   }
 
+  Future<void> _storePortrait(String personId, Uint8List png) async {
+    await waitForProfilePortraits(wallet);
+    final listing = wallet.reviewedListing!, action = wallet.beginAction();
+    final people = listing.household?.people ?? {'self': 'Myself'};
+    if (!people.containsKey(personId)) throw StateError('Member changed');
+    final previous =
+        listing.documents
+            .where(
+              (d) => isProfilePortrait(d) && d.personIds.contains(personId),
+            )
+            .toList()
+          ..sort((a, b) => b.createdAtUtc.compareTo(a.createdAtUtc));
+    final metadata = ExperimentalDocumentFileMetadata(
+      sourceName: 'Profile photo.png',
+      declaredMediaType: 'image/png',
+      importedAtUtc: DateTime.now().toUtc(),
+    );
+    if (previous.isNotEmpty) {
+      final old = previous.first;
+      await wallet.replaceDocumentAsset(
+        plaintext: Stream.value(png),
+        documentId: old.documentId,
+        payloadId: old.payloadIds.single,
+        reviewedHead: listing.head,
+        fileMetadata: metadata,
+        action: action,
+      );
+    } else {
+      await wallet.importDocument(
+        plaintext: Stream.value(png),
+        sourceDisplayName: 'Profile photo.png',
+        friendlyName: '${people[personId]} photo',
+        customTypeName: profilePhotoType,
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {personId},
+        knownPeople: people.keys.toSet(),
+        fileMetadata: metadata,
+        action: action,
+        reviewedHead: listing.head,
+      );
+    }
+  }
+
   Future<void> _add() async {
-    if (wallet.phase != ExperimentalWalletPhase.ready) return;
+    try {
+      await waitForProfilePortraits(wallet);
+    } catch (_) {
+      return;
+    }
+    if (!mounted || wallet.phase != ExperimentalWalletPhase.ready) return;
     if (_intake != null) {
       await _chooseSource();
       return;
@@ -620,6 +669,11 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       return false;
     }
     if (route is! ExperimentalIntakeRoute) return false;
+    final oldIds =
+        wallet.reviewedListing?.documents
+            .map((d) => _id(d.documentId))
+            .toSet() ??
+        <String>{};
     try {
       final outcome = replacing == null
           ? await input.start(route)
@@ -636,6 +690,20 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
           _inputGuidance = null;
         });
       }
+      if (mounted &&
+          replacing == null &&
+          directRoute == null &&
+          outcome == ExperimentalIntakeOutcome.saved) {
+        final added =
+            wallet.reviewedListing?.documents
+                .where((d) => !oldIds.contains(_id(d.documentId)))
+                .toList() ??
+            [];
+        if (added.length == 1 &&
+            added.single.kind == ExperimentalDocumentKind.visa) {
+          await _offerVisaTrip(added.single);
+        }
+      }
       return outcome == ExperimentalIntakeOutcome.saved;
     } catch (error) {
       if (mounted) {
@@ -647,6 +715,105 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         });
       }
       return false;
+    }
+  }
+
+  Future<void> _offerVisaTrip(ExperimentalStoredDocument document) async {
+    await waitForProfilePortraits(wallet);
+    if (!mounted) return;
+    final trips =
+        wallet.reviewedListing!.trips?.trips
+            .where((t) => !t.isFolder)
+            .toList() ??
+        [];
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheet).height * .75,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(
+                'Add VISA to a trip?',
+                style: Theme.of(sheet).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Optional. Your document is already saved in the wallet.',
+              ),
+              const SizedBox(height: 16),
+              for (final trip in trips)
+                ListTile(
+                  leading: const Icon(Icons.flight_takeoff_rounded),
+                  title: Text(trip.name),
+                  onTap: () => Navigator.pop(sheet, trip.id),
+                ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 24,
+                children: [
+                  DocSafeIconAction(
+                    icon: Icons.flight_takeoff_rounded,
+                    label: 'New trip',
+                    tooltip: 'Create trip for VISA',
+                    onPressed: () => Navigator.pop(sheet, 'new'),
+                  ),
+                  DocSafeIconAction(
+                    icon: Icons.skip_next_rounded,
+                    label: 'Skip',
+                    tooltip: 'Keep VISA without a trip',
+                    onPressed: () => Navigator.pop(sheet),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted ||
+        choice == null ||
+        wallet.phase != ExperimentalWalletPhase.ready) {
+      return;
+    }
+    if (choice == 'new') {
+      await _trip(null, false, {_id(document.documentId)});
+      return;
+    }
+    final old = trips.where((t) => t.id == choice).firstOrNull;
+    final latest = _savedTrip(choice);
+    if (old == null || latest == null || !_sameTrip(old, latest)) return;
+    final now = DateTime.now().toUtc();
+    try {
+      await wallet.putTrip(
+        trip: ExperimentalPrivateTrip(
+          id: latest.id,
+          name: latest.name,
+          createdAtUtc: latest.createdAtUtc,
+          updatedAtUtc: now.isBefore(latest.updatedAtUtc)
+              ? latest.updatedAtUtc
+              : now,
+          travelerIds: latest.travelerIds,
+          documentIds: {...latest.documentIds, _id(document.documentId)},
+        ),
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'VISA is saved in your wallet. Reopen the trip to check its links.',
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -800,7 +967,12 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   }
 
   Future<void> _open(ExperimentalStoredDocument document) async {
-    if (wallet.phase != ExperimentalWalletPhase.ready) return;
+    try {
+      await waitForProfilePortraits(wallet);
+    } catch (_) {
+      return;
+    }
+    if (!mounted || wallet.phase != ExperimentalWalletPhase.ready) return;
     final scope = wallet.beginAction();
     final head = wallet.reviewedListing!.head;
     await Navigator.push<void>(
@@ -854,9 +1026,20 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   Future<void> _trip([
     ExperimentalPrivateTrip? trip,
     bool folder = false,
+    Set<String> initialDocumentIds = const {},
   ]) async {
+    try {
+      await waitForProfilePortraits(wallet);
+    } catch (_) {
+      return;
+    }
     var next = trip;
     while (wallet.phase == ExperimentalWalletPhase.ready) {
+      try {
+        await waitForProfilePortraits(wallet);
+      } catch (_) {
+        return;
+      }
       if (!mounted) return;
       final request = await Navigator.push<ExperimentalTripDocumentRequest>(
         context,
@@ -865,6 +1048,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
             wallet: wallet,
             revision: _revision,
             trip: next,
+            initialDocumentIds: next == null ? initialDocumentIds : const {},
             folder: folder,
             openDocument: _open,
             canUpload: _intake != null,
@@ -986,7 +1170,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       ];
     }
     if (_searchScope != 'trips') {
-      for (final doc in wallet.documents) {
+      for (final doc in wallet.documents.where((d) => !isProfilePortrait(d))) {
         rows.add((
           date: doc.createdAtUtc,
           id: 'd:${_id(doc.documentId)}',
@@ -1075,15 +1259,20 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       final hasSavedName =
           profile?.officialName?.trim().isNotEmpty == true ||
           profile?.preferredName?.trim().isNotEmpty == true;
-      if (widget.requireSavedProfile && hasMetadata && !hasSavedName) {
+      if (widget.requireSavedProfile &&
+          (_initialProfileActive || (hasMetadata && !hasSavedName))) {
+        _initialProfileActive = true;
         return ExperimentalEnrolledAccountPage(
           key: const ValueKey('initialProfile'),
           initialSetup: true,
+          onSetupComplete: () => setState(() => _initialProfileActive = false),
           workflowLocking: widget.workflowLocking,
           wallet: wallet,
           revision: _revision,
           account: _account,
           uploadPhoto: widget.sourceIntakeAvailable ? _photo : null,
+          pickPortrait: widget.sourceIntakeAvailable ? _pickPortrait : null,
+          storePortrait: widget.sourceIntakeAvailable ? _storePortrait : null,
           adapters: widget.accountAdapters,
           recoveryServices: widget.recoveryServices,
           authenticationOwnsFocus: widget.authenticationOwnsFocus,
@@ -1123,9 +1312,12 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                           minHeight: 72,
                         ),
                         onPressed: () => _safely(wallet.unlock),
-                        icon: const Icon(Icons.fingerprint_rounded),
+                        icon: const Icon(Icons.lock_rounded),
                       ),
-                      const Text('Unlock', style: TextStyle(fontSize: 11)),
+                      const Text(
+                        'Tap to unlock',
+                        style: TextStyle(fontSize: 11),
+                      ),
                     ],
                   ),
                 ),
@@ -1190,6 +1382,12 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                               account: _account,
                               uploadPhoto: widget.sourceIntakeAvailable
                                   ? _photo
+                                  : null,
+                              pickPortrait: widget.sourceIntakeAvailable
+                                  ? _pickPortrait
+                                  : null,
+                              storePortrait: widget.sourceIntakeAvailable
+                                  ? _storePortrait
                                   : null,
                               adapters: widget.accountAdapters,
                               recoveryServices: widget.recoveryServices,
@@ -1441,6 +1639,12 @@ class _PersistedDetailState extends State<_PersistedDetail> {
       wallet.isCurrentAction(scope) &&
       listEquals(wallet.reviewedListing?.head, widget.reviewedHead);
   Future<void> _view() async {
+    try {
+      await waitForProfilePortraits(wallet);
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
     if (!current ||
         viewStarting ||
         replacementStarting ||
@@ -1487,6 +1691,12 @@ class _PersistedDetailState extends State<_PersistedDetail> {
   }
 
   Future<void> _editName() async {
+    try {
+      await waitForProfilePortraits(wallet);
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
     if (!current || wallet.phase != ExperimentalWalletPhase.ready) {
       return;
     }
@@ -1529,6 +1739,12 @@ class _PersistedDetailState extends State<_PersistedDetail> {
   }
 
   Future<void> _delete(BuildContext context) async {
+    try {
+      await waitForProfilePortraits(wallet);
+    } catch (_) {
+      return;
+    }
+    if (!context.mounted) return;
     final reviewed = wallet.reviewedListing;
     if (reviewed == null ||
         !current ||
@@ -1580,6 +1796,12 @@ class _PersistedDetailState extends State<_PersistedDetail> {
   }
 
   Future<void> _replace() async {
+    try {
+      await waitForProfilePortraits(wallet);
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
     if (!current ||
         viewStarting ||
         replacementStarting ||
@@ -1606,6 +1828,12 @@ class _PersistedDetailState extends State<_PersistedDetail> {
   }
 
   Future<void> _downloadOriginal({bool sharing = false}) async {
+    try {
+      await waitForProfilePortraits(wallet);
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
     final callback = sharing ? widget.share : widget.download;
     if (!current ||
         viewStarting ||

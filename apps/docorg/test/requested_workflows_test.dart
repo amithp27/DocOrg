@@ -266,7 +266,7 @@ void main() {
       expect(find.byTooltip('Add family member'), findsNothing);
       await t.enterText(find.byKey(const ValueKey('Full name')), '   ');
       await t.pump();
-      await t.tap(find.byTooltip('Save encrypted profile'));
+      await t.pump(const Duration(milliseconds: 800));
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('Full name')), findsOneWidget);
       expect(wallet.reviewedListing!.household, isNull);
@@ -279,7 +279,9 @@ void main() {
         'Fictional Owner',
       );
       await t.pump();
-      await t.tap(find.byTooltip('Save encrypted profile'));
+      await t.pump(const Duration(milliseconds: 800));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Open wallet'));
       await t.pumpAndSettle();
       expect(wallet.phase, ExperimentalWalletPhase.ready);
       expect(
@@ -311,8 +313,7 @@ void main() {
         find.byKey(const ValueKey('Full name')),
         'Fictional Owner',
       );
-      await visible(t, find.byTooltip('Save encrypted profile'));
-      await t.tap(find.byTooltip('Save encrypted profile'));
+      await t.pump(const Duration(milliseconds: 800));
       await t.pumpAndSettle();
       await visible(t, find.byTooltip('Add family member'));
       expect(find.byTooltip('Add family member'), findsOneWidget);
@@ -353,8 +354,7 @@ void main() {
     await t.tap(find.byTooltip('User'));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const ValueKey('Full name')), 'Renamed Owner');
-    await visible(t, find.byTooltip('Save encrypted profile'));
-    await t.tap(find.byTooltip('Save encrypted profile'));
+    await t.pump(const Duration(milliseconds: 800));
     await t.pumpAndSettle();
     final profile = wallet.reviewedListing!.household!.profile;
     expect(profile.officialName, 'Renamed Owner');
@@ -534,6 +534,7 @@ void main() {
       );
       final context = t.element(find.byKey(const ValueKey('trip-person-self')));
       expect(person.nameColor, Theme.of(context).colorScheme.primary);
+      expect(person.size, 36);
       final add = t.widget<DocSafeIconAction>(
         find.byWidgetPredicate(
           (w) => w is DocSafeIconAction && w.tooltip == 'Add documents to trip',

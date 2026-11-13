@@ -46,11 +46,10 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
   final people = <String>{'self'};
   var kind = ExperimentalDocumentKind.custom, revoked = false;
   String? error, customTypeName;
-  bool typeRefreshScheduled = false, searchingType = false;
+  bool typeRefreshScheduled = false, searchingType = false, saving = false;
   final typeFocus = FocusNode();
   bool get current =>
       !revoked &&
-      widget.wallet.phase == ExperimentalWalletPhase.ready &&
       widget.wallet.isCurrentAction(widget.action) &&
       listEquals(widget.wallet.reviewedListing?.head, widget.reviewedHead);
   @override
@@ -76,6 +75,13 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
   }
 
   void selectCustomType(String value) {
+    if (isReservedPortraitType(value)) {
+      setState(
+        () => error =
+            'Choose another document type. Profile photos are managed in User.',
+      );
+      return;
+    }
     try {
       var name = experimentalDocumentTypeName(value);
       for (final doc in widget.wallet.reviewedListing!.documents) {
@@ -121,13 +127,16 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
     super.dispose();
   }
 
-  void save() {
-    if (!current) return;
-    if (typeSearch.text != tripDocumentKindLabel(kind)) {
-      setState(() => error = 'Choose a document type from the list.');
-      return;
-    }
+  Future<void> save() async {
+    if (!current || saving) return;
+    setState(() => saving = true);
     try {
+      await waitForProfilePortraits(widget.wallet);
+      if (!mounted || !current) return;
+      if (typeSearch.text != tripDocumentKindLabel(kind)) {
+        setState(() => error = 'Choose a document type from the list.');
+        return;
+      }
       final value = ExperimentalDocumentIntakeMetadata(
         kind: kind,
         personIds: people,
@@ -146,9 +155,12 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
       }
       Navigator.pop(context, value);
     } catch (_) {
+      if (!mounted) return;
       setState(
         () => error = 'Check the name and select who this document belongs to.',
       );
+    } finally {
+      if (mounted) setState(() => saving = false);
     }
   }
 
@@ -318,7 +330,11 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                                               .wallet
                                               .reviewedListing!
                                               .documents)
-                                        if (doc.customTypeName != null)
+                                        if (doc.customTypeName != null &&
+                                            !isProfilePortrait(doc) &&
+                                            !isReservedPortraitType(
+                                              doc.customTypeName!,
+                                            ))
                                           doc.customTypeName!,
                                     }
                                     .where(
@@ -342,8 +358,9 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                           ),
                         if (!widget.wallet.reviewedListing!.documents.any(
                           (doc) =>
+                              !isProfilePortrait(doc) &&
                               doc.customTypeName?.toLowerCase() ==
-                              typeSearch.text.trim().toLowerCase(),
+                                  typeSearch.text.trim().toLowerCase(),
                         ))
                           Row(
                             children: [
@@ -458,7 +475,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                         tooltip: widget.generated
                             ? 'Save generated document'
                             : 'Save document',
-                        onPressed: people.isEmpty ? null : save,
+                        onPressed: people.isEmpty || saving ? null : save,
                       ),
                     ],
                   ),

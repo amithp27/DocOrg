@@ -18,6 +18,9 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ADB = ROOT / '.toolchains/android-sdk/platform-tools/adb'
 SERIAL, PACKAGE = 'emulator-5580', 'dev.docorg.docorg'
+AVD = os.environ.get('DOCSAFE_TEST_AVD', 'docsafe-api35')
+if AVD != 'docsafe-api35' and not re.fullmatch(r'docsafe-workflow-[0-9a-f]{16}', AVD):
+    raise RuntimeError('Unknown AVD owner')
 PROBE, CAMERA = '.EmulatorCaptureProbeActivity', '.ExperimentalCaptureActivity'
 UI_PATH = f'/data/local/tmp/docsafe-virtual-camera-{os.getpid()}.xml'
 
@@ -28,7 +31,7 @@ def adb(*args):
 
 
 def guard():
-    if (adb('emu', 'avd', 'name').splitlines()[0] != 'docsafe-api35'
+    if (adb('emu', 'avd', 'name').splitlines()[0] != AVD
             or adb('shell', 'getprop', 'ro.kernel.qemu') != '1'
             or adb('shell', 'getprop', 'ro.build.version.sdk') != '35'):
         raise RuntimeError('Refuse any device except the owned API35 DocSafe emulator')
@@ -126,7 +129,7 @@ def main():
     prior = permission()
     if prior not in {'granted', 'denied'}:
         raise RuntimeError('Unknown permission state; no mutation')
-    state = {'serial': SERIAL, 'avd': 'docsafe-api35', 'mode': args.mode,
+    state = {'serial': SERIAL, 'avd': AVD, 'mode': args.mode,
              'status': 'RUNNING', 'original_permission': prior,
              'permission_restore_required': True,
              'scope': 'virtual CameraX component; no wallet/hardware acceptance'}

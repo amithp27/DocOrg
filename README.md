@@ -16,22 +16,22 @@ A personal document wallet for keeping identity and travel documents close at ha
 
 Files and personal metadata are encrypted at rest. Search uses unlocked metadata in memory. Keys are never hardcoded or sent to account providers. See the [technical diagrams](#technical-deep-dive-keys-chunks-and-storage) for the exact key and streaming format.
 
-## Current status — 12 November 2026
+## Current status — 13 November 2026
 
 **Development only: use fictional files and identities. The browser is a RAM-only UI review; Android has a separate encrypted-wallet developer target. This is not a production-ready document wallet.**
 
 | Area | Current state |
 | --- | --- |
-| UI and navigation | Wallet, documents, trips/folders, family and profile. Universal search/scopes, mixed date sorting and responsive document actions. [Requested-change coverage](docs/implementation/current-ux-changes.md). |
-| Login and local profile | Google adapter is configuration-gated; owned Google/Apple registrations are not set up. On first use, the local full-name profile stays the landing page until a name is saved. Later entries open the wallet; **User** opens the profile and saved profiles can add family. Optional sign-in choices retain Skip login; cloud remains disabled. Photos use Select/Capture, with a gold initial when no photo exists. |
+| UI and navigation | Wallet, documents, trips/folders, family and profile; universal search/scopes and mixed date sorting. Trip intake now waits for portrait reads instead of closing the form. Wallet selects saved files; Select opens device files; Capture opens the camera. [Latest workflow coverage](docs/implementation/workflow-validation-2026-11-13.md). |
+| Login and local profile | Google adapter is configuration-gated; owned Google/Apple registrations are not set up. On first use, the local full-name profile stays the landing page until a name is saved. Later entries open the wallet; **User** opens the profile and saved profiles can add family. Optional sign-in choices retain Skip login; cloud remains disabled. Full name autosaves; first setup has Continue after persistence. Family creation can stage a Select/Capture photo before Save. Portraits update immediately, remain encrypted internal records and stay out of document lists. Gold initials appear when no photo exists. |
 | Document storage | Authenticated streaming and encrypted catalog, retained enrollment, generated import/reopen/delete, private View and recovery are implemented experimentally. S24 evidence includes generated save/View and 250 MiB streaming. |
 | Select / Capture | Explicit Android debug input pilot is built separately. First-run encrypted-wallet setup is wired and the pilot compiles; real-provider/device validation remains pending. Ordinary/release builds stay disabled. |
 | Download / Share | Explicit Android input pilot wires Download to the system destination picker and Share to the system app chooser after verified decryption/readback. S24 Select saved a generated PNG; Download hash matched the source; Share opened the Android app chooser and was cancelled without sending. Recipient read-through remains pending. Ordinary/release builds stay gated. |
 | Indexing | Wallet controller now uses the portable **unlocked-session** metadata index, rebuilt from authenticated catalog data and cleared on lock. No plaintext index is persisted. Encrypted persistent paging/migrations remain unfinished; the 128-record prototype guard is unchanged. |
-| Testing | New slice: **342 Flutter /140 core /716 crypto PASS**; one capture/10 crypto opt-ins skipped. Latest app tests include first-use profile gating and final UI refinements; shared core/crypto source is unchanged since their passing runs. Prior500-cycle stress,10k metadata and seven Amith host workloads retain their original scope. Earlier 15-minute soak remains separately scoped. Full P01–P25 app/device acceptance is unfinished. |
+| Testing | **372 app /140 core /721 crypto PASS**; 2 app/10 crypto opt-ins skipped in ordinary runs. Capture and measured UI stress passed separately; 30 targeted workflow journeys are included in the final regression. 14 separate-app access checks and native source/view/camera component checks passed on a disposable Android emulator. [Results and boundaries](docs/implementation/workflow-validation-2026-11-13.md). |
 | Remaining platform work | iOS adapters/runtime validation, persistent browser vault, OCR/manual correction, translations and production-scale storage. Cloud/government integrations and full payment-card images remain deferred. |
 
-Latest update (12 November): local profile, encrypted portraits, owner editing, global sorting, member search, Custom Folders and pilot exports are implemented. First use stays on Profile until a name is saved; later entries open Wallet. The search filter is **Members**, separate from the **User** profile. Final trip alignment, gold traveller names and + Document controls are included. Initial biometric entry remains; repeated workflow/background/viewer-timeout locking is temporarily disabled by request. APK **2dad3142…** is installed on S24, with matching local and phone Downloads copies; no app data was cleared. Latest342app tests, analyzer, responsive captures, web and APK builds pass. [Localhost preview](http://127.0.0.1:8765/) is refreshed. See the [checklist](docs/implementation/checklist.md), [requested changes](docs/implementation/current-ux-changes.md), [test ledger](docs/implementation/evidence/2026-11-10-amith-tests.md), [index scope](docs/implementation/persistent-index-projection.md) and [provider setup boundary](docs/implementation/provider-login.md).
+Latest update (13 November): repaired trip intake, added family photos during creation, hid internal portraits, added optional VISA→trip linking, and refined profile autosave, traveller IDs and the explicit **Tap to unlock** lock icon. Current local APK **4f15d57a…** is ready at `build/DocSafe-android-debug.apk`; no phone was connected, so the prior **2dad3142…** remains installed. [Localhost preview](http://127.0.0.1:8765/) is refreshed. Initial biometric entry remains; repeated workflow/background/viewer-timeout locking stays disabled by request. Source, tests, remaining gates and artifact identity are in the [validation report](docs/implementation/workflow-validation-2026-11-13.md) and [checklist](docs/implementation/checklist.md).
 
 | Test device | Observed OS | Completed evidence |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Latest update (12 November): local profile, encrypted portraits, owner editing, 
 
 Supporting older phones depends on their updated OS and the tested dependency intersection, not release year alone. The current coordination prototype requires Android API 26+; the shell's API 24 minimum is not a completed security support promise. iOS has not been built or run.
 
-Controlled Share now has a bounded lease and read-only proxy candidate. Policy22 and SDK callback16 host groups pass; a separate generated Android run passes five groups/285 assertions for sealed memory, independent readers, read-only access, revocation/expiry, release and private Parcel codec behavior. Cross-UID authorization remains unvalidated. A separate new debug-pilot FileProvider and ACTION_SEND chooser are now wired and compile. This is not acceptance evidence for cross-UID recipient behavior; application/recipient/device admission remains pending. [Tests, limits and evidence](docs/implementation/original-share-lease.md).
+The earlier read-only Share proxy candidate has separate host and generated Android evidence for reader bounds, revocation and cleanup; it is not the current pilot's FileProvider. The debug pilot uses a private FileProvider and Android Share chooser. Its **14 ordinary separate-app checks** deny ungranted path/provider/private-component access. Legitimate recipient grants and recipient read-through remain unvalidated. [Current tests and limits](docs/implementation/workflow-validation-2026-11-13.md), [earlier proxy scope](docs/implementation/original-share-lease.md).
 
 ## View the current app
 
@@ -72,10 +72,10 @@ In the generated-only developer target, **Document → type → optional friendl
 
 **Recovery:** User → Backup & recovery offers Key/Check/Backup/Restore/Recover. Recover uses the selected wallet’s encrypted files on this phone and your saved key; it does not need the old hardware key. Legacy untracked history asks for a storage update, keeping originals/key. Save your key separately from the encrypted backup. Restore chooses key then archive and requests authentication for a new enrollment; only after complete verification and cleanup does **Open** select that separate wallet, which starts locked. No old device key/account is required. With no loaded wallet, use Restore on the entry screen. Uncertain/failed cleanup preserves sources and may need reconciliation; do not reset or erase a wallet. This remains generated-data testing, with physical provider/authentication validation pending.
 
-An ignored review APK is saved at `.local/verification/docsafe-restore-ui-final.apk` on this Mac. To install it from the repository root with an authorized phone connected:
+The current ignored review APK is saved at `build/DocSafe-android-debug.apk` on this Mac. To install it from the repository root with an authorized phone connected:
 
 ```sh
-.toolchains/android-sdk/platform-tools/adb install -r .local/verification/docsafe-restore-ui-final.apk
+.toolchains/android-sdk/platform-tools/adb install -r build/DocSafe-android-debug.apk
 .toolchains/android-sdk/platform-tools/adb shell am start -n dev.docorg.docorg/.GeneratedWalletLauncher
 ```
 
@@ -89,7 +89,7 @@ Install that build's APK, then tap the **DocSafe app icon** or use the launcher 
 
 ### Explicit Android input pilot
 
-Prepared local APK: `build/DocSafe-android-debug.apk` (about 150 MB, Android ARM64 debug wallet with Select/Capture enabled). `build/DocSafe-android-debug.json` records source and SHA256. These ignored artifacts are development-only; use fictional files. Live Google/Apple and native Share/Download remain disabled.
+Prepared local APK: `build/DocSafe-android-debug.apk` (about 150 MB, Android ARM64 debug wallet with Select/Capture enabled). `build/DocSafe-android-debug.json` records source and SHA256. These ignored artifacts are development-only; use fictional files. Native Share/Download are enabled only in this explicit debug pilot. Live Google/Apple and ordinary/release intake/exports remain gated.
 
 For controlled fictional-file testing only, build from `apps/docorg`:
 
@@ -257,6 +257,10 @@ Private viewer/capture candidate budgets are separate from document storage: sel
 
 ## Performance over months and years
 
+Latest 13 November host checks: 500 UI searches had **12.7 ms p95**; 100 rapid name edits coalesced and 15 portrait updates left one current portrait with all 40 ordinary documents preserved. Peak Flutter test-process RSS was **386.7 MiB**, below the declared 768 MiB host budget. These are test-host measurements, not Android app RAM/FPS or release promises.
+
+The separate 100-file/10-person encrypted-session run completed 500 mixed cycles in 52.8 seconds, with 3.4 ms query-cycle p95 and exact head/name preservation. Seven supported Amith host workloads passed; 150-document and larger encrypted-capacity targets remain blocked by prototype limits. Five/ten-year 10k metadata-only queries also passed. [Full measurements and missing metrics](docs/implementation/workflow-validation-2026-11-13.md).
+
 Latest host measurements (12 November): the wallet controller now uses the session index. A 100,000-record metadata-only workload spanning ten years built in 276 ms. First-page p95 was 0.067 ms; no-hit search p95 was 89.787 ms.
 
 The 15-minute encrypted-session RAM-store soak completed 8,575 cycles, 343 unlocks and 172 verified views, preserving the saved head and document names. Query/filter/sort cycles, including the correctness oracle, had p95 3.019 ms. Sampled memory stayed near 210 MiB after setup; this is the developer Dart process, not release-app size or a phone battery/thermal measurement. The soak compiled before the later lifecycle/name-edit changes. Those changes separately pass the full 321-test Flutter suite, 716 crypto tests and 60 browser crypto tests; opt-in tests are reported separately.
@@ -303,6 +307,18 @@ The [complete test catalog](docs/implementation/test-catalog.md) lists individua
 
 Current executable coverage and scenario gaps are in the [Amith execution ledger](docs/implementation/evidence/2026-11-10-amith-tests.md). Native captured-FD/renderer and separate-app tests use an emulator; real providers, live phone capture and broader fresh-auth cancellation/device coverage remain pending. Earlier S24 generated-image fresh-auth View/expiry/background checks pass; the new SDK manifest surface still needs attack-surface/device validation. No unsupported workload is counted as an application pass.
 
+
+| Latest workflow / attack test | Intent |
+| --- | --- |
+| Autosave and uncertain acknowledgement | Keep the latest name, reconcile the authenticated saved result after failure, and avoid history writes for whitespace-only edits. |
+| Portrait read / trip intake race | Keep a head-bound metadata form open during background portrait reads and queue Save safely. |
+| Staged family photo and member removal | Select/Capture before Save; cancellation or invalid input creates no photo document; portrait-only removal preserves other files. |
+| Portrait pixel replacement / internal-type refusal | Display the new decoded image without another unlock; prevent internal records appearing as ordinary documents. |
+| Optional VISA trip / cancellation | Link an existing or new trip only by choice; retain the saved original when declining or abandoning a draft. |
+| Wrong keys and ciphertext mutation | Reject 129 wrong keys, wrong context/root and 108 altered-stream attempts; verify the correct-key positive control. |
+| Ordinary separate Android app | Deny private-path/provider/private-component access with known-canary and own-IO controls. |
+| Native camera/source/view | Check generated capture, cancel/denial, descriptor cleanup, invalid content and isolated rendering. |
+| UI stress | Exercise 500 searches, 100 rapid name edits and 15 portrait updates with correctness and measured resource budgets. |
 
 | New UI / stress test | Intent |
 | --- | --- |

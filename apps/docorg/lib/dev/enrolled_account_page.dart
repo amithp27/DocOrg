@@ -3,6 +3,9 @@
 import 'dart:math';
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:vault_crypto/experimental_wallet_intake.dart';
 
 import 'package:flutter/material.dart';
 import 'package:vault_core/experimental_account_session.dart';
@@ -26,9 +29,16 @@ class ExperimentalEnrolledAccountPage extends StatefulWidget {
     this.uploadPhoto,
     this.workflowLocking = false,
     this.initialSetup = false,
+    this.onSetupComplete,
+    this.pickPortrait,
+    this.storePortrait,
   });
   final bool workflowLocking;
   final bool initialSetup;
+  final VoidCallback? onSetupComplete;
+  final Future<Uint8List?> Function(ExperimentalIntakeRoute route)?
+  pickPortrait;
+  final Future<void> Function(String personId, Uint8List bytes)? storePortrait;
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
   final ExperimentalAccountSession account;
@@ -47,6 +57,58 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
   Uint8List? reviewedHead;
   bool dirty = false, pending = false;
   String? error;
+  Timer? _nameTimer;
+  Future<void>? _nameSaving;
+  TextEditingValue? _failedNameDraft;
+  bool get nameError =>
+      error?.startsWith('Enter your full name') == true ||
+      error?.startsWith('Your last name change') == true;
+  Future<void> flushName() async {
+    _nameTimer?.cancel();
+    final running = _nameSaving;
+    if (running != null) {
+      await running;
+      if (mounted && dirty && error == null) await flushName();
+      return;
+    }
+    if (!mounted || !dirty || !current || pending) return;
+    final done = Completer<void>();
+    _nameSaving = done.future;
+    try {
+      await save();
+    } finally {
+      _nameSaving = null;
+      done.complete();
+    }
+    if (mounted && dirty && error == null) await flushName();
+  }
+
+  void nameChanged() {
+    setState(() {
+      dirty = true;
+      error = null;
+    });
+    _nameTimer?.cancel();
+    _nameTimer = Timer(
+      const Duration(milliseconds: 700),
+      () => unawaited(flushName()),
+    );
+  }
+
+  Future<void> finishSetup() async {
+    if (official.text.trim().isEmpty) {
+      setState(() => error = 'Enter your full name.');
+      return;
+    }
+    await flushName();
+    if (mounted &&
+        !dirty &&
+        current &&
+        household?.profile.officialName?.trim().isNotEmpty == true) {
+      widget.onSetupComplete?.call();
+    }
+  }
+
   bool get current => scope != null && widget.wallet.isCurrentAction(scope!);
   Future<void> openRecovery() => Navigator.push<void>(
     context,
@@ -96,14 +158,29 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
         widget.wallet.reviewedListing!.household ??
         ExperimentalPrivateHousehold(profile: ExperimentalPrivateProfile());
     final profile = household!.profile;
-    official.text = profile.officialName ?? profile.preferredName ?? '';
+    final saved = profile.officialName ?? profile.preferredName ?? '';
+    if (official.text != saved) official.text = saved;
     dirty = false;
     error = null;
+    if (_failedNameDraft != null) {
+      // A failed acknowledgement can follow a successful commit. Reopening
+      // authenticates the catalog before deciding whether any draft remains.
+      if (_failedNameDraft!.text.trim() != saved) {
+        official.value = _failedNameDraft!;
+        dirty = true;
+        error = 'Your last name change was not saved. Check it and try again.';
+      }
+      _failedNameDraft = null;
+    }
   }
 
   void changed() {
     if (!mounted) return;
     if (!current) {
+      _nameTimer?.cancel();
+      if (_nameSaving != null && dirty && official.text.isNotEmpty) {
+        _failedNameDraft = official.value;
+      }
       official.clear();
       household = null;
       reviewedHead = null;
@@ -131,6 +208,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
 
   @override
   void dispose() {
+    _nameTimer?.cancel();
     widget.revision.removeListener(changed);
     widget.account.removeListener(accountChanged);
     // Leaving this route revokes its pending consent. A late SDK result may
@@ -241,36 +319,59 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     }
   }
 
-  Future<void> persist(ExperimentalPrivateHousehold next) async {
+  Future<bool> persist(
+    ExperimentalPrivateHousehold next, {
+    bool preserveNameDraft = false,
+  }) async {
     final action = scope, head = reviewedHead;
-    if (action == null || head == null || !current || pending) return;
+    if (action == null || head == null || !current || pending) return false;
     setState(() {
       pending = true;
       error = null;
     });
     try {
+      await waitForProfilePortraits(widget.wallet);
+      if (!current) throw StateError('Profile changed');
       await widget.wallet.updateHousehold(
         household: next,
         reviewedHead: head,
         action: action,
       );
-      if (mounted && current) _load();
+      if (mounted && current) {
+        _failedNameDraft = null;
+        final draft = official.value;
+        _load();
+        if (preserveNameDraft &&
+            draft.text.trim() != next.profile.officialName) {
+          official.value = draft;
+          dirty = true;
+        }
+      }
+      return true;
     } catch (_) {
       if (mounted) {
         error =
             'Changes were not confirmed. Reopen the profile before retrying.';
       }
+      return false;
     } finally {
       if (mounted) setState(() => pending = false);
     }
   }
 
   Future<void> photo(String id) async {
+    await flushName();
     if (pending || dirty || !current || widget.uploadPhoto == null) return;
     setState(() => pending = true);
     try {
       await widget.uploadPhoto!(id);
       if (mounted) _load();
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => error = 'The photo update was not confirmed. Reopen the profile to check it.',
+        );
+      }
     } finally {
       if (mounted) setState(() => pending = false);
     }
@@ -282,6 +383,14 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
         setState(() => error = 'Enter your full name.');
         return;
       }
+      if (official.text.trim() == household!.profile.officialName) {
+        setState(() {
+          official.text = official.text.trim();
+          dirty = false;
+          error = null;
+        });
+        return;
+      }
       final profile = ExperimentalPrivateProfile(
         preferredName: household!.profile.preferredName,
         officialName: official.text,
@@ -289,7 +398,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
         address: household!.profile.address,
         languageTag: household!.profile.languageTag,
       );
-      await persist(household!.withProfile(profile));
+      await persist(household!.withProfile(profile), preserveNameDraft: true);
     } catch (_) {
       if (mounted) {
         setState(() => error = 'Enter your full name, up to 120 characters.');
@@ -298,10 +407,14 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
   }
 
   Future<void> member([ExperimentalFamilyMember? existing]) async {
-    if (dirty || !current || pending) return;
+    await flushName();
+    await waitForProfilePortraits(widget.wallet);
+    if (!mounted || dirty || !current || pending) return;
     final action = scope!, before = household!;
     final value =
-        await showModalBottomSheet<({String name, String? relationship})>(
+        await showModalBottomSheet<
+          ({String name, String? relationship, Uint8List? photo})
+        >(
           context: context,
           isScrollControlled: true,
           builder: (context) => _FamilySheet(
@@ -309,6 +422,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
             wallet: widget.wallet,
             scope: action,
             existing: existing,
+            pickPortrait: widget.pickPortrait,
           ),
         );
     if (!mounted ||
@@ -316,8 +430,10 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
         !widget.wallet.isCurrentAction(action) ||
         !current ||
         !identical(before, household)) {
+      value?.photo?.fillRange(0, value.photo!.length, 0);
       return;
     }
+    var memberSaved = false;
     try {
       String id;
       if (existing != null) {
@@ -340,24 +456,37 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
         name: value.name,
         relationship: value.relationship,
       );
-      await persist(
+      final saved = await persist(
         existing == null ? before.add(person) : before.rename(person),
       );
+      memberSaved = saved;
+      if (saved && value.photo != null && widget.storePortrait != null) {
+        await widget.storePortrait!(id, value.photo!);
+        if (mounted) _load();
+      }
     } catch (_) {
       if (mounted) {
         setState(
-          () => error = 'Family member could not be saved. Existing documents are unchanged.',
+          () => error = memberSaved
+              ? 'Member is saved. The photo was not confirmed; reopen the profile to check it.'
+              : 'Member changes were not confirmed. Reopen the profile to check before retrying.',
         );
       }
+    } finally {
+      value.photo?.fillRange(0, value.photo!.length, 0);
     }
   }
 
   Future<void> remove(ExperimentalFamilyMember person) async {
-    if (dirty || !current || pending) return;
+    await flushName();
+    await waitForProfilePortraits(widget.wallet);
+    if (!mounted || dirty || !current || pending) return;
     final action = scope!,
         before = household!,
         documents = widget.wallet.reviewedListing!.documents;
-    if (documents.any((doc) => doc.personIds.contains(person.id)) ||
+    if (documents.any(
+          (doc) => !isProfilePortrait(doc) && doc.personIds.contains(person.id),
+        ) ||
         (widget.wallet.reviewedListing?.trips?.trips.any(
               (trip) => trip.travelerIds.contains(person.id),
             ) ??
@@ -396,12 +525,36 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
         !identical(before, household)) {
       return;
     }
-    await persist(
-      before.remove(
-        person.id,
-        documentPeople: documents.map((doc) => doc.personIds),
-      ),
-    );
+    try {
+      for (final portrait in documents.where(
+        (d) => isProfilePortrait(d) && d.personIds.contains(person.id),
+      )) {
+        await widget.wallet.deleteDocument(
+          documentId: portrait.documentId,
+          reviewedHead: widget.wallet.reviewedListing!.head,
+          action: widget.wallet.beginAction(),
+        );
+      }
+      if (!mounted || widget.wallet.phase != ExperimentalWalletPhase.ready) {
+        return;
+      }
+      clearProfilePortraits(widget.wallet);
+      _load();
+      await persist(
+        household!.remove(
+          person.id,
+          documentPeople: widget.wallet.reviewedListing!.documents.map(
+            (doc) => doc.personIds,
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => error = 'Removal was not confirmed. Reopen the profile to check before retrying.',
+        );
+      }
+    }
   }
 
   Widget field(
@@ -414,55 +567,80 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     child: TextField(
       key: ValueKey(label),
       controller: controller,
-      enabled: !pending,
+      enabled: !pending || (label == 'Full name' && _nameSaving != null),
+      textInputAction: TextInputAction.done,
+      onEditingComplete: () {
+        FocusScope.of(context).unfocus();
+        unawaited(widget.initialSetup ? finishSetup() : flushName());
+      },
       maxLength: max,
       maxLines: lines,
-      decoration: InputDecoration(labelText: label, counterText: ''),
-      onChanged: (_) => setState(() => dirty = true),
+      decoration: InputDecoration(
+        labelText: label,
+        counterText: '',
+        errorText: label == 'Full name' && nameError ? error : null,
+        errorMaxLines: 3,
+      ),
+      onChanged: (_) => nameChanged(),
     ),
   );
   Future<void> confirmLeave() async {
-    if (!dirty || !current) return;
-    final action = scope!;
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => ValueListenableBuilder<int>(
-        valueListenable: widget.revision,
-        builder: (context, _, child) => widget.wallet.isCurrentAction(action)
-            ? AlertDialog(
-                title: const Text('Discard unsaved changes?'),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Keep editing'),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Discard'),
-                  ),
-                ],
-              )
-            : const AlertDialog(content: Text('Wallet locked')),
-      ),
-    );
-    if (!mounted || discard != true || !widget.wallet.isCurrentAction(action)) {
+    await flushName();
+    if (!mounted || pending) return;
+    if (dirty) {
+      if (widget.initialSetup || !current) return;
+      final useSaved = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Name not saved'),
+          content: const Text(
+            'Keep editing, or return to the last saved name.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Keep editing'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Use saved name'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || useSaved != true || !current) return;
+      _failedNameDraft = null;
+      _load();
+    }
+    if (widget.initialSetup) {
+      await finishSetup();
       return;
     }
-    setState(() => dirty = false);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Navigator.pop(context);
-    });
+    if (mounted) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final signedIn = widget.account.canAccessProfile;
     return PopScope(
-      canPop: !dirty || !current,
+      canPop: (!dirty && !pending) || !current,
       onPopInvokedWithResult: (didPop, result) async {
         if (!didPop) await confirmLeave();
       },
       child: Scaffold(
+        bottomNavigationBar: widget.initialSetup
+            ? SafeArea(
+                child: Center(
+                  heightFactor: 1,
+                  child: DocSafeIconAction(
+                    icon: Icons.arrow_forward_rounded,
+                    label: 'Continue',
+                    tooltip: 'Open wallet',
+                    onPressed: pending ? null : finishSetup,
+                  ),
+                ),
+              )
+            : null,
         appBar: AppBar(
           automaticallyImplyLeading: !widget.initialSetup,
           title: Text(signedIn ? 'Profile' : 'User'),
@@ -474,7 +652,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  if (error != null)
+                  if (error != null && !nameError)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 20),
                       child: Text(error!, style: const TextStyle(color: muted)),
@@ -557,7 +735,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     const SizedBox(height: 24),
                     Center(
                       child: DocSafeIconAction(
-                        icon: Icons.lock_open_rounded,
+                        icon: Icons.lock_rounded,
                         label: 'Unlock',
                         tooltip: 'Unlock private profile',
                         onPressed: pending ? null : unlock,
@@ -611,20 +789,26 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     ),
                     const SizedBox(height: 16),
                     field(official, 'Full name'),
-                    Center(
-                      child: DocSafeIconAction(
-                        icon: Icons.save_outlined,
-                        label: 'Save',
-                        tooltip: 'Save encrypted profile',
-                        onPressed: pending || !dirty ? null : save,
-                      ),
+                    Text(
+                      pending
+                          ? 'Saving…'
+                          : dirty
+                          ? 'Changes not saved yet'
+                          : household!.profile.officialName?.isNotEmpty ==
+                                    true ||
+                                household!.profile.preferredName?.isNotEmpty ==
+                                    true
+                          ? 'Saved on this device'
+                          : 'Enter your name to get started',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 11, color: muted),
                     ),
                     if (household!.profile.officialName?.isNotEmpty != true &&
                         household!.profile.preferredName?.isNotEmpty != true)
                       const Padding(
                         padding: EdgeInsets.only(top: 12),
                         child: Text(
-                          'Save your name to add family members.',
+                          'Your name saves automatically. Add family after it is saved.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 12, color: muted),
                         ),
@@ -632,7 +816,9 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     if (household!.profile.officialName?.isNotEmpty == true ||
                         household!.profile.preferredName?.isNotEmpty ==
                             true) ...[
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 28),
+                      const Divider(),
+                      const SizedBox(height: 20),
                       Row(
                         children: [
                           const Expanded(
@@ -663,7 +849,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                         const Padding(
                           padding: EdgeInsets.only(top: 12),
                           child: Text(
-                            'Save profile changes before editing family.',
+                            'Your name changes are saving…',
                             style: TextStyle(color: muted),
                           ),
                         ),
@@ -723,6 +909,8 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                           ),
                         ),
                     ],
+                    const SizedBox(height: 28),
+                    const Divider(),
                     const SizedBox(height: 24),
                     const Text(
                       'Preferences',
@@ -806,7 +994,10 @@ class _FamilySheet extends StatefulWidget {
     required this.wallet,
     required this.scope,
     this.existing,
+    this.pickPortrait,
   });
+  final Future<Uint8List?> Function(ExperimentalIntakeRoute route)?
+  pickPortrait;
   final ValueNotifier<int> revision;
   final ExperimentalWalletController wallet;
   final ExperimentalWalletAction scope;
@@ -816,6 +1007,51 @@ class _FamilySheet extends StatefulWidget {
 }
 
 class _FamilySheetState extends State<_FamilySheet> {
+  Uint8List? portrait;
+  ui.Image? preview;
+  bool choosing = false, transferred = false;
+  String? photoError;
+  Future<void> choose(ExperimentalIntakeRoute route) async {
+    if (choosing || widget.pickPortrait == null) return;
+    setState(() {
+      choosing = true;
+      photoError = null;
+    });
+    Uint8List? bytes;
+    ui.Codec? codec;
+    try {
+      bytes = await widget.pickPortrait!(route);
+      if (bytes == null ||
+          !mounted ||
+          !widget.wallet.isCurrentAction(widget.scope)) {
+        return;
+      }
+      codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      if (!mounted || !widget.wallet.isCurrentAction(widget.scope)) {
+        frame.image.dispose();
+        return;
+      }
+      setState(() {
+        portrait?.fillRange(0, portrait!.length, 0);
+        portrait = bytes;
+        bytes = null;
+        preview?.dispose();
+        preview = frame.image;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => photoError = 'Photo was not changed. Try another JPEG or PNG.',
+        );
+      }
+    } finally {
+      codec?.dispose();
+      bytes?.fillRange(0, bytes!.length, 0);
+      if (mounted) setState(() => choosing = false);
+    }
+  }
+
   late final name = TextEditingController(text: widget.existing?.name),
       relationship = TextEditingController(text: widget.existing?.relationship);
   @override
@@ -828,6 +1064,10 @@ class _FamilySheetState extends State<_FamilySheet> {
     if (!widget.wallet.isCurrentAction(widget.scope)) {
       name.clear();
       relationship.clear();
+      portrait?.fillRange(0, portrait!.length, 0);
+      portrait = null;
+      preview?.dispose();
+      preview = null;
     }
     if (mounted) setState(() {});
   }
@@ -835,6 +1075,8 @@ class _FamilySheetState extends State<_FamilySheet> {
   @override
   void dispose() {
     widget.revision.removeListener(changed);
+    if (!transferred) portrait?.fillRange(0, portrait!.length, 0);
+    preview?.dispose();
     name.dispose();
     relationship.dispose();
     super.dispose();
@@ -854,6 +1096,41 @@ class _FamilySheetState extends State<_FamilySheet> {
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (preview != null)
+                  SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: ClipOval(
+                      child: RawImage(image: preview, fit: BoxFit.cover),
+                    ),
+                  ),
+                if (widget.pickPortrait != null)
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 16,
+                    children: [
+                      DocSafeIconAction(
+                        icon: Icons.photo_library_outlined,
+                        label: 'Select',
+                        tooltip: 'Select family photo',
+                        onPressed: choosing
+                            ? null
+                            : () => choose(ExperimentalIntakeRoute.select),
+                      ),
+                      DocSafeIconAction(
+                        icon: Icons.photo_camera_outlined,
+                        label: 'Capture',
+                        tooltip: 'Capture family photo',
+                        onPressed: choosing
+                            ? null
+                            : () => choose(ExperimentalIntakeRoute.capture),
+                      ),
+                    ],
+                  ),
+                if (photoError != null)
+                  Text(photoError!, style: const TextStyle(color: muted)),
+                const SizedBox(height: 12),
+
                 TextField(
                   controller: name,
                   maxLength: 120,
@@ -871,17 +1148,22 @@ class _FamilySheetState extends State<_FamilySheet> {
                 ),
                 const SizedBox(height: 24),
                 DocSafeIconAction(
-                  icon: Icons.check_rounded,
+                  icon: Icons.save_outlined,
                   label: 'Save',
                   tooltip: 'Save family member',
-                  onPressed: name.text.trim().isEmpty
+                  onPressed: choosing || transferred || name.text.trim().isEmpty
                       ? null
-                      : () => Navigator.pop(context, (
-                          name: name.text.trim(),
-                          relationship: relationship.text.trim().isEmpty
-                              ? null
-                              : relationship.text.trim(),
-                        )),
+                      : () {
+                          if (transferred) return;
+                          transferred = true;
+                          Navigator.pop(context, (
+                            name: name.text.trim(),
+                            relationship: relationship.text.trim().isEmpty
+                                ? null
+                                : relationship.text.trim(),
+                            photo: portrait,
+                          ));
+                        },
                 ),
               ],
             ),

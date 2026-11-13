@@ -48,12 +48,14 @@ class ExperimentalEnrolledTripPage extends StatefulWidget {
     this.trip,
     this.canUpload = false,
     this.folder = false,
+    this.initialDocumentIds = const {},
   });
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
   final Future<void> Function(ExperimentalStoredDocument) openDocument;
   final ExperimentalPrivateTrip? trip;
   final bool canUpload, folder;
+  final Set<String> initialDocumentIds;
   @override
   State<ExperimentalEnrolledTripPage> createState() => _TripState();
 }
@@ -82,7 +84,9 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     super.initState();
     scope = widget.wallet.beginAction();
     head = widget.wallet.reviewedListing!.head;
-    available = [...widget.wallet.reviewedListing!.documents];
+    available = widget.wallet.reviewedListing!.documents
+        .where((d) => !isProfilePortrait(d))
+        .toList();
     people = {...?widget.wallet.reviewedListing!.household?.people};
     people.putIfAbsent('self', () => 'Myself');
     final old = widget.trip;
@@ -96,7 +100,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
     name.text = old?.name ?? '';
     travelers.addAll(old?.travelerIds ?? (isFolder ? <String>{} : {'self'}));
-    documents.addAll(old?.documentIds ?? {});
+    documents.addAll(old?.documentIds ?? widget.initialDocumentIds);
     editing = old == null;
     widget.revision.addListener(changed);
   }
@@ -156,11 +160,28 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     });
   }
 
+  bool managedIdentity(ExperimentalStoredDocument doc) =>
+      !isFolder &&
+      {
+        ExperimentalDocumentKind.passport,
+        ExperimentalDocumentKind.taxPan,
+        ExperimentalDocumentKind.aadhaar,
+        ExperimentalDocumentKind.drivingLicence,
+      }.contains(doc.kind) &&
+      doc.personIds.any(people.containsKey);
+
+  bool autoLinkedId(ExperimentalStoredDocument doc) =>
+      managedIdentity(doc) &&
+      (doc.personIds.any(travelers.contains) ||
+          (editing && !documents.contains(_hex(doc.documentId))));
+
   Future<void> save({
     bool reopen = false,
     ExperimentalIntakeRoute? source,
   }) async {
     if (!current || pending) return;
+    await waitForProfilePortraits(widget.wallet);
+    if (!mounted || !current || pending) return;
     try {
       final now = DateTime.now().toUtc();
       final previous = widget.trip?.updatedAtUtc ?? created;
@@ -243,7 +264,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         context: context,
         isScrollControlled: true,
         builder: (_) => ExperimentalTripDocumentPicker(
-          documents: available,
+          documents: available.where((d) => !managedIdentity(d)).toList(),
           alreadyLinked: Set.of(documents),
           people: people,
           revision: widget.revision,
@@ -353,6 +374,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     final result = available
         .where(
           (doc) =>
+              !autoLinkedId(doc) &&
               (editing || documents.contains(_hex(doc.documentId))) &&
               (typeFilter == null || _typeKey(doc) == typeFilter) &&
               (personFilter == null || doc.personIds.contains(personFilter)) &&
@@ -382,6 +404,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     final types = <String, String>{
       for (final doc in available.where(
         (doc) =>
+            !autoLinkedId(doc) &&
             (editing || documents.contains(_hex(doc.documentId))) &&
             (personFilter == null || doc.personIds.contains(personFilter)),
       ))
@@ -403,7 +426,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       DocSafeIconAction(
-                        icon: Icons.check_rounded,
+                        icon: Icons.save_outlined,
                         label: 'Save',
                         tooltip: isFolder ? 'Save folder' : 'Save trip',
                         onPressed: pending || name.text.trim().isEmpty
@@ -592,6 +615,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                         child: DocSafePerson(
                                           wallet: widget.wallet,
                                           personId: person,
+                                          size: 36,
                                           nameColor: Theme.of(context)
                                               .colorScheme
                                               .primary,

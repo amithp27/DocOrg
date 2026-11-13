@@ -2,6 +2,30 @@
 
 Names and intent for the current automated test cases and completed manual/probe checks. Individual results, dates, environments and limitations are in the [project log](../project-log.md); a listed test is not a claim that it passed in every environment. Tests use fictional or synthetic data.
 
+13 November additions below are grouped where one parameterized test exercises several cases. [Execution and control map](workflow-validation-2026-11-13.md) distinguishes shared-widget, backend, native emulator and pending physical checks.
+
+| Test name / group | Intent |
+| --- | --- |
+| Explicit lock action | Make the tappable entry control clear and request authentication once. |
+| Latest name / Back / failed save / uncertain acknowledgement / whitespace | Coalesce rapid edits, preserve committed data, reconcile against authenticated catalog state and avoid redundant history writes. |
+| Invalid profile edit Keep editing / Use saved name | Prevent accidental abandonment while providing an explicit way to cancel an invalid draft. |
+| Family add/edit/relationship/remove/cancel | Preserve stable identities; refuse linked-member removal and preserve unrelated records. |
+| Family Select/Capture/staged Cancel | Keep a new member's optional portrait private in RAM until Save and discard it on cancellation. |
+| Cancelled/malformed/oversized photo | Keep forms usable and create no portrait record when input is rejected. |
+| Portrait-only member removal | Remove the controlled current portrait without deleting another member's files. |
+| Portrait replacement rendered-pixel assertion | Show the replacement's actual new color without another unlock; keep one current internal portrait record. |
+| New/saved trip Select/Capture | Import the device source once, link it to the exact trip and verify reopening. |
+| Wallet linking / external selection Cancel | Distinguish existing app files from the device picker; avoid payload copies and retain saved trips. |
+| Tagged ID exclusion / old explicit ID preservation | Show master IDs under Traveller IDs while preserving existing historical links. |
+| Optional VISA Skip/existing/new/draft cancellation | Make travel grouping optional and preserve the saved original through cancellation. |
+| Slow portrait-read metadata Save | Reproduce the intake race and require a live generation/head-bound form with joined work. |
+| Reserved portrait type refusal | Prevent ordinary custom documents from becoming invisible internal records. |
+| Controller waitForIdle | Join outstanding work without implicitly unlocking or authorizing new work. |
+| 500-query / 100-name-edit / 15-portrait UI stress | Verify correctness, prompt count, bounded current records and declared host latency/RSS budgets. |
+| Ciphertext-only wrong key/context/corruption/catalog attacks | Reject unauthorized recovery and altered content; prove the fixture with correct-key replay. |
+| Ordinary separate Android UID 14-check probe | Deny path/provider/private-component access, preserve known canaries and verify the attacker's own IO control. |
+| Fresh emulator source/view/camera | Verify generated source/rendering/capture/cancel/denial behavior and join owned process/fixture cleanup. |
+
 12 November additions: local Skip/provider separation; shared search keyboard/clear/reset/narrow reflow; first-run creation and retained cleanup; document-name edits preserving file identity and refreshing indexed lookup; brief-switch draft retention, exact two-minute expiry, stale-timeout rejection, late-background IO rejection and immediate private-view concealment; existing-only trip/custom-type filters and bottom unlock placement. The new lifecycle/native changes are still being validated; see current checklist/RESUME rather than historical totals.
 
 | Test name | Intent |
