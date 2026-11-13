@@ -21,6 +21,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Readback digest/whole-history authentication is a trusted caller obligation.
  */
 public final class ExperimentalOwnedArchive implements AutoCloseable {
+    /** Install verified bytes atomically without replacing any destination.
+     * Return true iff the primitive consumed the stage. Never throw after
+     * consuming it unless publication must be treated as uncertain. */
+    public interface NoReplacePublication {
+        boolean publish(Path stage, Path output) throws IOException;
+    }
     public static final int CHUNK_BYTES = 65536;
     public static final long MAX_BYTES = 8L * 1024 * 1024 * 1024 + 1024 * 1024;
     private final Path root, stage, output;
@@ -29,6 +35,7 @@ public final class ExperimentalOwnedArchive implements AutoCloseable {
     private final ExperimentalStorageCoordinator.DirectorySync sync;
     private final ExperimentalStorageCoordinator.Checkpoint checkpoint;
     private final ExperimentalStorageCoordinator.ActiveSession session;
+    private final NoReplacePublication publication;
     private final AtomicBoolean revoked = new AtomicBoolean();
     private volatile FileChannel writer, reader;
     private Object stageKey;
@@ -49,12 +56,24 @@ public final class ExperimentalOwnedArchive implements AutoCloseable {
             ExperimentalStorageCoordinator.DirectorySync sync,
             ExperimentalStorageCoordinator.Checkpoint checkpoint,
             ExperimentalStorageCoordinator.ActiveSession session) throws IOException {
+        // Existing host proofs retain their explicit link-based primitive.
+        // Android must inject its rename primitive: app hardlinks are forbidden.
+        return acquire(root, id, sync, checkpoint, session, (stage, output) -> {
+            Files.createLink(output, stage); return false;
+        });
+    }
+
+    public static ExperimentalOwnedArchive acquire(Path root, String id,
+            ExperimentalStorageCoordinator.DirectorySync sync,
+            ExperimentalStorageCoordinator.Checkpoint checkpoint,
+            ExperimentalStorageCoordinator.ActiveSession session,
+            NoReplacePublication publication) throws IOException {
         if (id == null || !id.matches("[0-9a-f]{32}") || id.matches("0{32}"))
             throw new IOException("Invalid archive ID");
-        if (sync == null || checkpoint == null || session == null)
+        if (sync == null || checkpoint == null || session == null || publication == null)
             throw new IOException("Missing archive ownership contract");
         ExperimentalStorageCoordinator.Lease lease = ExperimentalStorageCoordinator.acquire(root, sync);
-        try { return new ExperimentalOwnedArchive(root.toRealPath(), id, lease, sync, checkpoint, session); }
+        try { return new ExperimentalOwnedArchive(root.toRealPath(), id, lease, sync, checkpoint, session, publication); }
         catch (IOException | RuntimeException failure) {
             try { lease.close(); } catch (IOException cleanup) { failure.addSuppressed(cleanup); }
             throw failure;
@@ -64,9 +83,11 @@ public final class ExperimentalOwnedArchive implements AutoCloseable {
     private ExperimentalOwnedArchive(Path root, String id, ExperimentalStorageCoordinator.Lease lease,
             ExperimentalStorageCoordinator.DirectorySync sync,
             ExperimentalStorageCoordinator.Checkpoint checkpoint,
-            ExperimentalStorageCoordinator.ActiveSession session) throws IOException {
+            ExperimentalStorageCoordinator.ActiveSession session,
+            NoReplacePublication publication) throws IOException {
         this.root = root; this.rootKey = identity(root, true); this.lease = lease;
         this.sync = sync; this.checkpoint = checkpoint; this.session = session;
+        this.publication = publication;
         stage = root.resolve(id + ".backup.pending"); output = root.resolve(id + ".dsafe");
     }
 
@@ -171,11 +192,13 @@ public final class ExperimentalOwnedArchive implements AutoCloseable {
         verifyReadback.check(); active();
         publicationAttempted = true; // Before any fallible visibility action.
         checkpoint.reach("archive_before_link");
-        Files.createLink(output, stage); checkpoint.reach("archive_linked");
+        stageRemoved = publication.publish(stage, output);
+        checkpoint.reach("archive_linked"); // Historical name: output installed.
         // Make the new link durable even if cancellation arrived after linking.
         sync.sync(root); checkpoint.reach("archive_link_synced"); active();
         if (!stageKey.equals(identity(output, false))) throw new IOException("Archive output changed");
-        Files.delete(stage); stageRemoved = true; checkpoint.reach("archive_stage_removed");
+        if (!stageRemoved) { Files.delete(stage); stageRemoved = true; }
+        checkpoint.reach("archive_stage_removed");
         sync.sync(root); published = true; checkpoint.reach("archive_published"); active();
     }
 

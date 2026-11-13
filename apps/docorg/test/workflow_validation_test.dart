@@ -569,7 +569,7 @@ void main() {
         await photoSettled(t);
       }
 
-      await t.tap(find.text('Add photo'));
+      await t.tap(find.byIcon(Icons.add_a_photo_outlined));
       await t.pumpAndSettle();
       await choose();
       final firstHead = wallet.reviewedListing!.head.toString();
@@ -577,7 +577,7 @@ void main() {
         isProfilePortrait,
       );
       await png(t, color: const Color(0xFF2244DD));
-      await t.tap(find.text('Add photo'));
+      await t.tap(find.byIcon(Icons.add_a_photo_outlined));
       await t.pumpAndSettle();
       await choose();
       for (
@@ -1020,7 +1020,7 @@ void main() {
       await png(t);
       for (var i = 0; i < 15; i++) {
         final before = wallet.reviewedListing!.head.toString();
-        await t.tap(find.text('Add photo'));
+        await t.tap(find.byIcon(Icons.add_a_photo_outlined));
         await t.pumpAndSettle();
         await click(t, 'Select profile photo');
         for (

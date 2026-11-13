@@ -1451,3 +1451,54 @@ M12 actual Samsung IME remained visible while Save published the trip above its 
 ### Native key export/check work in progress
 
 M17 isolated generated wallet recovery-key export via Android destination/readback PASS. Key contents never printed/pulled/committed; QA-Recovery-20261113.txt is owned temporary fixture under the device QA folder. Check/backup/restore ongoing. Two Recovery selector attempts landed on an Align-expanded semantic box/partial clipped row; scrolling and targeting observed left icon opened the page. No product save failure inferred. Current foreground isolated test UID; normal8f33 and finalf26 public APK unchanged until final install. Wake3 must be restored0 on session end.
+
+
+### Backup picker sequencing reconciled
+
+M18 real key Check passes. Backup requires two choices: destination first, then saved key. Driver prematurely expected completion after destination selection; current OPEN picker and source contract confirmed it was waiting for the key, not a product failure. Continuing by choosing the owned generated key without creating/retrying another destination. Source checkpoint837e98b saved all current implementation/tests/docs; physical recovery work remains active and wake3 until completion.
+
+
+### Actual native backup publication failure — investigating
+
+After both destination/key choices, isolated backup failed safely with Backup preparation needs review; wallet locks/preserves data. M19 is NOT_PASS. Target-side listing shows an owned .backup.pending candidate and no corresponding .dsafe publication; originals/key retained, external destination not accepted. Do not retry blindly or claim restore PASS. Added test-flag/debug-only Dart publication-state booleans/native error-code logging, no key/path/payload logging; diagnostic test APK building. M17 key export and M18 key verification remain PASS. Normal final APK installation deferred until this concrete failure is resolved or precisely handed off. No semantic production fix yet.
+
+
+### Backup failure narrowed to native publication
+
+One reconciled fresh diagnostic destination reproduced failure. Dart publication booleans sealed=true,reading=false,complete=true,attempted=false and native reply publication_unknown prove readback/state reached native publish; not client read-completion speculation. Originals/old candidates preserved. Added isolated-flag-only native exception class/OS reason/top method+line diagnostic (no key, data, path or URI logging), new diagnostic build underway. No production behavior weakened, no generic retry.
+
+
+### User phone deadline and stopped agent
+
+User explicitly stopped timestamp_compatibility. Interrupt confirmed already-completed status; no further delegated turns are authorized. New10-minute phone window recorded to17:14:36UTC. User asks final APK replacement/install/Downloads/link, then a separate Android/GooglePlay/AppleAppStore/industry compliance research and gap-list milestone. Do not start policy work until phone control is released.
+
+M19 real fixed backup publication/handoff/readback PASS; M20 real key/archive authenticated separate restore PASS. Restored Open/view final identity not accepted yet (driver lock expectation failed, actual wallet data visible; no inference). Native JNI proof7groupsPASS: same inode/bytes, existing file/dangling-symlink/directory refusal, two-contender exactly-one winner, invalid names and250sequential8KiB rename-only cycles94ms, own fixture cleanuptrue. This is not full encryption/performance/power-loss acceptance. Java consumed-stage late-fault/collision proof11groups and compiled archive bridge10groupsPASS. Broader handoff host run failed unsupported_location in provider shim setup; native S24 actual handoff PASS; restore host step not reached. Keep failure, diagnose offline.
+
+A real accessibility-bounds issue was reproduced (64dp visual control exposed800dp Align semantics). Added a container boundary to icon actions; initial test queried Tooltip ancestor rather than interactive semantics, corrected selector targeted the actual button. Earlier full app run has383otherPASS/2SKIP plus that invalid new assertion; corrected targeted run then final full rerun pending. No product failure inferred from the selector error.
+
+
+### Final phone-window delivery and new UX steering
+
+Normal eb5c2f4e4c4321d65c7b48376939acbd54d220fd2212a231086b33bab54d4e38 (85,227,383bytes) installed-r and copied atomically to phone Downloads, both hashes verified, data retained; test-authfalse/new JNI packaged.384appPASS/2SKIP, analyzer/build PASS. Owned test apps and external generated key/archives removed; original USB wake0 restored. Final native User bounds assertion NOT_VERIFIED because phone had locked. Phone window ended17:14:36UTC; no further foreground automation authorized by that window.
+
+User saw lock immediately after trip-file Save once, then retried successfully and explicitly deferred investigation. No cause/fix claimed; policy remains entry-only auth/no automatic workflow locks. New authorized UX: camera prompt on first camera entry if missing/no second shutter click; saved photo enlargement with separate change action; photo/full-name row; final family Remove trash glyph (minus superseded); smaller home+glyph with unchanged64dp tap target; clickable brand refresh clears query/member/scope without reauth/reset. Source implemented;30targeted workflow/accountPASS. New full checks/camera emulator/render/APK pending. After delivery user requests official Android/GooglePlay/AppleAppStore/mobile-standard compliance gap review. No new agents; timestamp agent stopped. Continue from RESUME.
+
+
+### Latest UX source ready for full gates
+
+Implemented first-camera-entry permission request once per entry/no repeated denial prompt, permission-ready capture shortcut; final trash Remove; profile/photo name row with separate Photo action; cached bounded private enlargement for self/family and head/action revocation; semantic name de-duplication;26px+glyph with64dp FAB target; brand refresh clears home filters/query without reauth or writes.33targeted workflow/accountPASS, including large-text320/390/1280 and preview close/revocation/no extra unwrap. Camera harness now checks automatic permission before any shutter tap, grant/denial/cancel/granted capture and restores camera permission/user flags only on owned fresh API35 AVD. Added camera-only option to avoid unrelated repeat probes. Full current pipeline running; no final APK/source acceptance yet. Phone disconnected, old installed/publiceb5 retained. Native publication ADR saved; no agents/quota calls.
+
+
+### UX integration gates and camera setup diagnosis
+
+Current388appPASS/2SKIP, analyzer clean, responsive30renders/web/staging/current APKbuildPASS in ux-delivery-20261113T174448Z; compiled native archive10/handoff17/restore20 allPASS after correcting host-only FlutterActivity inheritance to actual Activity model. Earlier stale selector failures retained; updated Photo action selector in replacement/stress cases. Camera-only fresh emulator stopped before any permission mutation because fresh package had no single runtime override record; not a camera-flow failure. Owned emulator joined0/fresh AVDremoved. Added direct user0 package-service permission query fallback with diagnostics and absence-of-override flag handling; no inferred grant. NDK-enabled debug build bundled15.24MB Vulkan validation layer, unrelated to tiny archive C primitive; packaging now excludes this unused development layer. Rebuilding candidate and rerunning only relevant camera/native packaging gate;388Dart evidence remains unchanged-source. Public/installedEB5 remains prior validated APK until new native tests pass.
+
+### Latest UX delivery, validation and requested policy gap review
+
+Heuristic UX review retained contextual first-camera permission, trash Remove, single portrait/name row, private tap-to-enlarge/separate Photo change,26px+ with64dp target, and one accessible logo/name refresh. No general app-start permission prompt, repeated self-name or extra portrait authentication. Targeted33PASS; full388appPASS/2opt-inSKIP, clean analyzer,30 renders and host archive10/handoff17/restore20PASS. Core/crypto evidence reused only unchanged scope.
+
+Camera diagnostics: automatic Android dialog appeared, but fresh template420dpi clipped buttons at183dp width despite CLI240 flag. Explicit fresh AVD density240 and runtime assertion fixed harness configuration; first permission/capture PASS. Memory guard then deferred other cases and shut down owned AVD; no override of guard. After recovery, final APK four cases permission/granted capture/cancel/deny PASS (13.4/8.7/11.7/12.3s); flags restored, AVD joined/removed. Prior failed/deferred receipts retained. Runner deferrals now exit nonzero. In-memory Python compilation PASS; ordinary py_compile attempted system cache and was denied, corrected without escalation.
+
+Fresh package task outputs removed ZIP gaps; current signed normal-auth APK69,980,663bytes /20104212e974de243755f31518c32339d9faf91970d14ee4125ea2454a98bf32 atomically replaces old public build/DocSafe-android-debug.apk. Signature matches old; manifest/private provider/backup/auth flags/source identity and final five ARM64 ELF/ZIP alignment checked. Build source differs from broad gates only in Gradle packaging; final APK installed/tested on owned emulator. Phone disconnected; preceding eb5 phone/Downloads unchanged, no install claimed. Receipt .local/verification/current-ux/final-delivery.json.
+
+Requested next policy milestone delivered: docs/research/2026-11-13/store-compliance-gap-review.md has17 prioritized gaps with actual evidence, official current sources, applicability and closure criteria. No legal/store certification, production approval, account/submission/spending. Target36 verified; release composition/signing/AAB/runtime, iOS/toolchain/adapters/manifests, privacy/deletion/optional OAuth and production capacity remain gaps. README, test catalog, checklist, physical report, UX evidence and RESUME reconciled. No new agents/quota calls. Exact next phone action and product review decisions are in RESUME. Local checkpoint is not off-device backup.

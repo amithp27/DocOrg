@@ -217,7 +217,7 @@ void main() {
           await visible(t, face);
           await t.tap(face);
         } else {
-          await t.tap(find.text('Add photo'));
+          await t.tap(find.byTooltip('Add photo'));
         }
         await t.pumpAndSettle();
         await t.tap(
@@ -257,10 +257,81 @@ void main() {
           await t.pump();
         }
         expect(find.byType(RawImage), findsWidgets);
+        final savedFace = find.byWidgetPredicate(
+          (w) =>
+              w is DocSafePerson && w.personId == (family ? 'family' : 'self'),
+        );
+        if (!family) {
+          final field = t.getRect(find.byKey(const ValueKey('Full name')));
+          final face = t.getRect(savedFace);
+          expect(face.right, lessThanOrEqualTo(field.left));
+          expect((face.center.dy - field.center.dy).abs(), lessThan(48));
+        }
+        var previewUnlocks = 0;
+        memory.onUnwrap = () => previewUnlocks++;
+        await t.tap(savedFace);
+        await t.pump();
+        for (
+          var i = 0;
+          i < 100 &&
+              find
+                  .byKey(const ValueKey('profilePhotoPreview'))
+                  .evaluate()
+                  .isEmpty;
+          i++
+        ) {
+          await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await t.pump();
+        }
+        final enlarged = find.byKey(const ValueKey('profilePhotoPreview'));
+        expect(enlarged, findsOneWidget);
+        expect(t.getSize(enlarged).width, greaterThan(64));
+        expect(wallet.phase, ExperimentalWalletPhase.ready);
+        expect(find.byTooltip('Select profile photo'), findsNothing);
+        await t.tap(find.byTooltip('Close photo preview'));
+        await t.pumpAndSettle();
+        expect(enlarged, findsNothing);
+        expect(previewUnlocks, 0);
+        await t.tap(savedFace);
+        await t.pump();
+        await wallet.lock();
+        await t.pumpAndSettle();
+        expect(find.byType(DocSafePortraitPreview), findsNothing);
+        expect(find.byKey(const ValueKey('profilePhotoPreview')), findsNothing);
         expect(t.takeException(), isNull);
       },
     );
   }
+  testWidgets(
+    'branding refresh resets home filters without another unlock or data loss',
+    (t) async {
+      await household();
+      await doc('Owner policy', ExperimentalDocumentKind.insurance);
+      var unwraps = 0;
+      memory.onUnwrap = () => unwraps++;
+      await show(t);
+      await t.tap(find.byTooltip('Search members'));
+      await t.pumpAndSettle();
+      await t.enterText(
+        find.byKey(const ValueKey('storedDocumentSearch')),
+        'Missing',
+      );
+      await t.pumpAndSettle();
+      final before = wallet.reviewedListing!.head;
+      await t.tap(find.byTooltip('Refresh wallet'));
+      await t.pumpAndSettle();
+      expect(wallet.query, isEmpty);
+      expect(wallet.personFilter, isNull);
+      expect(wallet.reviewedListing!.head, before);
+      expect(wallet.documents.single.name, 'Owner policy');
+      expect(find.text('Owner policy'), findsOneWidget);
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
+      expect(unwraps, 0);
+      expect(t.takeException(), isNull);
+    },
+  );
   testWidgets('first-use Continue stays above the Android keyboard', (t) async {
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(390, 844);
@@ -285,6 +356,28 @@ void main() {
     expect(find.byKey(const ValueKey('storedDocumentSearch')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+  for (final width in [320.0, 390.0, 1280.0]) {
+    testWidgets('profile identity row fits $width with enlarged text', (
+      t,
+    ) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = Size(width, 900);
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await household();
+      await show(t, sources: true);
+      await t.tap(find.byTooltip('User'));
+      await t.pumpAndSettle();
+      final row = t.getRect(find.byKey(const ValueKey('profileIdentityRow')));
+      final name = t.getRect(find.byKey(const ValueKey('Full name')));
+      expect(name.left, greaterThan(row.left));
+      expect(name.right, lessThanOrEqualTo(row.right));
+      expect(row.right, lessThanOrEqualTo(width));
+      expect(t.takeException(), isNull);
+    });
+  }
   testWidgets(
     'floating Add exposes labelled Document and Trip choices and Back preserves the wallet',
     (t) async {

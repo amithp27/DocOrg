@@ -63,6 +63,11 @@ android {
 
     buildTypes {
         debug {
+            externalNativeBuild {
+                ndkBuild {
+                    arguments += listOf("APP_PLATFORM=android-30", "DOCSAFE_DEBUG_ARCHIVE=1", "-j1")
+                }
+            }
             // Only the generated-wallet developer target needs native storage channels.
             // Normal preview/debug probes keep MainActivity as their default launcher.
             val generatedWallet = project.findProperty("target")?.toString()
@@ -86,6 +91,19 @@ android {
         release {
             // TODO: Add your own signing config for the release build.
             // Release signing is deliberately unconfigured until an owned key is provisioned.
+        }
+    }
+
+    externalNativeBuild {
+        ndkBuild {
+            path = file("src/debug/jni/Android.mk")
+        }
+    }
+    packaging {
+        jniLibs {
+            // AGP adds this GPU development layer with NDK debug builds.
+            // The archive primitive has no Vulkan dependency.
+            excludes += "**/libVkLayer_khronos_validation.so"
         }
     }
 }

@@ -377,6 +377,34 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
     }
   }
 
+  bool hasPhoto(String id) =>
+      widget.wallet.reviewedListing?.documents.any(
+        (doc) => isProfilePortrait(doc) && doc.personIds.contains(id),
+      ) ==
+      true;
+
+  Future<void> previewPhoto(String id, String name) async {
+    await flushName();
+    if (!mounted || pending || dirty || !current) return;
+    if (!hasPhoto(id)) {
+      await photo(id);
+      return;
+    }
+    final action = widget.wallet.beginAction();
+    final head = Uint8List.fromList(widget.wallet.reviewedListing!.head);
+    await showDialog<void>(
+      context: context,
+      builder: (_) => DocSafePortraitPreview(
+        wallet: widget.wallet,
+        personId: id,
+        name: name,
+        revision: widget.revision,
+        action: action,
+        reviewedHead: head,
+      ),
+    );
+  }
+
   Future<void> save() async {
     try {
       if (official.text.trim().isEmpty) {
@@ -769,34 +797,44 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       ),
                       const SizedBox(height: 20),
                     ],
-                    Center(
-                      child: DocSafePerson(
-                        wallet: widget.wallet,
-                        personId: 'self',
-                        name: official.text.isEmpty
-                            ? 'Your photo'
-                            : official.text,
-                        size: 64,
-                        onTap: pending || dirty || widget.uploadPhoto == null
-                            ? null
-                            : () => photo('self'),
-                      ),
-                    ),
-                    Center(
-                      child: TextButton.icon(
-                        onPressed:
-                            pending || dirty || widget.uploadPhoto == null
-                            ? null
-                            : () => photo('self'),
-                        icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                        label: const Text(
-                          'Add photo',
-                          style: TextStyle(fontSize: 11),
+                    Row(
+                      key: const ValueKey('profileIdentityRow'),
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        DocSafePerson(
+                          wallet: widget.wallet,
+                          personId: 'self',
+                          name: official.text.isEmpty
+                              ? 'Your photo'
+                              : official.text,
+                          size: 64,
+                          showName: false,
+                          onTap:
+                              pending ||
+                                  dirty ||
+                                  (!hasPhoto('self') &&
+                                      widget.uploadPhoto == null)
+                              ? null
+                              : () => previewPhoto('self', official.text),
                         ),
-                      ),
+                        const SizedBox(width: 12),
+                        Expanded(child: field(official, 'Full name')),
+                        const SizedBox(width: 8),
+                        DocSafeIconAction(
+                          compact: true,
+                          onPressed:
+                              pending || dirty || widget.uploadPhoto == null
+                              ? null
+                              : () => photo('self'),
+                          icon: Icons.add_a_photo_outlined,
+                          label: 'Photo',
+                          tooltip: hasPhoto('self')
+                              ? 'Change profile photo'
+                              : 'Add photo',
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
-                    field(official, 'Full name'),
                     if (dirty ||
                         (household!.profile.officialName?.isNotEmpty != true &&
                             household!.profile.preferredName?.isNotEmpty !=
@@ -880,9 +918,11 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                                 onTap:
                                     pending ||
                                         dirty ||
-                                        widget.uploadPhoto == null
+                                        (!hasPhoto(person.id) &&
+                                            widget.uploadPhoto == null)
                                     ? null
-                                    : () => photo(person.id),
+                                    : () =>
+                                          previewPhoto(person.id, person.name),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -905,7 +945,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                               ),
                               DocSafeIconAction(
                                 compact: true,
-                                icon: Icons.person_remove_outlined,
+                                icon: Icons.delete_outline_rounded,
                                 label: 'Remove',
                                 tooltip: 'Remove family member',
                                 onPressed: pending || dirty

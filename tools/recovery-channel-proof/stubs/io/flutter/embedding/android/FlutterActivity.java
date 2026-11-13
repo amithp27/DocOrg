@@ -2,7 +2,7 @@ package io.flutter.embedding.android;
 import android.content.Intent;
 import android.content.ContentResolver;
 import android.content.pm.PackageManager;
-public final class FlutterActivity extends android.content.Context {
+public final class FlutterActivity extends android.app.Activity {
  public final ContentResolver resolver=new ContentResolver();public final PackageManager packages=new PackageManager();
  public volatile int request=-1;public volatile Intent launched;public volatile boolean finishCalled;
  public ContentResolver getContentResolver(){return resolver;}

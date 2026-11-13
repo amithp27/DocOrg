@@ -124,7 +124,34 @@ public final class OwnedArchiveProof {
             allow.countDown();writing.get(5,TimeUnit.SECONDS);cancelling.get(5,TimeUnit.SECONDS);
             rejected(()->cancelOwner.append(new byte[]{2}));owner.abort();owner.close();require(!Files.exists(stage(cancel)));
         }finally{allow.countDown();pool.shutdownNow();}
-        System.out.println("PASS_NATIVE_OWNED_ARCHIVE cases=9");
+        // A native no-replace rename consumes the stage before any fallible
+        // checkpoint. Every late failure must preserve the output and release
+        // without trying to validate/delete the now-missing pending path.
+        for (String stop : new String[]{"archive_linked", "archive_link_synced",
+                "archive_stage_removed", "archive_published"}) {
+            Path moved = directory(root, "consumed-" + stop);
+            owner = ExperimentalOwnedArchive.acquire(moved, ID, OwnedArchiveProof::sync,
+                step -> { if (step.equals(stop)) throw new IOException("Generated late fault"); },
+                () -> {}, (from, to) -> { Files.createLink(to, from); Files.delete(from); return true; });
+            owner.begin(); write(owner); owner.seal(); readback(owner);
+            final ExperimentalOwnedArchive movedOwner = owner;
+            rejected(() -> movedOwner.publish(() -> {}));
+            require(owner.publicationAttempted()); require(!Files.exists(stage(moved)));
+            require(Files.size(output(moved)) == LENGTH); rejected(owner::abort);
+            owner.close(); open(moved).close();
+        }
+        Path consumedCollision = directory(root, "consumed-collision");
+        owner = ExperimentalOwnedArchive.acquire(consumedCollision, ID, OwnedArchiveProof::sync,
+            step -> {}, () -> {},
+            (from, to) -> { Files.createLink(to, from); Files.delete(from); return true; });
+        owner.begin(); write(owner); owner.seal(); readback(owner);
+        Files.write(output(consumedCollision), new byte[]{17});
+        final ExperimentalOwnedArchive consumedOwner = owner;
+        rejected(() -> consumedOwner.publish(() -> {}));
+        require(Files.size(stage(consumedCollision)) == LENGTH);
+        require(Arrays.equals(Files.readAllBytes(output(consumedCollision)), new byte[]{17}));
+        owner.close();
+        System.out.println("PASS_NATIVE_OWNED_ARCHIVE cases=11");
     }
 
     public static void main(String[] args)throws Exception{

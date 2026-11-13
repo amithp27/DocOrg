@@ -88,6 +88,7 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
     private var destroyed=false
     private var binding=false
     private var awaitingPermission=false
+    private var permissionRequested=false
     private var provider:ProcessCameraProvider?=null
     private var capture:ImageCapture?=null
     private var preview:Preview?=null
@@ -162,8 +163,16 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
     private fun startCamera() {
         if(destroyed || !active.get() || binding || capture!=null)return
         if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED) {
-            status.text="Allow Camera to capture a photo, or return and select a file."
-            shutter.isEnabled=true // Explicit tap requests permission at use.
+            shutter.isEnabled=false
+            status.text="Allow camera access to take a photo, or return and select a file."
+            // The user already chose Capture. Ask immediately on entering this
+            // screen, once per entry; denial/resume must not create a prompt loop.
+            if(!permissionRequested && !awaitingPermission) {
+                permissionRequested=true
+                awaitingPermission=true
+                try { requestPermissions(arrayOf(Manifest.permission.CAMERA),91) }
+                catch(_:SecurityException) { awaitingPermission=false }
+            }
             return
         }
         binding=true
@@ -194,7 +203,7 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
     private fun take() {
         if(destroyed || !active.get())return
         if(failedStage.get()!=null || failedTransfer.get()!=null){status.text="Capture cleanup is pending. Return before retrying.";return}
-        if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){if(!awaitingPermission){awaitingPermission=true;requestPermissions(arrayOf(Manifest.permission.CAMERA),91)};return}
+        if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){startCamera();return}
         val image=capture ?: run{startCamera();return}
         if(!busy.compareAndSet(false,true))return
         shutter.isEnabled=false;image.targetRotation=surface.display.rotation

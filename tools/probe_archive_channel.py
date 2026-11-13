@@ -32,7 +32,8 @@ with tempfile.TemporaryDirectory(prefix='docsafe-archive-bridge-') as temporary:
     record = {'host_cases': 10, 'source_sha256': hashlib.sha256(bridge_source.read_bytes()).hexdigest(),
               'class_sha256': hashlib.sha256(bridge_class.read_bytes()).hexdigest(),
               'kotlin_stdlib_sha256': hashlib.sha256(stdlib[0].read_bytes()).hexdigest(),
-              'scope': 'Actual compiled bridge; host auth/Android/message shims, not device admission'}
+              'publisher_shim_sha256': hashlib.sha256((STUBS / 'dev/docorg/docorg/storage/ExperimentalArchiveRename.java').read_bytes()).hexdigest(),
+              'scope': 'Actual compiled bridge; host auth/Android/message and publication primitive shims; not JNI/device admission'}
     evidence = ROOT / '.local/verification/archive-native-bytecode-proof.json'
     evidence.parent.mkdir(parents=True, exist_ok=True)
     evidence.write_text(json.dumps(record, indent=2)+'\n')

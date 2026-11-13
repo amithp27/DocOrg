@@ -542,6 +542,7 @@ class DocSafeIconAction extends StatelessWidget {
   Widget build(BuildContext context) => Tooltip(
     message: tooltip,
     child: Semantics(
+      container: true,
       button: true,
       enabled: onPressed != null,
       child: Material(

@@ -403,3 +403,13 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 - [x] Phone-found trip Save keyboard overlap and child-edit return-path defects reproduced/fixed;383 appPASS/2SKIP, analyzer/builds pass. Unchanged core140/crypto732/10SKIP evidence retained.
 - [ ] Corrected-APK physical keyboard/return-path retests, recipient read-through, remaining provider/Capture/VISA/folder/recovery/phone performance matrix. See physical-workflows-2026-11-13.md; earlier deferred-device state above is historical.
 - [ ] Full capacity/persistence/platform/OAuth/release gates above remain open; no exhaustive flawless/security acceptance.
+
+
+## Active UX follow-up and next compliance milestone
+
+- [x] Source: direct camera permission at camera entry; trash Remove; compact portrait/name row; private portrait enlargement; smaller+glyph/64dp target; brand refresh/reset without reauth.33targeted workflow/accountPASS.
+- [x] Latest UX:388appPASS/2opt-inSKIP, clean analyzer,30renders; final normal APK camera4PASS on owned API35 AVD; matching signature, private manifest/auth flags and ARM64 alignment checked. Public APK atomically replaced with20104212… (~70MB). [UX evidence](ux-followup-2026-11-13.md).
+- [ ] Install latest20104212 APK on phone when available; preceding installed eb5 remains historical. No new phone acceptance claimed.
+- [x] Source-backed Android/GooglePlay/AppleAppStore/OWASP/mobile privacy/accessibility/export review saved: [17 prioritized gaps](../research/2026-11-13/store-compliance-gap-review.md). No certification/production approval inferred.
+- [ ] Review decisions/close applicable COMP01–COMP17 release gates; independent final release assessment remains open.
+- [ ] One-off user trip-Save lock: user retried successfully and deferred; no reproduction/cause/fix accepted.

@@ -6,6 +6,7 @@ import android.os.Looper
 import android.system.Os
 import android.system.OsConstants
 import dev.docorg.docorg.storage.ExperimentalOwnedArchive
+import dev.docorg.docorg.storage.ExperimentalArchiveRename
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -212,7 +213,7 @@ class ExperimentalArchiveDestinationBridge(private val activity: FlutterActivity
         io.execute {
             try {
                 active(job)
-                val owner=ExperimentalOwnedArchive.acquire(directory(job),job.archive,::sync,{},{active(job)})
+                val owner=ExperimentalOwnedArchive.acquire(directory(job),job.archive,::sync,{},{active(job)},ExperimentalArchiveRename::publish)
                 job.owner.set(owner) // Record before fallible begin/late revocation.
                 active(job);owner.begin();active(job)
                 main.post {

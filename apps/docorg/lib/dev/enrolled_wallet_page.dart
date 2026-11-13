@@ -484,6 +484,35 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   }
 
   bool _creationMenuOpen = false;
+  bool _refreshingHome = false;
+  Future<void> _refreshHome() async {
+    if (_refreshingHome || wallet.phase != ExperimentalWalletPhase.ready) {
+      return;
+    }
+    _refreshingHome = true;
+    try {
+      await waitForProfilePortraits(wallet);
+      if (!mounted || wallet.phase != ExperimentalWalletPhase.ready) return;
+      final action = wallet.beginAction();
+      await wallet.refresh();
+      if (!mounted ||
+          !wallet.isCurrentAction(action) ||
+          wallet.phase != ExperimentalWalletPhase.ready) {
+        return;
+      }
+      FocusScope.of(context).unfocus();
+      _search.clear();
+      wallet.setQuery('');
+      wallet.setPersonFilter(null);
+      setState(() => _searchScope = 'all');
+    } catch (_) {
+      // The controller owns failure/reconciliation; never replace its session.
+    } finally {
+      _refreshingHome = false;
+      if (mounted) setState(() {});
+    }
+  }
+
   Future<void> _chooseCreation() async {
     if (_creationMenuOpen) return;
     _creationMenuOpen = true;
@@ -1412,26 +1441,54 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                 children: [
                   Row(
                     children: [
-                      const DocSafeMark(),
-                      const SizedBox(width: 12),
                       Expanded(
-                        child: LayoutBuilder(
-                          builder: (context, constraints) =>
-                              constraints.maxWidth < 70
-                              ? const SizedBox.shrink()
-                              : const FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    'DocSafe',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800,
+                        child: Semantics(
+                          container: true,
+                          excludeSemantics: true,
+                          button: true,
+                          label: 'DocSafe, refresh wallet',
+                          onTap: ready && !_refreshingHome
+                              ? _refreshHome
+                              : null,
+                          child: Tooltip(
+                            message: 'Refresh wallet',
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: ready && !_refreshingHome
+                                    ? _refreshHome
+                                    : null,
+                                borderRadius: BorderRadius.circular(14),
+                                child: Row(
+                                  children: [
+                                    const DocSafeMark(),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: LayoutBuilder(
+                                        builder: (context, constraints) =>
+                                            constraints.maxWidth < 70
+                                            ? const SizedBox.shrink()
+                                            : const FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                alignment: Alignment.centerLeft,
+                                                child: Text(
+                                                  'DocSafe',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 22,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       DocSafeIconAction(

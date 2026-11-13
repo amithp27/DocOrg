@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_original_document_copy.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
@@ -192,6 +193,7 @@ class DocSafePerson extends StatefulWidget {
     this.onTap,
     this.size = 48,
     this.nameColor,
+    this.showName = true,
   });
   final ExperimentalWalletController wallet;
   final String personId, name;
@@ -199,6 +201,7 @@ class DocSafePerson extends StatefulWidget {
   final VoidCallback? onTap;
   final double size;
   final Color? nameColor;
+  final bool showName;
   @override
   State<DocSafePerson> createState() => _PersonState();
 }
@@ -279,9 +282,12 @@ class _PersonState extends State<DocSafePerson> {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
+    excludeSemantics: true,
     label: widget.name,
     selected: widget.selected,
     button: widget.onTap != null,
+    onTap: widget.onTap,
     child: Tooltip(
       message: widget.name,
       child: InkWell(
@@ -331,23 +337,165 @@ class _PersonState extends State<DocSafePerson> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10,
-                    height: 1.15,
-                    color: widget.nameColor,
+                if (widget.showName) const SizedBox(height: 4),
+                if (widget.showName)
+                  Text(
+                    widget.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 10,
+                      height: 1.15,
+                      color: widget.nameColor,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
         ),
       ),
     ),
+  );
+}
+
+/// Enlarges the saved encrypted portrait in memory; never exports an original.
+class DocSafePortraitPreview extends StatefulWidget {
+  const DocSafePortraitPreview({
+    super.key,
+    required this.wallet,
+    required this.personId,
+    required this.name,
+    required this.revision,
+    required this.action,
+    required this.reviewedHead,
+  });
+  final ExperimentalWalletController wallet;
+  final String personId, name;
+  final ValueNotifier<int> revision;
+  final ExperimentalWalletAction action;
+  final Uint8List reviewedHead;
+  @override
+  State<DocSafePortraitPreview> createState() => _PortraitPreviewState();
+}
+
+class _PortraitPreviewState extends State<DocSafePortraitPreview> {
+  late final Uint8List head;
+  ui.Image? image;
+  bool failed = false;
+  bool get current =>
+      widget.wallet.isCurrentAction(widget.action) &&
+      listEquals(head, widget.wallet.reviewedListing?.head);
+  @override
+  void initState() {
+    super.initState();
+    head = Uint8List.fromList(widget.reviewedHead);
+    WidgetsBinding.instance.addPostFrameCallback((_) => load());
+  }
+
+  Future<void> load() async {
+    Uint8List? owned;
+    ui.Codec? codec;
+    try {
+      if (!mounted || !current) return;
+      final repo = _repositories[widget.wallet] ??= _PortraitRepository(
+        widget.wallet,
+      );
+      final bytes = await repo.load(widget.personId);
+      if (!mounted || !current) return;
+      if (bytes == null) throw StateError('Portrait unavailable');
+      owned = Uint8List.fromList(bytes);
+      codec = await ui.instantiateImageCodec(
+        owned,
+        targetWidth: 512,
+        targetHeight: 512,
+        allowUpscaling: false,
+      );
+      final frame = await codec.getNextFrame();
+      if (!mounted || !current) {
+        frame.image.dispose();
+        return;
+      }
+      setState(() => image = frame.image);
+    } catch (_) {
+      if (mounted && current) setState(() => failed = true);
+    } finally {
+      codec?.dispose();
+      if (owned != null) owned.fillRange(0, owned.length, 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    image?.dispose();
+    head.fillRange(0, head.length, 0);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: widget.revision,
+    builder: (context, _, child) {
+      if (!current) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.pop(context);
+          }
+        });
+        return const SizedBox.shrink();
+      }
+      return Dialog(
+        insetPadding: const EdgeInsets.all(20),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 480,
+            maxHeight: MediaQuery.sizeOf(context).height * .8,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close photo preview',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: failed
+                        ? const Center(child: Text('Photo preview unavailable'))
+                        : image == null
+                        ? const Center(child: CircularProgressIndicator())
+                        : InteractiveViewer(
+                            minScale: 1,
+                            maxScale: 3,
+                            child: RawImage(
+                              key: const ValueKey('profilePhotoPreview'),
+                              image: image,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
   );
 }

@@ -759,3 +759,18 @@ Three actual API35 groups/56 assertions and11 mock guards pass; independent QA r
 | Ignored cancellation and late cursor | Retain query ownership, refuse replacement, release the blocked fixture and close/discard late data before retirement. |
 
 Ten host fake-row groups and four API35 provider groups/138 assertions pass. Provider openFile/getType counters remain zero; source/helper and different-process controls are checked. Independent QA observes saved evidence and replays twelve mock guards. Full bridge/provider-close faults/real intake remain open. [Authority](source-metadata-query.md).
+
+
+## Latest UX and native publication checks —13 November2026
+
+| Test | Intent |
+| --- | --- |
+| Profile portrait expand/close/revocation | Enlarge self/family photo privately; dispose on close/revocation without extra authentication. |
+| Profile identity row and enlarged text | Keep portrait/name/actions usable at320/390/1280 widths and200% text. |
+| Brand refresh | Refresh authenticated listing/reset home filters without writes, data loss or reauthentication. |
+| Add-menu/action semantics | Smaller+glyph retains64dp touch target and correct accessible action bounds. |
+| Native automatic camera permission | Ask on camera entry only when missing; allow/capture, denial, cancel and existing grant. |
+| Android no-replace archive publication | Refuse collisions, preserve inode/bytes and uncertainty; exactly one concurrent publisher wins. |
+| Archive/handoff/restore-file adapters | Validate compiled channel paths with explicit host shims, separately from native Android evidence. |
+
+Current outcomes and unverified boundaries: [UX follow-up](ux-followup-2026-11-13.md), [S24 report](physical-workflows-2026-11-13.md).

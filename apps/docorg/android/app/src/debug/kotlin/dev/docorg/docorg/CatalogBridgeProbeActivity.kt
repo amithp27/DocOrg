@@ -102,6 +102,19 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        if (BuildConfig.DOCSAFE_ISOLATED_TEST_AUTH &&
+            packageName == "dev.docorg.docorg.workflowtest" &&
+            Build.VERSION.SDK_INT >= 30 &&
+            intent.getBooleanExtra("docsafe_archive_rename_probe", false)) {
+            Thread {
+                try {
+                    android.util.Log.i("DocSafeArchiveRenameProof",
+                        dev.docorg.docorg.storage.ExperimentalArchiveRenameProof.run(noBackupFilesDir.canonicalFile.toPath()))
+                } catch (failure: Throwable) {
+                    android.util.Log.i("DocSafeArchiveRenameProof", "FAIL_ARCHIVE_RENAME type=${failure.javaClass.simpleName}")
+                }
+            }.start()
+        }
         rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage).also { it.entryOnlySession = entryOnlySession }
         // Synthetic test UID only: permit layout screenshots of generated data.
         if (!rootBridge.isIsolatedWorkflowTest) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

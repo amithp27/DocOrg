@@ -6,6 +6,10 @@ Never starts/resets/kills an unrelated emulator, uses a phone or approves auth.
 from pathlib import Path
 import datetime,json,subprocess,os,sys,time,hashlib,uuid,shutil
 from resource_job import inherited_lease_fd
+import argparse
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--camera-only',action='store_true',help='Run only the current camera permission/capture/cancel checks')
+options=parser.parse_args()
 ROOT=Path(__file__).resolve().parents[1]
 lease=inherited_lease_fd()
 SDK=ROOT.parent.parent/'tripmate/.toolchains/android-sdk'
@@ -40,7 +44,7 @@ with (folder/'create-avd.log').open('w') as output:
 if created.returncode!=0:
  state.update(status='BLOCKED_AVD_CREATION',owned_emulator_joined=True,fresh_avd_removed=True);shutil.rmtree(avd_home);save();raise RuntimeError('Fresh AVD creation failed; no existing device changed')
 config=avd_home/(AVD+'.avd')/'config.ini';text=config.read_text();values=dict(line.split('=',1) for line in text.splitlines() if '=' in line)
-values.update({'hw.ramSize':'1024','hw.cpu.ncore':'1','hw.camera.back':'emulated','hw.camera.front':'emulated','hw.gpu.enabled':'no','hw.gpu.mode':'off','disk.dataPartition.size':'2G'})
+values.update({'hw.ramSize':'1024','hw.cpu.ncore':'1','hw.lcd.density':'240','hw.camera.back':'emulated','hw.camera.front':'emulated','hw.gpu.enabled':'no','hw.gpu.mode':'off','disk.dataPartition.size':'2G'})
 config.write_text('\n'.join(k+'='+v for k,v in values.items())+'\n');(folder/'test-avd-config.ini').write_text(config.read_text())
 state.update(avd=AVD,fresh_disposable_avd=True,prior_avd_untouched=True);save()
 emulator=None
@@ -59,6 +63,11 @@ try:
  assert adb('shell','getprop','ro.kernel.qemu').stdout.strip()=='1'
  assert adb('shell','getprop','ro.build.version.sdk').stdout.strip()=='35'
  assert adb('shell','getprop','ro.product.cpu.abi').stdout.strip()=='arm64-v8a'
+ # The device template's 420dpi overrides -dpi-device. At 480px this made a
+ # 183dp-wide display and clipped the platform permission dialog's buttons.
+ # Verify the fresh owned AVD's intended 320dp width before any UI input.
+ state['display_density']=adb('shell','wm','density').stdout.strip()
+ assert state['display_density']=='Physical density: 240',state['display_density']
  state['fingerprint']=adb('shell','getprop','ro.build.fingerprint').stdout.strip();state['user_storage_states']=[line.strip() for line in adb('shell','dumpsys','user').stdout.splitlines() if 'RUNNING_' in line];state['status']='TESTING';save()
  # Dismiss only a positively identified non-credential swipe keyguard; never authenticate.
  policy=adb('shell','dumpsys','window','policy').stdout
@@ -73,7 +82,10 @@ try:
  jobs=[('external-app',[sys.executable,ROOT/'tools/probe_android_external_access.py','--serial',SERIAL,'--output',folder/'external-app.json']),
        ('native-source',[sys.executable,ROOT/'tools/probe_emulator_native.py','source']),
        ('native-view',[sys.executable,ROOT/'tools/probe_emulator_native.py','view']),
-       *[(f'camera-{mode}',[sys.executable,ROOT/'tools/probe_emulator_camera.py',mode]) for mode in ['capture','cancel','denied']]]
+       *[(f'camera-{mode}',[sys.executable,ROOT/'tools/probe_emulator_camera.py',mode]) for mode in ['permission','capture','cancel','denied']]]
+ if options.camera_only:
+  jobs=[job for job in jobs if job[0].startswith('camera-')]
+  state['scope']='Owned fresh API35 emulator; camera permissions/capture/cancel only; no phone/authentication or security-review acceptance'
  for name,cmd in jobs:
   pressure=run(['sysctl','-n','kern.memorystatus_vm_pressure_level']).stdout.strip()
   if pressure!='1':state.update(status='DEFERRED_MEMORY',next_step=name);save();break
@@ -101,3 +113,5 @@ finally:
   shutil.rmtree(avd_home);state['fresh_avd_removed']=True
  save()
 print(folder,flush=True)
+if state['status'] != 'PASS_EMULATOR_COMPONENT_AND_UID_SCOPE':
+ raise SystemExit(3)  # A memory deferral is incomplete, never a successful gate.

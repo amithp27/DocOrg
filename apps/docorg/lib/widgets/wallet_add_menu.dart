@@ -20,12 +20,12 @@ class DocSafeWalletAddButton extends StatelessWidget {
       onPressed: onPressed,
       child: const ExcludeSemantics(
         child: SizedBox.square(
-          dimension: 32,
+          dimension: 26,
           child: Stack(
             alignment: Alignment.center,
             children: [
-              _PlusStroke(width: 32, height: 5),
-              _PlusStroke(width: 5, height: 32),
+              _PlusStroke(width: 26, height: 4),
+              _PlusStroke(width: 4, height: 26),
             ],
           ),
         ),

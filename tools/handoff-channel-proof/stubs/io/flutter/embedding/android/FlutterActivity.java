@@ -3,7 +3,7 @@ import android.content.Intent;
 import android.content.ContentResolver;
 import android.content.pm.PackageManager;
 import java.io.File;
-public final class FlutterActivity extends android.content.Context {
+public final class FlutterActivity extends android.app.Activity {
  private final File root;
  public FlutterActivity(File root){this.root=root;}
  public File getNoBackupFilesDir(){return root;}
