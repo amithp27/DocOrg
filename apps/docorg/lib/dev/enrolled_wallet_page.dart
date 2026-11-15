@@ -45,30 +45,11 @@ import 'package:vault_core/experimental_private_trips.dart';
 
 import '../widgets/compact_timestamp.dart';
 import '../widgets/document_kind_icon.dart';
+import '../widgets/document_kind_label.dart';
 import '../widgets/wallet_add_menu.dart';
 import '../widgets/action_grid.dart';
 import '../main.dart'
     show accent, ink, muted, panel, DocSafeMark, DocSafeIconAction;
-
-String _kindLabel(ExperimentalDocumentKind kind) => switch (kind) {
-  ExperimentalDocumentKind.passport => 'Passport',
-  ExperimentalDocumentKind.drivingLicence => 'Driving licence',
-  ExperimentalDocumentKind.taxPan => 'PAN',
-  ExperimentalDocumentKind.aadhaar => 'Aadhar',
-  ExperimentalDocumentKind.voterId => 'Voter ID',
-  ExperimentalDocumentKind.workOrEducationId => 'Work / education ID',
-  ExperimentalDocumentKind.insurance => 'Insurance',
-  ExperimentalDocumentKind.property => 'Property',
-  ExperimentalDocumentKind.vehicleRegistration => 'Vehicle RC',
-  ExperimentalDocumentKind.visa => 'VISA',
-  ExperimentalDocumentKind.travelDocument => 'Travel tickets',
-  ExperimentalDocumentKind.custom => 'Custom document',
-  ExperimentalDocumentKind.creditCardPlaceholder => 'Credit card',
-  ExperimentalDocumentKind.debitCardPlaceholder => 'Debit card',
-  ExperimentalDocumentKind.flights => 'Flights',
-  ExperimentalDocumentKind.stays => 'Stays',
-  ExperimentalDocumentKind.cabsRentals => 'Cabs/Rentals',
-};
 
 /// Owns this exact controller until route disposal; use a distinct key for a
 /// replacement controller. Returned metadata strings are not securely erasable.
@@ -733,7 +714,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                 ),
                 content: current
                     ? Text(
-                        interfaceStrings(context).replaceDocumentConfirmation(documentName, sourceName),
+                        interfaceStrings(
+                          context,
+                        ).replaceDocumentConfirmation(documentName, sourceName),
                       )
                     : null,
                 actions: [
@@ -1354,7 +1337,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
               leading: Icon(docSafeDocumentIcon(doc.kind), color: accent),
               title: Text(doc.name),
               subtitle: Text(
-                '${doc.customTypeName ?? _kindLabel(doc.kind)} · ${interfaceStrings(context).documentFileCount(doc.fileCount)}',
+                '${docSafeDocumentTypeLabel(context, doc.kind, doc.customTypeName)} · ${interfaceStrings(context).documentFileCount(doc.fileCount)}',
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: ready ? () => _open(doc) : null,
@@ -1386,8 +1369,14 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
             title: Text(trip.name),
             subtitle: Text(
               trip.isFolder
-                  ? interfaceStrings(context).folderContentsSummary(trip.documentIds.length, trip.travelerIds.length)
-                  : interfaceStrings(context).tripContentsSummary(trip.documentIds.length, trip.travelerIds.length),
+                  ? interfaceStrings(context).folderContentsSummary(
+                      trip.documentIds.length,
+                      trip.travelerIds.length,
+                    )
+                  : interfaceStrings(context).tripContentsSummary(
+                      trip.documentIds.length,
+                      trip.travelerIds.length,
+                    ),
             ),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: ready ? () => _trip(trip) : null,
@@ -2368,7 +2357,8 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                               ],
                               const SizedBox(height: 16),
                               Text(
-                                interfaceStrings(context).encryptedFileCount(document.fileCount),
+                                interfaceStrings(context)
+                                    .encryptedFileCount(document.fileCount),
                                 style: const TextStyle(
                                   color: muted,
                                   fontSize: 12,

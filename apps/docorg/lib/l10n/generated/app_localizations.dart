@@ -6,6 +6,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_hi.dart';
+import 'app_localizations_ml.dart';
 
 // ignore_for_file: type=lint
 
@@ -92,7 +94,11 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('hi'),
+    Locale('ml'),
+  ];
 
   /// App interface text; do not translate saved user content. English: A fictional example to explore the layout.
   ///
@@ -2289,6 +2295,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updated'**
   String get msgUpdated;
+
+  /// App-owned interface message. User text parameters must remain unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{0 files} =1{1 file} other{{count} files}}'**
+  String documentFileCount(int count);
+
+  /// App-owned interface message. User text parameters must remain unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{0 encrypted files} =1{1 encrypted file} other{{count} encrypted files}}'**
+  String encryptedFileCount(int count);
+
+  /// App-owned interface message. User text parameters must remain unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{documents, plural, =0{0 documents} =1{1 document} other{{documents} documents}} · {people, plural, =0{0 members} =1{1 member} other{{people} members}}'**
+  String folderContentsSummary(int documents, int people);
+
+  /// App-owned interface message. User text parameters must remain unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{documents, plural, =0{0 documents} =1{1 document} other{{documents} documents}} · {people, plural, =0{0 travelers} =1{1 traveler} other{{people} travelers}}'**
+  String tripContentsSummary(int documents, int people);
+
+  /// App-owned interface message. User text parameters must remain unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the file in “{documentName}” with “{sourceName}”? The previous encrypted version will be retained.'**
+  String replaceDocumentConfirmation(String documentName, String sourceName);
+
+  /// App-owned interface message. User text parameters must remain unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'New type: {name}'**
+  String newDocumentType(String name);
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport'**
+  String get msgPassport;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving licence'**
+  String get msgDrivingLicence;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'PAN'**
+  String get msgPAN;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Aadhar'**
+  String get msgAadhar;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Voter ID'**
+  String get msgVoterID;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Work / education ID'**
+  String get msgWorkEducationID;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance'**
+  String get msgInsurance;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Property'**
+  String get msgProperty;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle RC'**
+  String get msgVehicleRC;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'VISA'**
+  String get msgVISA;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel tickets'**
+  String get msgTravelTickets;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom document'**
+  String get msgCustomDocument;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit card'**
+  String get msgCreditCard;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit card'**
+  String get msgDebitCard;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Flights'**
+  String get msgFlights;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays'**
+  String get msgStays;
+
+  /// Built-in document type. Never translate a saved custom type with the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'Cabs/Rentals'**
+  String get msgCabsRentals;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the name and select who this document belongs to.'**
+  String get msgCheckTheNameAndSelectWhoThisDocumentBelongsTo;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a document type from the list.'**
+  String get msgChooseADocumentTypeFromTheList;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another document type. Profile photos are managed in User.'**
+  String get msgChooseAnotherDocumentTypeProfilePhotosAreManagedInUser;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who this document belongs to.'**
+  String get msgChooseWhoThisDocumentBelongsTo;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name, up to 120 characters.'**
+  String get msgEnterANameUpTo120Characters;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Private viewing is unavailable. Return and try again.'**
+  String get msgPrivateViewingIsUnavailableReturnAndTryAgain;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'This file cannot be viewed privately yet. The original is unchanged.'**
+  String get msgThisFileCannotBeViewedPrivatelyYetTheOriginalIsUnchanged;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a type name of up to 80 characters.'**
+  String get msgUseATypeNameOfUpTo80Characters;
 }
 
 class _AppLocalizationsDelegate
@@ -2302,7 +2494,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+      <String>['en', 'hi', 'ml'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -2313,6 +2505,10 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'hi':
+      return AppLocalizationsHi();
+    case 'ml':
+      return AppLocalizationsMl();
   }
 
   throw FlutterError(

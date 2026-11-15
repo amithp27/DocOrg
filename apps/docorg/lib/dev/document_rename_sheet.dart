@@ -139,7 +139,9 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: interfaceMessage(context, 'Document name'),
-                errorText: error,
+                errorText: error == null
+                    ? null
+                    : interfaceMessage(context, error!),
               ),
               onSubmitted: (_) => save(),
             ),

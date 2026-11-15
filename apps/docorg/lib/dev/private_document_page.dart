@@ -1,4 +1,5 @@
 import '../l10n/interface_text.dart';
+
 // Generated-wallet private viewer candidate. No global image cache, external
 // application, plaintext path or fallback. Native originals/frames are bounded.
 import 'dart:async';
@@ -226,7 +227,7 @@ class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage>
                   : error != null
                   ? Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text(
+                      child: DocSafeText(
                         error!,
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: muted),

@@ -1194,4 +1194,159 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgUpdated => 'Updated';
+
+  @override
+  String documentFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+      zero: '0 files',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String encryptedFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count encrypted files',
+      one: '1 encrypted file',
+      zero: '0 encrypted files',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String folderContentsSummary(int documents, int people) {
+    String _temp0 = intl.Intl.pluralLogic(
+      documents,
+      locale: localeName,
+      other: '$documents documents',
+      one: '1 document',
+      zero: '0 documents',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people members',
+      one: '1 member',
+      zero: '0 members',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String tripContentsSummary(int documents, int people) {
+    String _temp0 = intl.Intl.pluralLogic(
+      documents,
+      locale: localeName,
+      other: '$documents documents',
+      one: '1 document',
+      zero: '0 documents',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people travelers',
+      one: '1 traveler',
+      zero: '0 travelers',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String replaceDocumentConfirmation(String documentName, String sourceName) {
+    return 'Replace the file in “$documentName” with “$sourceName”? The previous encrypted version will be retained.';
+  }
+
+  @override
+  String newDocumentType(String name) {
+    return 'New type: $name';
+  }
+
+  @override
+  String get msgPassport => 'Passport';
+
+  @override
+  String get msgDrivingLicence => 'Driving licence';
+
+  @override
+  String get msgPAN => 'PAN';
+
+  @override
+  String get msgAadhar => 'Aadhar';
+
+  @override
+  String get msgVoterID => 'Voter ID';
+
+  @override
+  String get msgWorkEducationID => 'Work / education ID';
+
+  @override
+  String get msgInsurance => 'Insurance';
+
+  @override
+  String get msgProperty => 'Property';
+
+  @override
+  String get msgVehicleRC => 'Vehicle RC';
+
+  @override
+  String get msgVISA => 'VISA';
+
+  @override
+  String get msgTravelTickets => 'Travel tickets';
+
+  @override
+  String get msgCustomDocument => 'Custom document';
+
+  @override
+  String get msgCreditCard => 'Credit card';
+
+  @override
+  String get msgDebitCard => 'Debit card';
+
+  @override
+  String get msgFlights => 'Flights';
+
+  @override
+  String get msgStays => 'Stays';
+
+  @override
+  String get msgCabsRentals => 'Cabs/Rentals';
+
+  @override
+  String get msgCheckTheNameAndSelectWhoThisDocumentBelongsTo =>
+      'Check the name and select who this document belongs to.';
+
+  @override
+  String get msgChooseADocumentTypeFromTheList =>
+      'Choose a document type from the list.';
+
+  @override
+  String get msgChooseAnotherDocumentTypeProfilePhotosAreManagedInUser =>
+      'Choose another document type. Profile photos are managed in User.';
+
+  @override
+  String get msgChooseWhoThisDocumentBelongsTo =>
+      'Choose who this document belongs to.';
+
+  @override
+  String get msgEnterANameUpTo120Characters =>
+      'Enter a name, up to 120 characters.';
+
+  @override
+  String get msgPrivateViewingIsUnavailableReturnAndTryAgain =>
+      'Private viewing is unavailable. Return and try again.';
+
+  @override
+  String get msgThisFileCannotBeViewedPrivatelyYetTheOriginalIsUnchanged =>
+      'This file cannot be viewed privately yet. The original is unchanged.';
+
+  @override
+  String get msgUseATypeNameOfUpTo80Characters =>
+      'Use a type name of up to 80 characters.';
 }

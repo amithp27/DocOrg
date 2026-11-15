@@ -1518,5 +1518,105 @@
         "type": "String"
       }
     }
+  },
+  "msgPassport": "Passport",
+  "@msgPassport": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgDrivingLicence": "Driving licence",
+  "@msgDrivingLicence": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgPAN": "PAN",
+  "@msgPAN": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgAadhar": "Aadhar",
+  "@msgAadhar": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgVoterID": "Voter ID",
+  "@msgVoterID": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgWorkEducationID": "Work / education ID",
+  "@msgWorkEducationID": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgInsurance": "Insurance",
+  "@msgInsurance": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgProperty": "Property",
+  "@msgProperty": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgVehicleRC": "Vehicle RC",
+  "@msgVehicleRC": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgVISA": "VISA",
+  "@msgVISA": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgTravelTickets": "Travel tickets",
+  "@msgTravelTickets": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgCustomDocument": "Custom document",
+  "@msgCustomDocument": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgCreditCard": "Credit card",
+  "@msgCreditCard": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgDebitCard": "Debit card",
+  "@msgDebitCard": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgFlights": "Flights",
+  "@msgFlights": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgStays": "Stays",
+  "@msgStays": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgCabsRentals": "Cabs/Rentals",
+  "@msgCabsRentals": {
+    "description": "Built-in document type. Never translate a saved custom type with the same text."
+  },
+  "msgCheckTheNameAndSelectWhoThisDocumentBelongsTo": "Check the name and select who this document belongs to.",
+  "@msgCheckTheNameAndSelectWhoThisDocumentBelongsTo": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgChooseADocumentTypeFromTheList": "Choose a document type from the list.",
+  "@msgChooseADocumentTypeFromTheList": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgChooseAnotherDocumentTypeProfilePhotosAreManagedInUser": "Choose another document type. Profile photos are managed in User.",
+  "@msgChooseAnotherDocumentTypeProfilePhotosAreManagedInUser": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgChooseWhoThisDocumentBelongsTo": "Choose who this document belongs to.",
+  "@msgChooseWhoThisDocumentBelongsTo": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgEnterANameUpTo120Characters": "Enter a name, up to 120 characters.",
+  "@msgEnterANameUpTo120Characters": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgPrivateViewingIsUnavailableReturnAndTryAgain": "Private viewing is unavailable. Return and try again.",
+  "@msgPrivateViewingIsUnavailableReturnAndTryAgain": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgThisFileCannotBeViewedPrivatelyYetTheOriginalIsUnchanged": "This file cannot be viewed privately yet. The original is unchanged.",
+  "@msgThisFileCannotBeViewedPrivatelyYetTheOriginalIsUnchanged": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgUseATypeNameOfUpTo80Characters": "Use a type name of up to 80 characters.",
+  "@msgUseATypeNameOfUpTo80Characters": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
   }
 }

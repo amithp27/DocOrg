@@ -11,6 +11,7 @@ String translatedMessage(
   "90 days before" => strings.msg90DaysBefore,
   "A fictional example to explore the layout." =>
     strings.msgAFictionalExampleToExploreTheLayout,
+  "Aadhar" => strings.msgAadhar,
   "About traveller IDs" => strings.msgAboutTravellerIDs,
   "Account" => strings.msgAccount,
   "Account sign-in is awaiting provider configuration." =>
@@ -52,6 +53,7 @@ String translatedMessage(
   "Backup due" => strings.msgBackupDue,
   "Backup reminders" => strings.msgBackupReminders,
   "Belongs to" => strings.msgBelongsTo,
+  "Cabs/Rentals" => strings.msgCabsRentals,
   "Camera not connected" => strings.msgCameraNotConnected,
   "Cancel" => strings.msgCancel,
   "Capture" => strings.msgCapture,
@@ -66,13 +68,21 @@ String translatedMessage(
   "Check" => strings.msgCheck,
   "Check recovery key" => strings.msgCheckRecoveryKey,
   "Check saved wallets" => strings.msgCheckSavedWallets,
+  "Check the name and select who this document belongs to." =>
+    strings.msgCheckTheNameAndSelectWhoThisDocumentBelongsTo,
   "Checking notification permission…" =>
     strings.msgCheckingNotificationPermission,
   "Choose a JPEG or PNG photo up to 16 MiB. Your previous photo was kept." =>
     strings.msgChooseAJPEGOrPNGPhotoUpTo16MiBYourPreviousPhotoWasKept,
+  "Choose a document type from the list." =>
+    strings.msgChooseADocumentTypeFromTheList,
   "Choose an app to share with" => strings.msgChooseAnAppToShareWith,
+  "Choose another document type. Profile photos are managed in User." =>
+    strings.msgChooseAnotherDocumentTypeProfilePhotosAreManagedInUser,
   "Choose the exact test wallet" => strings.msgChooseTheExactTestWallet,
   "Choose wallet documents" => strings.msgChooseWalletDocuments,
+  "Choose who this document belongs to." =>
+    strings.msgChooseWhoThisDocumentBelongsTo,
   "Clear search" => strings.msgClearSearch,
   "Close document types" => strings.msgCloseDocumentTypes,
   "Close photo preview" => strings.msgClosePhotoPreview,
@@ -99,8 +109,11 @@ String translatedMessage(
     strings.msgCreateYourEncryptedWalletOnThisPhone,
   "Created" => strings.msgCreated,
   "Creating your encrypted wallet…" => strings.msgCreatingYourEncryptedWallet,
+  "Credit card" => strings.msgCreditCard,
+  "Custom document" => strings.msgCustomDocument,
   "DETAILS" => strings.msgDETAILS,
   "Daily" => strings.msgDaily,
+  "Debit card" => strings.msgDebitCard,
   "Default sorting" => strings.msgDefaultSorting,
   "Delete" => strings.msgDelete,
   "Delete document" => strings.msgDeleteDocument,
@@ -130,6 +143,7 @@ String translatedMessage(
   "Download original?" => strings.msgDownloadOriginal,
   "Downloaded" => strings.msgDownloaded,
   "Draft cancelled" => strings.msgDraftCancelled,
+  "Driving licence" => strings.msgDrivingLicence,
   "Edit" => strings.msgEdit,
   "Edit document" => strings.msgEditDocument,
   "Edit document name" => strings.msgEditDocumentName,
@@ -141,6 +155,8 @@ String translatedMessage(
     strings.msgEnglishIsAvailableMoreLanguagesAreComingLater,
   "English · translations in progress" =>
     strings.msgEnglishTranslationsInProgress,
+  "Enter a name, up to 120 characters." =>
+    strings.msgEnterANameUpTo120Characters,
   "Enter the date on your document. DocSafe does not read it automatically." =>
     strings.msgEnterTheDateOnYourDocumentDocSafeDoesNotReadItAutomatically,
   "Enter your name to get started" => strings.msgEnterYourNameToGetStarted,
@@ -167,6 +183,7 @@ String translatedMessage(
   "Finish closing the previous Download." =>
     strings.msgFinishClosingThePreviousDownload,
   "Finish wallet setup cleanup" => strings.msgFinishWalletSetupCleanup,
+  "Flights" => strings.msgFlights,
   "Folder" => strings.msgFolder,
   "Folder name" => strings.msgFolderName,
   "Friendly name (optional)" => strings.msgFriendlyNameOptional,
@@ -177,6 +194,7 @@ String translatedMessage(
     strings.msgGiveYourDocumentANameYouLlRecognise,
   "Google sign-in coming later" => strings.msgGoogleSignInComingLater,
   "In-app reminders" => strings.msgInAppReminders,
+  "Insurance" => strings.msgInsurance,
   "Keep DocSafe available" => strings.msgKeepDocSafeAvailable,
   "Keep VISA without a trip" => strings.msgKeepVISAWithoutATrip,
   "Keep editing" => strings.msgKeepEditing,
@@ -254,6 +272,8 @@ String translatedMessage(
   "Optional. Your document is already saved in the wallet." =>
     strings.msgOptionalYourDocumentIsAlreadySavedInTheWallet,
   "Original file sizes" => strings.msgOriginalFileSizes,
+  "PAN" => strings.msgPAN,
+  "Passport" => strings.msgPassport,
   "Permission allowed · private text only" =>
     strings.msgPermissionAllowedPrivateTextOnly,
   "Phone notifications" => strings.msgPhoneNotifications,
@@ -277,8 +297,11 @@ String translatedMessage(
   "Private document preview" => strings.msgPrivateDocumentPreview,
   "Private phone notifications" => strings.msgPrivatePhoneNotifications,
   "Private viewer not connected" => strings.msgPrivateViewerNotConnected,
+  "Private viewing is unavailable. Return and try again." =>
+    strings.msgPrivateViewingIsUnavailableReturnAndTryAgain,
   "Profile" => strings.msgProfile,
   "Profile photos" => strings.msgProfilePhotos,
+  "Property" => strings.msgProperty,
   "Re-upload" => strings.msgReUpload,
   "Recover" => strings.msgRecover,
   "Recover files on this phone" => strings.msgRecoverFilesOnThisPhone,
@@ -376,6 +399,7 @@ String translatedMessage(
   "Skip login" => strings.msgSkipLogin,
   "Sort" => strings.msgSort,
   "Sort documents" => strings.msgSortDocuments,
+  "Stays" => strings.msgStays,
   "Stop" => strings.msgStop,
   "Stop backup?" => strings.msgStopBackup,
   "Stop key check?" => strings.msgStopKeyCheck,
@@ -392,6 +416,8 @@ String translatedMessage(
   "These are saved file sizes. Retained history, metadata and app files also use space." =>
     strings
         .msgTheseAreSavedFileSizesRetainedHistoryMetadataAndAppFilesAlsoUseSpace,
+  "This file cannot be viewed privately yet. The original is unchanged." =>
+    strings.msgThisFileCannotBeViewedPrivatelyYetTheOriginalIsUnchanged,
   "This is a design preview. Document storage and security are still being built." =>
     strings.msgThisIsADesignPreviewDocumentStorageAndSecurity,
   "This is a preview. Nothing you enter will be saved." =>
@@ -404,6 +430,7 @@ String translatedMessage(
     strings.msgThisWalletNeedsACompatibleVersionOfDocSafeYourFilesHaveBeenKept,
   "This wallet needs a storage update. Your existing files have been kept." =>
     strings.msgThisWalletNeedsAStorageUpdateYourExistingFilesHaveBeenKept,
+  "Travel tickets" => strings.msgTravelTickets,
   "Travelers" => strings.msgTravelers,
   "Traveller IDs" => strings.msgTravellerIDs,
   "Trip" => strings.msgTrip,
@@ -416,6 +443,8 @@ String translatedMessage(
   "Unlock your wallet to open your private profile." =>
     strings.msgUnlockYourWalletToOpenYourPrivateProfile,
   "Updated" => strings.msgUpdated,
+  "Use a type name of up to 80 characters." =>
+    strings.msgUseATypeNameOfUpTo80Characters,
   "Use an account or continue on this device. Your documents stay local." =>
     strings.msgUseAnAccountOrContinueOnThisDeviceYour,
   "Use saved name" => strings.msgUseSavedName,
@@ -423,13 +452,16 @@ String translatedMessage(
     strings
         .msgUseThisFictionalImageRealFileSelectionIsTestedSeparatelyOnAndroid,
   "User" => strings.msgUser,
+  "VISA" => strings.msgVISA,
   "VISA is saved in your wallet. Reopen the trip to check its links." =>
     strings.msgVISAIsSavedInYourWalletReopenTheTripToCheckItsLinks,
+  "Vehicle RC" => strings.msgVehicleRC,
   "View" => strings.msgView,
   "View closed. Return to your wallet." =>
     strings.msgViewClosedReturnToYourWallet,
   "View document" => strings.msgViewDocument,
   "View documents" => strings.msgViewDocuments,
+  "Voter ID" => strings.msgVoterID,
   "Wallet" => strings.msgWallet,
   "Wallet backup" => strings.msgWalletBackup,
   "Wallet changed" => strings.msgWalletChanged,
@@ -442,6 +474,7 @@ String translatedMessage(
   "Wallet locked. Finish releasing the previous session before trying again." =>
     strings.msgWalletLockedFinishReleasingThePreviousSessionBeforeTryingAgain,
   "Weekly" => strings.msgWeekly,
+  "Work / education ID" => strings.msgWorkEducationID,
   "Your documents will stay in your wallet." =>
     strings.msgYourDocumentsWillStayInYourWallet,
   "Your existing wallet will be kept. A file already created may remain." =>

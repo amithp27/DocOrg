@@ -18,6 +18,7 @@ import 'trip_document_picker.dart';
 import 'profile_photos.dart';
 
 import '../widgets/document_kind_icon.dart';
+import '../widgets/document_kind_label.dart';
 import '../main.dart' show DocSafeIconAction, accent, muted, panel;
 import '../widgets/compact_timestamp.dart';
 import '../widgets/document_search_toolbar.dart';
@@ -29,9 +30,6 @@ String _typeKey(ExperimentalStoredDocument doc) =>
     doc.kind == ExperimentalDocumentKind.custom && doc.customTypeName != null
     ? 'custom:${doc.customTypeName}'
     : doc.kind.name;
-
-String tripDocumentKindLabel(ExperimentalDocumentKind kind) =>
-    kind.displayLabel;
 
 enum _TripAddChoice { wallet, select, capture }
 
@@ -390,9 +388,12 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
               (typeFilter == null || _typeKey(doc) == typeFilter) &&
               (personFilter == null || doc.personIds.contains(personFilter)) &&
               (doc.name.toLowerCase().contains(query) ||
-                  (doc.customTypeName ?? doc.kind.displayLabel)
-                      .toLowerCase()
-                      .contains(query) ||
+                  docSafeDocumentTypeMatches(
+                    context,
+                    doc.kind,
+                    doc.customTypeName,
+                    query,
+                  ) ||
                   doc.personIds.any(
                     (id) => (people[id] ?? '').toLowerCase().contains(query),
                   )),
@@ -419,7 +420,11 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
             (editing || documents.contains(_hex(doc.documentId))) &&
             (personFilter == null || doc.personIds.contains(personFilter)),
       ))
-        _typeKey(doc): doc.customTypeName ?? doc.kind.displayLabel,
+        _typeKey(doc): docSafeDocumentTypeLabel(
+          context,
+          doc.kind,
+          doc.customTypeName,
+        ),
     };
     final orderedTypes = types.entries.toList()
       ..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
@@ -664,8 +669,11 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                             ),
                                             title: Text(doc.name),
                                             subtitle: Text(
-                                              doc.customTypeName ??
-                                                  doc.kind.displayLabel,
+                                              docSafeDocumentTypeLabel(
+                                                context,
+                                                doc.kind,
+                                                doc.customTypeName,
+                                              ),
                                             ),
                                             onTap: () =>
                                                 widget.openDocument(doc),
@@ -727,8 +735,11 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                   ),
                                   title: Text(doc.name),
                                   subtitle: Text(
-                                    (doc.customTypeName ??
-                                        tripDocumentKindLabel(doc.kind)),
+                                    docSafeDocumentTypeLabel(
+                                      context,
+                                      doc.kind,
+                                      doc.customTypeName,
+                                    ),
                                   ),
                                   onChanged: pending
                                       ? null
@@ -803,10 +814,11 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                               textAlign: TextAlign.center,
                                             ),
                                             Text(
-                                              (doc.customTypeName ??
-                                                  tripDocumentKindLabel(
-                                                    doc.kind,
-                                                  )),
+                                              docSafeDocumentTypeLabel(
+                                                context,
+                                                doc.kind,
+                                                doc.customTypeName,
+                                              ),
                                               style: const TextStyle(
                                                 fontSize: 11,
                                                 color: muted,

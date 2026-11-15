@@ -5,10 +5,10 @@ import 'package:vault_crypto/experimental_wallet_controller.dart';
 
 import 'profile_photos.dart';
 
-import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
 
 import '../widgets/document_kind_icon.dart';
+import '../widgets/document_kind_label.dart';
 import '../main.dart' show DocSafeIconAction;
 
 /// Adds existing IDs only; it neither imports nor copies original bytes.
@@ -71,9 +71,12 @@ class _PickerState extends State<ExperimentalTripDocumentPicker> {
         .where(
           (doc) =>
               doc.name.toLowerCase().contains(query) ||
-              (doc.customTypeName ?? doc.kind.displayLabel)
-                  .toLowerCase()
-                  .contains(query) ||
+              docSafeDocumentTypeMatches(
+                context,
+                doc.kind,
+                doc.customTypeName,
+                query,
+              ) ||
               doc.personIds.any(
                 (person) =>
                     (widget.people[person] ?? '').toLowerCase().contains(query),

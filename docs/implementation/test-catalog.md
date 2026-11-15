@@ -784,9 +784,14 @@ Current outcomes and unverified boundaries: [UX follow-up](ux-followup-2026-11-1
 | reminder_end_user_journeys_test | Ten simulated users exercise eligible/optional dates, insurance renewal, Cancel, shared owner edits, removal and denied permission. |
 | localization_foundation_test | Gate incomplete languages; translate app controls/date/search labels without translating colliding saved names/custom types. |
 | offline_fonts_test | Load actual bundled assets/licenses and render nine scripts at body/small-caption sizes. |
-| localized_messages_test | Check ICU zero/one/many counts and unchanged names/filenames through translated templates; newest source awaiting generation/run. |
+| localized_messages_test | Check ICU zero/one/many counts and unchanged names/filenames through translated templates; English/Hindi/Malayalam generated messages preserve parameters. |
 | test_localization_catalog | Preserve stable keys/other languages and typed messages; exclude unmarked data; escape flat Dart literals. |
 | test_localization_validation | Reject missing/extra/duplicate/empty messages, wrong locales and flat placeholder mismatch; leave formatted ICU parsing to Flutter. |
 | Native reminderN01–N06 | Exercise generated Select/type/date, actual first-Save Android permission denial, saved in-app reminder and later Preferences grant. |
 
-[Results and boundaries](localization-2026-11-15.md), [native results/cleanup](native-reminders-2026-11-15.md). Listing a test is not a claim it ran; newest typed/Hindi/trip checks are queued behind shared-resource use.
+[Results and boundaries](localization-2026-11-15.md), [native results/cleanup](native-reminders-2026-11-15.md). Listing a test is not a claim it ran; current source has443appPASS with opt-in stress/renders; language admission/native/full-capacity boundaries remain open.
+
+| Additional language test | Intent |
+| --- | --- |
+| document_kind_localization_test | Require catalog entries for every built-in kind; search localized/English labels while leaving colliding custom names unchanged. |
+| Metadata locale change and invalid type | Refresh selected type captions, retain draft name/search, and show an actual Malayalam validation message without saving a document. |

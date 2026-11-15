@@ -18,7 +18,7 @@ import 'package:vault_crypto/experimental_wallet_controller.dart';
 
 import '../widgets/document_kind_icon.dart';
 import '../main.dart' show DocSafeIconAction, muted;
-import 'enrolled_trip_page.dart' show tripDocumentKindLabel;
+import '../widgets/document_kind_label.dart';
 
 /// No source bytes or keys. The reviewed head/action and owner registry are
 /// frozen before presentation; any lock or revision change cancels the draft.
@@ -56,6 +56,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
   bool typeRefreshScheduled = false, searchingType = false, saving = false;
   final typeFocus = FocusNode();
   final typeMenu = MenuController();
+  Map<ExperimentalDocumentKind, String>? _previousTypeLabels;
   bool get current =>
       !revoked &&
       widget.wallet.isCurrentAction(widget.action) &&
@@ -65,6 +66,24 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
     super.initState();
     widget.revision.addListener(changed);
     typeSearch.addListener(typeChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final previous = _previousTypeLabels;
+    final next = {
+      for (final value in ExperimentalDocumentKind.values)
+        value: docSafeDocumentKindLabel(context, value),
+    };
+    _previousTypeLabels = next;
+    // Refresh a selected built-in caption on a locale change. Preserve an
+    // unfinished search/custom-type entry instead of replacing user input.
+    if (previous != null &&
+        typeSearch.text == previous[kind] &&
+        previous[kind] != next[kind]) {
+      typeSearch.text = next[kind]!;
+    }
   }
 
   void typeChanged() {
@@ -104,7 +123,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
         reminder = null;
         customTypeName = name;
         error = null;
-        typeSearch.text = tripDocumentKindLabel(kind);
+        typeSearch.text = docSafeDocumentKindLabel(context, kind);
       });
     } catch (_) {
       setState(() => error = 'Use a type name of up to 80 characters.');
@@ -143,7 +162,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
     try {
       await waitForProfilePortraits(widget.wallet);
       if (!mounted || !current) return;
-      if (typeSearch.text != tripDocumentKindLabel(kind)) {
+      if (typeSearch.text != docSafeDocumentKindLabel(context, kind)) {
         setState(() => error = 'Choose a document type from the list.');
         return;
       }
@@ -225,8 +244,10 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
               if (a == b) return 0;
               if (a == ExperimentalDocumentKind.custom) return 1;
               if (b == ExperimentalDocumentKind.custom) return -1;
-              return tripDocumentKindLabel(a)
-                  .compareTo(tripDocumentKindLabel(b));
+              return docSafeDocumentKindLabel(
+                context,
+                a,
+              ).compareTo(docSafeDocumentKindLabel(context, b));
             });
       return PopScope(
         canPop: false,
@@ -321,7 +342,10 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                                         leadingIcon: Icon(
                                           docSafeDocumentIcon(choice),
                                         ),
-                                        label: tripDocumentKindLabel(choice),
+                                        label: docSafeDocumentKindLabel(
+                                          context,
+                                          choice,
+                                        ),
                                       ),
                                   ],
                                   onSelected: (value) {
@@ -380,9 +404,11 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                         ],
                         if (typeSearch.text.trim().isNotEmpty &&
                             !choices.any(
-                              (choice) => tripDocumentKindLabel(choice)
-                                  .toLowerCase()
-                                  .contains(
+                              (choice) =>
+                                  docSafeDocumentKindLabel(
+                                    context,
+                                    choice,
+                                  ).toLowerCase().contains(
                                     typeSearch.text.trim().toLowerCase(),
                                   ),
                             )) ...[
@@ -430,7 +456,9 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    interfaceStrings(context).newDocumentType(typeSearch.text.trim()),
+                                    interfaceStrings(
+                                      context,
+                                    ).newDocumentType(typeSearch.text.trim()),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -535,7 +563,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                         if (error != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 12),
-                            child: Text(
+                            child: DocSafeText(
                               error!,
                               style: const TextStyle(color: muted),
                             ),

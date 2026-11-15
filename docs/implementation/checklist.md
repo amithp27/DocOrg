@@ -441,6 +441,9 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 - [ ] Next phone connection: restore original USB stay-awake0 and remove only verified owned test fixtures/test app after checking no subsequent user data. Regular app unchanged; phone unavailable.
 - [x] Offline fonts/licenses for all nine scripts; inspected body/caption rendering, including Assamese and Urdu. Font assets3.92MiB; actual APK delta unmeasured.
 - [x] Explicit locale admission gate; translated action/date/form/search labels preserve saved labels/custom types. English remains the only enabled language.
-- [x] Hindi draft370/370 catalog entries;11 lightweight generator/validator checks pass. Catalog structure does not prove complete interface/language quality.
-- [ ] Generate/analyze/test latest six typed messages/Hindi draft and corrected trip suite once TripMate releases shared resource slot. Latest overall app command has39PASS plus one bad test path; preserve that failed receipt.
-- [ ] Complete seven other translated catalogs and remaining dynamic/native/type/error/search coverage, then full locale/layout/persistence acceptance before enabling. [Language evidence](localization-2026-11-15.md).
+- [x] Hindi/Malayalam drafts395/395 entries each;11 generator/validator checks pass. Catalog structure does not prove complete interface/language quality.
+- [x] Generate/analyze/test six typed messages and corrected trip suite:51PASS. Later built-in type/search/locale-switch/validation checks:57PASS; original bad-path/analyzer failures retained.
+- [ ] Complete six other translated catalogs and remaining dynamic/native/type/error/search coverage, then full locale/layout/persistence acceptance before enabling. [Language evidence](localization-2026-11-15.md).
+
+- [x] Built-in type captions localize without translating custom names; trip/picker searches accept localized/English labels. Selected type updates on locale change; unfinished user input remains. Eight validation/viewer messages and real Malayalam validation checked.
+- [x] Full current443appPASS, clean analyzer,11Python checks,30renders and web/staging/localhostHTTP200PASS. Host500-searchp95=9.303ms, peak583.3MiB; representative document/trip/script renders inspected. No device/full-capacity or complete language acceptance inferred.
