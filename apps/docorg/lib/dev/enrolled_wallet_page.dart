@@ -1,3 +1,4 @@
+import '../l10n/interface_text.dart';
 import 'dart:math' show min;
 // Controlled generated-data UI. Never imported by normal main.dart.
 import 'dart:async';
@@ -661,12 +662,12 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('Cancel'),
+                    child: const DocSafeText('Cancel'),
                   ),
                   if (current)
                     TextButton(
                       onPressed: () => Navigator.pop(dialog, true),
-                      child: const Text('Replace'),
+                      child: const DocSafeText('Replace'),
                     ),
                 ],
               );
@@ -810,7 +811,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                 style: Theme.of(sheet).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              const Text(
+              const DocSafeText(
                 'Optional. Your document is already saved in the wallet.',
               ),
               const SizedBox(height: 16),
@@ -946,13 +947,13 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                   listEquals(head, wallet.reviewedListing?.head);
               return AlertDialog(
                 title: Text(sharing ? 'Share original?' : 'Download original?'),
-                content: const Text(
+                content: const DocSafeText(
                   'This saves a decrypted copy outside DocSafe. Other apps may be able to read it.',
                 ),
                 actions: [
                   TextButton(
                     onPressed: () => navigator.pop(false),
-                    child: const Text('Cancel'),
+                    child: const DocSafeText('Cancel'),
                   ),
                   TextButton(
                     onPressed: current ? () => navigator.pop(true) : null,
@@ -1423,7 +1424,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                         onPressed: () => _safely(wallet.unlock),
                         icon: const Icon(Icons.lock_rounded),
                       ),
-                      const Text(
+                      const DocSafeText(
                         'Tap to unlock',
                         style: TextStyle(fontSize: 11),
                       ),
@@ -1546,7 +1547,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                     ..._results(trips, ready),
                   ] else ...[
                     const SizedBox(height: 64),
-                    const Text(
+                    const DocSafeText(
                       'Your wallet is locked',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -1880,16 +1881,16 @@ class _PersistedDetailState extends State<_PersistedDetail> {
             return const AlertDialog(content: Text('Wallet locked'));
           }
           return AlertDialog(
-            title: const Text('Delete document?'),
-            content: const Text('Remove this document from your wallet?'),
+            title: const DocSafeText('Delete document?'),
+            content: const DocSafeText('Remove this document from your wallet?'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialog, false),
-                child: const Text('Cancel'),
+                child: const DocSafeText('Cancel'),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(dialog, true),
-                child: const Text('Delete'),
+                child: const DocSafeText('Delete'),
               ),
             ],
           );
@@ -1983,7 +1984,7 @@ class _PersistedDetailState extends State<_PersistedDetail> {
     builder: (context, _, child) {
       final visible = current;
       return Scaffold(
-        appBar: AppBar(title: const Text('Document')),
+        appBar: AppBar(title: const DocSafeText('Document')),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(

@@ -1,3 +1,4 @@
+import '../l10n/interface_text.dart';
 // Browser/mobile UI review only. No real provider, hardware key or persistence.
 import 'dart:async';
 import 'dart:typed_data';
@@ -145,7 +146,7 @@ class _UiReviewHostState extends State<UiReviewHost> {
         actions: [
           TextButton(
             onPressed: () => navigator.pop(false),
-            child: const Text('Cancel'),
+            child: const DocSafeText('Cancel'),
           ),
           TextButton(onPressed: () => navigator.pop(true), child: Text(accept)),
         ],
@@ -159,7 +160,7 @@ class _UiReviewHostState extends State<UiReviewHost> {
   Future<bool> _unlock() async =>
       await _dialog(
         'Preview unlock',
-        const Text(
+        const DocSafeText(
           'Simulated authentication for fictional data. No biometric or device credential is checked.',
         ),
         'Unlock preview',
@@ -180,7 +181,7 @@ class _UiReviewHostState extends State<UiReviewHost> {
   Future<bool> _account(ExperimentalAccountProvider provider) async =>
       await _dialog(
         'Preview ${provider.name} account',
-        const Text(
+        const DocSafeText(
           'This opens a fictional profile. No Google or Apple account is contacted or signed in.',
         ),
         'Use preview account',
@@ -307,7 +308,7 @@ class _UiReviewHostState extends State<UiReviewHost> {
         publish: () async {
           await _dialog(
             'Share preview',
-            const Text(
+            const DocSafeText(
               'On Android this opens the system app chooser. This browser review simulates the handoff and sends no file.',
             ),
             'Done',

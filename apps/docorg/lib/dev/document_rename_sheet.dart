@@ -1,3 +1,4 @@
+import '../l10n/interface_text.dart';
 import 'package:flutter/material.dart';
 
 import 'profile_photos.dart';
@@ -113,7 +114,7 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
               onSubmitted: (_) => save(),
             ),
             const SizedBox(height: 24),
-            const Text('Belongs to'),
+            const DocSafeText('Belongs to'),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,

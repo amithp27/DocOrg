@@ -16,7 +16,7 @@ A personal document wallet for keeping identity and travel documents close at ha
 
 Files and personal metadata are encrypted at rest. Search uses unlocked metadata in memory. Keys are never hardcoded or sent to account providers. See the [technical diagrams](#technical-deep-dive-keys-chunks-and-storage) for the exact key and streaming format.
 
-## Current status — 13 November 2026
+## Current status — 15 November 2026
 
 **Development only: use fictional files and identities. The browser is a RAM-only UI review; Android has a separate encrypted-wallet developer target. This is not a production-ready document wallet.**
 
@@ -33,7 +33,7 @@ Files and personal metadata are encrypted at rest. Search uses unlocked metadata
 
 Latest update (13 November): profile photo/name share a responsive row; tap a saved portrait to enlarge it, use Photo to change it. The smaller gold **+** keeps a64dp touch target; logo/name refresh the wallet without reauthentication. Camera permission is requested automatically on Capture entry when missing. [UX decisions and tests](docs/implementation/ux-followup-2026-11-13.md). S24 backup publication/restore passed after an Android no-replace rename repair; final selected restored-wallet View remains unverified. [Device evidence](docs/implementation/physical-workflows-2026-11-13.md). Initial biometric entry remains; automatic workflow/background locking stays disabled by request.
 
-**Local Android review APK:** `build/DocSafe-android-debug.apk` (about70MB; updated13 November). Normal entry authentication retained. This latest UX APK replaces the old local artifact; it awaits installation on a reconnected phone.
+**Local Android review APK:** `build/DocSafe-android-debug.apk` (about70MB; updated13 November). Normal entry authentication retained. Installed on S24 and copied to Downloads on15 November; hashes match.26 current device cases passed; final post-delete FAB visibility remains unverified. [Device results](docs/implementation/physical-workflows-2026-11-15.md).
 
 **Next release milestone:** [17 platform/store compliance gaps and closure plan](docs/research/2026-11-13/store-compliance-gap-review.md), covering Android, Google Play, Apple App Store, privacy, encryption exports and MASVS. This is a review plan, not a compliance certification.
 
@@ -408,3 +408,6 @@ These are ordered milestones, not calendar promises. The remaining security revi
 Track the current work in the [implementation checklist](docs/implementation/checklist.md). Read [documentation map](docs/README.md), [resume guide](docs/RESUME.md), [decisions](docs/decisions/decision-log.md) and [project log](docs/project-log.md). Historical research and inventories keep their original dates/paths; [migration inventory](docs/reviews/2026-11-09-documentation-move.json) maps old locations to the new layout. Root `AGENTS.md` remains for agent discovery; third-party and platform asset documentation remains beside its source.
 
 Local development continuity and checkpoint rules are documented in [development continuity](docs/operations/codex-continuity.md); usage tracking remains disabled at the user's request. Historical UI studies/research remain under `docs/`, rather than appearing as current product status here.
+
+
+New work in progress: [nine-language localization and Preferences](docs/implementation/preferences-localization-2026-11-15.md), including optional private reminders, storage usage/default sorting and a local notification center. These changes are not in the current APK.

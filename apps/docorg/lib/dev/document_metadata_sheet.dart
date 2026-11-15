@@ -1,3 +1,4 @@
+import '../l10n/interface_text.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -275,7 +276,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                                   focusNode: typeFocus,
                                   menuHeight: 320,
                                   expandedInsets: EdgeInsets.zero,
-                                  label: const Text('Document type'),
+                                  label: const DocSafeText('Document type'),
                                   dropdownMenuEntries: [
                                     for (final choice in choices)
                                       DropdownMenuEntry(
@@ -417,7 +418,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                           ),
                         ),
                         const SizedBox(height: 32),
-                        const Text(
+                        const DocSafeText(
                           'Belongs to',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),

@@ -413,3 +413,14 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 - [x] Source-backed Android/GooglePlay/AppleAppStore/OWASP/mobile privacy/accessibility/export review saved: [17 prioritized gaps](../research/2026-11-13/store-compliance-gap-review.md). No certification/production approval inferred.
 - [ ] Review decisions/close applicable COMP01–COMP17 release gates; independent final release assessment remains open.
 - [ ] One-off user trip-Save lock: user retried successfully and deferred; no reproduction/cause/fix accepted.
+
+## 15 November — phone handoff and new Preferences slice
+
+- [x] Install verified20104212 normal APK without clearing data; matching Downloads copy; user genuine unlock;26 distinct generated-only phone checks passed. Screen setting restored and external fixtures removed before disconnect.
+- [ ] P27 final post-delete Add action visibility: home/file-removal observed but FAB missing in saved hierarchy. Reproduce route/focus/inset conditions on host before claiming a cause/fix; phone disconnected.
+- [x] Localization foundation: SDK flutter_localizations/intl resolved offline;264 English ARB entries; app-scoped locale host;87 static interface Text wrappers; action caption/tooltips isolated from saved content. Analyzer clean;4 focused privacy/SDK/fallback tests PASS and8 existing profile checks PASS. One missing-test-path run failed setup, corrected. This does not mean complete translation.
+- [ ] Complete nine catalogs, dynamic/native/enum/error/date strings; searchable persisted language popup; UrduRTL, font/large-text/render/focus coverage; no translating user data.
+- [ ] Collapsible Preferences: app-availability system settings, backup status/reminders, storage usage/file sizes, persisted default sort.
+- [ ] User-confirmed optional private phone notifications (off until opted in/permission); local bell/reminder center beside User.
+- [ ] Manual expiry dates/reminders only eligible types; advance/repeat options. Local OCR later opt-in/confirm; no remote parsing. Phone notifications are not native calendar/Reminders entries.
+- [ ] New portable preferences/reminder metadata compatibility and migration/no-loss tests; final full regression and resource-guarded native build/emulator checks. Current installed APK predates all this new scope.

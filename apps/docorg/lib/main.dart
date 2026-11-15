@@ -1,3 +1,6 @@
+import 'l10n/interface_text.dart';
+import 'l10n/generated/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:vault_core/experimental_document_draft.dart';
@@ -10,7 +13,7 @@ export 'brand/brand_colors.dart';
 
 void main() => runApp(const DocSafeApp());
 
-class DocSafeApp extends StatelessWidget {
+class DocSafeApp extends StatefulWidget {
   const DocSafeApp({
     super.key,
     this.home = const WalletPage(),
@@ -19,71 +22,92 @@ class DocSafeApp extends StatelessWidget {
   final Widget home;
   final String? reviewNotice;
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'DocSafe',
-    debugShowCheckedModeBanner: false,
-    builder: reviewNotice == null
-        ? null
-        : (context, child) => Column(
-            children: [
-              Material(
-                color: const Color(0xFF302A1E),
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Text(
-                      reviewNotice!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFFFFDE98),
-                        fontSize: 11,
+  State<DocSafeApp> createState() => _DocSafeAppState();
+}
+
+class _DocSafeAppState extends State<DocSafeApp> {
+  final DocSafeLocaleController _locale = DocSafeLocaleController();
+  @override
+  void dispose() {
+    _locale.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => DocSafeLocaleScope(
+    controller: _locale,
+    child: ValueListenableBuilder<Locale>(
+      valueListenable: _locale,
+      builder: (context, locale, _) => MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        title: 'DocSafe',
+        debugShowCheckedModeBanner: false,
+        builder: widget.reviewNotice == null
+            ? null
+            : (context, child) => Column(
+                children: [
+                  Material(
+                    color: const Color(0xFF302A1E),
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Text(
+                          widget.reviewNotice!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFFFFDE98),
+                            fontSize: 11,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  Expanded(child: child ?? const SizedBox.shrink()),
+                ],
               ),
-              Expanded(child: child ?? const SizedBox.shrink()),
-            ],
+        theme: ThemeData(
+          brightness: Brightness.dark,
+          scaffoldBackgroundColor: ink,
+          colorScheme: const ColorScheme.dark(
+            primary: accent,
+            onPrimary: ink,
+            primaryContainer: brandPrimaryContainer,
+            onPrimaryContainer: accentHighlight,
+            secondary: Color(0xFFC9BBA5),
+            onSecondary: ink,
+            secondaryContainer: Color(0xFF403A31),
+            onSecondaryContainer: Color(0xFFF0E4D2),
+            tertiary: Color(0xFFB3BDCC),
+            surface: panel,
+            onSurface: Color(0xFFF3F0EA),
+            onSurfaceVariant: muted,
+            surfaceContainerLowest: ink,
+            surfaceContainerLow: Color(0xFF1D212C),
+            surfaceContainer: panel,
+            surfaceContainerHigh: Color(0xFF2D3341),
+            surfaceContainerHighest: Color(0xFF353B49),
+            outline: Color(0xFF626570),
+            outlineVariant: Color(0xFF414653),
           ),
-    theme: ThemeData(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: ink,
-      colorScheme: const ColorScheme.dark(
-        primary: accent,
-        onPrimary: ink,
-        primaryContainer: brandPrimaryContainer,
-        onPrimaryContainer: accentHighlight,
-        secondary: Color(0xFFC9BBA5),
-        onSecondary: ink,
-        secondaryContainer: Color(0xFF403A31),
-        onSecondaryContainer: Color(0xFFF0E4D2),
-        tertiary: Color(0xFFB3BDCC),
-        surface: panel,
-        onSurface: Color(0xFFF3F0EA),
-        onSurfaceVariant: muted,
-        surfaceContainerLowest: ink,
-        surfaceContainerLow: Color(0xFF1D212C),
-        surfaceContainer: panel,
-        surfaceContainerHigh: Color(0xFF2D3341),
-        surfaceContainerHighest: Color(0xFF353B49),
-        outline: Color(0xFF626570),
-        outlineVariant: Color(0xFF414653),
+          iconTheme: const IconThemeData(color: accent),
+          appBarTheme: const AppBarTheme(
+            centerTitle: true,
+            backgroundColor: ink,
+            foregroundColor: Color(0xFFF3F0EA),
+            iconTheme: IconThemeData(color: accent),
+          ),
+          useMaterial3: true,
+          fontFamily: 'sans-serif',
+        ),
+        home: widget.home,
       ),
-      iconTheme: const IconThemeData(color: accent),
-      appBarTheme: const AppBarTheme(
-        centerTitle: true,
-        backgroundColor: ink,
-        foregroundColor: Color(0xFFF3F0EA),
-        iconTheme: IconThemeData(color: accent),
-      ),
-      useMaterial3: true,
-      fontFamily: 'sans-serif',
     ),
-    home: home,
   );
 }
 
@@ -512,7 +536,7 @@ class _WalletPageState extends State<WalletPage> {
                   const SizedBox(height: 10),
                 ],
                 const SizedBox(height: 18),
-                const Text(
+                const DocSafeText(
                   'Preview only · Sample information · Nothing is saved',
                   style: TextStyle(color: muted, fontSize: 12, height: 1.4),
                 ),
@@ -540,7 +564,7 @@ class DocSafeIconAction extends StatelessWidget {
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
+    message: interfaceMessage(context, tooltip),
     child: Semantics(
       container: true,
       button: true,
@@ -567,7 +591,7 @@ class DocSafeIconAction extends StatelessWidget {
                     size: compact ? 20 : 24,
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  DocSafeText(
                     label,
                     textAlign: TextAlign.center,
                     maxLines: compact ? 1 : 2,
@@ -595,7 +619,7 @@ class DetailPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       backgroundColor: ink,
-      title: const Text('Document'),
+      title: const DocSafeText('Document'),
       leading: BackButton(
         onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
       ),
@@ -623,7 +647,7 @@ class DetailPage extends StatelessWidget {
                     children: [
                       Icon(doc.icon, color: Colors.white, size: 32),
                       const Spacer(),
-                      const Text(
+                      const DocSafeText(
                         'SAMPLE DOCUMENT',
                         style: TextStyle(
                           fontSize: 11,
@@ -653,7 +677,7 @@ class DetailPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              const DocSafeText(
                 'A fictional example to explore the layout.',
                 style: TextStyle(color: muted, height: 1.5),
               ),
@@ -686,13 +710,13 @@ class DetailPage extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              const Text(
+              const DocSafeText(
                 'Available after a document is uploaded.',
                 style: TextStyle(color: muted, fontSize: 12),
               ),
               if (doc.kind?.isPersonalIdentity ?? false) ...[
                 const SizedBox(height: 24),
-                const Text(
+                const DocSafeText(
                   'DETAILS',
                   style: TextStyle(
                     color: accent,
@@ -724,7 +748,7 @@ class DetailPage extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 24),
-              const Text(
+              const DocSafeText(
                 'This is a design preview. Document storage and security are still being built.',
                 style: TextStyle(color: muted, height: 1.5),
               ),
@@ -928,7 +952,7 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
                 ),
               ],
               const SizedBox(height: 20),
-              const Text(
+              const DocSafeText(
                 'Travelers',
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
@@ -961,7 +985,7 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
                     for (final document in person.value)
                       ListTile(
                         title: Text(document.name),
-                        subtitle: const Text('Sample document'),
+                        subtitle: const DocSafeText('Sample document'),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute<void>(
@@ -998,7 +1022,10 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
                 ),
               const SizedBox(height: 16),
               if (widget.trip.emptyTrip)
-                const Text('No documents yet', style: TextStyle(color: muted)),
+                const DocSafeText(
+                  'No documents yet',
+                  style: TextStyle(color: muted),
+                ),
               GridView.count(
                 crossAxisCount: 2,
                 shrinkWrap: true,
@@ -1059,7 +1086,7 @@ class AccountSignInPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Sign in'), centerTitle: true),
+    appBar: AppBar(title: const DocSafeText('Sign in'), centerTitle: true),
     body: const SafeArea(
       child: Center(
         child: Column(
@@ -1095,7 +1122,7 @@ class ProfilePreviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Profile'), centerTitle: true),
+    appBar: AppBar(title: const DocSafeText('Profile'), centerTitle: true),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -1109,7 +1136,7 @@ class ProfilePreviewPage extends StatelessWidget {
                 color: accent,
               ),
               const SizedBox(height: 20),
-              const Text(
+              const DocSafeText(
                 'Preview only · Nothing is saved',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: muted),
@@ -1135,7 +1162,7 @@ class ProfilePreviewPage extends StatelessWidget {
                 const SizedBox(height: 12),
               ],
               const SizedBox(height: 20),
-              const Text(
+              const DocSafeText(
                 'Family members',
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
@@ -1179,11 +1206,11 @@ class LanguagePreviewPage extends StatelessWidget {
   const LanguagePreviewPage({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Language'), centerTitle: true),
+    appBar: AppBar(title: const DocSafeText('Language'), centerTitle: true),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const Text(
+        const DocSafeText(
           'English is available. More languages are coming later.',
           style: TextStyle(color: muted),
         ),
@@ -1194,7 +1221,7 @@ class LanguagePreviewPage extends StatelessWidget {
             enabled: language.availableInPreview,
             trailing: language.availableInPreview
                 ? const Icon(Icons.check_rounded, color: accent)
-                : const Text('Later'),
+                : const DocSafeText('Later'),
           ),
       ],
     ),
@@ -1211,7 +1238,7 @@ class _NewTripPageState extends State<NewTripPage> {
   String name = '';
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('New trip'), centerTitle: true),
+    appBar: AppBar(title: const DocSafeText('New trip'), centerTitle: true),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -1229,7 +1256,7 @@ class _NewTripPageState extends State<NewTripPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              const Text(
+              const DocSafeText(
                 'Preview only · Nothing is saved',
                 style: TextStyle(color: muted),
               ),
@@ -1238,12 +1265,12 @@ class _NewTripPageState extends State<NewTripPage> {
                 onPressed: name.trim().isEmpty
                     ? null
                     : () => Navigator.pop(context, name.trim()),
-                child: const Text('Create trip'),
+                child: const DocSafeText('Create trip'),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Back to wallet'),
+                child: const DocSafeText('Back to wallet'),
               ),
             ],
           ),
@@ -1257,7 +1284,7 @@ class AddPage extends StatelessWidget {
   const AddPage({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Add document'), centerTitle: true),
+    appBar: AppBar(title: const DocSafeText('Add document'), centerTitle: true),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -1282,7 +1309,7 @@ class AddPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              const Text(
+              const DocSafeText(
                 'Preview only. File selection and saving are not available yet. Please use fictional information.',
                 style: TextStyle(color: muted, height: 1.5),
               ),
@@ -1378,7 +1405,7 @@ class _DocumentTypePickerState extends State<DocumentTypePicker> {
               leading: Icon(doc.icon, color: doc.color),
               title: Text(doc.title),
               trailing: doc.comingLater
-                  ? const Text(
+                  ? const DocSafeText(
                       'Later',
                       style: TextStyle(color: muted, fontSize: 11),
                     )
@@ -1424,7 +1451,7 @@ class _AddDraftPageState extends State<AddDraftPage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       backgroundColor: ink,
-      title: const Text('New document'),
+      title: const DocSafeText('New document'),
       centerTitle: true,
     ),
     body: SafeArea(
@@ -1471,7 +1498,7 @@ class _AddDraftPageState extends State<AddDraftPage> {
                 ),
               ),
               const SizedBox(height: 28),
-              const Text('Belongs to', style: TextStyle(color: muted)),
+              const DocSafeText('Belongs to', style: TextStyle(color: muted)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -1523,12 +1550,12 @@ class _AddDraftPageState extends State<AddDraftPage> {
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
+              const DocSafeText(
                 'File selection and camera capture are coming soon.',
                 style: TextStyle(color: muted, height: 1.5),
               ),
               const SizedBox(height: 24),
-              const Text(
+              const DocSafeText(
                 'This is a preview. Nothing you enter will be saved.',
                 style: TextStyle(color: muted, height: 1.5),
               ),
@@ -1536,7 +1563,7 @@ class _AddDraftPageState extends State<AddDraftPage> {
               OutlinedButton(
                 onPressed: () =>
                     Navigator.popUntil(context, (route) => route.isFirst),
-                child: const Text('Back to wallet'),
+                child: const DocSafeText('Back to wallet'),
               ),
             ],
           ),

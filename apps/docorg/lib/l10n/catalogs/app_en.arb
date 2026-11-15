@@ -1,0 +1,1059 @@
+{
+  "@@locale": "en",
+  "msgAFictionalExampleToExploreTheLayout": "A fictional example to explore the layout.",
+  "@msgAFictionalExampleToExploreTheLayout": {
+    "description": "App interface text; do not translate saved user content. English: A fictional example to explore the layout."
+  },
+  "msgAboutTravellerIDs": "About traveller IDs",
+  "@msgAboutTravellerIDs": {
+    "description": "App interface text; do not translate saved user content. English: About traveller IDs"
+  },
+  "msgAccount": "Account",
+  "@msgAccount": {
+    "description": "App interface text; do not translate saved user content. English: Account"
+  },
+  "msgAccountSignInIsAwaitingProviderConfiguration": "Account sign-in is awaiting provider configuration.",
+  "@msgAccountSignInIsAwaitingProviderConfiguration": {
+    "description": "App interface text; do not translate saved user content. English: Account sign-in is awaiting provider configuration."
+  },
+  "msgAdd": "Add",
+  "@msgAdd": {
+    "description": "App interface text; do not translate saved user content. English: Add"
+  },
+  "msgAddDocument": "Add document",
+  "@msgAddDocument": {
+    "description": "App interface text; do not translate saved user content. English: Add document"
+  },
+  "msgAddDocumentType": "Add document type",
+  "@msgAddDocumentType": {
+    "description": "App interface text; do not translate saved user content. English: Add document type"
+  },
+  "msgAddDocumentsToFolder": "Add documents to folder",
+  "@msgAddDocumentsToFolder": {
+    "description": "App interface text; do not translate saved user content. English: Add documents to folder"
+  },
+  "msgAddDocumentsToTrip": "Add documents to trip",
+  "@msgAddDocumentsToTrip": {
+    "description": "App interface text; do not translate saved user content. English: Add documents to trip"
+  },
+  "msgAddFamilyMember": "Add family member",
+  "@msgAddFamilyMember": {
+    "description": "App interface text; do not translate saved user content. English: Add family member"
+  },
+  "msgAddFamilyMemberComingLater": "Add family member coming later",
+  "@msgAddFamilyMemberComingLater": {
+    "description": "App interface text; do not translate saved user content. English: Add family member coming later"
+  },
+  "msgAddPhoto": "Add photo",
+  "@msgAddPhoto": {
+    "description": "App interface text; do not translate saved user content. English: Add photo"
+  },
+  "msgAddSelectedDocuments": "Add selected documents",
+  "@msgAddSelectedDocuments": {
+    "description": "App interface text; do not translate saved user content. English: Add selected documents"
+  },
+  "msgAddToTripComingLater": "Add to trip coming later",
+  "@msgAddToTripComingLater": {
+    "description": "App interface text; do not translate saved user content. English: Add to trip coming later"
+  },
+  "msgAddToWallet": "Add to wallet",
+  "@msgAddToWallet": {
+    "description": "App interface text; do not translate saved user content. English: Add to wallet"
+  },
+  "msgAllTypes": "All types",
+  "@msgAllTypes": {
+    "description": "App interface text; do not translate saved user content. English: All types"
+  },
+  "msgAppleSignInComingLater": "Apple sign-in coming later",
+  "@msgAppleSignInComingLater": {
+    "description": "App interface text; do not translate saved user content. English: Apple sign-in coming later"
+  },
+  "msgAvailableAfterADocumentIsUploaded": "Available after a document is uploaded.",
+  "@msgAvailableAfterADocumentIsUploaded": {
+    "description": "App interface text; do not translate saved user content. English: Available after a document is uploaded."
+  },
+  "msgBackToWallet": "Back to wallet",
+  "@msgBackToWallet": {
+    "description": "App interface text; do not translate saved user content. English: Back to wallet"
+  },
+  "msgBackup": "Backup",
+  "@msgBackup": {
+    "description": "App interface text; do not translate saved user content. English: Backup"
+  },
+  "msgBackupRecovery": "Backup & recovery",
+  "@msgBackupRecovery": {
+    "description": "App interface text; do not translate saved user content. English: Backup & recovery"
+  },
+  "msgBackupReminders": "Backup reminders",
+  "@msgBackupReminders": {
+    "description": "App interface text; do not translate saved user content. English: Backup reminders"
+  },
+  "msgBelongsTo": "Belongs to",
+  "@msgBelongsTo": {
+    "description": "App interface text; do not translate saved user content. English: Belongs to"
+  },
+  "msgCameraNotConnected": "Camera not connected",
+  "@msgCameraNotConnected": {
+    "description": "App interface text; do not translate saved user content. English: Camera not connected"
+  },
+  "msgCancel": "Cancel",
+  "@msgCancel": {
+    "description": "App interface text; do not translate saved user content. English: Cancel"
+  },
+  "msgCapture": "Capture",
+  "@msgCapture": {
+    "description": "App interface text; do not translate saved user content. English: Capture"
+  },
+  "msgCaptureANewTripPhoto": "Capture a new trip photo",
+  "@msgCaptureANewTripPhoto": {
+    "description": "App interface text; do not translate saved user content. English: Capture a new trip photo"
+  },
+  "msgCaptureFamilyPhoto": "Capture family photo",
+  "@msgCaptureFamilyPhoto": {
+    "description": "App interface text; do not translate saved user content. English: Capture family photo"
+  },
+  "msgCapturePhoto": "Capture photo",
+  "@msgCapturePhoto": {
+    "description": "App interface text; do not translate saved user content. English: Capture photo"
+  },
+  "msgCapturePhotoComingSoon": "Capture photo coming soon",
+  "@msgCapturePhotoComingSoon": {
+    "description": "App interface text; do not translate saved user content. English: Capture photo coming soon"
+  },
+  "msgCaptureProfilePhoto": "Capture profile photo",
+  "@msgCaptureProfilePhoto": {
+    "description": "App interface text; do not translate saved user content. English: Capture profile photo"
+  },
+  "msgChangeProfilePhoto": "Change profile photo",
+  "@msgChangeProfilePhoto": {
+    "description": "App interface text; do not translate saved user content. English: Change profile photo"
+  },
+  "msgChangesNotSavedTryAgain": "Changes not saved. Try again.",
+  "@msgChangesNotSavedTryAgain": {
+    "description": "App interface text; do not translate saved user content. English: Changes not saved. Try again."
+  },
+  "msgCheck": "Check",
+  "@msgCheck": {
+    "description": "App interface text; do not translate saved user content. English: Check"
+  },
+  "msgCheckRecoveryKey": "Check recovery key",
+  "@msgCheckRecoveryKey": {
+    "description": "App interface text; do not translate saved user content. English: Check recovery key"
+  },
+  "msgCheckSavedWallets": "Check saved wallets",
+  "@msgCheckSavedWallets": {
+    "description": "App interface text; do not translate saved user content. English: Check saved wallets"
+  },
+  "msgChooseTheExactTestWallet": "Choose the exact test wallet",
+  "@msgChooseTheExactTestWallet": {
+    "description": "App interface text; do not translate saved user content. English: Choose the exact test wallet"
+  },
+  "msgChooseWalletDocuments": "Choose wallet documents",
+  "@msgChooseWalletDocuments": {
+    "description": "App interface text; do not translate saved user content. English: Choose wallet documents"
+  },
+  "msgClearSearch": "Clear search",
+  "@msgClearSearch": {
+    "description": "App interface text; do not translate saved user content. English: Clear search"
+  },
+  "msgCloseDocumentTypes": "Close document types",
+  "@msgCloseDocumentTypes": {
+    "description": "App interface text; do not translate saved user content. English: Close document types"
+  },
+  "msgClosePhotoPreview": "Close photo preview",
+  "@msgClosePhotoPreview": {
+    "description": "App interface text; do not translate saved user content. English: Close photo preview"
+  },
+  "msgCloud": "Cloud",
+  "@msgCloud": {
+    "description": "App interface text; do not translate saved user content. English: Cloud"
+  },
+  "msgCloudSaveComingLater": "Cloud save coming later",
+  "@msgCloudSaveComingLater": {
+    "description": "App interface text; do not translate saved user content. English: Cloud save coming later"
+  },
+  "msgCollection": "Collection",
+  "@msgCollection": {
+    "description": "App interface text; do not translate saved user content. English: Collection"
+  },
+  "msgContinue": "Continue",
+  "@msgContinue": {
+    "description": "App interface text; do not translate saved user content. English: Continue"
+  },
+  "msgContinueWithApple": "Continue with Apple",
+  "@msgContinueWithApple": {
+    "description": "App interface text; do not translate saved user content. English: Continue with Apple"
+  },
+  "msgContinueWithGoogle": "Continue with Google",
+  "@msgContinueWithGoogle": {
+    "description": "App interface text; do not translate saved user content. English: Continue with Google"
+  },
+  "msgCopy": "Copy",
+  "@msgCopy": {
+    "description": "App interface text; do not translate saved user content. English: Copy"
+  },
+  "msgCreate": "Create",
+  "@msgCreate": {
+    "description": "App interface text; do not translate saved user content. English: Create"
+  },
+  "msgCreateCustomFolder": "Create custom folder",
+  "@msgCreateCustomFolder": {
+    "description": "App interface text; do not translate saved user content. English: Create custom folder"
+  },
+  "msgCreateEncryptedWallet": "Create encrypted wallet",
+  "@msgCreateEncryptedWallet": {
+    "description": "App interface text; do not translate saved user content. English: Create encrypted wallet"
+  },
+  "msgCreateTrip": "Create trip",
+  "@msgCreateTrip": {
+    "description": "App interface text; do not translate saved user content. English: Create trip"
+  },
+  "msgCreateTripForVISA": "Create trip for VISA",
+  "@msgCreateTripForVISA": {
+    "description": "App interface text; do not translate saved user content. English: Create trip for VISA"
+  },
+  "msgCreateWallet": "Create wallet",
+  "@msgCreateWallet": {
+    "description": "App interface text; do not translate saved user content. English: Create wallet"
+  },
+  "msgCreateYourEncryptedWalletOnThisPhone": "Create your encrypted wallet on this phone.",
+  "@msgCreateYourEncryptedWalletOnThisPhone": {
+    "description": "App interface text; do not translate saved user content. English: Create your encrypted wallet on this phone."
+  },
+  "msgDETAILS": "DETAILS",
+  "@msgDETAILS": {
+    "description": "App interface text; do not translate saved user content. English: DETAILS"
+  },
+  "msgDaily": "Daily",
+  "@msgDaily": {
+    "description": "App interface text; do not translate saved user content. English: Daily"
+  },
+  "msgDefaultSorting": "Default sorting",
+  "@msgDefaultSorting": {
+    "description": "App interface text; do not translate saved user content. English: Default sorting"
+  },
+  "msgDelete": "Delete",
+  "@msgDelete": {
+    "description": "App interface text; do not translate saved user content. English: Delete"
+  },
+  "msgDeleteDocument": "Delete document",
+  "@msgDeleteDocument": {
+    "description": "App interface text; do not translate saved user content. English: Delete document"
+  },
+  "msgDeleteDocument1ac5665": "Delete document?",
+  "@msgDeleteDocument1ac5665": {
+    "description": "App interface text; do not translate saved user content. English: Delete document?"
+  },
+  "msgDeleteFolder": "Delete folder",
+  "@msgDeleteFolder": {
+    "description": "App interface text; do not translate saved user content. English: Delete folder"
+  },
+  "msgDeleteFolder28b4629": "Delete folder?",
+  "@msgDeleteFolder28b4629": {
+    "description": "App interface text; do not translate saved user content. English: Delete folder?"
+  },
+  "msgDeleteTrip": "Delete trip",
+  "@msgDeleteTrip": {
+    "description": "App interface text; do not translate saved user content. English: Delete trip"
+  },
+  "msgDeleteTripe64fce6": "Delete trip?",
+  "@msgDeleteTripe64fce6": {
+    "description": "App interface text; do not translate saved user content. English: Delete trip?"
+  },
+  "msgDeveloperTestFictionalFilesOnly": "Developer test · fictional files only",
+  "@msgDeveloperTestFictionalFilesOnly": {
+    "description": "App interface text; do not translate saved user content. English: Developer test · fictional files only"
+  },
+  "msgDiscard": "Discard",
+  "@msgDiscard": {
+    "description": "App interface text; do not translate saved user content. English: Discard"
+  },
+  "msgDiscardUnsavedChangesAndSignOut": "Discard unsaved changes and sign out?",
+  "@msgDiscardUnsavedChangesAndSignOut": {
+    "description": "App interface text; do not translate saved user content. English: Discard unsaved changes and sign out?"
+  },
+  "msgDiscardUnsavedChanges": "Discard unsaved changes?",
+  "@msgDiscardUnsavedChanges": {
+    "description": "App interface text; do not translate saved user content. English: Discard unsaved changes?"
+  },
+  "msgDocSafeRefreshWallet": "DocSafe, refresh wallet",
+  "@msgDocSafeRefreshWallet": {
+    "description": "App interface text; do not translate saved user content. English: DocSafe, refresh wallet"
+  },
+  "msgDocument": "Document",
+  "@msgDocument": {
+    "description": "App interface text; do not translate saved user content. English: Document"
+  },
+  "msgDocumentName": "Document name",
+  "@msgDocumentName": {
+    "description": "App interface text; do not translate saved user content. English: Document name"
+  },
+  "msgDocumentType": "Document type",
+  "@msgDocumentType": {
+    "description": "App interface text; do not translate saved user content. English: Document type"
+  },
+  "msgDone": "Done",
+  "@msgDone": {
+    "description": "App interface text; do not translate saved user content. English: Done"
+  },
+  "msgDownload": "Download",
+  "@msgDownload": {
+    "description": "App interface text; do not translate saved user content. English: Download"
+  },
+  "msgDownloadNotConnected": "Download not connected",
+  "@msgDownloadNotConnected": {
+    "description": "App interface text; do not translate saved user content. English: Download not connected"
+  },
+  "msgDownloadOriginalDocument": "Download original document",
+  "@msgDownloadOriginalDocument": {
+    "description": "App interface text; do not translate saved user content. English: Download original document"
+  },
+  "msgDownloadOriginal": "Download original?",
+  "@msgDownloadOriginal": {
+    "description": "App interface text; do not translate saved user content. English: Download original?"
+  },
+  "msgEdit": "Edit",
+  "@msgEdit": {
+    "description": "App interface text; do not translate saved user content. English: Edit"
+  },
+  "msgEditDocumentName": "Edit document name",
+  "@msgEditDocumentName": {
+    "description": "App interface text; do not translate saved user content. English: Edit document name"
+  },
+  "msgEditFamilyMember": "Edit family member",
+  "@msgEditFamilyMember": {
+    "description": "App interface text; do not translate saved user content. English: Edit family member"
+  },
+  "msgEditFolder": "Edit folder",
+  "@msgEditFolder": {
+    "description": "App interface text; do not translate saved user content. English: Edit folder"
+  },
+  "msgEditTrip": "Edit trip",
+  "@msgEditTrip": {
+    "description": "App interface text; do not translate saved user content. English: Edit trip"
+  },
+  "msgEncryptedStorage": "Encrypted storage",
+  "@msgEncryptedStorage": {
+    "description": "App interface text; do not translate saved user content. English: Encrypted storage"
+  },
+  "msgEnglishIsAvailableMoreLanguagesAreComingLater": "English is available. More languages are coming later.",
+  "@msgEnglishIsAvailableMoreLanguagesAreComingLater": {
+    "description": "App interface text; do not translate saved user content. English: English is available. More languages are coming later."
+  },
+  "msgEnglishTranslationsInProgress": "English · translations in progress",
+  "@msgEnglishTranslationsInProgress": {
+    "description": "App interface text; do not translate saved user content. English: English · translations in progress"
+  },
+  "msgEveryone": "Everyone",
+  "@msgEveryone": {
+    "description": "App interface text; do not translate saved user content. English: Everyone"
+  },
+  "msgExpiryDate": "Expiry date",
+  "@msgExpiryDate": {
+    "description": "App interface text; do not translate saved user content. English: Expiry date"
+  },
+  "msgExportEncryptedBackup": "Export encrypted backup",
+  "@msgExportEncryptedBackup": {
+    "description": "App interface text; do not translate saved user content. English: Export encrypted backup"
+  },
+  "msgFamilyMembers": "Family members",
+  "@msgFamilyMembers": {
+    "description": "App interface text; do not translate saved user content. English: Family members"
+  },
+  "msgFileSelectionAndCameraCaptureAreComingSoon": "File selection and camera capture are coming soon.",
+  "@msgFileSelectionAndCameraCaptureAreComingSoon": {
+    "description": "App interface text; do not translate saved user content. English: File selection and camera capture are coming soon."
+  },
+  "msgFileSelectionNotConnected": "File selection not connected",
+  "@msgFileSelectionNotConnected": {
+    "description": "App interface text; do not translate saved user content. English: File selection not connected"
+  },
+  "msgFilterByFamilyMember": "Filter by family member",
+  "@msgFilterByFamilyMember": {
+    "description": "App interface text; do not translate saved user content. English: Filter by family member"
+  },
+  "msgFilterByPerson": "Filter by person",
+  "@msgFilterByPerson": {
+    "description": "App interface text; do not translate saved user content. English: Filter by person"
+  },
+  "msgFilterDocumentType": "Filter document type",
+  "@msgFilterDocumentType": {
+    "description": "App interface text; do not translate saved user content. English: Filter document type"
+  },
+  "msgFinish": "Finish",
+  "@msgFinish": {
+    "description": "App interface text; do not translate saved user content. English: Finish"
+  },
+  "msgFinishClosingDownload": "Finish closing Download",
+  "@msgFinishClosingDownload": {
+    "description": "App interface text; do not translate saved user content. English: Finish closing Download"
+  },
+  "msgFinishClosingDocumentInput": "Finish closing document input",
+  "@msgFinishClosingDocumentInput": {
+    "description": "App interface text; do not translate saved user content. English: Finish closing document input"
+  },
+  "msgFinishWalletSetupCleanup": "Finish wallet setup cleanup",
+  "@msgFinishWalletSetupCleanup": {
+    "description": "App interface text; do not translate saved user content. English: Finish wallet setup cleanup"
+  },
+  "msgFolder": "Folder",
+  "@msgFolder": {
+    "description": "App interface text; do not translate saved user content. English: Folder"
+  },
+  "msgFolderName": "Folder name",
+  "@msgFolderName": {
+    "description": "App interface text; do not translate saved user content. English: Folder name"
+  },
+  "msgFriendlyNameOptional": "Friendly name (optional)",
+  "@msgFriendlyNameOptional": {
+    "description": "App interface text; do not translate saved user content. English: Friendly name (optional)"
+  },
+  "msgFullName": "Full name",
+  "@msgFullName": {
+    "description": "App interface text; do not translate saved user content. English: Full name"
+  },
+  "msgFullNumberUnavailableInPreview": "Full number unavailable in preview",
+  "@msgFullNumberUnavailableInPreview": {
+    "description": "App interface text; do not translate saved user content. English: Full number unavailable in preview"
+  },
+  "msgGoogleSignInComingLater": "Google sign-in coming later",
+  "@msgGoogleSignInComingLater": {
+    "description": "App interface text; do not translate saved user content. English: Google sign-in coming later"
+  },
+  "msgInAppReminders": "In-app reminders",
+  "@msgInAppReminders": {
+    "description": "App interface text; do not translate saved user content. English: In-app reminders"
+  },
+  "msgKeepDocSafeAvailable": "Keep DocSafe available",
+  "@msgKeepDocSafeAvailable": {
+    "description": "App interface text; do not translate saved user content. English: Keep DocSafe available"
+  },
+  "msgKeepVISAWithoutATrip": "Keep VISA without a trip",
+  "@msgKeepVISAWithoutATrip": {
+    "description": "App interface text; do not translate saved user content. English: Keep VISA without a trip"
+  },
+  "msgKeepEditing": "Keep editing",
+  "@msgKeepEditing": {
+    "description": "App interface text; do not translate saved user content. English: Keep editing"
+  },
+  "msgKeepEditingOrReturnToTheLastSavedName": "Keep editing, or return to the last saved name.",
+  "@msgKeepEditingOrReturnToTheLastSavedName": {
+    "description": "App interface text; do not translate saved user content. English: Keep editing, or return to the last saved name."
+  },
+  "msgKeepGoing": "Keep going",
+  "@msgKeepGoing": {
+    "description": "App interface text; do not translate saved user content. English: Keep going"
+  },
+  "msgKeepYourRecoveryKeySeparateFromYourEncryptedBackup": "Keep your recovery key separate from your encrypted backup. Both are needed on a new phone.",
+  "@msgKeepYourRecoveryKeySeparateFromYourEncryptedBackup": {
+    "description": "App interface text; do not translate saved user content. English: Keep your recovery key separate from your encrypted backup. Both are needed on a new phone."
+  },
+  "msgKey": "Key",
+  "@msgKey": {
+    "description": "App interface text; do not translate saved user content. English: Key"
+  },
+  "msgLanguage": "Language",
+  "@msgLanguage": {
+    "description": "App interface text; do not translate saved user content. English: Language"
+  },
+  "msgLanguageChanged": "Language changed",
+  "@msgLanguageChanged": {
+    "description": "App interface text; do not translate saved user content. English: Language changed"
+  },
+  "msgLanguagePreferences": "Language preferences",
+  "@msgLanguagePreferences": {
+    "description": "App interface text; do not translate saved user content. English: Language preferences"
+  },
+  "msgLastVerifiedBackup": "Last verified backup",
+  "@msgLastVerifiedBackup": {
+    "description": "App interface text; do not translate saved user content. English: Last verified backup"
+  },
+  "msgLater": "Later",
+  "@msgLater": {
+    "description": "App interface text; do not translate saved user content. English: Later"
+  },
+  "msgLogout": "Logout",
+  "@msgLogout": {
+    "description": "App interface text; do not translate saved user content. English: Logout"
+  },
+  "msgManageFolderMembers": "Manage folder members",
+  "@msgManageFolderMembers": {
+    "description": "App interface text; do not translate saved user content. English: Manage folder members"
+  },
+  "msgManageTripMembers": "Manage trip members",
+  "@msgManageTripMembers": {
+    "description": "App interface text; do not translate saved user content. English: Manage trip members"
+  },
+  "msgMember": "Member",
+  "@msgMember": {
+    "description": "App interface text; do not translate saved user content. English: Member"
+  },
+  "msgMonthly": "Monthly",
+  "@msgMonthly": {
+    "description": "App interface text; do not translate saved user content. English: Monthly"
+  },
+  "msgMyself": "Myself",
+  "@msgMyself": {
+    "description": "App interface text; do not translate saved user content. English: Myself"
+  },
+  "msgName": "Name",
+  "@msgName": {
+    "description": "App interface text; do not translate saved user content. English: Name"
+  },
+  "msgNameNotSaved": "Name not saved",
+  "@msgNameNotSaved": {
+    "description": "App interface text; do not translate saved user content. English: Name not saved"
+  },
+  "msgNewDocument": "New document",
+  "@msgNewDocument": {
+    "description": "App interface text; do not translate saved user content. English: New document"
+  },
+  "msgNewTrip": "New trip",
+  "@msgNewTrip": {
+    "description": "App interface text; do not translate saved user content. English: New trip"
+  },
+  "msgNewestFirst": "Newest first",
+  "@msgNewestFirst": {
+    "description": "App interface text; do not translate saved user content. English: Newest first"
+  },
+  "msgNext": "Next",
+  "@msgNext": {
+    "description": "App interface text; do not translate saved user content. English: Next"
+  },
+  "msgNextPage": "Next page",
+  "@msgNextPage": {
+    "description": "App interface text; do not translate saved user content. English: Next page"
+  },
+  "msgNoDocumentsYet": "No documents yet",
+  "@msgNoDocumentsYet": {
+    "description": "App interface text; do not translate saved user content. English: No documents yet"
+  },
+  "msgNoGeneratedTestWalletYetPrepareAnEnrollmentWith": "No generated test wallet yet. Prepare an enrollment with the storage probe first.",
+  "@msgNoGeneratedTestWalletYetPrepareAnEnrollmentWith": {
+    "description": "App interface text; do not translate saved user content. English: No generated test wallet yet. Prepare an enrollment with the storage probe first."
+  },
+  "msgNoLanguagesFound": "No languages found",
+  "@msgNoLanguagesFound": {
+    "description": "App interface text; do not translate saved user content. English: No languages found"
+  },
+  "msgNoReminders": "No reminders",
+  "@msgNoReminders": {
+    "description": "App interface text; do not translate saved user content. English: No reminders"
+  },
+  "msgNoVerifiedBackupYet": "No verified backup yet",
+  "@msgNoVerifiedBackupYet": {
+    "description": "App interface text; do not translate saved user content. English: No verified backup yet"
+  },
+  "msgNotificationPermissionIsNeededForPhoneReminders": "Notification permission is needed for phone reminders.",
+  "@msgNotificationPermissionIsNeededForPhoneReminders": {
+    "description": "App interface text; do not translate saved user content. English: Notification permission is needed for phone reminders."
+  },
+  "msgNotifications": "Notifications",
+  "@msgNotifications": {
+    "description": "App interface text; do not translate saved user content. English: Notifications"
+  },
+  "msgOff": "Off",
+  "@msgOff": {
+    "description": "App interface text; do not translate saved user content. English: Off"
+  },
+  "msgOldestFirst": "Oldest first",
+  "@msgOldestFirst": {
+    "description": "App interface text; do not translate saved user content. English: Oldest first"
+  },
+  "msgOnAndroidThisOpensTheSystemAppChooserThis": "On Android this opens the system app chooser. This browser review simulates the handoff and sends no file.",
+  "@msgOnAndroidThisOpensTheSystemAppChooserThis": {
+    "description": "App interface text; do not translate saved user content. English: On Android this opens the system app chooser. This browser review simulates the handoff and sends no file."
+  },
+  "msgOnTheDay": "On the day",
+  "@msgOnTheDay": {
+    "description": "App interface text; do not translate saved user content. English: On the day"
+  },
+  "msgOnce": "Once",
+  "@msgOnce": {
+    "description": "App interface text; do not translate saved user content. English: Once"
+  },
+  "msgOneDayBefore": "One day before",
+  "@msgOneDayBefore": {
+    "description": "App interface text; do not translate saved user content. English: One day before"
+  },
+  "msgOneMonthBefore": "One month before",
+  "@msgOneMonthBefore": {
+    "description": "App interface text; do not translate saved user content. English: One month before"
+  },
+  "msgOneWeekBefore": "One week before",
+  "@msgOneWeekBefore": {
+    "description": "App interface text; do not translate saved user content. English: One week before"
+  },
+  "msgOpen": "Open",
+  "@msgOpen": {
+    "description": "App interface text; do not translate saved user content. English: Open"
+  },
+  "msgOpenPhoneSettings": "Open phone settings",
+  "@msgOpenPhoneSettings": {
+    "description": "App interface text; do not translate saved user content. English: Open phone settings"
+  },
+  "msgOpenRestoredWallet": "Open restored wallet",
+  "@msgOpenRestoredWallet": {
+    "description": "App interface text; do not translate saved user content. English: Open restored wallet"
+  },
+  "msgOpenSignInOptions": "Open sign-in options",
+  "@msgOpenSignInOptions": {
+    "description": "App interface text; do not translate saved user content. English: Open sign-in options"
+  },
+  "msgOpenWallet": "Open wallet",
+  "@msgOpenWallet": {
+    "description": "App interface text; do not translate saved user content. English: Open wallet"
+  },
+  "msgOptionalYourDocumentIsAlreadySavedInTheWallet": "Optional. Your document is already saved in the wallet.",
+  "@msgOptionalYourDocumentIsAlreadySavedInTheWallet": {
+    "description": "App interface text; do not translate saved user content. English: Optional. Your document is already saved in the wallet."
+  },
+  "msgOriginalFileSizes": "Original file sizes",
+  "@msgOriginalFileSizes": {
+    "description": "App interface text; do not translate saved user content. English: Original file sizes"
+  },
+  "msgPhoneNotifications": "Phone notifications",
+  "@msgPhoneNotifications": {
+    "description": "App interface text; do not translate saved user content. English: Phone notifications"
+  },
+  "msgPhoto": "Photo",
+  "@msgPhoto": {
+    "description": "App interface text; do not translate saved user content. English: Photo"
+  },
+  "msgPreferences": "Preferences",
+  "@msgPreferences": {
+    "description": "App interface text; do not translate saved user content. English: Preferences"
+  },
+  "msgPreviewOnlyNothingIsSaved": "Preview only · Nothing is saved",
+  "@msgPreviewOnlyNothingIsSaved": {
+    "description": "App interface text; do not translate saved user content. English: Preview only · Nothing is saved"
+  },
+  "msgPreviewOnlySampleInformationNothingIsSaved": "Preview only · Sample information · Nothing is saved",
+  "@msgPreviewOnlySampleInformationNothingIsSaved": {
+    "description": "App interface text; do not translate saved user content. English: Preview only · Sample information · Nothing is saved"
+  },
+  "msgPreviewOnlyFileSelectionAndSavingAreNotAvailable": "Preview only. File selection and saving are not available yet. Please use fictional information.",
+  "@msgPreviewOnlyFileSelectionAndSavingAreNotAvailable": {
+    "description": "App interface text; do not translate saved user content. English: Preview only. File selection and saving are not available yet. Please use fictional information."
+  },
+  "msgPrevious": "Previous",
+  "@msgPrevious": {
+    "description": "App interface text; do not translate saved user content. English: Previous"
+  },
+  "msgPreviousPage": "Previous page",
+  "@msgPreviousPage": {
+    "description": "App interface text; do not translate saved user content. English: Previous page"
+  },
+  "msgPrivateDocumentPreview": "Private document preview",
+  "@msgPrivateDocumentPreview": {
+    "description": "App interface text; do not translate saved user content. English: Private document preview"
+  },
+  "msgPrivateViewerNotConnected": "Private viewer not connected",
+  "@msgPrivateViewerNotConnected": {
+    "description": "App interface text; do not translate saved user content. English: Private viewer not connected"
+  },
+  "msgProfile": "Profile",
+  "@msgProfile": {
+    "description": "App interface text; do not translate saved user content. English: Profile"
+  },
+  "msgReUpload": "Re-upload",
+  "@msgReUpload": {
+    "description": "App interface text; do not translate saved user content. English: Re-upload"
+  },
+  "msgRecover": "Recover",
+  "@msgRecover": {
+    "description": "App interface text; do not translate saved user content. English: Recover"
+  },
+  "msgRecoverFilesOnThisPhone": "Recover files on this phone",
+  "@msgRecoverFilesOnThisPhone": {
+    "description": "App interface text; do not translate saved user content. English: Recover files on this phone"
+  },
+  "msgRecovery": "Recovery",
+  "@msgRecovery": {
+    "description": "App interface text; do not translate saved user content. English: Recovery"
+  },
+  "msgRecoveryFileAccessIsNotEnabledInThisBuild": "Recovery file access is not enabled in this build.",
+  "@msgRecoveryFileAccessIsNotEnabledInThisBuild": {
+    "description": "App interface text; do not translate saved user content. English: Recovery file access is not enabled in this build."
+  },
+  "msgRefreshWallet": "Refresh wallet",
+  "@msgRefreshWallet": {
+    "description": "App interface text; do not translate saved user content. English: Refresh wallet"
+  },
+  "msgRelationshipOptional": "Relationship (optional)",
+  "@msgRelationshipOptional": {
+    "description": "App interface text; do not translate saved user content. English: Relationship (optional)"
+  },
+  "msgRemindMe": "Remind me",
+  "@msgRemindMe": {
+    "description": "App interface text; do not translate saved user content. English: Remind me"
+  },
+  "msgRemove": "Remove",
+  "@msgRemove": {
+    "description": "App interface text; do not translate saved user content. English: Remove"
+  },
+  "msgRemoveFamilyMember": "Remove family member",
+  "@msgRemoveFamilyMember": {
+    "description": "App interface text; do not translate saved user content. English: Remove family member"
+  },
+  "msgRemoveFamilyMemberd55bfdc": "Remove family member?",
+  "@msgRemoveFamilyMemberd55bfdc": {
+    "description": "App interface text; do not translate saved user content. English: Remove family member?"
+  },
+  "msgRemoveReminder": "Remove reminder",
+  "@msgRemoveReminder": {
+    "description": "App interface text; do not translate saved user content. English: Remove reminder"
+  },
+  "msgRemoveThisDocumentFromYourWallet": "Remove this document from your wallet?",
+  "@msgRemoveThisDocumentFromYourWallet": {
+    "description": "App interface text; do not translate saved user content. English: Remove this document from your wallet?"
+  },
+  "msgRepeat": "Repeat",
+  "@msgRepeat": {
+    "description": "App interface text; do not translate saved user content. English: Repeat"
+  },
+  "msgReplace": "Replace",
+  "@msgReplace": {
+    "description": "App interface text; do not translate saved user content. English: Replace"
+  },
+  "msgReplaceDocumentFile": "Replace document file",
+  "@msgReplaceDocumentFile": {
+    "description": "App interface text; do not translate saved user content. English: Replace document file"
+  },
+  "msgReplaceFile": "Replace file?",
+  "@msgReplaceFile": {
+    "description": "App interface text; do not translate saved user content. English: Replace file?"
+  },
+  "msgResetFilters": "Reset filters",
+  "@msgResetFilters": {
+    "description": "App interface text; do not translate saved user content. English: Reset filters"
+  },
+  "msgRestore": "Restore",
+  "@msgRestore": {
+    "description": "App interface text; do not translate saved user content. English: Restore"
+  },
+  "msgRestoreASeparateWallet": "Restore a separate wallet",
+  "@msgRestoreASeparateWallet": {
+    "description": "App interface text; do not translate saved user content. English: Restore a separate wallet"
+  },
+  "msgRestoreEncryptedBackup": "Restore encrypted backup",
+  "@msgRestoreEncryptedBackup": {
+    "description": "App interface text; do not translate saved user content. English: Restore encrypted backup"
+  },
+  "msgRetry": "Retry",
+  "@msgRetry": {
+    "description": "App interface text; do not translate saved user content. English: Retry"
+  },
+  "msgRetryWalletRelease": "Retry wallet release",
+  "@msgRetryWalletRelease": {
+    "description": "App interface text; do not translate saved user content. English: Retry wallet release"
+  },
+  "msgReviewUnusedAppAndArchivingSettingsForDocSafe": "Review unused-app and archiving settings for DocSafe.",
+  "@msgReviewUnusedAppAndArchivingSettingsForDocSafe": {
+    "description": "App interface text; do not translate saved user content. English: Review unused-app and archiving settings for DocSafe."
+  },
+  "msgSAMPLEDOCUMENT": "SAMPLE DOCUMENT",
+  "@msgSAMPLEDOCUMENT": {
+    "description": "App interface text; do not translate saved user content. English: SAMPLE DOCUMENT"
+  },
+  "msgSampleDocument": "Sample document",
+  "@msgSampleDocument": {
+    "description": "App interface text; do not translate saved user content. English: Sample document"
+  },
+  "msgSave": "Save",
+  "@msgSave": {
+    "description": "App interface text; do not translate saved user content. English: Save"
+  },
+  "msgSaveANewRecoveryKey": "Save a new recovery key",
+  "@msgSaveANewRecoveryKey": {
+    "description": "App interface text; do not translate saved user content. English: Save a new recovery key"
+  },
+  "msgSaveARecoveryKey": "Save a recovery key",
+  "@msgSaveARecoveryKey": {
+    "description": "App interface text; do not translate saved user content. English: Save a recovery key"
+  },
+  "msgSaveDocument": "Save document",
+  "@msgSaveDocument": {
+    "description": "App interface text; do not translate saved user content. English: Save document"
+  },
+  "msgSaveDocumentChanges": "Save document changes",
+  "@msgSaveDocumentChanges": {
+    "description": "App interface text; do not translate saved user content. English: Save document changes"
+  },
+  "msgSaveFamilyMember": "Save family member",
+  "@msgSaveFamilyMember": {
+    "description": "App interface text; do not translate saved user content. English: Save family member"
+  },
+  "msgSaveFolder": "Save folder",
+  "@msgSaveFolder": {
+    "description": "App interface text; do not translate saved user content. English: Save folder"
+  },
+  "msgSaveGeneratedDocument": "Save generated document",
+  "@msgSaveGeneratedDocument": {
+    "description": "App interface text; do not translate saved user content. English: Save generated document"
+  },
+  "msgSaveRecoveryKey": "Save recovery key",
+  "@msgSaveRecoveryKey": {
+    "description": "App interface text; do not translate saved user content. English: Save recovery key"
+  },
+  "msgSaveReminder": "Save reminder",
+  "@msgSaveReminder": {
+    "description": "App interface text; do not translate saved user content. English: Save reminder"
+  },
+  "msgSaveToCloud": "Save to cloud",
+  "@msgSaveToCloud": {
+    "description": "App interface text; do not translate saved user content. English: Save to cloud"
+  },
+  "msgSaveToFile": "Save to file",
+  "@msgSaveToFile": {
+    "description": "App interface text; do not translate saved user content. English: Save to file"
+  },
+  "msgSaveTrip": "Save trip",
+  "@msgSaveTrip": {
+    "description": "App interface text; do not translate saved user content. English: Save trip"
+  },
+  "msgSaveTripMembers": "Save trip members",
+  "@msgSaveTripMembers": {
+    "description": "App interface text; do not translate saved user content. English: Save trip members"
+  },
+  "msgSearchDocumentTypes": "Search document types",
+  "@msgSearchDocumentTypes": {
+    "description": "App interface text; do not translate saved user content. English: Search document types"
+  },
+  "msgSearchDocumentsOrFamily": "Search documents or family",
+  "@msgSearchDocumentsOrFamily": {
+    "description": "App interface text; do not translate saved user content. English: Search documents or family"
+  },
+  "msgSearchDocumentsOrPeople": "Search documents or people",
+  "@msgSearchDocumentsOrPeople": {
+    "description": "App interface text; do not translate saved user content. English: Search documents or people"
+  },
+  "msgSearchLanguages": "Search languages",
+  "@msgSearchLanguages": {
+    "description": "App interface text; do not translate saved user content. English: Search languages"
+  },
+  "msgSearchNamesFileTypesMembersOrTrips": "Search names, file types, members or trips",
+  "@msgSearchNamesFileTypesMembersOrTrips": {
+    "description": "App interface text; do not translate saved user content. English: Search names, file types, members or trips"
+  },
+  "msgSearchOrSelectAType": "Search or select a type",
+  "@msgSearchOrSelectAType": {
+    "description": "App interface text; do not translate saved user content. English: Search or select a type"
+  },
+  "msgSelect": "Select",
+  "@msgSelect": {
+    "description": "App interface text; do not translate saved user content. English: Select"
+  },
+  "msgSelectANewTripFile": "Select a new trip file",
+  "@msgSelectANewTripFile": {
+    "description": "App interface text; do not translate saved user content. English: Select a new trip file"
+  },
+  "msgSelectFamilyPhoto": "Select family photo",
+  "@msgSelectFamilyPhoto": {
+    "description": "App interface text; do not translate saved user content. English: Select family photo"
+  },
+  "msgSelectFile": "Select file",
+  "@msgSelectFile": {
+    "description": "App interface text; do not translate saved user content. English: Select file"
+  },
+  "msgSelectFileComingSoon": "Select file coming soon",
+  "@msgSelectFileComingSoon": {
+    "description": "App interface text; do not translate saved user content. English: Select file coming soon"
+  },
+  "msgSelectProfilePhoto": "Select profile photo",
+  "@msgSelectProfilePhoto": {
+    "description": "App interface text; do not translate saved user content. English: Select profile photo"
+  },
+  "msgShare": "Share",
+  "@msgShare": {
+    "description": "App interface text; do not translate saved user content. English: Share"
+  },
+  "msgShareDocument": "Share document",
+  "@msgShareDocument": {
+    "description": "App interface text; do not translate saved user content. English: Share document"
+  },
+  "msgShareOriginal": "Share original?",
+  "@msgShareOriginal": {
+    "description": "App interface text; do not translate saved user content. English: Share original?"
+  },
+  "msgSharingNotConnected": "Sharing not connected",
+  "@msgSharingNotConnected": {
+    "description": "App interface text; do not translate saved user content. English: Sharing not connected"
+  },
+  "msgShowDocumentTypes": "Show document types",
+  "@msgShowDocumentTypes": {
+    "description": "App interface text; do not translate saved user content. English: Show document types"
+  },
+  "msgSignIn": "Sign in",
+  "@msgSignIn": {
+    "description": "App interface text; do not translate saved user content. English: Sign in"
+  },
+  "msgSignOut": "Sign out",
+  "@msgSignOut": {
+    "description": "App interface text; do not translate saved user content. English: Sign out"
+  },
+  "msgSignOutOfAccount": "Sign out of account",
+  "@msgSignOutOfAccount": {
+    "description": "App interface text; do not translate saved user content. English: Sign out of account"
+  },
+  "msgSimulatedAuthenticationForFictionalDataNoBiometricOrDevice": "Simulated authentication for fictional data. No biometric or device credential is checked.",
+  "@msgSimulatedAuthenticationForFictionalDataNoBiometricOrDevice": {
+    "description": "App interface text; do not translate saved user content. English: Simulated authentication for fictional data. No biometric or device credential is checked."
+  },
+  "msgSkip": "Skip",
+  "@msgSkip": {
+    "description": "App interface text; do not translate saved user content. English: Skip"
+  },
+  "msgSkipLogin": "Skip login",
+  "@msgSkipLogin": {
+    "description": "App interface text; do not translate saved user content. English: Skip login"
+  },
+  "msgSortDocuments": "Sort documents",
+  "@msgSortDocuments": {
+    "description": "App interface text; do not translate saved user content. English: Sort documents"
+  },
+  "msgStop": "Stop",
+  "@msgStop": {
+    "description": "App interface text; do not translate saved user content. English: Stop"
+  },
+  "msgStopBackup": "Stop backup?",
+  "@msgStopBackup": {
+    "description": "App interface text; do not translate saved user content. English: Stop backup?"
+  },
+  "msgStopKeyCheck": "Stop key check?",
+  "@msgStopKeyCheck": {
+    "description": "App interface text; do not translate saved user content. English: Stop key check?"
+  },
+  "msgStopKeySetup": "Stop key setup?",
+  "@msgStopKeySetup": {
+    "description": "App interface text; do not translate saved user content. English: Stop key setup?"
+  },
+  "msgStopRecovery": "Stop recovery?",
+  "@msgStopRecovery": {
+    "description": "App interface text; do not translate saved user content. English: Stop recovery?"
+  },
+  "msgStopRestore": "Stop restore?",
+  "@msgStopRestore": {
+    "description": "App interface text; do not translate saved user content. English: Stop restore?"
+  },
+  "msgStorageUsage": "Storage usage",
+  "@msgStorageUsage": {
+    "description": "App interface text; do not translate saved user content. English: Storage usage"
+  },
+  "msgTapToUnlock": "Tap to unlock",
+  "@msgTapToUnlock": {
+    "description": "App interface text; do not translate saved user content. English: Tap to unlock"
+  },
+  "msgThisIsADesignPreviewDocumentStorageAndSecurity": "This is a design preview. Document storage and security are still being built.",
+  "@msgThisIsADesignPreviewDocumentStorageAndSecurity": {
+    "description": "App interface text; do not translate saved user content. English: This is a design preview. Document storage and security are still being built."
+  },
+  "msgThisIsAPreviewNothingYouEnterWillBe": "This is a preview. Nothing you enter will be saved.",
+  "@msgThisIsAPreviewNothingYouEnterWillBe": {
+    "description": "App interface text; do not translate saved user content. English: This is a preview. Nothing you enter will be saved."
+  },
+  "msgThisOpensAFictionalProfileNoGoogleOrApple": "This opens a fictional profile. No Google or Apple account is contacted or signed in.",
+  "@msgThisOpensAFictionalProfileNoGoogleOrApple": {
+    "description": "App interface text; do not translate saved user content. English: This opens a fictional profile. No Google or Apple account is contacted or signed in."
+  },
+  "msgThisSavesADecryptedCopyOutsideDocSafeOtherApps": "This saves a decrypted copy outside DocSafe. Other apps may be able to read it.",
+  "@msgThisSavesADecryptedCopyOutsideDocSafeOtherApps": {
+    "description": "App interface text; do not translate saved user content. English: This saves a decrypted copy outside DocSafe. Other apps may be able to read it."
+  },
+  "msgTravelers": "Travelers",
+  "@msgTravelers": {
+    "description": "App interface text; do not translate saved user content. English: Travelers"
+  },
+  "msgTravellerIDs": "Traveller IDs",
+  "@msgTravellerIDs": {
+    "description": "App interface text; do not translate saved user content. English: Traveller IDs"
+  },
+  "msgTrip": "Trip",
+  "@msgTrip": {
+    "description": "App interface text; do not translate saved user content. English: Trip"
+  },
+  "msgTripName": "Trip name",
+  "@msgTripName": {
+    "description": "App interface text; do not translate saved user content. English: Trip name"
+  },
+  "msgType": "Type",
+  "@msgType": {
+    "description": "App interface text; do not translate saved user content. English: Type"
+  },
+  "msgUnlock": "Unlock",
+  "@msgUnlock": {
+    "description": "App interface text; do not translate saved user content. English: Unlock"
+  },
+  "msgUnlockPrivateProfile": "Unlock private profile",
+  "@msgUnlockPrivateProfile": {
+    "description": "App interface text; do not translate saved user content. English: Unlock private profile"
+  },
+  "msgUnlockWallet": "Unlock wallet",
+  "@msgUnlockWallet": {
+    "description": "App interface text; do not translate saved user content. English: Unlock wallet"
+  },
+  "msgUnlockYourWalletToOpenYourPrivateProfile": "Unlock your wallet to open your private profile.",
+  "@msgUnlockYourWalletToOpenYourPrivateProfile": {
+    "description": "App interface text; do not translate saved user content. English: Unlock your wallet to open your private profile."
+  },
+  "msgUseAnAccountOrContinueOnThisDeviceYour": "Use an account or continue on this device. Your documents stay local.",
+  "@msgUseAnAccountOrContinueOnThisDeviceYour": {
+    "description": "App interface text; do not translate saved user content. English: Use an account or continue on this device. Your documents stay local."
+  },
+  "msgUseSavedName": "Use saved name",
+  "@msgUseSavedName": {
+    "description": "App interface text; do not translate saved user content. English: Use saved name"
+  },
+  "msgUser": "User",
+  "@msgUser": {
+    "description": "App interface text; do not translate saved user content. English: User"
+  },
+  "msgView": "View",
+  "@msgView": {
+    "description": "App interface text; do not translate saved user content. English: View"
+  },
+  "msgViewClosedReturnToYourWallet": "View closed. Return to your wallet.",
+  "@msgViewClosedReturnToYourWallet": {
+    "description": "App interface text; do not translate saved user content. English: View closed. Return to your wallet."
+  },
+  "msgViewDocument": "View document",
+  "@msgViewDocument": {
+    "description": "App interface text; do not translate saved user content. English: View document"
+  },
+  "msgWallet": "Wallet",
+  "@msgWallet": {
+    "description": "App interface text; do not translate saved user content. English: Wallet"
+  },
+  "msgWalletChanged": "Wallet changed",
+  "@msgWalletChanged": {
+    "description": "App interface text; do not translate saved user content. English: Wallet changed"
+  },
+  "msgWalletLocked": "Wallet locked",
+  "@msgWalletLocked": {
+    "description": "App interface text; do not translate saved user content. English: Wallet locked"
+  },
+  "msgWeekly": "Weekly",
+  "@msgWeekly": {
+    "description": "App interface text; do not translate saved user content. English: Weekly"
+  },
+  "msgYourDocumentsWillStayInYourWallet": "Your documents will stay in your wallet.",
+  "@msgYourDocumentsWillStayInYourWallet": {
+    "description": "App interface text; do not translate saved user content. English: Your documents will stay in your wallet."
+  },
+  "msgYourExistingWalletWillBeKeptAFileAlready": "Your existing wallet will be kept. A file already created may remain.",
+  "@msgYourExistingWalletWillBeKeptAFileAlready": {
+    "description": "App interface text; do not translate saved user content. English: Your existing wallet will be kept. A file already created may remain."
+  },
+  "msgYourWalletIsLocked": "Your wallet is locked",
+  "@msgYourWalletIsLocked": {
+    "description": "App interface text; do not translate saved user content. English: Your wallet is locked"
+  },
+  "msgEGFamilyHoliday": "e.g. Family holiday",
+  "@msgEGFamilyHoliday": {
+    "description": "App interface text; do not translate saved user content. English: e.g. Family holiday"
+  },
+  "msgEGInsurancePolicy": "e.g. Insurance policy",
+  "@msgEGInsurancePolicy": {
+    "description": "App interface text; do not translate saved user content. English: e.g. Insurance policy"
+  }
+}

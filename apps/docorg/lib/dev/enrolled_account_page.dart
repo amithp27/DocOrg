@@ -1,3 +1,4 @@
+import '../l10n/interface_text.dart';
 // Encrypted profile UI over the generated wallet. Provider adapters must be
 // configured and authenticated externally; no sample/fabricated login fallback.
 import 'dart:math';
@@ -274,15 +275,15 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
       final discard = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Discard unsaved changes and sign out?'),
+          title: const DocSafeText('Discard unsaved changes and sign out?'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
+              child: const DocSafeText('Keep editing'),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Sign out'),
+              child: const DocSafeText('Sign out'),
             ),
           ],
         ),
@@ -530,16 +531,16 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
         valueListenable: widget.revision,
         builder: (context, _, child) => widget.wallet.isCurrentAction(action)
             ? AlertDialog(
-                title: const Text('Remove family member?'),
+                title: const DocSafeText('Remove family member?'),
                 content: Text(person.name),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Cancel'),
+                    child: const DocSafeText('Cancel'),
                   ),
                   TextButton(
                     onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Remove'),
+                    child: const DocSafeText('Remove'),
                   ),
                 ],
               )
@@ -623,18 +624,18 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
       final useSaved = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Name not saved'),
-          content: const Text(
+          title: const DocSafeText('Name not saved'),
+          content: const DocSafeText(
             'Keep editing, or return to the last saved name.',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Keep editing'),
+              child: const DocSafeText('Keep editing'),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Use saved name'),
+              child: const DocSafeText('Use saved name'),
             ),
           ],
         ),
@@ -700,7 +701,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    const DocSafeText(
                       'Use an account or continue on this device. Your documents stay local.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: muted),
@@ -745,7 +746,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     ),
                     const SizedBox(height: 20),
                     if (widget.adapters.isEmpty)
-                      const Text(
+                      const DocSafeText(
                         'Account sign-in is awaiting provider configuration.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: muted),
@@ -761,11 +762,11 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                             ? null
                             : skipLogin,
                         icon: const Icon(Icons.phone_android_outlined),
-                        label: const Text('Skip login'),
+                        label: const DocSafeText('Skip login'),
                       ),
                     ),
                   ] else if (!current || household == null) ...[
-                    const Text(
+                    const DocSafeText(
                       'Unlock your wallet to open your private profile.',
                     ),
                     const SizedBox(height: 24),
@@ -959,7 +960,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     const SizedBox(height: 28),
                     const Divider(),
                     const SizedBox(height: 24),
-                    const Text(
+                    const DocSafeText(
                       'Preferences',
                       style: TextStyle(
                         fontSize: 20,
@@ -967,7 +968,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    const DocSafeText(
                       'English · translations in progress',
                       style: TextStyle(color: muted),
                     ),
@@ -1139,7 +1140,7 @@ class _FamilySheetState extends State<_FamilySheet> {
         24 + MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: !widget.wallet.isCurrentAction(widget.scope)
-          ? const Text('Wallet locked')
+          ? const DocSafeText('Wallet locked')
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [

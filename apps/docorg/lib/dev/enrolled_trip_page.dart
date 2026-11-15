@@ -1,3 +1,4 @@
+import '../l10n/interface_text.dart';
 // Encrypted trip links over the candidate wallet; no document copies/cloud.
 import 'dart:math';
 import 'dart:typed_data';
@@ -138,15 +139,15 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         valueListenable: widget.revision,
         builder: (context, _, child) => current
             ? AlertDialog(
-                title: const Text('Discard unsaved changes?'),
+                title: const DocSafeText('Discard unsaved changes?'),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Keep editing'),
+                    child: const DocSafeText('Keep editing'),
                   ),
                   TextButton(
                     onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Discard'),
+                    child: const DocSafeText('Discard'),
                   ),
                 ],
               )
@@ -336,15 +337,15 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         builder: (context, _, child) => current
             ? AlertDialog(
                 title: Text(isFolder ? 'Delete folder?' : 'Delete trip?'),
-                content: const Text('Your documents will stay in your wallet.'),
+                content: const DocSafeText('Your documents will stay in your wallet.'),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Cancel'),
+                    child: const DocSafeText('Cancel'),
                   ),
                   TextButton(
                     onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Delete'),
+                    child: const DocSafeText('Delete'),
                   ),
                 ],
               )

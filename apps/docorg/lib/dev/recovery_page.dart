@@ -1,3 +1,4 @@
+import '../l10n/interface_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -199,17 +200,17 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
               ? 'Stop key check?'
               : 'Stop key setup?',
         ),
-        content: const Text(
+        content: const DocSafeText(
           'Your existing wallet will be kept. A file already created may remain.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep going'),
+            child: const DocSafeText('Keep going'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Stop'),
+            child: const DocSafeText('Stop'),
           ),
         ],
       ),
@@ -255,11 +256,11 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: const DocSafeText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save to file'),
+            child: const DocSafeText('Save to file'),
           ),
         ],
       ),
@@ -530,7 +531,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
         if (!didPop) unawaited(_leave());
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Backup & recovery')),
+        appBar: AppBar(title: const DocSafeText('Backup & recovery')),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(24),
@@ -549,7 +550,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
-              const Text(
+              const DocSafeText(
                 'Keep your recovery key separate from your encrypted backup. Both are needed on a new phone.',
                 style: TextStyle(color: muted),
               ),
@@ -646,7 +647,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                 ),
               const SizedBox(height: 24),
               if (services == null)
-                const Text(
+                const DocSafeText(
                   'Recovery file access is not enabled in this build.',
                   style: TextStyle(color: muted),
                 ),
@@ -670,7 +671,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                   alignment: Alignment.centerLeft,
                   child: FilledButton(
                     onPressed: _unlock,
-                    child: const Text('Unlock'),
+                    child: const DocSafeText('Unlock'),
                   ),
                 ),
               if (busy && !cleanupRequired) ...[

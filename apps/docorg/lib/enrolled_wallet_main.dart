@@ -1,3 +1,4 @@
+import 'l10n/interface_text.dart';
 // Separate generated-data target. Launch through CatalogBridgeProbeActivity;
 // normal main.dart remains the fictional preview with real intake disabled.
 import 'dart:async';
@@ -631,7 +632,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
                   if (ExperimentalAndroidDocumentSource.developerIntakePilot)
                     Column(
                       children: [
-                        const Text(
+                        const DocSafeText(
                           'Create your encrypted wallet on this phone.',
                           textAlign: TextAlign.center,
                         ),
@@ -648,13 +649,13 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
                       ],
                     )
                   else
-                    const Text(
+                    const DocSafeText(
                       'No generated test wallet yet. Prepare an enrollment with the storage probe first.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: muted),
                     )
                 else ...[
-                  const Text('Choose the exact test wallet'),
+                  const DocSafeText('Choose the exact test wallet'),
                   const SizedBox(height: 24),
                   for (final locator in _enrollments!)
                     Padding(

@@ -1,3 +1,4 @@
+import '../l10n/interface_text.dart';
 // Generated-wallet private viewer candidate. No global image cache, external
 // application, plaintext path or fallback. Native originals/frames are bounded.
 import 'dart:async';
@@ -214,14 +215,14 @@ class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('View')),
+    appBar: AppBar(title: const DocSafeText('View')),
     body: SafeArea(
       child: Column(
         children: [
           Expanded(
             child: Center(
               child: revoked
-                  ? const Text('View closed. Return to your wallet.')
+                  ? const DocSafeText('View closed. Return to your wallet.')
                   : error != null
                   ? Padding(
                       padding: const EdgeInsets.all(24),

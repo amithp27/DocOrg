@@ -1,3 +1,4 @@
+import '../l10n/interface_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -143,7 +144,7 @@ class _CreationState extends State<ExperimentalWalletCreationPage>
           value?.phase == ExperimentalWalletCreationPhase.cleanupRequired;
       final busy = value?.isBusy == true && !cleanup;
       return Scaffold(
-        appBar: AppBar(title: const Text('Create wallet')),
+        appBar: AppBar(title: const DocSafeText('Create wallet')),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -184,7 +185,7 @@ class _CreationState extends State<ExperimentalWalletCreationPage>
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     const SizedBox(height: 20),
-                    const Text(
+                    const DocSafeText(
                       'Developer test · fictional files only',
                       style: TextStyle(fontSize: 11, color: muted),
                     ),
