@@ -1,4 +1,5 @@
 import '../l10n/interface_text.dart';
+
 // Browser/mobile UI review only. No real provider, hardware key or persistence.
 import 'dart:async';
 import 'dart:typed_data';
@@ -197,7 +198,7 @@ class _UiReviewHostState extends State<UiReviewHost> {
         children: [
           Image.memory(sample!, width: 260),
           const SizedBox(height: 12),
-          Text(
+          DocSafeText(
             captured
                 ? 'The camera is simulated here. Use this fictional image to review the upload flow.'
                 : 'Use this fictional image. Real-file selection is tested separately on Android.',

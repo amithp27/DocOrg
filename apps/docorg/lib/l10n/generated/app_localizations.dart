@@ -1677,6 +1677,618 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'e.g. Insurance policy'**
   String get msgEGInsurancePolicy;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'1 day before'**
+  String get msg1DayBefore;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days before'**
+  String get msg30DaysBefore;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days before'**
+  String get msg7DaysBefore;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'90 days before'**
+  String get msg90DaysBefore;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Add VISA to a trip?'**
+  String get msgAddVISAToATrip;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an optional name you’ll recognise.'**
+  String get msgAddAnOptionalNameYouLlRecognise;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Add family members in User → Family to include them here.'**
+  String get msgAddFamilyMembersInUserFamilyToIncludeThemHere;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Add family to link their documents.'**
+  String get msgAddFamilyToLinkTheirDocuments;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Add generated document'**
+  String get msgAddGeneratedDocument;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the people whose documents you keep. Choose their name when saving a document or grouping files in a trip or folder.'**
+  String
+  get msgAddThePeopleWhoseDocumentsYouKeepChooseTheirNameWhenSavingADocumentOrGroupingFilesInATripOrFolder;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'All wallet documents are already in this trip.'**
+  String get msgAllWalletDocumentsAreAlreadyInThisTrip;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with this key and your backup can open your documents. Save it somewhere safe, separately from the backup.'**
+  String
+  get msgAnyoneWithThisKeyAndYourBackupCanOpenYourDocumentsSaveItSomewhereSafeSeparatelyFromTheBackup;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup due'**
+  String get msgBackupDue;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes not saved yet'**
+  String get msgChangesNotSavedYet;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking notification permission…'**
+  String get msgCheckingNotificationPermission;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a JPEG or PNG photo up to 16 MiB. Your previous photo was kept.'**
+  String get msgChooseAJPEGOrPNGPhotoUpTo16MiBYourPreviousPhotoWasKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an app to share with'**
+  String get msgChooseAnAppToShareWith;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with your phone when asked.'**
+  String get msgConfirmWithYourPhoneWhenAsked;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish document input. Reopen the wallet to check saved documents.'**
+  String get msgCouldNotFinishDocumentInputReopenTheWalletToCheckSavedDocuments;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish. Unlock again to check your saved wallet.'**
+  String get msgCouldNotFinishUnlockAgainToCheckYourSavedWallet;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating your encrypted wallet…'**
+  String get msgCreatingYourEncryptedWallet;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Development · Generated documents only'**
+  String get msgDevelopmentGeneratedDocumentsOnly;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Document saved in your wallet. Add it from the trip when ready.'**
+  String get msgDocumentSavedInYourWalletAddItFromTheTripWhenReady;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get msgDownloaded;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft cancelled'**
+  String get msgDraftCancelled;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit document'**
+  String get msgEditDocument;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the date on your document. DocSafe does not read it automatically.'**
+  String get msgEnterTheDateOnYourDocumentDocSafeDoesNotReadItAutomatically;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name to get started'**
+  String get msgEnterYourNameToGetStarted;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing wallet could not be loaded. Nothing was reset.'**
+  String get msgExistingWalletCouldNotBeLoadedNothingWasReset;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry reminder'**
+  String get msgExpiryReminder;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get msgFamily;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'File replaced · confirm the date'**
+  String get msgFileReplacedConfirmTheDate;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'File replaced. Save to confirm the date for this file.'**
+  String get msgFileReplacedSaveToConfirmTheDateForThisFile;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish closing the previous Download.'**
+  String get msgFinishClosingThePreviousDownload;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Give your document a name you’ll recognise.'**
+  String get msgGiveYourDocumentANameYouLlRecognise;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Local account · stored on this device'**
+  String get msgLocalAccountStoredOnThisDevice;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get msgMembers;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get msgNewFolder;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Next backup reminder'**
+  String get msgNextBackupReminder;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked documents'**
+  String get msgNoLinkedDocuments;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching documents'**
+  String get msgNoMatchingDocuments;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching documents. Try another search or reset filters.'**
+  String get msgNoMatchingDocumentsTryAnotherSearchOrResetFilters;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching results'**
+  String get msgNoMatchingResults;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminders yet'**
+  String get msgNoRemindersYet;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'No sample documents found.'**
+  String get msgNoSampleDocumentsFound;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'No verified backup recorded'**
+  String get msgNoVerifiedBackupRecorded;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Older backups still need their matching keys. Keep those files. Save the new key separately from your backup.'**
+  String
+  get msgOlderBackupsStillNeedTheirMatchingKeysKeepThoseFilesSaveTheNewKeySeparatelyFromYourBackup;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'On the date'**
+  String get msgOnTheDate;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'On your phone, open DocSafe app settings and review unused-app or archiving settings. Your phone controls these options.'**
+  String
+  get msgOnYourPhoneOpenDocSafeAppSettingsAndReviewUnusedAppOrArchivingSettingsYourPhoneControlsTheseOptions;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Only Aadhar, PAN, driving licence and passport documents linked to each traveller appear here. Other documents stay in the trip’s document list.'**
+  String
+  get msgOnlyAadharPANDrivingLicenceAndPassportDocumentsLinkedToEachTravellerAppearHereOtherDocumentsStayIef2d833176;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional · set a date'**
+  String get msgOptionalSetADate;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission allowed · private text only'**
+  String get msgPermissionAllowedPrivateTextOnly;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone notifications are available in the Android app.'**
+  String get msgPhoneNotificationsAreAvailableInTheAndroidApp;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone notifications are blocked. The reminder will be saved in DocSafe. Enable notifications in Preferences.'**
+  String
+  get msgPhoneNotificationsAreBlockedTheReminderWillBeSavedInDocSafeEnableNotificationsInPreferences;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone permission blocked · in-app reminders remain available'**
+  String get msgPhonePermissionBlockedInAppRemindersRemainAvailable;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo preview unavailable'**
+  String get msgPhotoPreviewUnavailable;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Private phone notifications'**
+  String get msgPrivatePhoneNotifications;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photos'**
+  String get msgProfilePhotos;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover your wallet'**
+  String get msgRecoverYourWallet;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery key set up'**
+  String get msgRecoveryKeySetUp;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder changes were not confirmed. Reopen the document before retrying.'**
+  String get msgReminderChangesWereNotConfirmedReopenTheDocumentBeforeRetrying;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder enabled'**
+  String get msgReminderEnabled;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder saved in DocSafe. Phone notifications are blocked. Enable them in Preferences.'**
+  String
+  get msgReminderSavedInDocSafePhoneNotificationsAreBlockedEnableThemInPreferences;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get msgReminders;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewal date'**
+  String get msgRenewalDate;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewal reminder'**
+  String get msgRenewalReminder;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen this document'**
+  String get msgReopenThisDocument;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore uses a backup file. Recover checks encrypted files already on this phone.'**
+  String
+  get msgRestoreUsesABackupFileRecoverChecksEncryptedFilesAlreadyOnThisPhone;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore your wallet'**
+  String get msgRestoreYourWallet;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry cleanup'**
+  String get msgRetryCleanup;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample trip · Nothing is saved'**
+  String get msgSampleTripNothingIsSaved;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Save creates a fictional test image. The name is its label.'**
+  String get msgSaveCreatesAFictionalTestImageTheNameIsItsLabel;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved encrypted files'**
+  String get msgSavedEncryptedFiles;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get msgSaving;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Set an expiry date on an eligible document, or enable backup reminders in Preferences.'**
+  String
+  get msgSetAnExpiryDateOnAnEligibleDocumentOrEnableBackupRemindersInPreferences;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your recovery key'**
+  String get msgSetUpYourRecoveryKey;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in is coming later'**
+  String get msgSignInIsComingLater;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get msgSort;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is simulated here. Use this fictional image to review the upload flow.'**
+  String
+  get msgTheCameraIsSimulatedHereUseThisFictionalImageToReviewTheUploadFlow;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is saved in your wallet. Reopen the trip to check its links.'**
+  String get msgTheFileIsSavedInYourWalletReopenTheTripToCheckItsLinks;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'These are saved file sizes. Retained history, metadata and app files also use space.'**
+  String
+  get msgTheseAreSavedFileSizesRetainedHistoryMetadataAndAppFilesAlsoUseSpace;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet needs a compatible version of DocSafe. Your files have been kept.'**
+  String get msgThisWalletNeedsACompatibleVersionOfDocSafeYourFilesHaveBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet needs a storage update. Your existing files have been kept.'**
+  String get msgThisWalletNeedsAStorageUpdateYourExistingFilesHaveBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip members'**
+  String get msgTripMembers;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this fictional image. Real-file selection is tested separately on Android.'**
+  String
+  get msgUseThisFictionalImageRealFileSelectionIsTestedSeparatelyOnAndroid;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'VISA is saved in your wallet. Reopen the trip to check its links.'**
+  String get msgVISAIsSavedInYourWalletReopenTheTripToCheckItsLinks;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'View documents'**
+  String get msgViewDocuments;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet backup'**
+  String get msgWalletBackup;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet changed or locked. Reopen the trip.'**
+  String get msgWalletChangedOrLockedReopenTheTrip;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet changed or locked. Reopen this trip.'**
+  String get msgWalletChangedOrLockedReopenThisTrip;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet documents'**
+  String get msgWalletDocuments;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet locked. Finish releasing the previous session before trying again.'**
+  String get msgWalletLockedFinishReleasingThePreviousSessionBeforeTryingAgain;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name changes are saving…'**
+  String get msgYourNameChangesAreSaving;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name saves automatically. Add family after it is saved.'**
+  String get msgYourNameSavesAutomaticallyAddFamilyAfterItIsSaved;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Your private wallet'**
+  String get msgYourPrivateWallet;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet is empty. Use Select or Capture to add a file.'**
+  String get msgYourWalletIsEmptyUseSelectOrCaptureToAddAFile;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet, your choice'**
+  String get msgYourWalletYourChoice;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'all'**
+  String get msgAll;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get msgCreated;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get msgUpdated;
 }
 
 class _AppLocalizationsDelegate

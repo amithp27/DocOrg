@@ -207,7 +207,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: Text(
+            child: DocSafeText(
               widget.wallet.phase == ExperimentalWalletPhase.ready
                   ? 'Draft cancelled'
                   : 'Wallet locked',
@@ -256,7 +256,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        DocSafeText(
                           widget.generated
                               ? 'Add generated document'
                               : 'Add document',
@@ -342,7 +342,10 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Search document types',
+                              tooltip: interfaceMessage(
+                                context,
+                                'Search document types',
+                              ),
                               icon: const Icon(Icons.search_rounded),
                               onPressed: () {
                                 setState(() => searchingType = true);
@@ -427,7 +430,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'New type: ${typeSearch.text.trim()}',
+                                    interfaceStrings(context).newDocumentType(typeSearch.text.trim()),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -451,8 +454,11 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                           key: const ValueKey('generatedFriendlyName'),
                           controller: name,
                           maxLength: 120,
-                          decoration: const InputDecoration(
-                            labelText: 'Friendly name (optional)',
+                          decoration: InputDecoration(
+                            labelText: interfaceMessage(
+                              context,
+                              'Friendly name (optional)',
+                            ),
                             counterText: '',
                           ),
                         ),

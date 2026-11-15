@@ -342,7 +342,9 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         valueListenable: widget.revision,
         builder: (context, _, child) => current
             ? AlertDialog(
-                title: Text(isFolder ? 'Delete folder?' : 'Delete trip?'),
+                title: DocSafeText(
+                  isFolder ? 'Delete folder?' : 'Delete trip?',
+                ),
                 content: const DocSafeText(
                   'Your documents will stay in your wallet.',
                 ),
@@ -453,7 +455,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
               )
             : null,
         appBar: AppBar(
-          title: Text(
+          title: DocSafeText(
             visible
                 ? (widget.trip == null
                       ? (isFolder ? 'New folder' : 'New trip')
@@ -487,9 +489,12 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                       maxLength: 120,
                                       enabled: !pending,
                                       decoration: InputDecoration(
-                                        labelText: isFolder
-                                            ? 'Folder name'
-                                            : 'Trip name',
+                                        labelText: interfaceMessage(
+                                          context,
+                                          isFolder
+                                              ? 'Folder name'
+                                              : 'Trip name',
+                                        ),
                                       ),
                                       onChanged: (_) =>
                                           setState(() => dirty = true),
@@ -740,7 +745,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                             ] else if (results.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.all(24),
-                                child: Text(
+                                child: DocSafeText(
                                   search.text.isNotEmpty ||
                                           typeFilter != null ||
                                           personFilter != null

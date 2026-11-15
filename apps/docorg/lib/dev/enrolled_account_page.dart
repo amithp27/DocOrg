@@ -1,4 +1,5 @@
 import '../l10n/interface_text.dart';
+import '../l10n/locale_admission.dart';
 
 // Encrypted profile UI over the generated wallet. Provider adapters must be
 // configured and authenticated externally; no sample/fabricated login fallback.
@@ -23,7 +24,6 @@ import 'profile_photos.dart';
 import '../widgets/action_card.dart';
 import '../widgets/preferences_section.dart';
 import '../widgets/language_picker.dart';
-import '../l10n/generated/app_localizations.dart';
 import 'device_preferences.dart';
 import 'reminder_notifications.dart';
 
@@ -476,7 +476,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
     final code = await showDocSafeLanguagePicker(
       context,
       selectedCode: selected,
-      availableCodes: AppLocalizations.supportedLocales
+      availableCodes: docSafeReadyLocales
           .map((locale) => locale.languageCode)
           .toSet(),
     );
@@ -878,7 +878,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
       maxLength: max,
       maxLines: lines,
       decoration: InputDecoration(
-        labelText: label,
+        labelText: interfaceMessage(context, label),
         counterText: '',
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
@@ -953,7 +953,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
             : null,
         appBar: AppBar(
           automaticallyImplyLeading: !widget.initialSetup,
-          title: Text(signedIn ? 'Profile' : 'User'),
+          title: DocSafeText(signedIn ? 'Profile' : 'User'),
         ),
         body: Center(
           child: ConstrainedBox(
@@ -1113,7 +1113,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                         (household!.profile.officialName?.isNotEmpty != true &&
                             household!.profile.preferredName?.isNotEmpty !=
                                 true))
-                      Text(
+                      DocSafeText(
                         pending
                             ? 'Saving…'
                             : dirty
@@ -1568,15 +1568,20 @@ class _FamilySheetState extends State<_FamilySheet> {
                   controller: name,
                   maxLength: 120,
                   autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  decoration: InputDecoration(
+                    labelText: interfaceMessage(context, 'Name'),
+                  ),
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 20),
                 TextField(
                   controller: relationship,
                   maxLength: 64,
-                  decoration: const InputDecoration(
-                    labelText: 'Relationship (optional)',
+                  decoration: InputDecoration(
+                    labelText: interfaceMessage(
+                      context,
+                      'Relationship (optional)',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),

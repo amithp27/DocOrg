@@ -1055,5 +1055,468 @@
   "msgEGInsurancePolicy": "e.g. Insurance policy",
   "@msgEGInsurancePolicy": {
     "description": "App interface text; do not translate saved user content. English: e.g. Insurance policy"
+  },
+  "msg1DayBefore": "1 day before",
+  "@msg1DayBefore": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msg30DaysBefore": "30 days before",
+  "@msg30DaysBefore": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msg7DaysBefore": "7 days before",
+  "@msg7DaysBefore": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msg90DaysBefore": "90 days before",
+  "@msg90DaysBefore": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgAddVISAToATrip": "Add VISA to a trip?",
+  "@msgAddVISAToATrip": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgAddAnOptionalNameYouLlRecognise": "Add an optional name you’ll recognise.",
+  "@msgAddAnOptionalNameYouLlRecognise": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgAddFamilyMembersInUserFamilyToIncludeThemHere": "Add family members in User → Family to include them here.",
+  "@msgAddFamilyMembersInUserFamilyToIncludeThemHere": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgAddFamilyToLinkTheirDocuments": "Add family to link their documents.",
+  "@msgAddFamilyToLinkTheirDocuments": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgAddGeneratedDocument": "Add generated document",
+  "@msgAddGeneratedDocument": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgAddThePeopleWhoseDocumentsYouKeepChooseTheirNameWhenSavingADocumentOrGroupingFilesInATripOrFolder": "Add the people whose documents you keep. Choose their name when saving a document or grouping files in a trip or folder.",
+  "@msgAddThePeopleWhoseDocumentsYouKeepChooseTheirNameWhenSavingADocumentOrGroupingFilesInATripOrFolder": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgAllWalletDocumentsAreAlreadyInThisTrip": "All wallet documents are already in this trip.",
+  "@msgAllWalletDocumentsAreAlreadyInThisTrip": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgAnyoneWithThisKeyAndYourBackupCanOpenYourDocumentsSaveItSomewhereSafeSeparatelyFromTheBackup": "Anyone with this key and your backup can open your documents. Save it somewhere safe, separately from the backup.",
+  "@msgAnyoneWithThisKeyAndYourBackupCanOpenYourDocumentsSaveItSomewhereSafeSeparatelyFromTheBackup": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgBackupDue": "Backup due",
+  "@msgBackupDue": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgChangesNotSavedYet": "Changes not saved yet",
+  "@msgChangesNotSavedYet": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCheckingNotificationPermission": "Checking notification permission…",
+  "@msgCheckingNotificationPermission": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgChooseAJPEGOrPNGPhotoUpTo16MiBYourPreviousPhotoWasKept": "Choose a JPEG or PNG photo up to 16 MiB. Your previous photo was kept.",
+  "@msgChooseAJPEGOrPNGPhotoUpTo16MiBYourPreviousPhotoWasKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgChooseAnAppToShareWith": "Choose an app to share with",
+  "@msgChooseAnAppToShareWith": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgConfirmWithYourPhoneWhenAsked": "Confirm with your phone when asked.",
+  "@msgConfirmWithYourPhoneWhenAsked": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCouldNotFinishDocumentInputReopenTheWalletToCheckSavedDocuments": "Could not finish document input. Reopen the wallet to check saved documents.",
+  "@msgCouldNotFinishDocumentInputReopenTheWalletToCheckSavedDocuments": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCouldNotFinishUnlockAgainToCheckYourSavedWallet": "Could not finish. Unlock again to check your saved wallet.",
+  "@msgCouldNotFinishUnlockAgainToCheckYourSavedWallet": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCreatingYourEncryptedWallet": "Creating your encrypted wallet…",
+  "@msgCreatingYourEncryptedWallet": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgDevelopmentGeneratedDocumentsOnly": "Development · Generated documents only",
+  "@msgDevelopmentGeneratedDocumentsOnly": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgDocumentSavedInYourWalletAddItFromTheTripWhenReady": "Document saved in your wallet. Add it from the trip when ready.",
+  "@msgDocumentSavedInYourWalletAddItFromTheTripWhenReady": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgDownloaded": "Downloaded",
+  "@msgDownloaded": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgDraftCancelled": "Draft cancelled",
+  "@msgDraftCancelled": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgEditDocument": "Edit document",
+  "@msgEditDocument": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgEnterTheDateOnYourDocumentDocSafeDoesNotReadItAutomatically": "Enter the date on your document. DocSafe does not read it automatically.",
+  "@msgEnterTheDateOnYourDocumentDocSafeDoesNotReadItAutomatically": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgEnterYourNameToGetStarted": "Enter your name to get started",
+  "@msgEnterYourNameToGetStarted": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgExistingWalletCouldNotBeLoadedNothingWasReset": "Existing wallet could not be loaded. Nothing was reset.",
+  "@msgExistingWalletCouldNotBeLoadedNothingWasReset": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgExpiryReminder": "Expiry reminder",
+  "@msgExpiryReminder": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgFamily": "Family",
+  "@msgFamily": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgFileReplacedConfirmTheDate": "File replaced · confirm the date",
+  "@msgFileReplacedConfirmTheDate": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgFileReplacedSaveToConfirmTheDateForThisFile": "File replaced. Save to confirm the date for this file.",
+  "@msgFileReplacedSaveToConfirmTheDateForThisFile": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgFinishClosingThePreviousDownload": "Finish closing the previous Download.",
+  "@msgFinishClosingThePreviousDownload": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgGiveYourDocumentANameYouLlRecognise": "Give your document a name you’ll recognise.",
+  "@msgGiveYourDocumentANameYouLlRecognise": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgLocalAccountStoredOnThisDevice": "Local account · stored on this device",
+  "@msgLocalAccountStoredOnThisDevice": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgMembers": "Members",
+  "@msgMembers": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgNewFolder": "New folder",
+  "@msgNewFolder": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgNextBackupReminder": "Next backup reminder",
+  "@msgNextBackupReminder": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgNoLinkedDocuments": "No linked documents",
+  "@msgNoLinkedDocuments": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgNoMatchingDocuments": "No matching documents",
+  "@msgNoMatchingDocuments": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgNoMatchingDocumentsTryAnotherSearchOrResetFilters": "No matching documents. Try another search or reset filters.",
+  "@msgNoMatchingDocumentsTryAnotherSearchOrResetFilters": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgNoMatchingResults": "No matching results",
+  "@msgNoMatchingResults": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgNoRemindersYet": "No reminders yet",
+  "@msgNoRemindersYet": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgNoSampleDocumentsFound": "No sample documents found.",
+  "@msgNoSampleDocumentsFound": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgNoVerifiedBackupRecorded": "No verified backup recorded",
+  "@msgNoVerifiedBackupRecorded": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgOlderBackupsStillNeedTheirMatchingKeysKeepThoseFilesSaveTheNewKeySeparatelyFromYourBackup": "Older backups still need their matching keys. Keep those files. Save the new key separately from your backup.",
+  "@msgOlderBackupsStillNeedTheirMatchingKeysKeepThoseFilesSaveTheNewKeySeparatelyFromYourBackup": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgOnTheDate": "On the date",
+  "@msgOnTheDate": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgOnYourPhoneOpenDocSafeAppSettingsAndReviewUnusedAppOrArchivingSettingsYourPhoneControlsTheseOptions": "On your phone, open DocSafe app settings and review unused-app or archiving settings. Your phone controls these options.",
+  "@msgOnYourPhoneOpenDocSafeAppSettingsAndReviewUnusedAppOrArchivingSettingsYourPhoneControlsTheseOptions": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgOnlyAadharPANDrivingLicenceAndPassportDocumentsLinkedToEachTravellerAppearHereOtherDocumentsStayIef2d833176": "Only Aadhar, PAN, driving licence and passport documents linked to each traveller appear here. Other documents stay in the trip’s document list.",
+  "@msgOnlyAadharPANDrivingLicenceAndPassportDocumentsLinkedToEachTravellerAppearHereOtherDocumentsStayIef2d833176": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgOptionalSetADate": "Optional · set a date",
+  "@msgOptionalSetADate": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgPermissionAllowedPrivateTextOnly": "Permission allowed · private text only",
+  "@msgPermissionAllowedPrivateTextOnly": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgPhoneNotificationsAreAvailableInTheAndroidApp": "Phone notifications are available in the Android app.",
+  "@msgPhoneNotificationsAreAvailableInTheAndroidApp": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgPhoneNotificationsAreBlockedTheReminderWillBeSavedInDocSafeEnableNotificationsInPreferences": "Phone notifications are blocked. The reminder will be saved in DocSafe. Enable notifications in Preferences.",
+  "@msgPhoneNotificationsAreBlockedTheReminderWillBeSavedInDocSafeEnableNotificationsInPreferences": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgPhonePermissionBlockedInAppRemindersRemainAvailable": "Phone permission blocked · in-app reminders remain available",
+  "@msgPhonePermissionBlockedInAppRemindersRemainAvailable": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgPhotoPreviewUnavailable": "Photo preview unavailable",
+  "@msgPhotoPreviewUnavailable": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgPrivatePhoneNotifications": "Private phone notifications",
+  "@msgPrivatePhoneNotifications": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgProfilePhotos": "Profile photos",
+  "@msgProfilePhotos": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRecoverYourWallet": "Recover your wallet",
+  "@msgRecoverYourWallet": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRecoveryKeySetUp": "Recovery key set up",
+  "@msgRecoveryKeySetUp": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgReminderChangesWereNotConfirmedReopenTheDocumentBeforeRetrying": "Reminder changes were not confirmed. Reopen the document before retrying.",
+  "@msgReminderChangesWereNotConfirmedReopenTheDocumentBeforeRetrying": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgReminderEnabled": "Reminder enabled",
+  "@msgReminderEnabled": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgReminderSavedInDocSafePhoneNotificationsAreBlockedEnableThemInPreferences": "Reminder saved in DocSafe. Phone notifications are blocked. Enable them in Preferences.",
+  "@msgReminderSavedInDocSafePhoneNotificationsAreBlockedEnableThemInPreferences": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgReminders": "Reminders",
+  "@msgReminders": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRenewalDate": "Renewal date",
+  "@msgRenewalDate": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRenewalReminder": "Renewal reminder",
+  "@msgRenewalReminder": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgReopenThisDocument": "Reopen this document",
+  "@msgReopenThisDocument": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRestoreUsesABackupFileRecoverChecksEncryptedFilesAlreadyOnThisPhone": "Restore uses a backup file. Recover checks encrypted files already on this phone.",
+  "@msgRestoreUsesABackupFileRecoverChecksEncryptedFilesAlreadyOnThisPhone": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRestoreYourWallet": "Restore your wallet",
+  "@msgRestoreYourWallet": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRetryCleanup": "Retry cleanup",
+  "@msgRetryCleanup": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSampleTripNothingIsSaved": "Sample trip · Nothing is saved",
+  "@msgSampleTripNothingIsSaved": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSaveCreatesAFictionalTestImageTheNameIsItsLabel": "Save creates a fictional test image. The name is its label.",
+  "@msgSaveCreatesAFictionalTestImageTheNameIsItsLabel": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSavedEncryptedFiles": "Saved encrypted files",
+  "@msgSavedEncryptedFiles": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSaving": "Saving…",
+  "@msgSaving": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSetAnExpiryDateOnAnEligibleDocumentOrEnableBackupRemindersInPreferences": "Set an expiry date on an eligible document, or enable backup reminders in Preferences.",
+  "@msgSetAnExpiryDateOnAnEligibleDocumentOrEnableBackupRemindersInPreferences": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSetUpYourRecoveryKey": "Set up your recovery key",
+  "@msgSetUpYourRecoveryKey": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSignInIsComingLater": "Sign-in is coming later",
+  "@msgSignInIsComingLater": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSort": "Sort",
+  "@msgSort": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgTheCameraIsSimulatedHereUseThisFictionalImageToReviewTheUploadFlow": "The camera is simulated here. Use this fictional image to review the upload flow.",
+  "@msgTheCameraIsSimulatedHereUseThisFictionalImageToReviewTheUploadFlow": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgTheFileIsSavedInYourWalletReopenTheTripToCheckItsLinks": "The file is saved in your wallet. Reopen the trip to check its links.",
+  "@msgTheFileIsSavedInYourWalletReopenTheTripToCheckItsLinks": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgTheseAreSavedFileSizesRetainedHistoryMetadataAndAppFilesAlsoUseSpace": "These are saved file sizes. Retained history, metadata and app files also use space.",
+  "@msgTheseAreSavedFileSizesRetainedHistoryMetadataAndAppFilesAlsoUseSpace": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgThisWalletNeedsACompatibleVersionOfDocSafeYourFilesHaveBeenKept": "This wallet needs a compatible version of DocSafe. Your files have been kept.",
+  "@msgThisWalletNeedsACompatibleVersionOfDocSafeYourFilesHaveBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgThisWalletNeedsAStorageUpdateYourExistingFilesHaveBeenKept": "This wallet needs a storage update. Your existing files have been kept.",
+  "@msgThisWalletNeedsAStorageUpdateYourExistingFilesHaveBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgTripMembers": "Trip members",
+  "@msgTripMembers": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgUseThisFictionalImageRealFileSelectionIsTestedSeparatelyOnAndroid": "Use this fictional image. Real-file selection is tested separately on Android.",
+  "@msgUseThisFictionalImageRealFileSelectionIsTestedSeparatelyOnAndroid": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgVISAIsSavedInYourWalletReopenTheTripToCheckItsLinks": "VISA is saved in your wallet. Reopen the trip to check its links.",
+  "@msgVISAIsSavedInYourWalletReopenTheTripToCheckItsLinks": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgViewDocuments": "View documents",
+  "@msgViewDocuments": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgWalletBackup": "Wallet backup",
+  "@msgWalletBackup": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgWalletChangedOrLockedReopenTheTrip": "Wallet changed or locked. Reopen the trip.",
+  "@msgWalletChangedOrLockedReopenTheTrip": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgWalletChangedOrLockedReopenThisTrip": "Wallet changed or locked. Reopen this trip.",
+  "@msgWalletChangedOrLockedReopenThisTrip": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgWalletDocuments": "Wallet documents",
+  "@msgWalletDocuments": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgWalletLockedFinishReleasingThePreviousSessionBeforeTryingAgain": "Wallet locked. Finish releasing the previous session before trying again.",
+  "@msgWalletLockedFinishReleasingThePreviousSessionBeforeTryingAgain": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgYourNameChangesAreSaving": "Your name changes are saving…",
+  "@msgYourNameChangesAreSaving": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgYourNameSavesAutomaticallyAddFamilyAfterItIsSaved": "Your name saves automatically. Add family after it is saved.",
+  "@msgYourNameSavesAutomaticallyAddFamilyAfterItIsSaved": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgYourPrivateWallet": "Your private wallet",
+  "@msgYourPrivateWallet": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgYourWalletIsEmptyUseSelectOrCaptureToAddAFile": "Your wallet is empty. Use Select or Capture to add a file.",
+  "@msgYourWalletIsEmptyUseSelectOrCaptureToAddAFile": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgYourWalletYourChoice": "Your wallet, your choice",
+  "@msgYourWalletYourChoice": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgAll": "all",
+  "@msgAll": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCreated": "Created",
+  "@msgCreated": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgUpdated": "Updated",
+  "@msgUpdated": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "documentFileCount": "{count, plural, =0{0 files} =1{1 file} other{{count} files}}",
+  "@documentFileCount": {
+    "description": "App-owned interface message. User text parameters must remain unchanged.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "encryptedFileCount": "{count, plural, =0{0 encrypted files} =1{1 encrypted file} other{{count} encrypted files}}",
+  "@encryptedFileCount": {
+    "description": "App-owned interface message. User text parameters must remain unchanged.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "folderContentsSummary": "{documents, plural, =0{0 documents} =1{1 document} other{{documents} documents}} · {people, plural, =0{0 members} =1{1 member} other{{people} members}}",
+  "@folderContentsSummary": {
+    "description": "App-owned interface message. User text parameters must remain unchanged.",
+    "placeholders": {
+      "documents": {
+        "type": "int"
+      },
+      "people": {
+        "type": "int"
+      }
+    }
+  },
+  "tripContentsSummary": "{documents, plural, =0{0 documents} =1{1 document} other{{documents} documents}} · {people, plural, =0{0 travelers} =1{1 traveler} other{{people} travelers}}",
+  "@tripContentsSummary": {
+    "description": "App-owned interface message. User text parameters must remain unchanged.",
+    "placeholders": {
+      "documents": {
+        "type": "int"
+      },
+      "people": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceDocumentConfirmation": "Replace the file in “{documentName}” with “{sourceName}”? The previous encrypted version will be retained.",
+  "@replaceDocumentConfirmation": {
+    "description": "App-owned interface message. User text parameters must remain unchanged.",
+    "placeholders": {
+      "documentName": {
+        "type": "String"
+      },
+      "sourceName": {
+        "type": "String"
+      }
+    }
+  },
+  "newDocumentType": "New type: {name}",
+  "@newDocumentType": {
+    "description": "App-owned interface message. User text parameters must remain unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

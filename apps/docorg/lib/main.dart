@@ -1,5 +1,7 @@
 import 'l10n/interface_text.dart';
 import 'l10n/generated/app_localizations.dart';
+import 'l10n/offline_fonts.dart';
+import 'l10n/locale_admission.dart';
 import 'dev/device_preferences.dart';
 
 import 'package:flutter/material.dart';
@@ -31,6 +33,7 @@ class _DocSafeAppState extends State<DocSafeApp> {
   @override
   void initState() {
     super.initState();
+    registerDocSafeFontLicenses();
     _restoreLanguageHint();
   }
 
@@ -40,7 +43,7 @@ class _DocSafeAppState extends State<DocSafeApp> {
     if (!mounted ||
         revision != _locale.revision ||
         code == null ||
-        !AppLocalizations.supportedLocales.contains(Locale(code))) {
+        !docSafeReadyLocales.contains(Locale(code))) {
       return;
     }
     _locale.select(code);
@@ -60,7 +63,7 @@ class _DocSafeAppState extends State<DocSafeApp> {
       builder: (context, locale, _) => MaterialApp(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+        supportedLocales: docSafeReadyLocales,
         title: 'DocSafe',
         debugShowCheckedModeBanner: false,
         builder: widget.reviewNotice == null
@@ -123,6 +126,7 @@ class _DocSafeAppState extends State<DocSafeApp> {
           ),
           useMaterial3: true,
           fontFamily: 'sans-serif',
+          fontFamilyFallback: docSafeFontFallbacks,
         ),
         home: widget.home,
       ),
@@ -1496,7 +1500,7 @@ class _AddDraftPageState extends State<AddDraftPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
+              DocSafeText(
                 isCustom
                     ? 'Give your document a name you’ll recognise.'
                     : 'Add an optional name you’ll recognise.',

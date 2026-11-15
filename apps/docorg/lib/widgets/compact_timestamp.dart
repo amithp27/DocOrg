@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/interface_text.dart';
+
 /// Compact local date/time with the exact instant available in a tooltip.
 class DocSafeTimestamp extends StatelessWidget {
   const DocSafeTimestamp({super.key, required this.label, required this.date});
@@ -7,6 +9,7 @@ class DocSafeTimestamp extends StatelessWidget {
   final DateTime date;
   @override
   Widget build(BuildContext context) {
+    final displayLabel = interfaceMessage(context, label);
     final color = Theme.of(context).colorScheme.onSurfaceVariant;
     final local = date.toLocal();
     final localizations = MaterialLocalizations.of(context);
@@ -17,7 +20,8 @@ class DocSafeTimestamp extends StatelessWidget {
     final short =
         '${localizations.formatShortMonthDay(local)} ${local.year} · $time';
     return Tooltip(
-      message: '$label ${local.toIso8601String()} (${local.timeZoneName})',
+      message:
+          '$displayLabel ${local.toIso8601String()} (${local.timeZoneName})',
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -25,7 +29,7 @@ class DocSafeTimestamp extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              '$label $short',
+              '$displayLabel $short',
               style: TextStyle(color: color, fontSize: 12),
             ),
           ),
@@ -45,13 +49,15 @@ class DocSafeRecordDates extends StatelessWidget {
     final color = Theme.of(context).colorScheme.onSurfaceVariant
         .withValues(alpha: .75);
     Widget stamp(String label, DateTime date) {
+      final displayLabel = interfaceMessage(context, label);
       final local = date.toLocal();
       final value =
           '${MaterialLocalizations.of(context).formatShortMonthDay(local)} ${local.year}';
       return Tooltip(
-        message: '$label ${local.toIso8601String()} (${local.timeZoneName})',
+        message:
+            '$displayLabel ${local.toIso8601String()} (${local.timeZoneName})',
         child: Text(
-          '$label $value',
+          '$displayLabel $value',
           style: TextStyle(color: color, fontSize: 10),
         ),
       );

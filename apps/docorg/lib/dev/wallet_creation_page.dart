@@ -1,4 +1,5 @@
 import '../l10n/interface_text.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -156,7 +157,7 @@ class _CreationState extends State<ExperimentalWalletCreationPage>
                   children: [
                     const Icon(Icons.lock_outline_rounded, size: 48),
                     const SizedBox(height: 20),
-                    Text(
+                    DocSafeText(
                       busy
                           ? 'Creating your encrypted wallet…'
                           : 'Your private wallet',
@@ -164,7 +165,7 @@ class _CreationState extends State<ExperimentalWalletCreationPage>
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 12),
-                    Text(
+                    DocSafeText(
                       _guidance ?? 'Confirm with your phone when asked.',
                       textAlign: TextAlign.center,
                     ),

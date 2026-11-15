@@ -832,4 +832,366 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgEGInsurancePolicy => 'e.g. Insurance policy';
+
+  @override
+  String get msg1DayBefore => '1 day before';
+
+  @override
+  String get msg30DaysBefore => '30 days before';
+
+  @override
+  String get msg7DaysBefore => '7 days before';
+
+  @override
+  String get msg90DaysBefore => '90 days before';
+
+  @override
+  String get msgAddVISAToATrip => 'Add VISA to a trip?';
+
+  @override
+  String get msgAddAnOptionalNameYouLlRecognise =>
+      'Add an optional name you’ll recognise.';
+
+  @override
+  String get msgAddFamilyMembersInUserFamilyToIncludeThemHere =>
+      'Add family members in User → Family to include them here.';
+
+  @override
+  String get msgAddFamilyToLinkTheirDocuments =>
+      'Add family to link their documents.';
+
+  @override
+  String get msgAddGeneratedDocument => 'Add generated document';
+
+  @override
+  String
+  get msgAddThePeopleWhoseDocumentsYouKeepChooseTheirNameWhenSavingADocumentOrGroupingFilesInATripOrFolder =>
+      'Add the people whose documents you keep. Choose their name when saving a document or grouping files in a trip or folder.';
+
+  @override
+  String get msgAllWalletDocumentsAreAlreadyInThisTrip =>
+      'All wallet documents are already in this trip.';
+
+  @override
+  String
+  get msgAnyoneWithThisKeyAndYourBackupCanOpenYourDocumentsSaveItSomewhereSafeSeparatelyFromTheBackup =>
+      'Anyone with this key and your backup can open your documents. Save it somewhere safe, separately from the backup.';
+
+  @override
+  String get msgBackupDue => 'Backup due';
+
+  @override
+  String get msgChangesNotSavedYet => 'Changes not saved yet';
+
+  @override
+  String get msgCheckingNotificationPermission =>
+      'Checking notification permission…';
+
+  @override
+  String get msgChooseAJPEGOrPNGPhotoUpTo16MiBYourPreviousPhotoWasKept =>
+      'Choose a JPEG or PNG photo up to 16 MiB. Your previous photo was kept.';
+
+  @override
+  String get msgChooseAnAppToShareWith => 'Choose an app to share with';
+
+  @override
+  String get msgConfirmWithYourPhoneWhenAsked =>
+      'Confirm with your phone when asked.';
+
+  @override
+  String
+  get msgCouldNotFinishDocumentInputReopenTheWalletToCheckSavedDocuments =>
+      'Could not finish document input. Reopen the wallet to check saved documents.';
+
+  @override
+  String get msgCouldNotFinishUnlockAgainToCheckYourSavedWallet =>
+      'Could not finish. Unlock again to check your saved wallet.';
+
+  @override
+  String get msgCreatingYourEncryptedWallet =>
+      'Creating your encrypted wallet…';
+
+  @override
+  String get msgDevelopmentGeneratedDocumentsOnly =>
+      'Development · Generated documents only';
+
+  @override
+  String get msgDocumentSavedInYourWalletAddItFromTheTripWhenReady =>
+      'Document saved in your wallet. Add it from the trip when ready.';
+
+  @override
+  String get msgDownloaded => 'Downloaded';
+
+  @override
+  String get msgDraftCancelled => 'Draft cancelled';
+
+  @override
+  String get msgEditDocument => 'Edit document';
+
+  @override
+  String get msgEnterTheDateOnYourDocumentDocSafeDoesNotReadItAutomatically =>
+      'Enter the date on your document. DocSafe does not read it automatically.';
+
+  @override
+  String get msgEnterYourNameToGetStarted => 'Enter your name to get started';
+
+  @override
+  String get msgExistingWalletCouldNotBeLoadedNothingWasReset =>
+      'Existing wallet could not be loaded. Nothing was reset.';
+
+  @override
+  String get msgExpiryReminder => 'Expiry reminder';
+
+  @override
+  String get msgFamily => 'Family';
+
+  @override
+  String get msgFileReplacedConfirmTheDate =>
+      'File replaced · confirm the date';
+
+  @override
+  String get msgFileReplacedSaveToConfirmTheDateForThisFile =>
+      'File replaced. Save to confirm the date for this file.';
+
+  @override
+  String get msgFinishClosingThePreviousDownload =>
+      'Finish closing the previous Download.';
+
+  @override
+  String get msgGiveYourDocumentANameYouLlRecognise =>
+      'Give your document a name you’ll recognise.';
+
+  @override
+  String get msgLocalAccountStoredOnThisDevice =>
+      'Local account · stored on this device';
+
+  @override
+  String get msgMembers => 'Members';
+
+  @override
+  String get msgNewFolder => 'New folder';
+
+  @override
+  String get msgNextBackupReminder => 'Next backup reminder';
+
+  @override
+  String get msgNoLinkedDocuments => 'No linked documents';
+
+  @override
+  String get msgNoMatchingDocuments => 'No matching documents';
+
+  @override
+  String get msgNoMatchingDocumentsTryAnotherSearchOrResetFilters =>
+      'No matching documents. Try another search or reset filters.';
+
+  @override
+  String get msgNoMatchingResults => 'No matching results';
+
+  @override
+  String get msgNoRemindersYet => 'No reminders yet';
+
+  @override
+  String get msgNoSampleDocumentsFound => 'No sample documents found.';
+
+  @override
+  String get msgNoVerifiedBackupRecorded => 'No verified backup recorded';
+
+  @override
+  String
+  get msgOlderBackupsStillNeedTheirMatchingKeysKeepThoseFilesSaveTheNewKeySeparatelyFromYourBackup =>
+      'Older backups still need their matching keys. Keep those files. Save the new key separately from your backup.';
+
+  @override
+  String get msgOnTheDate => 'On the date';
+
+  @override
+  String
+  get msgOnYourPhoneOpenDocSafeAppSettingsAndReviewUnusedAppOrArchivingSettingsYourPhoneControlsTheseOptions =>
+      'On your phone, open DocSafe app settings and review unused-app or archiving settings. Your phone controls these options.';
+
+  @override
+  String
+  get msgOnlyAadharPANDrivingLicenceAndPassportDocumentsLinkedToEachTravellerAppearHereOtherDocumentsStayIef2d833176 =>
+      'Only Aadhar, PAN, driving licence and passport documents linked to each traveller appear here. Other documents stay in the trip’s document list.';
+
+  @override
+  String get msgOptionalSetADate => 'Optional · set a date';
+
+  @override
+  String get msgPermissionAllowedPrivateTextOnly =>
+      'Permission allowed · private text only';
+
+  @override
+  String get msgPhoneNotificationsAreAvailableInTheAndroidApp =>
+      'Phone notifications are available in the Android app.';
+
+  @override
+  String
+  get msgPhoneNotificationsAreBlockedTheReminderWillBeSavedInDocSafeEnableNotificationsInPreferences =>
+      'Phone notifications are blocked. The reminder will be saved in DocSafe. Enable notifications in Preferences.';
+
+  @override
+  String get msgPhonePermissionBlockedInAppRemindersRemainAvailable =>
+      'Phone permission blocked · in-app reminders remain available';
+
+  @override
+  String get msgPhotoPreviewUnavailable => 'Photo preview unavailable';
+
+  @override
+  String get msgPrivatePhoneNotifications => 'Private phone notifications';
+
+  @override
+  String get msgProfilePhotos => 'Profile photos';
+
+  @override
+  String get msgRecoverYourWallet => 'Recover your wallet';
+
+  @override
+  String get msgRecoveryKeySetUp => 'Recovery key set up';
+
+  @override
+  String
+  get msgReminderChangesWereNotConfirmedReopenTheDocumentBeforeRetrying =>
+      'Reminder changes were not confirmed. Reopen the document before retrying.';
+
+  @override
+  String get msgReminderEnabled => 'Reminder enabled';
+
+  @override
+  String
+  get msgReminderSavedInDocSafePhoneNotificationsAreBlockedEnableThemInPreferences =>
+      'Reminder saved in DocSafe. Phone notifications are blocked. Enable them in Preferences.';
+
+  @override
+  String get msgReminders => 'Reminders';
+
+  @override
+  String get msgRenewalDate => 'Renewal date';
+
+  @override
+  String get msgRenewalReminder => 'Renewal reminder';
+
+  @override
+  String get msgReopenThisDocument => 'Reopen this document';
+
+  @override
+  String
+  get msgRestoreUsesABackupFileRecoverChecksEncryptedFilesAlreadyOnThisPhone =>
+      'Restore uses a backup file. Recover checks encrypted files already on this phone.';
+
+  @override
+  String get msgRestoreYourWallet => 'Restore your wallet';
+
+  @override
+  String get msgRetryCleanup => 'Retry cleanup';
+
+  @override
+  String get msgSampleTripNothingIsSaved => 'Sample trip · Nothing is saved';
+
+  @override
+  String get msgSaveCreatesAFictionalTestImageTheNameIsItsLabel =>
+      'Save creates a fictional test image. The name is its label.';
+
+  @override
+  String get msgSavedEncryptedFiles => 'Saved encrypted files';
+
+  @override
+  String get msgSaving => 'Saving…';
+
+  @override
+  String
+  get msgSetAnExpiryDateOnAnEligibleDocumentOrEnableBackupRemindersInPreferences =>
+      'Set an expiry date on an eligible document, or enable backup reminders in Preferences.';
+
+  @override
+  String get msgSetUpYourRecoveryKey => 'Set up your recovery key';
+
+  @override
+  String get msgSignInIsComingLater => 'Sign-in is coming later';
+
+  @override
+  String get msgSort => 'Sort';
+
+  @override
+  String
+  get msgTheCameraIsSimulatedHereUseThisFictionalImageToReviewTheUploadFlow =>
+      'The camera is simulated here. Use this fictional image to review the upload flow.';
+
+  @override
+  String get msgTheFileIsSavedInYourWalletReopenTheTripToCheckItsLinks =>
+      'The file is saved in your wallet. Reopen the trip to check its links.';
+
+  @override
+  String
+  get msgTheseAreSavedFileSizesRetainedHistoryMetadataAndAppFilesAlsoUseSpace =>
+      'These are saved file sizes. Retained history, metadata and app files also use space.';
+
+  @override
+  String
+  get msgThisWalletNeedsACompatibleVersionOfDocSafeYourFilesHaveBeenKept =>
+      'This wallet needs a compatible version of DocSafe. Your files have been kept.';
+
+  @override
+  String get msgThisWalletNeedsAStorageUpdateYourExistingFilesHaveBeenKept =>
+      'This wallet needs a storage update. Your existing files have been kept.';
+
+  @override
+  String get msgTripMembers => 'Trip members';
+
+  @override
+  String
+  get msgUseThisFictionalImageRealFileSelectionIsTestedSeparatelyOnAndroid =>
+      'Use this fictional image. Real-file selection is tested separately on Android.';
+
+  @override
+  String get msgVISAIsSavedInYourWalletReopenTheTripToCheckItsLinks =>
+      'VISA is saved in your wallet. Reopen the trip to check its links.';
+
+  @override
+  String get msgViewDocuments => 'View documents';
+
+  @override
+  String get msgWalletBackup => 'Wallet backup';
+
+  @override
+  String get msgWalletChangedOrLockedReopenTheTrip =>
+      'Wallet changed or locked. Reopen the trip.';
+
+  @override
+  String get msgWalletChangedOrLockedReopenThisTrip =>
+      'Wallet changed or locked. Reopen this trip.';
+
+  @override
+  String get msgWalletDocuments => 'Wallet documents';
+
+  @override
+  String
+  get msgWalletLockedFinishReleasingThePreviousSessionBeforeTryingAgain =>
+      'Wallet locked. Finish releasing the previous session before trying again.';
+
+  @override
+  String get msgYourNameChangesAreSaving => 'Your name changes are saving…';
+
+  @override
+  String get msgYourNameSavesAutomaticallyAddFamilyAfterItIsSaved =>
+      'Your name saves automatically. Add family after it is saved.';
+
+  @override
+  String get msgYourPrivateWallet => 'Your private wallet';
+
+  @override
+  String get msgYourWalletIsEmptyUseSelectOrCaptureToAddAFile =>
+      'Your wallet is empty. Use Select or Capture to add a file.';
+
+  @override
+  String get msgYourWalletYourChoice => 'Your wallet, your choice';
+
+  @override
+  String get msgAll => 'all';
+
+  @override
+  String get msgCreated => 'Created';
+
+  @override
+  String get msgUpdated => 'Updated';
 }

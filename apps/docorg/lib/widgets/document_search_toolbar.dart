@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/interface_text.dart';
+
 /// Shared search interaction for the wallet and folders. Filters stay visible
 /// outside the input, with an accessible label and a 48-pixel minimum target.
 class DocSafeDocumentSearch extends StatelessWidget {
@@ -44,14 +46,20 @@ class DocSafeDocumentSearch extends StatelessWidget {
   final ValueChanged<String?>? onPersonChanged, onTypeChanged;
   final Widget? trailing;
 
-  Widget get _sortControl => _SearchFilter(
+  Widget _sortControl(BuildContext context) => _SearchFilter(
     compact: compactFilters,
     tooltip: 'Sort documents',
     iconOnly: sortIconOnly,
     icon: Icons.sort_rounded,
-    label: newestFirst ? 'Newest first' : 'Oldest first',
+    label: interfaceMessage(
+      context,
+      newestFirst ? 'Newest first' : 'Oldest first',
+    ),
     value: newestFirst ? 'new' : 'old',
-    choices: const {'new': 'Newest first', 'old': 'Oldest first'},
+    choices: {
+      'new': interfaceMessage(context, 'Newest first'),
+      'old': interfaceMessage(context, 'Oldest first'),
+    },
     onSelected: !enabled ? null : (value) => onSortChanged(value == 'new'),
   );
 
@@ -67,7 +75,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
         textInputAction: TextInputAction.search,
         onChanged: onChanged,
         decoration: InputDecoration(
-          hintText: hint,
+          hintText: interfaceMessage(context, hint),
           counterText: '',
           prefixIcon: const Icon(Icons.search_rounded),
           filled: true,
@@ -80,7 +88,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
             builder: (context, value, _) => value.text.isEmpty
                 ? const SizedBox.shrink()
                 : IconButton(
-                    tooltip: 'Clear search',
+                    tooltip: interfaceMessage(context, 'Clear search'),
                     onPressed: !enabled
                         ? null
                         : () {
@@ -102,9 +110,9 @@ class DocSafeDocumentSearch extends StatelessWidget {
               compact: compactFilters,
               tooltip: 'Filter by family member',
               icon: Icons.people_alt_outlined,
-              label: people[personId] ?? 'Everyone',
+              label: people[personId] ?? interfaceMessage(context, 'Everyone'),
               value: personId ?? '',
-              choices: {'': 'Everyone', ...people},
+              choices: {'': interfaceMessage(context, 'Everyone'), ...people},
               active: personId != null,
               onSelected: !enabled
                   ? null
@@ -115,18 +123,18 @@ class DocSafeDocumentSearch extends StatelessWidget {
               compact: compactFilters,
               tooltip: 'Filter document type',
               icon: Icons.description_outlined,
-              label: types[type] ?? 'All types',
+              label: types[type] ?? interfaceMessage(context, 'All types'),
               value: type ?? '',
-              choices: {'': 'All types', ...types},
+              choices: {'': interfaceMessage(context, 'All types'), ...types},
               active: type != null,
               onSelected: !enabled
                   ? null
                   : (value) => onTypeChanged!(value.isEmpty ? null : value),
             ),
-          if (!sortLast) _sortControl,
+          if (!sortLast) _sortControl(context),
           if (personId != null || type != null)
             IconButton(
-              tooltip: 'Reset filters',
+              tooltip: interfaceMessage(context, 'Reset filters'),
               icon: const Icon(Icons.filter_alt_off_outlined, size: 20),
               onPressed: !enabled
                   ? null
@@ -137,7 +145,7 @@ class DocSafeDocumentSearch extends StatelessWidget {
             ),
           ...actions,
           ?trailing,
-          if (sortLast) _sortControl,
+          if (sortLast) _sortControl(context),
         ],
       ),
     ],
@@ -165,7 +173,7 @@ class _SearchFilter extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return PopupMenuButton<String>(
-      tooltip: tooltip,
+      tooltip: interfaceMessage(context, tooltip),
       requestFocus: true,
       enabled: onSelected != null,
       initialValue: value,

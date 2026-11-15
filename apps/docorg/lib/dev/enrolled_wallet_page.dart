@@ -1,5 +1,5 @@
 import '../l10n/interface_text.dart';
-import '../l10n/generated/app_localizations.dart';
+import '../l10n/locale_admission.dart';
 import 'device_preferences.dart';
 import 'reminder_center_page.dart';
 import 'reminder_notifications.dart';
@@ -247,7 +247,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     final code = wallet.reviewedListing?.household?.profile.languageTag;
     if (code == null ||
         _appliedWalletLanguage == code ||
-        !AppLocalizations.supportedLocales.contains(Locale(code))) {
+        !docSafeReadyLocales.contains(Locale(code))) {
       return;
     }
     _appliedWalletLanguage = code;
@@ -728,10 +728,12 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                 });
               }
               return AlertDialog(
-                title: Text(current ? 'Replace file?' : 'Wallet changed'),
+                title: DocSafeText(
+                  current ? 'Replace file?' : 'Wallet changed',
+                ),
                 content: current
                     ? Text(
-                        'Replace the file in “$documentName” with “$sourceName”? The previous encrypted version will be retained.',
+                        interfaceStrings(context).replaceDocumentConfirmation(documentName, sourceName),
                       )
                     : null,
                 actions: [
@@ -1021,7 +1023,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                   wallet.phase == ExperimentalWalletPhase.ready &&
                   listEquals(head, wallet.reviewedListing?.head);
               return AlertDialog(
-                title: Text(sharing ? 'Share original?' : 'Download original?'),
+                title: DocSafeText(
+                  sharing ? 'Share original?' : 'Download original?',
+                ),
                 content: const DocSafeText(
                   'This saves a decrypted copy outside DocSafe. Other apps may be able to read it.',
                 ),
@@ -1032,7 +1036,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                   ),
                   TextButton(
                     onPressed: current ? () => navigator.pop(true) : null,
-                    child: Text(sharing ? 'Share' : 'Download'),
+                    child: DocSafeText(sharing ? 'Share' : 'Download'),
                   ),
                 ],
               );
@@ -1073,7 +1077,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         if (!mounted) return saved;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: DocSafeText(
               sharing ? 'Choose an app to share with' : 'Downloaded',
             ),
           ),
@@ -1350,7 +1354,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
               leading: Icon(docSafeDocumentIcon(doc.kind), color: accent),
               title: Text(doc.name),
               subtitle: Text(
-                '${doc.customTypeName ?? _kindLabel(doc.kind)} · ${doc.fileCount} file${doc.fileCount == 1 ? '' : 's'}',
+                '${doc.customTypeName ?? _kindLabel(doc.kind)} · ${interfaceStrings(context).documentFileCount(doc.fileCount)}',
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: ready ? () => _open(doc) : null,
@@ -1381,7 +1385,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
             ),
             title: Text(trip.name),
             subtitle: Text(
-              '${trip.documentIds.length} documents · ${trip.travelerIds.length} ${trip.isFolder ? 'members' : 'travelers'}',
+              trip.isFolder
+                  ? interfaceStrings(context).folderContentsSummary(trip.documentIds.length, trip.travelerIds.length)
+                  : interfaceStrings(context).tripContentsSummary(trip.documentIds.length, trip.travelerIds.length),
             ),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: ready ? () => _trip(trip) : null,
@@ -1398,7 +1404,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 44),
-          child: Text(
+          child: DocSafeText(
             wallet.query.isEmpty &&
                     wallet.personFilter == null &&
                     _searchScope == 'all'
@@ -1619,7 +1625,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                   const SizedBox(height: 16),
                   if (widget.showDevelopmentNotice ||
                       widget.developerInputPilot)
-                    Text(
+                    DocSafeText(
                       widget.developerInputPilot
                           ? 'Developer test · fictional files only'
                           : 'Development · Generated documents only',
@@ -1669,7 +1675,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                       padding: const EdgeInsets.only(top: 24),
                       child: Column(
                         children: [
-                          Text(
+                          DocSafeText(
                             _downloadGuidance ??
                                 'Finish closing the previous Download.',
                             textAlign: TextAlign.center,
@@ -1690,7 +1696,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                       padding: const EdgeInsets.only(top: 24),
                       child: Column(
                         children: [
-                          Text(
+                          DocSafeText(
                             _inputGuidance ?? 'Could not finish document input. Reopen the wallet to check saved documents.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: muted),
@@ -1717,7 +1723,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                   if (wallet.problem != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),
-                      child: Text(
+                      child: DocSafeText(
                         wallet.problem ==
                                 ExperimentalWalletProblem.cleanupFailed
                             ? 'Wallet locked. Finish releasing the previous session before trying again.'
@@ -2206,7 +2212,7 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                       padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
                       sliver: SliverToBoxAdapter(
                         child: !visible
-                            ? Text(
+                            ? DocSafeText(
                                 wallet.phase == ExperimentalWalletPhase.ready ||
                                         wallet.phase ==
                                             ExperimentalWalletPhase.working
@@ -2362,7 +2368,7 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                               ],
                               const SizedBox(height: 16),
                               Text(
-                                '${document.fileCount} encrypted file',
+                                interfaceStrings(context).encryptedFileCount(document.fileCount),
                                 style: const TextStyle(
                                   color: muted,
                                   fontSize: 12,

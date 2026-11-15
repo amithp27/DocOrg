@@ -115,8 +115,11 @@ class _PickerState extends State<ExperimentalTripDocumentPicker> {
                                   ),
                                   controller: search,
                                   maxLength: 256,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Search documents or family',
+                                  decoration: InputDecoration(
+                                    hintText: interfaceMessage(
+                                      context,
+                                      'Search documents or family',
+                                    ),
                                     counterText: '',
                                     prefixIcon: Icon(Icons.search_rounded),
                                   ),
@@ -126,7 +129,7 @@ class _PickerState extends State<ExperimentalTripDocumentPicker> {
                                 if (results.isEmpty)
                                   Padding(
                                     padding: const EdgeInsets.all(24),
-                                    child: Text(
+                                    child: DocSafeText(
                                       query.isNotEmpty
                                           ? 'No matching documents'
                                           : widget.documents.isEmpty

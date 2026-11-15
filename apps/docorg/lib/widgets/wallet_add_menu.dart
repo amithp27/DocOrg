@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/interface_text.dart';
+
 import '../main.dart' show DocSafeIconAction, accent, ink;
 
 /// One reachable creation action. Backend authorization stays with its owner.
@@ -12,7 +14,7 @@ class DocSafeWalletAddButton extends StatelessWidget {
     dimension: 64,
     child: FloatingActionButton(
       heroTag: 'wallet-add',
-      tooltip: 'Add to wallet',
+      tooltip: interfaceMessage(context, 'Add to wallet'),
       backgroundColor: accent,
       foregroundColor: ink,
       elevation: 4,

@@ -194,7 +194,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     final stop = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
+        title: DocSafeText(
           _restore?.isBusy == true
               ? (_repairing ? 'Stop recovery?' : 'Stop restore?')
               : _backup?.isBusy == true
@@ -248,10 +248,10 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     final save = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
+        title: DocSafeText(
           keys > 0 ? 'Save a new recovery key' : 'Save a recovery key',
         ),
-        content: Text(
+        content: DocSafeText(
           keys > 0
               ? 'Older backups still need their matching keys. Keep those files. Save the new key separately from your backup.'
               : 'Anyone with this key and your backup can open your documents. Save it somewhere safe, separately from the backup.',
@@ -574,7 +574,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Text(
+              DocSafeText(
                 widget.wallet == null
                     ? (services?.createRepair != null &&
                               services?.createRestore == null
@@ -729,7 +729,9 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: _cancel,
-                    child: Text(cleanupRequired ? 'Retry cleanup' : 'Cancel'),
+                    child: DocSafeText(
+                      cleanupRequired ? 'Retry cleanup' : 'Cancel',
+                    ),
                   ),
                 ),
             ],

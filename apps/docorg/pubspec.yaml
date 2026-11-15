@@ -24,3 +24,34 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    - assets/fonts/manifest.json
+    - assets/fonts/NotoSansDevanagari-OFL.txt
+    - assets/fonts/NotoSansMalayalam-OFL.txt
+    - assets/fonts/NotoSansTamil-OFL.txt
+    - assets/fonts/NotoSansKannada-OFL.txt
+    - assets/fonts/NotoSansBengali-OFL.txt
+    - assets/fonts/NotoSansGujarati-OFL.txt
+    - assets/fonts/NotoSansArabic-OFL.txt
+  fonts:
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari.ttf
+    - family: NotoSansMalayalam
+      fonts:
+        - asset: assets/fonts/NotoSansMalayalam.ttf
+    - family: NotoSansTamil
+      fonts:
+        - asset: assets/fonts/NotoSansTamil.ttf
+    - family: NotoSansKannada
+      fonts:
+        - asset: assets/fonts/NotoSansKannada.ttf
+    - family: NotoSansBengali
+      fonts:
+        - asset: assets/fonts/NotoSansBengali.ttf
+    - family: NotoSansGujarati
+      fonts:
+        - asset: assets/fonts/NotoSansGujarati.ttf
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic.ttf

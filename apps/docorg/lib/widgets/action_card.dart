@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/interface_text.dart';
+
 /// A whole-card target with the same icon/caption language as other actions.
 class DocSafeActionCard extends StatelessWidget {
   const DocSafeActionCard({
@@ -22,11 +24,11 @@ class DocSafeActionCard extends StatelessWidget {
         ? colors.onSurface.withValues(alpha: 0.38)
         : colors.primary;
     return Tooltip(
-      message: tooltip,
+      message: interfaceMessage(context, tooltip),
       child: Semantics(
         button: true,
         enabled: onPressed != null,
-        label: tooltip,
+        label: interfaceMessage(context, tooltip),
         onTap: onPressed,
         child: ExcludeSemantics(
           child: SizedBox.square(
@@ -45,7 +47,7 @@ class DocSafeActionCard extends StatelessWidget {
                       Icon(icon, size: 36, color: foreground),
                       const SizedBox(height: 10),
                       Flexible(
-                        child: Text(
+                        child: DocSafeText(
                           label,
                           textAlign: TextAlign.center,
                           style: TextStyle(

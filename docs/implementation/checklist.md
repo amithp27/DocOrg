@@ -433,3 +433,14 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 - [x] Fix type-menu caret scrolling and large-text card overflow; verified backup receipt/restore head assertions;0.5pt icon-caption reduction without touch/icon-size changes.
 - [x] Latest localhostCRUD/styles rebuild staged andHTTP200 confirmed; current phone/publicAPK unchanged.
 - [ ] Complete nine-language catalogs/full UI coverage, native notification delivery/reboot/denial runtime and integrated Preferences edge cases. Production-scaleP01–P25/phone/platform gates remain open.
+
+
+### Phone-independent continuation and language drafts
+
+- [x] Six isolated S24 reminder cases: fresh setup, generated Select/type, first-Save permission timing, denial preserving save, reminder bell and Preferences grant/status. [Native evidence](native-reminders-2026-11-15.md).
+- [ ] Next phone connection: restore original USB stay-awake0 and remove only verified owned test fixtures/test app after checking no subsequent user data. Regular app unchanged; phone unavailable.
+- [x] Offline fonts/licenses for all nine scripts; inspected body/caption rendering, including Assamese and Urdu. Font assets3.92MiB; actual APK delta unmeasured.
+- [x] Explicit locale admission gate; translated action/date/form/search labels preserve saved labels/custom types. English remains the only enabled language.
+- [x] Hindi draft370/370 catalog entries;11 lightweight generator/validator checks pass. Catalog structure does not prove complete interface/language quality.
+- [ ] Generate/analyze/test latest six typed messages/Hindi draft and corrected trip suite once TripMate releases shared resource slot. Latest overall app command has39PASS plus one bad test path; preserve that failed receipt.
+- [ ] Complete seven other translated catalogs and remaining dynamic/native/type/error/search coverage, then full locale/layout/persistence acceptance before enabling. [Language evidence](localization-2026-11-15.md).

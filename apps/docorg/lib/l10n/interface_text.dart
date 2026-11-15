@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 
 import 'generated/app_localizations.dart';
 import 'message_lookup.dart';
+import 'locale_admission.dart';
 
 /// Use only for app-owned interface messages, never saved names or file content.
 String interfaceMessage(BuildContext context, String message) =>
-    translatedMessage(
-      Localizations.of<AppLocalizations>(context, AppLocalizations) ??
-          lookupAppLocalizations(const Locale('en')),
-      message,
-    );
+    translatedMessage(interfaceStrings(context), message);
+
+/// Typed ICU messages receive user text as unchanged parameters. Standalone
+/// components retain the same English fallback as ordinary interface controls.
+AppLocalizations interfaceStrings(BuildContext context) =>
+    Localizations.of<AppLocalizations>(context, AppLocalizations) ??
+    lookupAppLocalizations(const Locale('en'));
 
 /// Const-friendly interface text; saved/user-authored text stays a normal Text.
 class DocSafeText extends StatelessWidget {
@@ -52,7 +55,8 @@ class DocSafeLocaleController extends ValueNotifier<Locale> {
 
   void select(String languageCode) {
     final locale = Locale(languageCode);
-    if (!AppLocalizations.supportedLocales.contains(locale)) {
+    if (!docSafeReadyLocales.contains(locale) ||
+        !AppLocalizations.supportedLocales.contains(locale)) {
       throw ArgumentError.value(
         languageCode,
         'languageCode',

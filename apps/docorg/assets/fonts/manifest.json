@@ -1,0 +1,92 @@
+{
+  "repository": "https://github.com/google/fonts",
+  "commit": "cc39c4c2c304bc368c9b7c311ea2bcc6013299fe",
+  "total_font_bytes": 4109436,
+  "fonts": [
+    {
+      "family": "NotoSansDevanagari",
+      "asset": "NotoSansDevanagari.ttf",
+      "source_filename": "NotoSansDevanagari[wdth,wght].ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/cc39c4c2c304bc368c9b7c311ea2bcc6013299fe/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf",
+      "sha256": "14ec4af41f27482216d1c2229f417ff9b1425e1babb014e57d1d40d03229853e",
+      "bytes": 641944,
+      "languages": [
+        "hi_Deva"
+      ],
+      "license": "NotoSansDevanagari-OFL.txt"
+    },
+    {
+      "family": "NotoSansMalayalam",
+      "asset": "NotoSansMalayalam.ttf",
+      "source_filename": "NotoSansMalayalam[wdth,wght].ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/cc39c4c2c304bc368c9b7c311ea2bcc6013299fe/ofl/notosansmalayalam/NotoSansMalayalam%5Bwdth%2Cwght%5D.ttf",
+      "sha256": "312e0e7c3cc15fa09eb42a8f749eeb246b593ed420e3c81aafe8d910c3a6fb56",
+      "bytes": 504204,
+      "languages": [
+        "ml_Mlym"
+      ],
+      "license": "NotoSansMalayalam-OFL.txt"
+    },
+    {
+      "family": "NotoSansTamil",
+      "asset": "NotoSansTamil.ttf",
+      "source_filename": "NotoSansTamil[wdth,wght].ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/cc39c4c2c304bc368c9b7c311ea2bcc6013299fe/ofl/notosanstamil/NotoSansTamil%5Bwdth%2Cwght%5D.ttf",
+      "sha256": "aa3a9b321f4b0bb2c40203ffbde9af89713227866e0e13f76e5b9eeea727cf88",
+      "bytes": 340668,
+      "languages": [
+        "ta_Taml"
+      ],
+      "license": "NotoSansTamil-OFL.txt"
+    },
+    {
+      "family": "NotoSansKannada",
+      "asset": "NotoSansKannada.ttf",
+      "source_filename": "NotoSansKannada[wdth,wght].ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/cc39c4c2c304bc368c9b7c311ea2bcc6013299fe/ofl/notosanskannada/NotoSansKannada%5Bwdth%2Cwght%5D.ttf",
+      "sha256": "cca4f3b3a8cb12fb261f1b43baf5d2f7f59d90fe123d41f0065ed3a183997ec9",
+      "bytes": 641372,
+      "languages": [
+        "kn_Knda"
+      ],
+      "license": "NotoSansKannada-OFL.txt"
+    },
+    {
+      "family": "NotoSansBengali",
+      "asset": "NotoSansBengali.ttf",
+      "source_filename": "NotoSansBengali[wdth,wght].ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/cc39c4c2c304bc368c9b7c311ea2bcc6013299fe/ofl/notosansbengali/NotoSansBengali%5Bwdth%2Cwght%5D.ttf",
+      "sha256": "dcd42978094e584a849c84a51450eeac40c8826057d566ea6d4b9627a403a05a",
+      "bytes": 463668,
+      "languages": [
+        "as_Beng",
+        "bn_Beng"
+      ],
+      "license": "NotoSansBengali-OFL.txt"
+    },
+    {
+      "family": "NotoSansGujarati",
+      "asset": "NotoSansGujarati.ttf",
+      "source_filename": "NotoSansGujarati[wdth,wght].ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/cc39c4c2c304bc368c9b7c311ea2bcc6013299fe/ofl/notosansgujarati/NotoSansGujarati%5Bwdth%2Cwght%5D.ttf",
+      "sha256": "9901d8552f1dd5d2c50dbd4caa6f6e174e74e8264f06594ab259ae6e7b1ac428",
+      "bytes": 672904,
+      "languages": [
+        "gu_Gujr"
+      ],
+      "license": "NotoSansGujarati-OFL.txt"
+    },
+    {
+      "family": "NotoSansArabic",
+      "asset": "NotoSansArabic.ttf",
+      "source_filename": "NotoSansArabic[wdth,wght].ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/cc39c4c2c304bc368c9b7c311ea2bcc6013299fe/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf",
+      "sha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e",
+      "bytes": 844676,
+      "languages": [
+        "ur_Arab"
+      ],
+      "license": "NotoSansArabic-OFL.txt"
+    }
+  ]
+}

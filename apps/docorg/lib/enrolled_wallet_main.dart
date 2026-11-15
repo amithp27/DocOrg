@@ -624,7 +624,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_failed)
-                  Text(
+                  DocSafeText(
                     _unsupportedFormat
                         ? 'This wallet needs a compatible version of DocSafe. Your files have been kept.'
                         : 'Existing wallet could not be loaded. Nothing was reset.',

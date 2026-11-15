@@ -125,7 +125,7 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
+          DocSafeText(
             current ? 'Edit document' : 'Wallet locked',
             style: Theme.of(context).textTheme.titleLarge,
           ),
@@ -138,7 +138,7 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
               maxLength: 120,
               autofocus: true,
               decoration: InputDecoration(
-                labelText: 'Document name',
+                labelText: interfaceMessage(context, 'Document name'),
                 errorText: error,
               ),
               onSubmitted: (_) => save(),
