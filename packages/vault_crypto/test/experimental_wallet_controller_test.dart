@@ -128,6 +128,67 @@ void main() {
     personIds: {'self'},
     knownPeople: {'self'},
   );
+  test('saved custom types are not reinterpreted as translated built-ins', () async {
+    controller.setDocumentTypeSearchLabels({ExperimentalDocumentKind.custom: 'अन्य दस्तावेज़'});
+    await controller.unlock();
+    await controller.importDocument(
+      plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+      sourceDisplayName: 'generated.bin',
+      friendlyName: 'Saved custom type',
+      customTypeName: 'Insurance',
+      kind: ExperimentalDocumentKind.custom,
+      personIds: {'self'}, knownPeople: {'self'},
+    );
+    controller.setQuery('अन्य दस्तावेज़');
+    expect(controller.documents, isEmpty);
+    controller.setQuery('Insurance');
+    expect(controller.documents.single.customTypeName, 'Insurance');
+    expect(controller.documents.single.name, 'Saved custom type');
+  });
+
+  test('localized index labels do not write, unwrap or invalidate wallet actions', () async {
+    await controller.unlock();
+    await controller.importDocument(
+      plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+      sourceDisplayName: 'generated.bin',
+      friendlyName: 'Generated policy',
+      kind: ExperimentalDocumentKind.insurance,
+      personIds: {'self'}, knownPeople: {'self'},
+    );
+    await add('बीमा'); // Saved name must still participate in the same query.
+    final head = Uint8List.fromList(controller.reviewedListing!.head);
+    final files = {for (final entry in memory.data!.files.entries) entry.key: Uint8List.fromList(entry.value)};
+    final action = controller.beginAction();
+    var unwraps = 0, changes = 0;
+    memory.onUnwrap = () => unwraps++;
+    controller.onChanged = () => changes++;
+    final labels = {ExperimentalDocumentKind.insurance: 'बीमा'};
+    controller.setDocumentTypeSearchLabels(labels);
+    labels[ExperimentalDocumentKind.insurance] = 'Caller changed map';
+    expect(changes, 1);
+    controller.setDocumentTypeSearchLabels({ExperimentalDocumentKind.insurance: 'बीमा'});
+    expect(changes, 1);
+    controller.setQuery('बीमा');
+    expect(controller.documents.map((d) => d.name).toSet(), {'Generated policy', 'बीमा'});
+    expect(controller.isCurrentAction(action), isTrue);
+    expect(controller.reviewedListing!.head, head);
+    expect(memory.data!.files, files);
+    expect(unwraps, 0);
+    expect(() => controller.setDocumentTypeSearchLabels({ExperimentalDocumentKind.insurance: ''}), throwsArgumentError);
+    expect(controller.documents.length, 2);
+    controller.setDocumentTypeSearchLabels({});
+    expect(controller.documents.single.name, 'बीमा');
+    controller.setDocumentTypeSearchLabels({ExperimentalDocumentKind.insurance: 'ഇൻഷുറൻസ്'});
+    await controller.lock();
+    expect(controller.documents, isEmpty);
+    await controller.unlock();
+    controller.setQuery('ഇൻഷുറൻസ്');
+    expect(controller.documents.single.name, 'Generated policy');
+    controller.setQuery('insurance');
+    expect(controller.documents.single.name, 'Generated policy');
+    await controller.dispose();
+    expect(() => controller.setDocumentTypeSearchLabels({}), throwsStateError);
+  });
   test(
     'indexed type search survives relock and rejects locked queries',
     () async {

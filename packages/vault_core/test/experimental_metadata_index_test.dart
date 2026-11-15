@@ -9,6 +9,7 @@ ExperimentalMetadataRecord record(
   String name = 'Policy',
   Set<String> owners = const {'a'},
   ExperimentalDocumentKind kind = ExperimentalDocumentKind.insurance,
+  Iterable<String> aliases = const [],
 }) => ExperimentalMetadataRecord(
   document: ExperimentalDocumentDraft(
     id: id,
@@ -18,6 +19,7 @@ ExperimentalMetadataRecord record(
   ),
   createdAtUtc: DateTime.utc(2026, 1, day),
   typeLabel: kind.name,
+  typeSearchAliases: aliases,
 );
 
 void main() {
@@ -30,6 +32,36 @@ void main() {
     index.setPerson('b', 'Ravi');
   });
   tearDown(() => index.close());
+  test('localized aliases keep name/type, ordering and family intersections', () {
+    final aliases = ['बीमा', 'ഇൻഷുറൻസ്'];
+    final shared = record('shared', owners: {'a', 'b'}, aliases: aliases);
+    aliases.clear();
+    index.upsert(shared);
+    index.upsert(record('later', day: 2));
+    expect(shared.typeLabel, 'insurance');
+    expect(shared.document.name, 'Policy');
+    for (final query in ['बीमा', 'ഇൻഷുറൻസ്']) {
+      expect(index.search(query: query, personId: 'b').records.single.document.id, 'shared');
+      expect(index.search(query: query, kind: ExperimentalDocumentKind.passport).records, isEmpty);
+    }
+    expect(index.search(query: 'insurance').records.map((r) => r.document.id), ['later', 'shared']);
+    final cursor = index.search(limit: 1).next!;
+    index.upsert(record('shared', owners: {'a', 'b'}));
+    expect(index.search(query: 'बीमा').records, isEmpty);
+    expect(() => index.search(cursor: cursor), throwsStateError);
+    expect(() => shared.typeSearchAliases.add('new'), throwsUnsupportedError);
+  });
+
+  test('alias count, empty/control text and length are bounded', () {
+    for (final aliases in [List.filled(9, 'alias'), [''], ['a\nb'], ['x' * 257]]) {
+      expect(() => record('bad', aliases: aliases), throwsArgumentError);
+    }
+    final good = record('good', aliases: List.generate(8, (i) => 'alias $i'));
+    index.upsert(good);
+    expect(index.search(query: 'alias 7').records.single.document.id, 'good');
+    epoch.invalidate();
+    expect(() => index.search(query: 'alias'), throwsStateError);
+  });
   test('sub-millisecond timestamps sort before the ID tie breaker', () {
     final earlier = record('z');
     final later = ExperimentalMetadataRecord(

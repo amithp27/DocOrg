@@ -3,6 +3,7 @@ import 'support/wallet_actions.dart';
 import 'dart:typed_data';
 
 import 'package:docorg/dev/enrolled_wallet_page.dart';
+import 'package:docorg/l10n/generated/app_localizations.dart';
 import 'package:docorg/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +63,50 @@ void main() {
     personIds: {'self'},
     knownPeople: {'self'},
   );
+  testWidgets('home index follows translated type labels without changing user data', (tester) async {
+    await wallet.unlock();
+    await wallet.importDocument(
+      plaintext: Stream.value(Uint8List.fromList([7, 8, 9])),
+      sourceDisplayName: 'generated.bin',
+      friendlyName: 'Unchanged policy',
+      kind: ExperimentalDocumentKind.insurance,
+      personIds: {'self'}, knownPeople: {'self'},
+    );
+    final head = Uint8List.fromList(wallet.reviewedListing!.head);
+    final files = {for (final entry in memory.data!.files.entries) entry.key: Uint8List.fromList(entry.value)};
+    var unwraps = 0;
+    memory.onUnwrap = () => unwraps++;
+    final locale = ValueNotifier(const Locale('hi'));
+    addTearDown(locale.dispose);
+    final home = ExperimentalEnrolledWalletPage(requireSavedProfile: false, controller: wallet);
+    await tester.pumpWidget(ValueListenableBuilder<Locale>(
+      valueListenable: locale,
+      builder: (_, value, _) => MaterialApp(
+        locale: value,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: home,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('storedDocumentSearch'));
+    await tester.enterText(search, 'बीमा');
+    await tester.pumpAndSettle();
+    expect(find.text('Unchanged policy'), findsOneWidget);
+    locale.value = const Locale('ml');
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, 'बीमा');
+    await tester.enterText(search, 'ഇൻഷുറൻസ്');
+    await tester.pumpAndSettle();
+    expect(find.text('Unchanged policy'), findsOneWidget);
+    await tester.enterText(search, 'insurance');
+    await tester.pumpAndSettle();
+    expect(find.text('Unchanged policy'), findsOneWidget);
+    expect(wallet.reviewedListing!.head, head);
+    expect(memory.data!.files, files);
+    expect(unwraps, 0);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'failed opening release stays blocked until Retry and never resets encrypted data',
     (tester) async {

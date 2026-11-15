@@ -74,6 +74,7 @@ final class ExperimentalWalletController {
   final _metadataEpoch = OperationEpoch();
   ExperimentalMetadataIndex? _metadataIndex;
   final Map<String, ExperimentalStoredDocument> _indexedDocuments = {};
+  Map<ExperimentalDocumentKind, String> _typeSearchLabels = const {};
   List<ExperimentalStoredDocument> _visible = const [];
   void Function()? _revoke;
   Future<void> Function()? _cancelInput;
@@ -176,6 +177,10 @@ final class ExperimentalWalletController {
             ),
             createdAtUtc: doc.createdAtUtc,
             typeLabel: doc.customTypeName ?? doc.kind.displayLabel,
+            typeSearchAliases: [
+              if (doc.customTypeName == null && _typeSearchLabels[doc.kind] != null)
+                _typeSearchLabels[doc.kind]!,
+            ],
           ),
         );
         _indexedDocuments[id] = doc;
@@ -227,6 +232,29 @@ final class ExperimentalWalletController {
     _query = query;
     _filter();
     _notify();
+  }
+
+  /// Rebuild the unlocked index when public interface labels change. This
+  /// never writes the vault, changes an action/head or translates saved text.
+  void setDocumentTypeSearchLabels(Map<ExperimentalDocumentKind, String> labels) {
+    if (_disposed) throw StateError('Wallet disposed');
+    for (final label in labels.values) {
+      if (label.trim().isEmpty || label.length > 256 ||
+          label.runes.length > 128 ||
+          label.runes.any((r) => r < 32 || r == 127)) {
+        throw ArgumentError('Invalid interface type label');
+      }
+    }
+    if (_typeSearchLabels.length == labels.length &&
+        labels.entries.every((e) => _typeSearchLabels[e.key] == e.value)) {
+      return;
+    }
+    _typeSearchLabels = Map.unmodifiable(labels);
+    if (_metadataIndex != null) {
+      _indexListing();
+      _filter();
+      _notify();
+    }
   }
 
   void setPersonFilter(String? personId) {

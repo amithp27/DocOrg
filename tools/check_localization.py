@@ -2,7 +2,7 @@
 """Generate and verify the language slice with one test worker.
 
 Run from the repository root:
-  python3 tools/resource_job.py -- python3 tools/check_localization.py [--full] [--web]
+  python3 tools/resource_job.py -- python3 tools/check_localization.py [--search] [--full] [--web]
 
 Requires the inherited shared resource lease. Updates generated catalogs and
 formats only the owned localization targets; never enables draft languages.
@@ -14,6 +14,7 @@ r = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(r / 'tools'))
 from resource_job import inherited_lease_fd
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--search', action='store_true', help='Include portable index/controller and home-search checks')
 parser.add_argument('--full', action='store_true', help='Run full app suite with bounded stress and responsive captures')
 parser.add_argument('--web', action='store_true', help='Build and stage the local RAM-only UI review after passing checks')
 args = parser.parse_args()
@@ -31,6 +32,22 @@ jobs = [
  ('analyze', r/'apps/docorg', [str(r/'tools/flutterw'), 'analyze', '--no-pub']),
  ('locale-regression', r/'apps/docorg', [str(r/'tools/flutterw'), 'test', '--no-pub', '--concurrency=1', 'test/localization_foundation_test.dart', 'test/localized_messages_test.dart', 'test/document_kind_localization_test.dart', 'test/offline_fonts_test.dart', 'test/enrolled_account_page_test.dart', 'test/preferences_workflow_test.dart', 'test/document_search_toolbar_test.dart', 'test/document_metadata_sheet_test.dart', 'test/enrolled_trip_page_test.dart', 'test/reminder_end_user_journeys_test.dart']),
 ]
+if args.search:
+ format_command=next(command for name,cwd,command in jobs if name=='format')
+ format_command.extend([
+  'packages/vault_core/lib/experimental_metadata_index.dart',
+  'packages/vault_core/test/experimental_metadata_index_test.dart',
+  'packages/vault_crypto/lib/experimental_wallet_controller.dart',
+  'packages/vault_crypto/test/experimental_wallet_controller_test.dart',
+  'apps/docorg/test/enrolled_wallet_page_test.dart',
+ ])
+ position=next(i for i,job in enumerate(jobs) if job[0]=='analyze')
+ jobs[position:position]=[
+  ('core-index', r/'packages/vault_core', [str(r/'tools/dartw'), 'test', '--concurrency=1', 'test/experimental_metadata_index_test.dart']),
+  ('controller', r/'packages/vault_crypto', [str(r/'tools/dartw'), 'test', '--concurrency=1', 'test/experimental_wallet_controller_test.dart']),
+ ]
+ if not args.full:
+  jobs[-1][2].append('test/enrolled_wallet_page_test.dart')
 if args.full:
  jobs[-1] = ('app-full', r/'apps/docorg', [str(r/'tools/flutterw'), 'test', '--no-pub', '--concurrency=1'])
 if args.web:

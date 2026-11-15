@@ -182,6 +182,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       _clearBackgroundGrace();
     }
     _syncWalletLanguage();
+    _syncTypeSearchLabels();
     _syncReminderNotifications();
     _revision.value++;
   }
@@ -221,6 +222,25 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncWalletLanguage();
+    _syncTypeSearchLabels();
+  }
+
+  bool _typeSearchSyncScheduled = false;
+  void _syncTypeSearchLabels() {
+    if (!mounted || !hasMetadata || _typeSearchSyncScheduled) {
+      return;
+    }
+    _typeSearchSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _typeSearchSyncScheduled = false;
+      if (!mounted || !hasMetadata) return;
+      final labels = <ExperimentalDocumentKind, String>{};
+      for (final kind in ExperimentalDocumentKind.values) {
+        final label = docSafeDocumentKindLabel(context, kind);
+        if (label != kind.displayLabel) labels[kind] = label;
+      }
+      wallet.setDocumentTypeSearchLabels(labels);
+    });
   }
 
   void _syncWalletLanguage() {

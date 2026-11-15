@@ -12,18 +12,26 @@ final class ExperimentalMetadataRecord {
     required this.document,
     required this.createdAtUtc,
     required this.typeLabel,
-  }) {
+    Iterable<String> typeSearchAliases = const [],
+  }) : typeSearchAliases = List.unmodifiable(typeSearchAliases.take(9)) {
     if (!createdAtUtc.isUtc ||
         createdAtUtc.millisecondsSinceEpoch < 0 ||
         typeLabel.length > 256 ||
         typeLabel.runes.length > 128 ||
-        typeLabel.trim().isEmpty) {
+        typeLabel.trim().isEmpty ||
+        this.typeSearchAliases.length > 8 ||
+        this.typeSearchAliases.any((label) =>
+            label.trim().isEmpty || label.length > 256 ||
+            label.runes.length > 128 ||
+            label.runes.any((r) => r < 32 || r == 127))) {
       throw ArgumentError('Invalid metadata');
     }
   }
   final ExperimentalDocumentDraft document;
   final DateTime createdAtUtc;
   final String typeLabel;
+  /// Public interface aliases only; no change to saved type/name or wire data.
+  final List<String> typeSearchAliases;
 }
 
 typedef _Key = ({int time, String id});
@@ -145,7 +153,8 @@ final class ExperimentalMetadataIndex {
     if (old != null) _unindex(old);
     final key = _key(record);
     _records[doc.id] = record;
-    _searchText[doc.id] = '${doc.name}\n${record.typeLabel}'.toLowerCase();
+    _searchText[doc.id] = [doc.name, record.typeLabel, ...record.typeSearchAliases]
+        .join('\n').toLowerCase();
     _all[key] = doc.id;
     (_byKind[doc.kind] ??= _tree())[key] = doc.id;
     for (final person in doc.personIds) {

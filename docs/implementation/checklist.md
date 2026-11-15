@@ -447,3 +447,10 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 
 - [x] Built-in type captions localize without translating custom names; trip/picker searches accept localized/English labels. Selected type updates on locale change; unfinished user input remains. Eight validation/viewer messages and real Malayalam validation checked.
 - [x] Full current443appPASS, clean analyzer,11Python checks,30renders and web/staging/localhostHTTP200PASS. Host500-searchp95=9.303ms, peak583.3MiB; representative document/trip/script renders inspected. No device/full-capacity or complete language acceptance inferred.
+
+
+### Indexed-home language search — implementation pending checks
+
+- [x] Source: bounded immutable public type aliases in portable records; session-only controller label configuration; after-frame locale binding; custom saved type text unchanged.
+- [ ] Run prepared core/controller/home-UI tests and analyzer: `python3 tools/resource_job.py -- python3 tools/check_localization.py --search`. All attempts memory-deferred; no alias tests executed. Earlier443PASS/web preview remains scoped to554c957.
+- [ ] After focused checks pass, full integration/stress and web refresh for the new aliases. Current memory level2 is outside guard; no other project stopped or guard weakened. [Details](localized-home-search-2026-11-15.md).
