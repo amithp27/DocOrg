@@ -6,6 +6,14 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name / group | Intent |
 | --- | --- |
+| Trip planning canonical registry and metadata bounds | Preserve legacy formats; validate optional date ranges, unique bounded tasks, immutable values and folder exclusions. |
+| Trip planning encrypted persistence / downgrade / deletion | Reopen dates/tasks, retain them through document/member link changes and refuse new semantics in older readers without data loss. |
+| Planning retained backup and fresh-device restore | Preserve trip dates, task titles and reminder dates across complete verified recovery into a separate enrollment. |
+| Task sheet CRUD, completion, dismissal and calendar cancellation | Exercise the60% sheet, create/edit/complete/reopen/delete, swipe close, optional dates and Cancel without writes. |
+| Task sheet narrow screen / enlarged text / keyboard / revocation | Keep controls usable at320px and200% text; avoid overflow, retain Save above keyboard and conceal revoked content. |
+| Namespaced document/trip/task reminder lifecycle | Keep colliding IDs independent; remove only deleted/completed items and preserve rules on unlink; verify persisted deletion after reopen. |
+| Cloud Back and profile Recovery navigation | Remove obsolete Skip/Recovery cloud actions; return to saved local profile and keep Recovery available under Preferences, including while locked. |
+| Native trip/task schedule ID bounds | Accept opaque namespace IDs and reject malformed identifiers without storing names/content. |
 | Floating Add menu geometry / Back / stale action | Keep one 64 dp Add action and labelled Document/Trip choices; preserve wallet on dismissal and refuse stale creation callbacks. |
 | First-use Continue and trip/folder Save keyboard geometry | Keep persistence/navigation controls above Android IME and verify actual publication. |
 | Type dropdown native Back | Close only the open menu before allowing the document draft to close. |

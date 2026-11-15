@@ -1369,4 +1369,90 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get msgUseATypeNameOfUpTo80Characters =>
       'തരത്തിന്റെ പേര് 80 അക്ഷരങ്ങളിൽ ഒതുക്കുക.';
+
+  @override
+  String get msgTripDates => 'യാത്രാ തീയതികൾ';
+
+  @override
+  String get msgClearDates => 'തീയതികൾ നീക്കുക';
+
+  @override
+  String get msgStartDate => 'ആരംഭ തീയതി';
+
+  @override
+  String get msgReturnDate => 'മടക്ക തീയതി';
+
+  @override
+  String get msgStartDateOptional => 'ആരംഭ തീയതി · നിർബന്ധമില്ല';
+
+  @override
+  String get msgReturnDateOptional => 'മടക്ക തീയതി · നിർബന്ധമില്ല';
+
+  @override
+  String get msgTripReminder => 'യാത്രാ ഓർമ്മപ്പെടുത്തൽ';
+
+  @override
+  String get msgTasks => 'ചെയ്യേണ്ട കാര്യങ്ങൾ';
+
+  @override
+  String get msgPrepareForYourTrip => 'യാത്രയ്ക്കായി തയ്യാറെടുക്കുക';
+
+  @override
+  String get msgTaskOptions => 'കാര്യത്തിന്റെ ഓപ്ഷനുകൾ';
+
+  @override
+  String get msgDeleteTask => 'ഈ കാര്യം ഇല്ലാതാക്കണോ?';
+
+  @override
+  String get msgTask => 'കാര്യം';
+
+  @override
+  String get msgNoTasksYet => 'ഇതുവരെ കാര്യങ്ങളൊന്നുമില്ല';
+
+  @override
+  String get msgCompleted => 'പൂർത്തിയായവ';
+
+  @override
+  String get msgAddTask => 'കാര്യം ചേർക്കുക';
+
+  @override
+  String get msgEditTask => 'കാര്യം തിരുത്തുക';
+
+  @override
+  String get msgTaskName => 'കാര്യത്തിന്റെ പേര്';
+
+  @override
+  String get msgEnterATaskName => 'കാര്യത്തിന്റെ പേര് നൽകുക.';
+
+  @override
+  String get msgChooseWhenYouWouldLikeToBeReminded =>
+      'എപ്പോൾ ഓർമ്മിപ്പിക്കണമെന്ന് തിരഞ്ഞെടുക്കുക.';
+
+  @override
+  String get msgPropertyTaxReminder => 'വസ്തുനികുതി ഓർമ്മപ്പെടുത്തൽ';
+
+  @override
+  String get msgTravelReminder => 'യാത്രാ ഓർമ്മപ്പെടുത്തൽ';
+
+  @override
+  String get msgReminder => 'ഓർമ്മപ്പെടുത്തൽ';
+
+  @override
+  String get msgTaxDueDate => 'നികുതി അടയ്ക്കേണ്ട തീയതി';
+
+  @override
+  String get msgCheckInDate => 'ചെക്ക്-ഇൻ തീയതി';
+
+  @override
+  String get msgTravelDate => 'യാത്രാ തീയതി';
+
+  @override
+  String get msgReminderDate => 'ഓർമ്മപ്പെടുത്തേണ്ട തീയതി';
+
+  @override
+  String get msgTaskReminder => 'കാര്യം ഓർമ്മപ്പെടുത്തൽ';
+
+  @override
+  String get msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying =>
+      'മാറ്റങ്ങൾ സേവ് ചെയ്തില്ല. വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് യാത്രയിലേക്ക് മടങ്ങി പരിശോധിക്കുക.';
 }

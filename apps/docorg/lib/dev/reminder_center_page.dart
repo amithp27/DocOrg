@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_reminder_schedule.dart';
+import 'package:vault_core/experimental_private_trips.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
 
@@ -19,10 +20,12 @@ class DocSafeReminderCenterPage extends StatelessWidget {
     required this.wallet,
     required this.revision,
     required this.onOpenDocument,
+    this.onOpenTrip,
   });
   final ExperimentalWalletController wallet;
   final ValueListenable<int> revision;
   final Future<void> Function(ExperimentalStoredDocument) onOpenDocument;
+  final Future<void> Function(ExperimentalPrivateTrip)? onOpenTrip;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
@@ -72,6 +75,40 @@ class DocSafeReminderCenterPage extends StatelessWidget {
       final backup = preferences == null
           ? null
           : nextBackupReminderDay(preferences);
+      final planning =
+          <
+              ({
+                ExperimentalPrivateTrip trip,
+                String title,
+                String label,
+                ReminderDay day,
+              })
+            >[
+              if (ready)
+                for (final trip
+                    in listing.trips?.trips ?? <ExperimentalPrivateTrip>[]) ...[
+                  if (trip.schedule?.reminderDay != null)
+                    (
+                      trip: trip,
+                      title: trip.name,
+                      label: 'Trip reminder',
+                      day: trip.schedule!.reminderDay!,
+                    ),
+                  for (final task in trip.tasks)
+                    if (!task.completed && task.reminder?.enabled == true)
+                      (
+                        trip: trip,
+                        title: task.title,
+                        label: 'Task reminder',
+                        day:
+                            nextCalendarReminderDay(task.reminder!, today) ??
+                            task.reminder!.date.addDays(
+                              -task.reminder!.leadDays,
+                            ),
+                      ),
+                ],
+            ]
+            ..sort((a, b) => a.day.compareTo(b.day));
       String format(ReminderDay day) =>
           MaterialLocalizations.of(context)
               .formatMediumDate(DateTime(day.year, day.month, day.day));
@@ -133,7 +170,31 @@ class DocSafeReminderCenterPage extends StatelessWidget {
                               onTap: () => onOpenDocument(entry.document),
                             ),
                           ),
-                        if (backup == null && reminders.isEmpty)
+                        for (final entry in planning)
+                          Card(
+                            child: ListTile(
+                              leading: Icon(
+                                entry.label == 'Task reminder'
+                                    ? Icons.task_alt_rounded
+                                    : Icons.flight_takeoff_rounded,
+                              ),
+                              title: Text(entry.title),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  DocSafeText(entry.label),
+                                  Text(format(entry.day)),
+                                ],
+                              ),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: onOpenTrip == null
+                                  ? null
+                                  : () => onOpenTrip!(entry.trip),
+                            ),
+                          ),
+                        if (backup == null &&
+                            reminders.isEmpty &&
+                            planning.isEmpty)
                           const Padding(
                             padding: EdgeInsets.symmetric(
                               vertical: 48,

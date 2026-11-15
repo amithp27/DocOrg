@@ -178,7 +178,8 @@ final class ExperimentalWalletController {
             createdAtUtc: doc.createdAtUtc,
             typeLabel: doc.customTypeName ?? doc.kind.displayLabel,
             typeSearchAliases: [
-              if (doc.customTypeName == null && _typeSearchLabels[doc.kind] != null)
+              if (doc.customTypeName == null &&
+                  _typeSearchLabels[doc.kind] != null)
                 _typeSearchLabels[doc.kind]!,
             ],
           ),
@@ -236,10 +237,13 @@ final class ExperimentalWalletController {
 
   /// Rebuild the unlocked index when public interface labels change. This
   /// never writes the vault, changes an action/head or translates saved text.
-  void setDocumentTypeSearchLabels(Map<ExperimentalDocumentKind, String> labels) {
+  void setDocumentTypeSearchLabels(
+    Map<ExperimentalDocumentKind, String> labels,
+  ) {
     if (_disposed) throw StateError('Wallet disposed');
     for (final label in labels.values) {
-      if (label.trim().isEmpty || label.length > 256 ||
+      if (label.trim().isEmpty ||
+          label.length > 256 ||
           label.runes.length > 128 ||
           label.runes.any((r) => r < 32 || r == 127)) {
         throw ArgumentError('Invalid interface type label');
@@ -685,13 +689,18 @@ final class ExperimentalWalletController {
 
   Future<void> putTrip({
     required ExperimentalPrivateTrip trip,
+    bool? phoneNotificationsRequested,
     required Uint8List reviewedHead,
     required ExperimentalWalletAction action,
   }) {
     requireAction(action);
     final head = Uint8List.fromList(reviewedHead);
     return _operation(
-      (session) => session.putTrip(trip: trip, reviewedHead: head),
+      (session) => session.putTrip(
+        trip: trip,
+        reviewedHead: head,
+        phoneNotificationsRequested: phoneNotificationsRequested,
+      ),
     );
   }
 

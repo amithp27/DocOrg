@@ -10,6 +10,7 @@ import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
+import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_original_file_hint.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_user_original_download.dart';
@@ -97,6 +98,41 @@ class _UiReviewHostState extends State<UiReviewHost> {
           knownPeople: household.personIds,
         );
       }
+      final today = ReminderDay.fromDate(DateTime.now());
+      final reminders = <DocumentExpiryReminder>[
+        for (final doc in controller.documents.where(
+          (d) => d.kind != ExperimentalDocumentKind.flights,
+        ))
+          DocumentExpiryReminder.fromDraft(
+            documentId: doc.documentId
+                .map((b) => b.toRadixString(16).padLeft(2, '0'))
+                .join(),
+            sourceAssetIds: doc.payloadIds.map(
+              (id) => id.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
+            ),
+            draft: DocumentReminderDraft(
+              date: today.addDays(
+                doc.kind == ExperimentalDocumentKind.passport ? 30 : 3,
+              ),
+              leadDays: 1,
+            ),
+          ),
+      ];
+      await controller.updateHousehold(
+        household: household.withProfile(
+          household.profile.copyWith(
+            preferences: ExperimentalUserPreferences(
+              backupReminder: BackupReminderFrequency.monthly,
+              remindersEnabledAtUtc: DateTime.now().toUtc().subtract(
+                const Duration(days: 40),
+              ),
+              expiryReminders: reminders,
+            ),
+          ),
+        ),
+        reviewedHead: controller.reviewedListing!.head,
+        action: controller.beginAction(),
+      );
       await controller.putTrip(
         trip: ExperimentalPrivateTrip(
           id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa01',
@@ -104,6 +140,31 @@ class _UiReviewHostState extends State<UiReviewHost> {
           createdAtUtc: DateTime.utc(2026, 11, 1),
           updatedAtUtc: DateTime.utc(2026, 11, 1),
           travelerIds: {'self', 'sample-anaya'},
+          schedule: ExperimentalTripSchedule(
+            start: today.addDays(7),
+            end: today.addDays(12),
+            remindBeforeDays: 1,
+          ),
+          tasks: [
+            ExperimentalTripTask(
+              id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb01',
+              title: 'Collect the visa',
+              reminder: DocumentReminderDraft(date: today, leadDays: 0),
+            ),
+            ExperimentalTripTask(
+              id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb02',
+              title: 'Exchange currency',
+              reminder: DocumentReminderDraft(
+                date: today.addDays(2),
+                leadDays: 0,
+              ),
+            ),
+            ExperimentalTripTask(
+              id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb03',
+              title: 'Confirm the stay',
+              completed: true,
+            ),
+          ],
           documentIds: {
             for (final doc in controller.documents)
               if (doc.kind != ExperimentalDocumentKind.passport)

@@ -402,7 +402,7 @@ final class ExperimentalWalletCatalogSession {
   );
   static const maxPlaintextBytes = 65536, maxDocuments = 128, maxAssets = 512;
   static const headBytes = 129;
-  static const maximumCatalogVersion = 8;
+  static const maximumCatalogVersion = 9;
   final SodiumSumo _sodium;
   final Uint8List _vault;
   final SecureKey _catalogKey, _headKey;
@@ -607,8 +607,28 @@ final class ExperimentalWalletCatalogSession {
         : 2;
     final updatedDates = documents.any((doc) => doc.updatedAtUtc != null);
     final privatePreferences = household?.profile.preferences != null;
-    final datedLayout = updatedDates || privatePreferences;
+    final contextualReminders =
+        household?.profile.preferences?.expiryReminders.any(
+          (reminder) => documents.any(
+            (doc) =>
+                _hex(doc._id) == reminder.documentId &&
+                const {
+                  ExperimentalDocumentKind.flights,
+                  ExperimentalDocumentKind.stays,
+                  ExperimentalDocumentKind.cabsRentals,
+                  ExperimentalDocumentKind.travelDocument,
+                  ExperimentalDocumentKind.property,
+                  ExperimentalDocumentKind.custom,
+                }.contains(doc.kind),
+          ),
+        ) ??
+        false;
+    final planning =
+        (tripMetadata?.trips.any((trip) => trip.hasPlanning) ?? false) ||
+        contextualReminders;
+    final datedLayout = updatedDates || privatePreferences || planning;
     final extended =
+        planning ||
         privatePreferences ||
         updatedDates ||
         documents.any(
@@ -689,7 +709,9 @@ final class ExperimentalWalletCatalogSession {
           0x53,
           0x57,
           0x43,
-          privatePreferences
+          planning
+              ? 9
+              : privatePreferences
               ? 8
               : updatedDates
               ? 7

@@ -33,6 +33,7 @@ String translatedMessage(
   "Add generated document" => strings.msgAddGeneratedDocument,
   "Add photo" => strings.msgAddPhoto,
   "Add selected documents" => strings.msgAddSelectedDocuments,
+  "Add task" => strings.msgAddTask,
   "Add the people whose documents you keep. Choose their name when saving a document or grouping files in a trip or folder." =>
     strings
         .msgAddThePeopleWhoseDocumentsYouKeepChooseTheirNameWhenSavingADocumentOrGroupingFilesInATripOrFolder,
@@ -64,12 +65,15 @@ String translatedMessage(
   "Capture profile photo" => strings.msgCaptureProfilePhoto,
   "Change profile photo" => strings.msgChangeProfilePhoto,
   "Changes not saved yet" => strings.msgChangesNotSavedYet,
+  "Changes not saved. Return to the trip to check before retrying." =>
+    strings.msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying,
   "Changes not saved. Try again." => strings.msgChangesNotSavedTryAgain,
   "Check" => strings.msgCheck,
   "Check recovery key" => strings.msgCheckRecoveryKey,
   "Check saved wallets" => strings.msgCheckSavedWallets,
   "Check the name and select who this document belongs to." =>
     strings.msgCheckTheNameAndSelectWhoThisDocumentBelongsTo,
+  "Check-in date" => strings.msgCheckInDate,
   "Checking notification permission…" =>
     strings.msgCheckingNotificationPermission,
   "Choose a JPEG or PNG photo up to 16 MiB. Your previous photo was kept." =>
@@ -81,14 +85,18 @@ String translatedMessage(
     strings.msgChooseAnotherDocumentTypeProfilePhotosAreManagedInUser,
   "Choose the exact test wallet" => strings.msgChooseTheExactTestWallet,
   "Choose wallet documents" => strings.msgChooseWalletDocuments,
+  "Choose when you would like to be reminded." =>
+    strings.msgChooseWhenYouWouldLikeToBeReminded,
   "Choose who this document belongs to." =>
     strings.msgChooseWhoThisDocumentBelongsTo,
+  "Clear dates" => strings.msgClearDates,
   "Clear search" => strings.msgClearSearch,
   "Close document types" => strings.msgCloseDocumentTypes,
   "Close photo preview" => strings.msgClosePhotoPreview,
   "Cloud" => strings.msgCloud,
   "Cloud save coming later" => strings.msgCloudSaveComingLater,
   "Collection" => strings.msgCollection,
+  "Completed" => strings.msgCompleted,
   "Confirm with your phone when asked." =>
     strings.msgConfirmWithYourPhoneWhenAsked,
   "Continue" => strings.msgContinue,
@@ -120,6 +128,7 @@ String translatedMessage(
   "Delete document?" => strings.msgDeleteDocument1ac5665,
   "Delete folder" => strings.msgDeleteFolder,
   "Delete folder?" => strings.msgDeleteFolder28b4629,
+  "Delete task?" => strings.msgDeleteTask,
   "Delete trip" => strings.msgDeleteTrip,
   "Delete trip?" => strings.msgDeleteTripe64fce6,
   "Developer test · fictional files only" =>
@@ -149,6 +158,7 @@ String translatedMessage(
   "Edit document name" => strings.msgEditDocumentName,
   "Edit family member" => strings.msgEditFamilyMember,
   "Edit folder" => strings.msgEditFolder,
+  "Edit task" => strings.msgEditTask,
   "Edit trip" => strings.msgEditTrip,
   "Encrypted storage" => strings.msgEncryptedStorage,
   "English is available. More languages are coming later." =>
@@ -157,6 +167,7 @@ String translatedMessage(
     strings.msgEnglishTranslationsInProgress,
   "Enter a name, up to 120 characters." =>
     strings.msgEnterANameUpTo120Characters,
+  "Enter a task name." => strings.msgEnterATaskName,
   "Enter the date on your document. DocSafe does not read it automatically." =>
     strings.msgEnterTheDateOnYourDocumentDocSafeDoesNotReadItAutomatically,
   "Enter your name to get started" => strings.msgEnterYourNameToGetStarted,
@@ -239,6 +250,7 @@ String translatedMessage(
   "No reminders" => strings.msgNoReminders,
   "No reminders yet" => strings.msgNoRemindersYet,
   "No sample documents found." => strings.msgNoSampleDocumentsFound,
+  "No tasks yet" => strings.msgNoTasksYet,
   "No verified backup recorded" => strings.msgNoVerifiedBackupRecorded,
   "No verified backup yet" => strings.msgNoVerifiedBackupYet,
   "Notification permission is needed for phone reminders." =>
@@ -287,6 +299,7 @@ String translatedMessage(
   "Photo" => strings.msgPhoto,
   "Photo preview unavailable" => strings.msgPhotoPreviewUnavailable,
   "Preferences" => strings.msgPreferences,
+  "Prepare for your trip" => strings.msgPrepareForYourTrip,
   "Preview only · Nothing is saved" => strings.msgPreviewOnlyNothingIsSaved,
   "Preview only · Sample information · Nothing is saved" =>
     strings.msgPreviewOnlySampleInformationNothingIsSaved,
@@ -302,6 +315,7 @@ String translatedMessage(
   "Profile" => strings.msgProfile,
   "Profile photos" => strings.msgProfilePhotos,
   "Property" => strings.msgProperty,
+  "Property tax reminder" => strings.msgPropertyTaxReminder,
   "Re-upload" => strings.msgReUpload,
   "Recover" => strings.msgRecover,
   "Recover files on this phone" => strings.msgRecoverFilesOnThisPhone,
@@ -313,8 +327,10 @@ String translatedMessage(
   "Refresh wallet" => strings.msgRefreshWallet,
   "Relationship (optional)" => strings.msgRelationshipOptional,
   "Remind me" => strings.msgRemindMe,
+  "Reminder" => strings.msgReminder,
   "Reminder changes were not confirmed. Reopen the document before retrying." =>
     strings.msgReminderChangesWereNotConfirmedReopenTheDocumentBeforeRetrying,
+  "Reminder date" => strings.msgReminderDate,
   "Reminder enabled" => strings.msgReminderEnabled,
   "Reminder saved in DocSafe. Phone notifications are blocked. Enable them in Preferences." =>
     strings
@@ -344,6 +360,8 @@ String translatedMessage(
   "Retry" => strings.msgRetry,
   "Retry cleanup" => strings.msgRetryCleanup,
   "Retry wallet release" => strings.msgRetryWalletRelease,
+  "Return date" => strings.msgReturnDate,
+  "Return date · optional" => strings.msgReturnDateOptional,
   "Review unused-app and archiving settings for DocSafe." =>
     strings.msgReviewUnusedAppAndArchivingSettingsForDocSafe,
   "SAMPLE DOCUMENT" => strings.msgSAMPLEDOCUMENT,
@@ -399,6 +417,8 @@ String translatedMessage(
   "Skip login" => strings.msgSkipLogin,
   "Sort" => strings.msgSort,
   "Sort documents" => strings.msgSortDocuments,
+  "Start date" => strings.msgStartDate,
+  "Start date · optional" => strings.msgStartDateOptional,
   "Stays" => strings.msgStays,
   "Stop" => strings.msgStop,
   "Stop backup?" => strings.msgStopBackup,
@@ -408,6 +428,12 @@ String translatedMessage(
   "Stop restore?" => strings.msgStopRestore,
   "Storage usage" => strings.msgStorageUsage,
   "Tap to unlock" => strings.msgTapToUnlock,
+  "Task" => strings.msgTask,
+  "Task name" => strings.msgTaskName,
+  "Task options" => strings.msgTaskOptions,
+  "Task reminder" => strings.msgTaskReminder,
+  "Tasks" => strings.msgTasks,
+  "Tax due date" => strings.msgTaxDueDate,
   "The camera is simulated here. Use this fictional image to review the upload flow." =>
     strings
         .msgTheCameraIsSimulatedHereUseThisFictionalImageToReviewTheUploadFlow,
@@ -430,12 +456,16 @@ String translatedMessage(
     strings.msgThisWalletNeedsACompatibleVersionOfDocSafeYourFilesHaveBeenKept,
   "This wallet needs a storage update. Your existing files have been kept." =>
     strings.msgThisWalletNeedsAStorageUpdateYourExistingFilesHaveBeenKept,
+  "Travel date" => strings.msgTravelDate,
+  "Travel reminder" => strings.msgTravelReminder,
   "Travel tickets" => strings.msgTravelTickets,
   "Travelers" => strings.msgTravelers,
   "Traveller IDs" => strings.msgTravellerIDs,
   "Trip" => strings.msgTrip,
+  "Trip dates" => strings.msgTripDates,
   "Trip members" => strings.msgTripMembers,
   "Trip name" => strings.msgTripName,
+  "Trip reminder" => strings.msgTripReminder,
   "Type" => strings.msgType,
   "Unlock" => strings.msgUnlock,
   "Unlock private profile" => strings.msgUnlockPrivateProfile,

@@ -1618,5 +1618,117 @@
   "msgUseATypeNameOfUpTo80Characters": "Use a type name of up to 80 characters.",
   "@msgUseATypeNameOfUpTo80Characters": {
     "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgTripDates": "Trip dates",
+  "@msgTripDates": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgClearDates": "Clear dates",
+  "@msgClearDates": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgStartDate": "Start date",
+  "@msgStartDate": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgReturnDate": "Return date",
+  "@msgReturnDate": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgStartDateOptional": "Start date · optional",
+  "@msgStartDateOptional": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgReturnDateOptional": "Return date · optional",
+  "@msgReturnDateOptional": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgTripReminder": "Trip reminder",
+  "@msgTripReminder": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgTasks": "Tasks",
+  "@msgTasks": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgPrepareForYourTrip": "Prepare for your trip",
+  "@msgPrepareForYourTrip": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgTaskOptions": "Task options",
+  "@msgTaskOptions": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgDeleteTask": "Delete task?",
+  "@msgDeleteTask": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgTask": "Task",
+  "@msgTask": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgNoTasksYet": "No tasks yet",
+  "@msgNoTasksYet": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgCompleted": "Completed",
+  "@msgCompleted": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgAddTask": "Add task",
+  "@msgAddTask": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgEditTask": "Edit task",
+  "@msgEditTask": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgTaskName": "Task name",
+  "@msgTaskName": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgEnterATaskName": "Enter a task name.",
+  "@msgEnterATaskName": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgChooseWhenYouWouldLikeToBeReminded": "Choose when you would like to be reminded.",
+  "@msgChooseWhenYouWouldLikeToBeReminded": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgPropertyTaxReminder": "Property tax reminder",
+  "@msgPropertyTaxReminder": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgTravelReminder": "Travel reminder",
+  "@msgTravelReminder": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgReminder": "Reminder",
+  "@msgReminder": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgTaxDueDate": "Tax due date",
+  "@msgTaxDueDate": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgCheckInDate": "Check-in date",
+  "@msgCheckInDate": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgTravelDate": "Travel date",
+  "@msgTravelDate": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgReminderDate": "Reminder date",
+  "@msgReminderDate": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgTaskReminder": "Task reminder",
+  "@msgTaskReminder": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying": "Changes not saved. Return to the trip to check before retrying.",
+  "@msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying": {
+    "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
   }
 }

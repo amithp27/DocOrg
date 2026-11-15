@@ -1,6 +1,6 @@
 # Localized home search — 15 November 2026
 
-Continues the language slice after tested checkpoint `554c957`. Root is the sole writer. No phone, file intake, cipher/key/wire-format change or external service. Current implementation is **awaiting execution checks** because the shared memory guard deferred the queued batch.
+Continues the language slice after tested checkpoint `554c957`. Root is the sole writer. No phone, file intake, cipher/key/wire-format change or external service. Portable/controller checks nowPASS; home UI checks alsoPASS inside the later full app run. Overall planning integration remains open for separate layout-test updates.
 
 The home index receives optional public document-type labels alongside the existing English type label. It keeps the user's query unchanged, so a member/document named the same as a translated type can still match. A custom type remains saved text. Aliases are added when building the existing session index, rather than rescanning the wallet or replacing query text on every keystroke.
 
@@ -24,3 +24,8 @@ Exact next command: `python3 tools/resource_job.py -- python3 tools/check_locali
 
 
 Execution state: the first two guarded attempts were memory-deferred. A bounded foreground wait then made six availability checks; all were deferred, no test command started, and the waiter exited75. Final observed macOS pressure level2 (normal required1); free percentage50% alone did not override the pressure guard. The waiter has ended. Current web preview still corresponds to the earlier tested language slice; no native/app data changed.
+
+
+### Execution update
+
+`.local/verification/localization-20261115T115201712888Z`: core-index/controller/analyzerPASS. Later full planning run124018:168core and749crypto/10SKIP pass, including these aliases. Both actual translated home-UI cases passed in app434PASS/15FAIL; failures were separate trip viewport/first-name expectations. No alias persistence/auth side effects observed in these checks. Earlier resource deferrals above remain historical. Preview has not yet been refreshed for this later source because the full app gate refused staging.

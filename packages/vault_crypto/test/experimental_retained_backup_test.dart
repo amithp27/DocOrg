@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
+import 'package:vault_core/experimental_reminder_values.dart';
 import 'package:vault_crypto/experimental_backup_archive.dart';
 import 'package:vault_crypto/experimental_backup_inventory.dart';
 import 'package:vault_crypto/experimental_document_import.dart';
@@ -210,6 +211,18 @@ void main() {
       trip: ExperimentalPrivateTrip(
         id: hex(id(9)),
         name: 'Fictional holiday',
+        schedule: ExperimentalTripSchedule(
+          start: ReminderDay(2027, 2, 20),
+          end: ReminderDay(2027, 2, 24),
+          remindBeforeDays: 7,
+        ),
+        tasks: [
+          ExperimentalTripTask(
+            id: hex(id(10)),
+            title: 'Collect fictional visa',
+            reminder: DocumentReminderDraft(date: ReminderDay(2027, 2, 10)),
+          ),
+        ],
         createdAtUtc: DateTime.utc(2026),
         updatedAtUtc: DateTime.utc(2026),
         travelerIds: {'self', 'family'},
@@ -407,6 +420,12 @@ void main() {
       expect(listing.documents.single.name, 'Current policy');
       expect(listing.household!.profile.preferredName, 'Fictional after');
       expect(listing.trips!.trips.single.name, 'Fictional holiday');
+      final trip = listing.trips!.trips.single;
+      expect(trip.schedule!.start, ReminderDay(2027, 2, 20));
+      expect(trip.schedule!.end, ReminderDay(2027, 2, 24));
+      expect(trip.schedule!.remindBeforeDays, 7);
+      expect(trip.tasks.single.title, 'Collect fictional visa');
+      expect(trip.tasks.single.reminder!.date, ReminderDay(2027, 2, 10));
       expect(reopenedPort.storeOpens, [false]);
     } finally {
       await session?.close();

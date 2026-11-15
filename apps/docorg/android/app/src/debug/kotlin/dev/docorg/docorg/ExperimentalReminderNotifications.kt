@@ -42,7 +42,7 @@ internal object ExperimentalReminderDelivery {
 
     private fun read(context: Context): List<ExperimentalReminderRule> {
         val values = JSONArray(preferences(context).getString("rules", "[]"))
-        require(values.length() <= 129)
+        require(values.length() <= 2241)
         return (0 until values.length()).map {
             val item = values.getJSONObject(it)
             ExperimentalReminderRule(item.getString("id"), LocalDate.parse(item.getString("first")), item.getString("repeat"))
@@ -63,7 +63,7 @@ internal object ExperimentalReminderDelivery {
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, delivery.toInstant().toEpochMilli(), pending(context))
     }
     fun replace(context: Context, rules: List<ExperimentalReminderRule>) = synchronized(lock) {
-        require(rules.size <= 129 && rules.map { it.id }.toSet().size == rules.size)
+        require(rules.size <= 2241 && rules.map { it.id }.toSet().size == rules.size)
         val values = JSONArray()
         rules.forEach { values.put(JSONObject().put("id", it.id).put("first", it.first.toString()).put("repeat", it.repeat)) }
         val old = JSONObject(preferences(context).getString("delivered", "{}"))
@@ -145,7 +145,7 @@ internal class ExperimentalReminderNotificationsBridge(
             "replaceSchedule" -> {
                 val rules = try {
                     val values = call.arguments as? List<*> ?: throw IllegalArgumentException()
-                    require(values.size <= 129)
+                    require(values.size <= 2241)
                     values.map { value ->
                         val item = value as? Map<*, *> ?: throw IllegalArgumentException()
                         require(item.keys == setOf("id", "first", "repeat"))

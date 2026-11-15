@@ -431,6 +431,7 @@ Future<void> updateExperimentalPrivateHousehold({
 
 /// Trip metadata and links share the catalog's exact-head publication boundary.
 Future<void> putExperimentalPrivateTrip({
+  bool? phoneNotificationsRequested,
   required SodiumSumo sodium,
   required SecureKey rootKey,
   required Uint8List vaultId,
@@ -447,7 +448,23 @@ Future<void> putExperimentalPrivateTrip({
   registerKeyRevocation: registerKeyRevocation,
   rewrite: (documents, household, trips) => (
     documents: documents,
-    household: household,
+    household: phoneNotificationsRequested == null
+        ? household
+        : (household ??
+                  ExperimentalPrivateHousehold(
+                    profile: ExperimentalPrivateProfile(),
+                  ))
+              .withProfile(
+                (household?.profile ?? ExperimentalPrivateProfile()).copyWith(
+                  preferences:
+                      (household?.profile.preferences ??
+                              ExperimentalUserPreferences())
+                          .copyWith(
+                            phoneNotificationsRequested:
+                                phoneNotificationsRequested,
+                          ),
+                ),
+              ),
     trips: (trips ?? ExperimentalPrivateTrips([])).put(trip),
   ),
 );

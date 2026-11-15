@@ -2,7 +2,7 @@
 """Generate and verify the language slice with one test worker.
 
 Run from the repository root:
-  python3 tools/resource_job.py -- python3 tools/check_localization.py [--search] [--full] [--web]
+  python3 tools/resource_job.py -- python3 tools/check_localization.py [--search] [--planning] [--full] [--web]
 
 Requires the inherited shared resource lease. Updates generated catalogs and
 formats only the owned localization targets; never enables draft languages.
@@ -15,6 +15,7 @@ sys.path.insert(0, str(r / 'tools'))
 from resource_job import inherited_lease_fd
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--search', action='store_true', help='Include portable index/controller and home-search checks')
+parser.add_argument('--planning', action='store_true', help='Include trip planning/persistence/backup checks; with --full run all portable core and crypto tests')
 parser.add_argument('--full', action='store_true', help='Run full app suite with bounded stress and responsive captures')
 parser.add_argument('--web', action='store_true', help='Build and stage the local RAM-only UI review after passing checks')
 args = parser.parse_args()
@@ -48,6 +49,19 @@ if args.search:
  ]
  if not args.full:
   jobs[-1][2].append('test/enrolled_wallet_page_test.dart')
+if args.planning:
+ changed = subprocess.check_output(['git', 'diff', '--name-only'], cwd=r, text=True).splitlines()
+ changed += subprocess.check_output(['git', 'ls-files', '--others', '--exclude-standard'], cwd=r, text=True).splitlines()
+ next(command for name,cwd,command in jobs if name=='format').extend(p for p in changed if p.endswith('.dart'))
+ position = next(i for i,job in enumerate(jobs) if job[0]=='analyze')
+ core_tests = [] if args.full else ['test/experimental_trip_planning_test.dart', 'test/experimental_private_trips_test.dart', 'test/experimental_preferences_test.dart']
+ crypto_tests = [] if args.full else ['test/experimental_document_reminder_crud_test.dart', 'test/experimental_private_trips_test.dart', 'test/experimental_preferences_catalog_test.dart', 'test/experimental_retained_backup_test.dart']
+ jobs[position:position] = [
+  ('core-planning', r/'packages/vault_core', [str(r/'tools/dartw'), 'test', '--concurrency=1', *core_tests]),
+  ('crypto-planning', r/'packages/vault_crypto', [str(r/'tools/dartw'), 'test', '--concurrency=1', *crypto_tests]),
+ ]
+ if not args.full:
+  jobs[-1][2].extend(['test/trip_planning_ui_test.dart', 'test/reminder_workflow_test.dart', 'test/restore_entry_test.dart', 'test/recovery_page_test.dart', 'test/ui_review_host_test.dart'])
 if args.full:
  jobs[-1] = ('app-full', r/'apps/docorg', [str(r/'tools/flutterw'), 'test', '--no-pub', '--concurrency=1'])
 if args.web:
@@ -61,9 +75,11 @@ if args.full:
 # Bind observed checks to actual inputs, including draft/generated files.
 import hashlib
 source_files = []
-for folder in ('apps/docorg/lib', 'apps/docorg/test', 'packages/vault_core/lib', 'packages/vault_crypto/lib'):
+for folder in ('apps/docorg/lib', 'apps/docorg/test', 'packages/vault_core/lib', 'packages/vault_crypto/lib', 'packages/vault_core/test', 'packages/vault_crypto/test'):
  source_files.extend((r/folder).rglob('*.dart'))
 source_files.extend((r/'apps/docorg/lib/l10n/catalogs').glob('*.arb'))
+source_files.extend((r/'apps/docorg/android/app/src/debug').rglob('*.kt'))
+source_files.append(r/'tools/fixtures/ExperimentalReminderScheduleTest.java')
 source_files.extend([r/'apps/docorg/l10n.yaml', r/'apps/docorg/pubspec.yaml', r/'apps/docorg/pubspec.lock', r/'apps/docorg/assets/fonts/manifest.json'])
 def source_receipt(name):
  hashes={str(p.relative_to(r)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(source_files) if p.is_file()}

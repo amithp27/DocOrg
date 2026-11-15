@@ -551,7 +551,15 @@ void main() {
         (w) => w is DocSafePerson && w.personId == 'family',
       );
       await visible(t, face);
-      expect(find.text('Fictional Member'), findsOneWidget);
+      expect(
+        find.descendant(of: face, matching: find.text('Fictional')),
+        findsOneWidget,
+      );
+      expect(find.text('Fictional Member'), findsNothing);
+      expect(
+        wallet.reviewedListing!.household!.members.single.name,
+        'Fictional Member',
+      );
       final edit = find.byTooltip('Edit family member'),
           remove = find.byTooltip('Remove family member');
       expect(t.getTopLeft(edit).dx, greaterThan(t.getTopRight(face).dx));
@@ -767,6 +775,7 @@ void main() {
       final context = t.element(find.byKey(const ValueKey('trip-person-self')));
       expect(person.nameColor, Theme.of(context).colorScheme.primary);
       expect(person.size, 36);
+      await visible(t, find.byTooltip('Add documents to trip').hitTestable());
       final add = t.widget<DocSafeIconAction>(
         find.byWidgetPredicate(
           (w) => w is DocSafeIconAction && w.tooltip == 'Add documents to trip',

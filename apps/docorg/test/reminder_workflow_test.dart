@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_core/experimental_private_trips.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
@@ -54,6 +55,88 @@ void main() {
         reviewedHead: wallet.reviewedListing!.head,
         action: wallet.beginAction(),
       );
+
+  test(
+    'document/trip/task deletion removes only their own reminder rules',
+    () async {
+      final doc = wallet.reviewedListing!.documents.single;
+      final identity = hex(doc.documentId); // Deliberately collide domain IDs.
+      await setPreferences(
+        ExperimentalUserPreferences(
+          phoneNotificationsRequested: true,
+          expiryReminders: [
+            DocumentExpiryReminder(
+              documentId: identity,
+              sourceAssetIds: doc.payloadIds.map(hex),
+              expiresOn: ReminderDay(2027, 1, 1),
+            ),
+          ],
+        ),
+      );
+      final task = ExperimentalTripTask(
+        id: identity,
+        title: 'Fictional visa',
+        reminder: DocumentReminderDraft(
+          date: ReminderDay(2027, 1, 1),
+          leadDays: 0,
+        ),
+      );
+      var trip = ExperimentalPrivateTrip(
+        id: identity,
+        name: 'Fictional trip',
+        createdAtUtc: DateTime.utc(2026),
+        updatedAtUtc: DateTime.utc(2026),
+        documentIds: {identity},
+        schedule: ExperimentalTripSchedule(
+          start: ReminderDay(2027, 1, 3),
+          remindBeforeDays: 1,
+        ),
+        tasks: [task],
+      );
+      Future<void> put() => wallet.putTrip(
+        trip: trip,
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      await put();
+      expect(
+        docSafeNotificationRules(wallet.reviewedListing!)
+            .map((r) => r['id'])
+            .toSet(),
+        {identity, 'trip:$identity', 'task:$identity:$identity'},
+      );
+      await wallet.deleteDocument(
+        documentId: doc.documentId,
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      trip = wallet.reviewedListing!.trips!.trips.single;
+      expect(trip.documentIds, isEmpty);
+      expect(trip.tasks.single.title, task.title);
+      expect(docSafeNotificationRules(wallet.reviewedListing!).length, 2);
+      trip = trip.copyWith(tasks: [task.copyWith(completed: true)]);
+      await put();
+      expect(
+        docSafeNotificationRules(wallet.reviewedListing!).single['id'],
+        'trip:$identity',
+      );
+      trip = trip.copyWith(tasks: [task]);
+      await put();
+      expect(docSafeNotificationRules(wallet.reviewedListing!).length, 2);
+      trip = trip.copyWith(tasks: []);
+      await put();
+      expect(docSafeNotificationRules(wallet.reviewedListing!).length, 1);
+      await wallet.deleteTrip(
+        tripId: trip.id,
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      expect(docSafeNotificationRules(wallet.reviewedListing!), isEmpty);
+      await wallet.lock();
+      await wallet.unlock();
+      expect(docSafeNotificationRules(wallet.reviewedListing!), isEmpty);
+    },
+  );
 
   test('notification projection is off by default, minimal, and excludes replaced/disabled sources', () async {
     expect(docSafeNotificationRules(wallet.reviewedListing!), isEmpty);

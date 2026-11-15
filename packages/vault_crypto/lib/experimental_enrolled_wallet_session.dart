@@ -503,11 +503,13 @@ final class ExperimentalEnrolledWalletSession {
 
   Future<void> putTrip({
     required ExperimentalPrivateTrip trip,
+    bool? phoneNotificationsRequested,
     required Uint8List reviewedHead,
   }) {
     final head = Uint8List.fromList(reviewedHead);
     return _run(
       () => putExperimentalPrivateTrip(
+        phoneNotificationsRequested: phoneNotificationsRequested,
         sodium: _sodium,
         rootKey: _root,
         vaultId: _vault,

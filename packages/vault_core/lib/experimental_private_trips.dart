@@ -4,6 +4,128 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'experimental_reminder_values.dart';
+
+/// Optional calendar dates. A return date and notification are never required.
+final class ExperimentalTripSchedule {
+  ExperimentalTripSchedule({
+    required this.start,
+    this.end,
+    this.remindBeforeDays,
+  }) {
+    if ((end != null && end!.compareTo(start) < 0) ||
+        (remindBeforeDays != null &&
+            !const {0, 1, 7, 30, 90}.contains(remindBeforeDays))) {
+      throw ArgumentError('Invalid trip dates or advance notice');
+    }
+    if (remindBeforeDays != null) start.addDays(-remindBeforeDays!);
+  }
+  final ReminderDay start;
+  final ReminderDay? end;
+  final int? remindBeforeDays;
+  ReminderDay? get reminderDay =>
+      remindBeforeDays == null ? null : start.addDays(-remindBeforeDays!);
+  Map<String, Object?> toJson() => {
+    'start': start.toString(),
+    'end': end?.toString(),
+    'lead': remindBeforeDays,
+  };
+  factory ExperimentalTripSchedule.fromJson(Map value) {
+    if (value.length != 3 ||
+        !value.keys.toSet().containsAll({'start', 'end', 'lead'}) ||
+        value['start'] is! String ||
+        (value['end'] != null && value['end'] is! String) ||
+        (value['lead'] != null && value['lead'] is! int))
+      throw const FormatException('Trip date fields');
+    return ExperimentalTripSchedule(
+      start: ReminderDay.parse(value['start'] as String),
+      end: value['end'] == null
+          ? null
+          : ReminderDay.parse(value['end'] as String),
+      remindBeforeDays: value['lead'] as int?,
+    );
+  }
+}
+
+/// A trip preparation item; it has no file/identity relationship of its own.
+final class ExperimentalTripTask {
+  ExperimentalTripTask({
+    required String id,
+    required String title,
+    this.completed = false,
+    this.reminder,
+  }) : id = _id(id),
+       title = title.trim() {
+    if (!_text(this.title, 120)) throw ArgumentError('Task title bounds');
+  }
+  final String id, title;
+  final bool completed;
+  final DocumentReminderDraft? reminder;
+  ExperimentalTripTask copyWith({
+    String? title,
+    bool? completed,
+    DocumentReminderDraft? reminder,
+    bool clearReminder = false,
+  }) => ExperimentalTripTask(
+    id: id,
+    title: title ?? this.title,
+    completed: completed ?? this.completed,
+    reminder: clearReminder ? null : reminder ?? this.reminder,
+  );
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'done': completed,
+    'reminder': reminder == null
+        ? null
+        : {
+            'date': reminder!.date.toString(),
+            'lead': reminder!.leadDays,
+            'repeat': reminder!.repeat.name,
+            'enabled': reminder!.enabled,
+          },
+  };
+  factory ExperimentalTripTask.fromJson(Map value) {
+    if (value.length != 4 ||
+        !value.keys.toSet().containsAll({'id', 'title', 'done', 'reminder'}) ||
+        value['id'] is! String ||
+        value['title'] is! String ||
+        value['done'] is! bool) {
+      throw const FormatException('Task fields');
+    }
+    final raw = value['reminder'];
+    DocumentReminderDraft? reminder;
+    if (raw != null) {
+      if (raw is! Map ||
+          raw.length != 4 ||
+          !raw.keys.toSet().containsAll({
+            'date',
+            'lead',
+            'repeat',
+            'enabled',
+          }) ||
+          raw['date'] is! String ||
+          raw['lead'] is! int ||
+          raw['repeat'] is! String ||
+          raw['enabled'] is! bool) {
+        throw const FormatException('Task reminder fields');
+      }
+      reminder = DocumentReminderDraft(
+        date: ReminderDay.parse(raw['date'] as String),
+        leadDays: raw['lead'] as int,
+        repeat: ExpiryReminderRepeat.values.byName(raw['repeat'] as String),
+        enabled: raw['enabled'] as bool,
+      );
+    }
+    return ExperimentalTripTask(
+      id: value['id'] as String,
+      title: value['title'] as String,
+      completed: value['done'] as bool,
+      reminder: reminder,
+    );
+  }
+}
+
 String _id(String value) {
   if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(value) ||
       value == '00000000000000000000000000000000') {
@@ -33,17 +155,23 @@ final class ExperimentalPrivateTrip {
     this.isFolder = false,
     Set<String> travelerIds = const {},
     Set<String> documentIds = const {},
+    this.schedule,
+    Iterable<ExperimentalTripTask> tasks = const [],
   }) : id = _id(id),
        name = name.trim(),
        travelerIds = Set.unmodifiable(travelerIds),
-       documentIds = Set.unmodifiable(documentIds) {
+       documentIds = Set.unmodifiable(documentIds),
+       tasks = List.unmodifiable(tasks.take(maxTasks + 1)) {
     if (!_text(this.name, 120) ||
         !_time(createdAtUtc) ||
         !_time(updatedAtUtc) ||
         updatedAtUtc.isBefore(createdAtUtc) ||
         travelerIds.length > 32 ||
         travelerIds.any((value) => !_text(value, 128)) ||
-        documentIds.length > 128) {
+        documentIds.length > 128 ||
+        this.tasks.length > maxTasks ||
+        this.tasks.map((t) => t.id).toSet().length != this.tasks.length ||
+        (isFolder && (schedule != null || this.tasks.isNotEmpty))) {
       throw ArgumentError('Trip metadata bounds');
     }
     for (final value in documentIds) {
@@ -54,6 +182,30 @@ final class ExperimentalPrivateTrip {
   final bool isFolder;
   final DateTime createdAtUtc, updatedAtUtc;
   final Set<String> travelerIds, documentIds;
+  static const maxTasks = 32;
+  final ExperimentalTripSchedule? schedule;
+  final List<ExperimentalTripTask> tasks;
+  bool get hasPlanning => schedule != null || tasks.isNotEmpty;
+
+  ExperimentalPrivateTrip copyWith({
+    String? name,
+    DateTime? updatedAtUtc,
+    Set<String>? travelerIds,
+    Set<String>? documentIds,
+    ExperimentalTripSchedule? schedule,
+    bool clearSchedule = false,
+    Iterable<ExperimentalTripTask>? tasks,
+  }) => ExperimentalPrivateTrip(
+    id: id,
+    isFolder: isFolder,
+    name: name ?? this.name,
+    createdAtUtc: createdAtUtc,
+    updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+    travelerIds: travelerIds ?? this.travelerIds,
+    documentIds: documentIds ?? this.documentIds,
+    schedule: clearSchedule ? null : schedule ?? this.schedule,
+    tasks: tasks ?? this.tasks,
+  );
 
   Map<String, Object> toJson() => {
     'id': id,
@@ -63,6 +215,8 @@ final class ExperimentalPrivateTrip {
     'travelers': travelerIds.toList()..sort(),
     'documents': documentIds.toList()..sort(),
     if (isFolder) 'folder': true,
+    if (schedule != null) 'schedule': schedule!.toJson(),
+    if (tasks.isNotEmpty) 'tasks': [for (final task in tasks) task.toJson()],
   };
 }
 
@@ -117,6 +271,8 @@ final class ExperimentalPrivateTrips {
               : changedAtUtc,
           travelerIds: trip.travelerIds,
           documentIds: trip.documentIds.difference({id}),
+          schedule: trip.schedule,
+          tasks: trip.tasks,
         ),
   ]);
 
@@ -137,7 +293,11 @@ final class ExperimentalPrivateTrips {
     final bytes = Uint8List.fromList(
       utf8.encode(
         jsonEncode({
-          'version': trips.any((trip) => trip.isFolder) ? 2 : 1,
+          'version': trips.any((trip) => trip.hasPlanning)
+              ? 3
+              : trips.any((trip) => trip.isFolder)
+              ? 2
+              : 1,
           'trips': [for (final trip in ordered) trip.toJson()],
         }),
       ),
@@ -154,7 +314,7 @@ final class ExperimentalPrivateTrips {
       final root = jsonDecode(utf8.decode(bytes, allowMalformed: false));
       if (root is! Map ||
           root.length != 2 ||
-          ![1, 2].contains(root['version']) ||
+          ![1, 2, 3].contains(root['version']) ||
           root['trips'] is! List ||
           (root['trips'] as List).length > maxTrips)
         throw const FormatException('Unsupported trip registry');
@@ -171,10 +331,27 @@ final class ExperimentalPrivateTrips {
         for (final raw in root['trips'] as List)
           () {
             if (raw is! Map ||
-                (raw.length != 6 &&
-                    !(root['version'] == 2 &&
-                        raw.length == 7 &&
-                        raw['folder'] == true)) ||
+                !raw.keys.toSet().containsAll({
+                  'id',
+                  'name',
+                  'created',
+                  'updated',
+                  'travelers',
+                  'documents',
+                }) ||
+                !raw.keys.every(
+                  {
+                    'id',
+                    'name',
+                    'created',
+                    'updated',
+                    'travelers',
+                    'documents',
+                    if (root['version'] != 1) 'folder',
+                    if (root['version'] == 3) ...['schedule', 'tasks'],
+                  }.contains,
+                ) ||
+                (raw.containsKey('folder') && raw['folder'] != true) ||
                 raw['id'] is! String ||
                 raw['name'] is! String ||
                 raw['created'] is! int ||
@@ -194,6 +371,14 @@ final class ExperimentalPrivateTrips {
               ),
               travelerIds: strings(raw['travelers']),
               documentIds: strings(raw['documents']),
+              schedule: raw.containsKey('schedule')
+                  ? ExperimentalTripSchedule.fromJson(raw['schedule'] as Map)
+                  : null,
+              tasks: raw.containsKey('tasks')
+                  ? (raw['tasks'] as List).map(
+                      (t) => ExperimentalTripTask.fromJson(t as Map),
+                    )
+                  : const [],
             );
           }(),
       ]);
@@ -207,6 +392,8 @@ final class ExperimentalPrivateTrips {
       return result;
     } on ArgumentError {
       throw const FormatException('Invalid trip metadata');
+    } on TypeError {
+      throw const FormatException('Invalid trip field types');
     }
   }
 }

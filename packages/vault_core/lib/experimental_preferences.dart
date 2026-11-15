@@ -11,7 +11,7 @@ enum PreferredDocumentSort { newestFirst, oldestFirst }
 
 enum BackupReminderFrequency { off, weekly, monthly }
 
-/// Explicit types only: PAN/Aadhar/property are not assumed to expire.
+/// PAN/Aadhar have no assumed expiry; travel/custom/property use opt-in due dates.
 bool mayOfferExpiryReminder(ExperimentalDocumentKind kind) =>
     kind.supportsDocumentReminder;
 

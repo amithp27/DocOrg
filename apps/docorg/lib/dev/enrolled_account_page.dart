@@ -62,6 +62,22 @@ class ExperimentalEnrolledAccountPage extends StatefulWidget {
 
 class _AccountState extends State<ExperimentalEnrolledAccountPage>
     with WidgetsBindingObserver {
+  bool _returnToLocalAfterSignIn = false;
+
+  void returnToProfile() {
+    if (widget.account.isPending) {
+      _returnToLocalAfterSignIn = true;
+      widget.account.clearLocalSession();
+      setState(() => error = 'Returning to your profile…');
+      return;
+    }
+    if (widget.account.needsProviderSignOut) {
+      Navigator.pop(context);
+      return;
+    }
+    skipLogin();
+  }
+
   bool? _phonePermission;
   bool _changingNotifications = false;
   Future<void> refreshPhonePermission() async {
@@ -255,13 +271,19 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
         if (outcome == ExperimentalSignInOutcome.signedIn) {
           _load();
         } else if (outcome == ExperimentalSignInOutcome.cancelled) {
-          error = 'Sign-in cancelled. Try again or skip login.';
+          error = 'Sign-in cancelled. Try again or return to your profile.';
         }
       }
     } catch (_) {
       if (mounted) error = 'Sign-in could not be completed. Try again.';
     } finally {
-      if (mounted) setState(() => pending = false);
+      if (mounted) {
+        setState(() => pending = false);
+        if (_returnToLocalAfterSignIn && !widget.account.isPending) {
+          _returnToLocalAfterSignIn = false;
+          returnToProfile();
+        }
+      }
     }
   }
 
@@ -928,9 +950,15 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
   Widget build(BuildContext context) {
     final signedIn = widget.account.canAccessProfile;
     return PopScope(
-      canPop: (!dirty && !pending) || !current,
+      canPop: signedIn && ((!dirty && !pending) || !current),
       onPopInvokedWithResult: (didPop, result) async {
-        if (!didPop) await confirmLeave();
+        if (!didPop) {
+          if (!signedIn) {
+            returnToProfile();
+          } else {
+            await confirmLeave();
+          }
+        }
       },
       child: Scaffold(
         bottomNavigationBar: widget.initialSetup
@@ -953,7 +981,8 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
             : null,
         appBar: AppBar(
           automaticallyImplyLeading: !widget.initialSetup,
-          title: DocSafeText(signedIn ? 'Profile' : 'User'),
+          leading: signedIn ? null : BackButton(onPressed: returnToProfile),
+          title: DocSafeText(signedIn ? 'Profile' : 'Sign in'),
         ),
         body: Center(
           child: ConstrainedBox(
@@ -1007,14 +1036,6 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                                 ? null
                                 : () => signIn(widget.adapters[provider]!),
                           ),
-                        DocSafeActionCard(
-                          icon: Icons.settings_backup_restore_rounded,
-                          label: 'Recovery',
-                          tooltip: 'Backup & recovery',
-                          onPressed: pending || widget.account.isPending
-                              ? null
-                              : openRecovery,
-                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -1024,20 +1045,6 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                         textAlign: TextAlign.center,
                         style: TextStyle(color: muted),
                       ),
-                    const SizedBox(height: 12),
-                    Center(
-                      child: TextButton.icon(
-                        key: const ValueKey('skipLogin'),
-                        onPressed:
-                            pending ||
-                                widget.account.isPending ||
-                                widget.account.needsProviderSignOut
-                            ? null
-                            : skipLogin,
-                        icon: const Icon(Icons.phone_android_outlined),
-                        label: const DocSafeText('Skip login'),
-                      ),
-                    ),
                   ] else if (!current || household == null) ...[
                     const DocSafeText(
                       'Unlock your wallet to open your private profile.',
@@ -1050,6 +1057,20 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                         tooltip: 'Unlock private profile',
                         onPressed: pending ? null : unlock,
                       ),
+                    ),
+                    const SizedBox(height: 24),
+                    DocSafePreferencesSection(
+                      children: [
+                        ListTile(
+                          key: const ValueKey('preference-recovery'),
+                          leading: const Icon(
+                            Icons.settings_backup_restore_rounded,
+                          ),
+                          title: const DocSafeText('Backup & recovery'),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: pending ? null : openRecovery,
+                        ),
+                      ],
                     ),
                   ] else ...[
                     if (widget.account.isLocalOnly) ...[
@@ -1188,15 +1209,23 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                               DocSafePerson(
                                 wallet: widget.wallet,
                                 personId: person.id,
-                                name: person.name,
+                                name: person.name
+                                    .trim()
+                                    .split(RegExp(r'\s+'))
+                                    .first,
                                 onTap:
                                     pending ||
                                         dirty ||
                                         (!hasPhoto(person.id) &&
                                             widget.uploadPhoto == null)
                                     ? null
-                                    : () =>
-                                          previewPhoto(person.id, person.name),
+                                    : () => previewPhoto(
+                                        person.id,
+                                        person.name
+                                            .trim()
+                                            .split(RegExp(r'\s+'))
+                                            .first,
+                                      ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -1356,6 +1385,18 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                           ),
                           onTap: pending || dirty ? null : chooseDefaultSort,
                         ),
+                        ListTile(
+                          key: const ValueKey('preference-recovery'),
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(
+                            Icons.settings_backup_restore_rounded,
+                          ),
+                          title: const DocSafeText('Backup & recovery'),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: pending || widget.account.isPending
+                              ? null
+                              : openRecovery,
+                        ),
                         const SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: DocSafeText('Save to cloud'),
@@ -1365,30 +1406,6 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                       ],
                     ),
                   ],
-                  if (signedIn)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: DocSafeIconAction(
-                        icon: Icons.settings_backup_restore_rounded,
-                        label: 'Recovery',
-                        tooltip: 'Backup & recovery',
-                        onPressed: pending || widget.account.isPending
-                            ? null
-                            : () => Navigator.push<void>(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ExperimentalRecoveryPage(
-                                    wallet: widget.wallet,
-                                    workflowLocking: widget.workflowLocking,
-                                    revision: widget.revision,
-                                    services: widget.recoveryServices,
-                                    authenticationOwnsFocus:
-                                        widget.authenticationOwnsFocus,
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ),
                   const SizedBox(height: 20),
                   if (signedIn || widget.account.needsProviderSignOut) ...[
                     const SizedBox(height: 24),

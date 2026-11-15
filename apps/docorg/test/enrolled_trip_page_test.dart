@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_core/experimental_private_trips.dart';
+import 'package:vault_core/experimental_reminder_values.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
@@ -68,6 +70,95 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'task autosave keeps the sheet open; document access and member removal still work',
+    (tester) async {
+      final stay = wallet.documents.singleWhere(
+        (doc) => doc.kind == ExperimentalDocumentKind.stays,
+      );
+      final task = ExperimentalTripTask(
+        id: 'dddddddddddddddddddddddddddddd02',
+        title: 'Collect visa',
+      );
+      final trip = ExperimentalPrivateTrip(
+        id: 'dddddddddddddddddddddddddddddd01',
+        name: 'Quiet trip',
+        createdAtUtc: DateTime.utc(2026),
+        updatedAtUtc: DateTime.utc(2026),
+        travelerIds: {'self', 'family'},
+        documentIds: {
+          stay.documentId
+              .map((b) => b.toRadixString(16).padLeft(2, '0'))
+              .join(),
+        },
+        schedule: ExperimentalTripSchedule(start: ReminderDay(2027, 1, 4)),
+        tasks: [task],
+      );
+      await wallet.putTrip(
+        trip: trip,
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      await tester.pumpWidget(
+        DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quiet trip'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('open-trip-tasks')));
+      await tester.tap(find.byKey(const ValueKey('open-trip-tasks')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('complete-task-${task.id}')));
+      await tester.pumpAndSettle();
+      expect(
+        wallet.reviewedListing!.trips!.trips.single.tasks.single.completed,
+        isTrue,
+      );
+      expect(find.byKey(const ValueKey('trip-tasks-sheet')), findsOneWidget);
+      expect(find.text('Wallet locked'), findsNothing);
+      await tester.drag(
+        find.byKey(const ValueKey('trip-tasks-sheet')),
+        const Offset(0, 650),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Fictional Stay').hitTestable(),
+        140,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Fictional Stay'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Edit document name'), findsOneWidget);
+      await tester.tap(find.byType(BackButton).first);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byTooltip('Edit trip').hitTestable(),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byTooltip('Edit trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tripTravelers')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byTooltip('Manage trip members'));
+      await tester.tap(find.byTooltip('Manage trip members'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(CheckboxListTile, 'Fictional traveler'),
+      );
+      await tester.tap(find.byTooltip('Save trip members'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Save trip'));
+      await tester.pumpAndSettle();
+      final saved = wallet.reviewedListing!.trips!.trips.single;
+      expect(saved.travelerIds, {'self'});
+      expect(saved.schedule!.start, ReminderDay(2027, 1, 4));
+      expect(saved.tasks.single.completed, isTrue);
+      expect(wallet.reviewedListing!.documents.length, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('trip Save remains above the keyboard and publishes the draft', (
     tester,
   ) async {
@@ -103,7 +194,7 @@ void main() {
         'Fictional trip draft',
       );
       await tester.scrollUntilVisible(
-        find.byTooltip('Filter document type'),
+        find.byTooltip('Filter document type').hitTestable(),
         160,
         scrollable: find.byType(Scrollable).first,
       );
@@ -125,6 +216,11 @@ void main() {
         find.widgetWithText(CheckedPopupMenuItem<String>, 'Stays'),
       );
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.widgetWithText(CheckboxListTile, 'Fictional Stay').hitTestable(),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(
         find.widgetWithText(CheckboxListTile, 'Fictional Stay'),
         findsOneWidget,
@@ -169,7 +265,7 @@ void main() {
       }
       await show(tester);
       await tester.scrollUntilVisible(
-        find.byTooltip('Filter document type'),
+        find.byTooltip('Filter document type').hitTestable(),
         160,
         scrollable: find.byType(Scrollable).first,
       );
@@ -338,7 +434,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(wallet.reviewedListing!.trips!.trips.single.documentIds.length, 1);
       expect(wallet.reviewedListing!.documents.length, 2);
+      await tester.scrollUntilVisible(
+        find.text('Fictional Stay'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Fictional Stay'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('tripTravelers')),
+        -160,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byKey(const ValueKey('tripTravelers')));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Manage trip members'));

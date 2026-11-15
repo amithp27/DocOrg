@@ -192,7 +192,7 @@ void main() {
           'Source holiday',
         );
         await tester.scrollUntilVisible(
-          find.byTooltip('Add documents to trip'),
+          find.byTooltip('Add documents to trip').hitTestable(),
           160,
           scrollable: find.byType(Scrollable).first,
         );
@@ -219,6 +219,11 @@ void main() {
         final trip = wallet.reviewedListing!.trips!.trips.single;
         expect(trip.name, 'Source holiday');
         expect(trip.documentIds.length, 1);
+        await tester.scrollUntilVisible(
+          find.text('Fictional trip image'),
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('Fictional trip image'), findsOneWidget);
         expect(find.byTooltip('Add documents to trip'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -237,7 +242,7 @@ void main() {
         'Cancelled source holiday',
       );
       await tester.scrollUntilVisible(
-        find.byTooltip('Add documents to trip'),
+        find.byTooltip('Add documents to trip').hitTestable(),
         160,
         scrollable: find.byType(Scrollable).first,
       );
@@ -345,6 +350,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Linked holiday'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(document.name).hitTestable(),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text(document.name));
       await tester.pumpAndSettle();
       if (mutation == 'replace') {
@@ -382,6 +392,11 @@ void main() {
       } else {
         expect(wallet.documents.single.documentId, document.documentId);
         expect(wallet.reviewedListing!.trips!.trips.single.documentIds, {id});
+        await tester.scrollUntilVisible(
+          find.text(wallet.documents.single.name),
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text(wallet.documents.single.name), findsOneWidget);
       }
       expect(tester.takeException(), isNull);

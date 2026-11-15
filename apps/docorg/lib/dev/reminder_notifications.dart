@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_reminder_schedule.dart';
+import 'package:vault_core/experimental_private_trips.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
 
 String _hex(Uint8List value) =>
@@ -56,6 +57,25 @@ List<Map<String, String>> docSafeNotificationRules(
       'first': reminder.expiresOn.addDays(-reminder.leadDays).toString(),
       'repeat': reminder.repeat.name,
     });
+  }
+  for (final trip in listing.trips?.trips ?? <ExperimentalPrivateTrip>[]) {
+    final day = trip.schedule?.reminderDay;
+    if (day != null) {
+      rules.add({
+        'id': 'trip:${trip.id}',
+        'first': day.toString(),
+        'repeat': 'once',
+      });
+    }
+    for (final task in trip.tasks) {
+      final reminder = task.reminder;
+      if (task.completed || reminder == null || !reminder.enabled) continue;
+      rules.add({
+        'id': 'task:${trip.id}:${task.id}',
+        'first': reminder.date.addDays(-reminder.leadDays).toString(),
+        'repeat': reminder.repeat.name,
+      });
+    }
   }
   return List.unmodifiable(rules);
 }

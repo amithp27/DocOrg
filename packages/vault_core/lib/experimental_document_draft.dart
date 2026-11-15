@@ -76,6 +76,12 @@ extension ExperimentalDocumentKindPolicy on ExperimentalDocumentKind {
     ExperimentalDocumentKind.insurance,
     ExperimentalDocumentKind.workOrEducationId,
     ExperimentalDocumentKind.vehicleRegistration,
+    ExperimentalDocumentKind.flights,
+    ExperimentalDocumentKind.stays,
+    ExperimentalDocumentKind.cabsRentals,
+    ExperimentalDocumentKind.travelDocument,
+    ExperimentalDocumentKind.property,
+    ExperimentalDocumentKind.custom,
   }.contains(this);
   bool get usesRenewalReminder =>
       this == ExperimentalDocumentKind.insurance ||

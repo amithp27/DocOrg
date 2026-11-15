@@ -452,5 +452,16 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 ### Indexed-home language search — implementation pending checks
 
 - [x] Source: bounded immutable public type aliases in portable records; session-only controller label configuration; after-frame locale binding; custom saved type text unchanged.
-- [ ] Run prepared core/controller/home-UI tests and analyzer: `python3 tools/resource_job.py -- python3 tools/check_localization.py --search`. All attempts memory-deferred; no alias tests executed. Earlier443PASS/web preview remains scoped to554c957.
-- [ ] After focused checks pass, full integration/stress and web refresh for the new aliases. Current memory level2 is outside guard; no other project stopped or guard weakened. [Details](localized-home-search-2026-11-15.md).
+- [x] Run portable index/controller checks and analyzer: `python3 tools/resource_job.py -- python3 tools/check_localization.py --search`. Portable index/controller and analyzerPASS in115201; broader UI batch69PASS/2 stale profile expectations updated. Full integrated gate still pending. Earlier443PASS/web preview remains scoped to554c957.
+- [x] Aliases pass full core/crypto/home UI integration;449 app tests/stress/36renders and web/staging/localhostHTTP200PASS in124951. No other project stopped or guard weakened. [Details](localized-home-search-2026-11-15.md).
+
+
+### Trip dates, Tasks and contextual reminders — active slice
+
+- [x] Product/engineering/UX/UI assessment and PLAN01–PLAN11 acceptance/impact map: [planning report](trip-planning-2026-11-15.md). No independent-review claim.
+- [x] Source: optional calendar dates/start reminder, trip task CRUD/completion/reminders,60% expandable sheet, member removal, first-name profile captions, Recovery under Preferences and Back from cloud to profile.
+- [x] Source: contextual reminders for travel/Property/Custom; atomic namespaced reminder projection and deletion/completion coverage. Old formats remain unchanged without new data; new semantics use catalogV9/registryV3.
+- [x] Full168core/749cryptoPASS (10opt-inSKIP); corrected102UI PASS/1stress opt-inSKIP followed by449appPASS with stress/36renders. Earlier failed receipts retained; link/data assertions preserved.
+- [x] Planning backup/fresh-enrollment restore, reduced-motion/source, narrow/large-text/keyboard/revocation checks and full one-worker core/crypto/app stress/web gate pass. Native compilation/namespace fixture is still pending. Guarded command: `python3 tools/resource_job.py -- python3 tools/check_localization.py --planning --full --web`.
+- [x] Generated423-message catalogs synchronized; inspected390/1280px task sheet and390px editor/trip renders. Latest localhost fictional reminders staged;HTTP200/no-store verified. Hindi/Malayalam remain disabled drafts.
+- [ ] Final native notification delivery/permission/reboot/time-zone/phone workflow checks, only when phone is available. Cleanup from prior window first. No new APK requested.

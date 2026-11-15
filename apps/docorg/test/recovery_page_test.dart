@@ -205,12 +205,18 @@ void main() {
     await tester.tap(find.byTooltip('User'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.byTooltip('Backup & recovery').hitTestable(),
+      find.text('Preferences').hitTestable(),
       100,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.tap(find.text('Preferences'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Backup & recovery').hitTestable());
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('preference-recovery')).hitTestable(),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey('preference-recovery')));
     await tester.pumpAndSettle();
   }
 

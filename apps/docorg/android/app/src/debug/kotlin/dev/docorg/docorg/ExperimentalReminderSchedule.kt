@@ -6,7 +6,7 @@ import java.time.temporal.ChronoUnit
 /** Calendar arithmetic, separately testable without Android or wallet access. */
 internal data class ExperimentalReminderRule(val id: String, val first: LocalDate, val repeat: String) {
     init {
-        require(id == "backup" || Regex("^[0-9a-f]{32}$").matches(id))
+        require(id == "backup" || Regex("^(?:[0-9a-f]{32}|trip:[0-9a-f]{32}|task:[0-9a-f]{32}:[0-9a-f]{32})$").matches(id))
         require(first.year in 1..9999)
         require(repeat in setOf("once", "daily", "weekly", "monthly"))
     }

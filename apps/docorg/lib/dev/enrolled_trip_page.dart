@@ -16,6 +16,8 @@ import 'package:vault_crypto/experimental_wallet_intake.dart';
 
 import 'trip_document_picker.dart';
 import 'profile_photos.dart';
+import 'reminder_notifications.dart';
+import '../widgets/trip_planning_section.dart';
 
 import '../widgets/document_kind_icon.dart';
 import '../widgets/document_kind_label.dart';
@@ -54,7 +56,8 @@ class ExperimentalEnrolledTripPage extends StatefulWidget {
   });
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
-  final Future<void> Function(ExperimentalStoredDocument) openDocument;
+  final Future<void> Function(ExperimentalStoredDocument, Uint8List)
+  openDocument;
   final ExperimentalPrivateTrip? trip;
   final bool canUpload, folder;
   final Set<String> initialDocumentIds;
@@ -63,8 +66,8 @@ class ExperimentalEnrolledTripPage extends StatefulWidget {
 }
 
 class _TripState extends State<ExperimentalEnrolledTripPage> {
-  late final ExperimentalWalletAction scope;
-  late final Uint8List head;
+  late ExperimentalWalletAction scope;
+  late Uint8List head;
   late final String tripId;
   late final DateTime created;
   final name = TextEditingController(), search = TextEditingController();
@@ -72,6 +75,10 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
   Map<String, String> people = {};
   List<ExperimentalStoredDocument> available = [];
   bool editing = false, dirty = false, pending = false, revoked = false;
+  bool _publishing = false, _requestPhoneOnSave = false;
+  ExperimentalTripSchedule? schedule;
+  List<ExperimentalTripTask> tasks = [];
+  late DateTime _updated;
   String? error;
   String? typeFilter;
   String? personFilter;
@@ -96,6 +103,9 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     people.putIfAbsent('self', () => 'Myself');
     final old = widget.trip;
     created = old?.createdAtUtc ?? DateTime.now().toUtc();
+    _updated = old?.updatedAtUtc ?? created;
+    schedule = old?.schedule;
+    tasks = [...?old?.tasks];
     final random = Random.secure();
     tripId =
         old?.id ??
@@ -111,12 +121,21 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
   }
 
   void changed() {
+    if (_publishing &&
+        widget.wallet.isCurrentAction(scope) &&
+        (widget.wallet.phase == ExperimentalWalletPhase.ready ||
+            widget.wallet.phase == ExperimentalWalletPhase.working)) {
+      if (mounted) setState(() {});
+      return;
+    }
     if (!current) {
       revoked = true;
       name.clear();
       search.clear();
       travelers.clear();
       documents.clear();
+      schedule = null;
+      tasks = [];
       people = {};
       available = [];
       dirty = false;
@@ -182,6 +201,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
 
   Future<void> save({
     bool reopen = false,
+    bool stayOpen = false,
     ExperimentalIntakeRoute? source,
   }) async {
     if (!current || pending) return;
@@ -189,7 +209,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     if (!mounted || !current || pending) return;
     try {
       final now = DateTime.now().toUtc();
-      final previous = widget.trip?.updatedAtUtc ?? created;
+      final previous = _updated;
       final value = ExperimentalPrivateTrip(
         id: tripId,
         isFolder: isFolder,
@@ -198,29 +218,124 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         updatedAtUtc: now.isBefore(previous) ? previous : now,
         travelerIds: travelers,
         documentIds: documents,
+        schedule: schedule,
+        tasks: tasks,
       );
+      // Reject prototype metadata limits before beginning a storage mutation or
+      // requesting permission. No saved state is changed by this preflight.
+      final checked =
+          (widget.wallet.reviewedListing!.trips ?? ExperimentalPrivateTrips([]))
+              .put(value)
+              .encode();
+      checked.fillRange(0, checked.length, 0);
       setState(() => pending = true);
+      bool? phone;
+      Set<String> reminderSignatures(ExperimentalPrivateTrip? trip) => {
+        if (trip?.schedule?.reminderDay != null)
+          'trip:${trip!.schedule!.reminderDay}',
+        for (final task in trip?.tasks ?? <ExperimentalTripTask>[])
+          if (!task.completed && task.reminder?.enabled == true)
+            'task:${task.id}:${task.reminder!.date}:${task.reminder!.leadDays}:${task.reminder!.repeat.name}',
+      };
+      final oldTrip = widget.wallet.reviewedListing!.trips?.trips
+          .where((t) => t.id == tripId)
+          .firstOrNull;
+      final introducedReminder = reminderSignatures(value)
+          .difference(reminderSignatures(oldTrip))
+          .isNotEmpty;
+      if (_requestPhoneOnSave &&
+          introducedReminder &&
+          widget
+                  .wallet
+                  .reviewedListing!
+                  .household
+                  ?.profile
+                  .preferences
+                  ?.phoneNotificationsRequested !=
+              true &&
+          DocSafeReminderNotifications.supported) {
+        phone = await DocSafeReminderNotifications.requestPermission();
+        if (!mounted || !current) return;
+      }
+      _publishing = true;
       await widget.wallet.putTrip(
         trip: value,
+        phoneNotificationsRequested: phone,
         reviewedHead: head,
         action: scope,
       );
       if (mounted) {
-        setState(() => dirty = false);
-        Navigator.pop(
-          context,
-          reopen ? ExperimentalTripDocumentRequest(tripId, source) : null,
-        );
+        head = widget.wallet.reviewedListing!.head;
+        scope = widget.wallet.beginAction();
+        _updated = value.updatedAtUtc;
+        _requestPhoneOnSave = false;
+        setState(() {
+          dirty = false;
+          revoked = false;
+        });
+        if (phone == false) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: DocSafeText(
+                'Phone permission blocked · in-app reminders remain available',
+              ),
+            ),
+          );
+        }
+        if (stayOpen) return;
+        setState(() => editing = false);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && current && ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.pop(
+              context,
+              reopen ? ExperimentalTripDocumentRequest(tripId, source) : null,
+            );
+          }
+        });
       }
     } catch (_) {
       if (mounted) {
-        setState(
-          () => error =
-              'Could not save this ${isFolder ? 'folder' : 'trip'}. Check the name, or return and reopen it.',
-        );
+        setState(() {
+          editing = true;
+          error = 'Could not save changes. Your saved trip is unchanged or needs reopening to check.';
+        });
       }
     } finally {
+      _publishing = false;
       if (mounted) setState(() => pending = false);
+    }
+  }
+
+  Future<void> changeSchedule(ExperimentalTripSchedule? value) async {
+    if (!current || pending) return;
+    if (value?.reminderDay != null &&
+        (value!.reminderDay != schedule?.reminderDay)) {
+      _requestPhoneOnSave = true;
+    }
+    setState(() {
+      schedule = value;
+      dirty = true;
+    });
+    if (!editing) await save(stayOpen: true);
+  }
+
+  Future<void> changeTasks(List<ExperimentalTripTask> values) async {
+    if (!current || pending) return;
+    for (final value in values) {
+      final old = tasks.where((t) => t.id == value.id).firstOrNull;
+      if (!value.completed &&
+          value.reminder?.enabled == true &&
+          value.reminder != old?.reminder) {
+        _requestPhoneOnSave = true;
+      }
+    }
+    setState(() {
+      tasks = values;
+      dirty = true;
+    });
+    if (!editing) {
+      await save(stayOpen: true);
+      if (dirty || !current) throw StateError('Task publication not confirmed');
     }
   }
 
@@ -411,7 +526,12 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
 
   @override
   Widget build(BuildContext context) {
-    final visible = current;
+    final visible =
+        current ||
+        (_publishing &&
+            widget.wallet.isCurrentAction(scope) &&
+            (widget.wallet.phase == ExperimentalWalletPhase.ready ||
+                widget.wallet.phase == ExperimentalWalletPhase.working));
     final results = visible ? selected : <ExperimentalStoredDocument>[];
     final types = <String, String>{
       for (final doc in available.where(
@@ -552,14 +672,30 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                 ],
                               ),
                             const SizedBox(height: 24),
+                            if (!isFolder)
+                              DocSafeTripPlanning(
+                                schedule: schedule,
+                                tasks: tasks,
+                                revision: widget.revision,
+                                enabled: !pending,
+                                isCurrent: () =>
+                                    mounted &&
+                                    (current ||
+                                        (_publishing &&
+                                            widget.wallet.isCurrentAction(
+                                              scope,
+                                            ))),
+                                onSchedule: changeSchedule,
+                                onTasks: changeTasks,
+                              ),
                             if (isFolder) ...[
                               Row(
                                 children: [
                                   const Expanded(child: DocSafeText('Members')),
                                   DocSafeIconAction(
                                     compact: true,
-                                    icon: Icons.person_add_alt_1_outlined,
-                                    label: 'Member',
+                                    icon: Icons.group_outlined,
+                                    label: 'Members',
                                     tooltip: 'Manage folder members',
                                     onPressed: pending ? null : chooseMembers,
                                   ),
@@ -625,8 +761,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                     alignment: Alignment.centerRight,
                                     child: DocSafeIconAction(
                                       compact: true,
-                                      icon: Icons.person_add_alt_1_outlined,
-                                      label: 'Member',
+                                      icon: Icons.group_outlined,
+                                      label: 'Members',
                                       tooltip: 'Manage trip members',
                                       onPressed: pending ? null : chooseMembers,
                                     ),
@@ -676,7 +812,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                               ),
                                             ),
                                             onTap: () =>
-                                                widget.openDocument(doc),
+                                                widget.openDocument(doc, head),
                                           ),
                                       ],
                                     ),
@@ -795,7 +931,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                   return Card(
                                     color: panel,
                                     child: InkWell(
-                                      onTap: () => widget.openDocument(doc),
+                                      onTap: () =>
+                                          widget.openDocument(doc, head),
                                       child: Padding(
                                         padding: const EdgeInsets.all(16),
                                         child: Column(

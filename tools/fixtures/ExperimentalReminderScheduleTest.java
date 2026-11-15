@@ -41,6 +41,16 @@ class ExperimentalReminderScheduleTest {
         }
         try { new ExperimentalReminderRule("person-name", LocalDate.of(2026, 1, 1), "once"); throw new AssertionError("Accepted name as ID"); }
         catch (IllegalArgumentException expected) { checks++; }
+        String id = "0123456789abcdef0123456789abcdef";
+        for (String opaque : new String[]{id, "trip:" + id, "task:" + id + ":" + id}) {
+            new ExperimentalReminderRule(opaque, LocalDate.of(2026, 1, 1), "once");
+            checks++;
+        }
+        for (String invalid : new String[]{"trip:", "trip:" + id + ":" + id, "task:" + id,
+                "task:" + id + ":family-name", "TASK:" + id + ":" + id, id.toUpperCase()}) {
+            try { new ExperimentalReminderRule(invalid, LocalDate.of(2026, 1, 1), "once"); throw new AssertionError("Accepted invalid namespace"); }
+            catch (IllegalArgumentException expected) { checks++; }
+        }
         System.out.println("PASS: " + checks + " native calendar/bounds checks");
     }
 }

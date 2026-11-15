@@ -8,10 +8,25 @@ import '../l10n/interface_text.dart';
 typedef ExpiryReminderEdit = ({DocumentExpiryReminder? reminder});
 typedef ReminderDraftEdit = ({DocumentReminderDraft? reminder});
 
-String documentReminderTitle(ExperimentalDocumentKind kind) =>
-    kind.usesRenewalReminder ? 'Renewal reminder' : 'Expiry reminder';
+String documentReminderTitle(ExperimentalDocumentKind kind) => switch (kind) {
+  ExperimentalDocumentKind.property => 'Property tax reminder',
+  ExperimentalDocumentKind.flights ||
+  ExperimentalDocumentKind.stays ||
+  ExperimentalDocumentKind.cabsRentals ||
+  ExperimentalDocumentKind.travelDocument => 'Travel reminder',
+  ExperimentalDocumentKind.custom => 'Reminder',
+  _ => kind.usesRenewalReminder ? 'Renewal reminder' : 'Expiry reminder',
+};
 String documentReminderDateLabel(ExperimentalDocumentKind kind) =>
-    kind.usesRenewalReminder ? 'Renewal date' : 'Expiry date';
+    switch (kind) {
+      ExperimentalDocumentKind.property => 'Tax due date',
+      ExperimentalDocumentKind.stays => 'Check-in date',
+      ExperimentalDocumentKind.flights ||
+      ExperimentalDocumentKind.cabsRentals ||
+      ExperimentalDocumentKind.travelDocument => 'Travel date',
+      ExperimentalDocumentKind.custom => 'Reminder date',
+      _ => kind.usesRenewalReminder ? 'Renewal date' : 'Expiry date',
+    };
 
 Future<ReminderDraftEdit?> showDocSafeReminderDraft(
   BuildContext context, {
@@ -225,7 +240,9 @@ class _ReminderDialog extends StatefulWidget {
 
 class _EditorState extends State<_ReminderDialog> {
   late ReminderDay? date = widget.initial?.date;
-  late int lead = widget.initial?.leadDays ?? 7;
+  late int lead =
+      widget.initial?.leadDays ??
+      (widget.kind == ExperimentalDocumentKind.custom ? 0 : 7);
   late ExpiryReminderRepeat repeat =
       widget.initial?.repeat ?? ExpiryReminderRepeat.once;
   late bool enabled = widget.initial?.enabled ?? true;
@@ -287,8 +304,10 @@ class _EditorState extends State<_ReminderDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const DocSafeText(
-            'Enter the date on your document. DocSafe does not read it automatically.',
+          DocSafeText(
+            widget.kind == ExperimentalDocumentKind.custom
+                ? 'Choose when you would like to be reminded.'
+                : 'Enter the date on your document. DocSafe does not read it automatically.',
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(

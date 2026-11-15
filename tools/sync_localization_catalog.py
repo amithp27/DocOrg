@@ -26,7 +26,7 @@ def sync(root, inventory, apply=False):
     messages = {text for row in inventory if row['role'] == 'explicit' for text in row['strings']}
     # Titles returned by the shared reminder-kind policy rather than literals
     # at their DocSafeText call sites.
-    messages.update({'Expiry reminder', 'Expiry date', 'Renewal reminder', 'Renewal date', 'Created', 'Updated'})
+    messages.update({'Expiry reminder', 'Expiry date', 'Renewal reminder', 'Renewal date', 'Created', 'Updated', 'Property tax reminder', 'Travel reminder', 'Reminder', 'Tax due date', 'Check-in date', 'Travel date', 'Reminder date'})
     missing = sorted(messages - existing.keys())
     for text in missing:
         words = re.findall(r'[A-Za-z0-9]+', text)

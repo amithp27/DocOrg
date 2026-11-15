@@ -110,7 +110,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Recovery'), findsOneWidget);
+      expect(find.byKey(const ValueKey('preference-recovery')), findsNothing);
     },
   );
   testWidgets('unconfigured providers cannot expose private profile fields', (
@@ -129,11 +129,12 @@ void main() {
       isNull,
     );
   });
-  testWidgets('skip login saves local profile without configuring a provider', (
+  testWidgets('cloud Back returns to local profile without a Skip action', (
     tester,
   ) async {
     await open(tester, configured: false);
-    await tester.tap(find.byKey(const ValueKey('skipLogin')));
+    expect(find.byKey(const ValueKey('skipLogin')), findsNothing);
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Local account · stored on this device'), findsOneWidget);
     await tester.enterText(
@@ -150,7 +151,10 @@ void main() {
     await tester.tap(find.byTooltip('Open sign-in options'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
-    expect(find.byKey(const ValueKey('skipLogin')), findsOneWidget);
+    expect(find.byKey(const ValueKey('skipLogin')), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('Full name')), findsOneWidget);
     expect(wallet.phase, ExperimentalWalletPhase.ready);
     await wallet.unlock();
     expect(

@@ -2481,6 +2481,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use a type name of up to 80 characters.'**
   String get msgUseATypeNameOfUpTo80Characters;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip dates'**
+  String get msgTripDates;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear dates'**
+  String get msgClearDates;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date'**
+  String get msgStartDate;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Return date'**
+  String get msgReturnDate;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date · optional'**
+  String get msgStartDateOptional;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Return date · optional'**
+  String get msgReturnDateOptional;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip reminder'**
+  String get msgTripReminder;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get msgTasks;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare for your trip'**
+  String get msgPrepareForYourTrip;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Task options'**
+  String get msgTaskOptions;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete task?'**
+  String get msgDeleteTask;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get msgTask;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks yet'**
+  String get msgNoTasksYet;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get msgCompleted;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Add task'**
+  String get msgAddTask;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit task'**
+  String get msgEditTask;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Task name'**
+  String get msgTaskName;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a task name.'**
+  String get msgEnterATaskName;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose when you would like to be reminded.'**
+  String get msgChooseWhenYouWouldLikeToBeReminded;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Property tax reminder'**
+  String get msgPropertyTaxReminder;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel reminder'**
+  String get msgTravelReminder;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get msgReminder;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax due date'**
+  String get msgTaxDueDate;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in date'**
+  String get msgCheckInDate;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel date'**
+  String get msgTravelDate;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder date'**
+  String get msgReminderDate;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Task reminder'**
+  String get msgTaskReminder;
+
+  /// App-owned planning/reminder interface. Never translate saved task titles or trip/member names.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes not saved. Return to the trip to check before retrying.'**
+  String get msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying;
 }
 
 class _AppLocalizationsDelegate

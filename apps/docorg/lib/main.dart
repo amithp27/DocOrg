@@ -125,6 +125,14 @@ class _DocSafeAppState extends State<DocSafeApp> {
             iconTheme: IconThemeData(color: accent),
           ),
           useMaterial3: true,
+          bottomSheetTheme: const BottomSheetThemeData(
+            backgroundColor: panel,
+            showDragHandle: true,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+          ),
           fontFamily: 'sans-serif',
           fontFamilyFallback: docSafeFontFallbacks,
         ),

@@ -3,6 +3,21 @@ library;
 
 enum ExpiryReminderRepeat { once, daily, weekly }
 
+ReminderDay? nextCalendarReminderDay(
+  DocumentReminderDraft reminder,
+  ReminderDay day,
+) {
+  if (!reminder.enabled) return null;
+  final first = reminder.date.addDays(-reminder.leadDays);
+  if (first.compareTo(day) >= 0) return first;
+  if (reminder.repeat == ExpiryReminderRepeat.once) return null;
+  final interval = reminder.repeat == ExpiryReminderRepeat.daily ? 1 : 7;
+  final elapsed = day.utcCalendar.difference(first.utcCalendar).inDays;
+  final steps = (elapsed + interval - 1) ~/ interval;
+  final result = first.utcCalendar.add(Duration(days: steps * interval));
+  return result.year > 9999 ? null : ReminderDay.fromDate(result);
+}
+
 /// A user-confirmed calendar date, independent of locale and time zone.
 final class ReminderDay implements Comparable<ReminderDay> {
   ReminderDay(this.year, this.month, this.day) {

@@ -65,10 +65,16 @@ void main() {
       ExperimentalDocumentKind.insurance,
       ExperimentalDocumentKind.workOrEducationId,
       ExperimentalDocumentKind.vehicleRegistration,
+      ExperimentalDocumentKind.flights,
+      ExperimentalDocumentKind.stays,
+      ExperimentalDocumentKind.cabsRentals,
+      ExperimentalDocumentKind.travelDocument,
+      ExperimentalDocumentKind.property,
+      ExperimentalDocumentKind.custom,
     });
     expect(mayOfferExpiryReminder(ExperimentalDocumentKind.taxPan), isFalse);
     expect(mayOfferExpiryReminder(ExperimentalDocumentKind.aadhaar), isFalse);
-    expect(mayOfferExpiryReminder(ExperimentalDocumentKind.custom), isFalse);
+    expect(mayOfferExpiryReminder(ExperimentalDocumentKind.custom), isTrue);
   });
 
   test('one-shot and disabled reminders do not repeat after their date', () {

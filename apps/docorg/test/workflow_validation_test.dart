@@ -119,7 +119,7 @@ void main() {
   }
 
   Future<void> click(WidgetTester t, String tooltip) async {
-    final f = find.byTooltip(tooltip);
+    final f = find.byTooltip(tooltip).hitTestable();
     await visible(t, f);
     await t.tap(f);
     await t.pumpAndSettle();
@@ -454,8 +454,15 @@ void main() {
       await show(t);
       await t.tap(find.text('Existing trip'));
       await t.pumpAndSettle();
+      await visible(t, find.text('Previously attached ID'));
       expect(find.text('Previously attached ID'), findsOneWidget);
+      await t.scrollUntilVisible(
+        find.byTooltip('Edit trip').hitTestable(),
+        -160,
+        scrollable: find.byType(Scrollable).first,
+      );
       await click(t, 'Edit trip');
+      await visible(t, find.text('Previously attached ID'));
       expect(find.text('Previously attached ID'), findsOneWidget);
       await click(t, 'Save trip');
       expect(wallet.reviewedListing!.trips!.trips.single.documentIds, {id});
@@ -668,6 +675,7 @@ void main() {
           expect(wallet.reviewedListing!.trips!.trips.single.documentIds, {
             hex(doc.documentId),
           });
+          await visible(t, find.text('Trip attachment'));
           expect(find.text('Trip attachment'), findsOneWidget);
           expect(
             find.text('Wallet changed or locked. Reopen this trip.'),

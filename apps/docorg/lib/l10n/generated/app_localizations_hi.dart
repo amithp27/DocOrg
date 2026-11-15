@@ -1361,4 +1361,90 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get msgUseATypeNameOfUpTo80Characters =>
       'प्रकार का नाम 80 अक्षरों तक रखें।';
+
+  @override
+  String get msgTripDates => 'यात्रा की तारीखें';
+
+  @override
+  String get msgClearDates => 'तारीखें हटाएँ';
+
+  @override
+  String get msgStartDate => 'शुरू होने की तारीख';
+
+  @override
+  String get msgReturnDate => 'वापसी की तारीख';
+
+  @override
+  String get msgStartDateOptional => 'शुरू होने की तारीख · वैकल्पिक';
+
+  @override
+  String get msgReturnDateOptional => 'वापसी की तारीख · वैकल्पिक';
+
+  @override
+  String get msgTripReminder => 'यात्रा का रिमाइंडर';
+
+  @override
+  String get msgTasks => 'काम';
+
+  @override
+  String get msgPrepareForYourTrip => 'यात्रा की तैयारी करें';
+
+  @override
+  String get msgTaskOptions => 'काम के विकल्प';
+
+  @override
+  String get msgDeleteTask => 'काम मिटाएँ?';
+
+  @override
+  String get msgTask => 'काम';
+
+  @override
+  String get msgNoTasksYet => 'अभी कोई काम नहीं है';
+
+  @override
+  String get msgCompleted => 'पूरे हुए';
+
+  @override
+  String get msgAddTask => 'काम जोड़ें';
+
+  @override
+  String get msgEditTask => 'काम बदलें';
+
+  @override
+  String get msgTaskName => 'काम का नाम';
+
+  @override
+  String get msgEnterATaskName => 'काम का नाम दर्ज करें।';
+
+  @override
+  String get msgChooseWhenYouWouldLikeToBeReminded =>
+      'चुनें कि कब याद दिलाना है।';
+
+  @override
+  String get msgPropertyTaxReminder => 'संपत्ति कर का रिमाइंडर';
+
+  @override
+  String get msgTravelReminder => 'यात्रा का रिमाइंडर';
+
+  @override
+  String get msgReminder => 'रिमाइंडर';
+
+  @override
+  String get msgTaxDueDate => 'कर भरने की तारीख';
+
+  @override
+  String get msgCheckInDate => 'चेक-इन की तारीख';
+
+  @override
+  String get msgTravelDate => 'यात्रा की तारीख';
+
+  @override
+  String get msgReminderDate => 'रिमाइंडर की तारीख';
+
+  @override
+  String get msgTaskReminder => 'काम का रिमाइंडर';
+
+  @override
+  String get msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying =>
+      'बदलाव सहेजे नहीं गए। फिर कोशिश करने से पहले यात्रा पर लौटकर जाँचें।';
 }

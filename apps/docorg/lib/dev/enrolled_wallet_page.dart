@@ -941,12 +941,15 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       await wallet.putTrip(
         trip: ExperimentalPrivateTrip(
           id: latest.id,
+          isFolder: latest.isFolder,
           name: latest.name,
           createdAtUtc: latest.createdAtUtc,
           updatedAtUtc: now.isBefore(latest.updatedAtUtc)
               ? latest.updatedAtUtc
               : now,
           travelerIds: latest.travelerIds,
+          schedule: latest.schedule,
+          tasks: latest.tasks,
           documentIds: {...latest.documentIds, _id(document.documentId)},
         ),
         reviewedHead: wallet.reviewedListing!.head,
@@ -1191,7 +1194,6 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         return;
       }
       if (!mounted) return;
-      final tripHead = wallet.reviewedListing!.head;
       final displayedTrip = next;
       final request = await Navigator.push<ExperimentalTripDocumentRequest>(
         context,
@@ -1204,7 +1206,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                 ? initialDocumentIds
                 : const {},
             folder: folder,
-            openDocument: (document) async {
+            openDocument: (document, tripHead) async {
               if (!listEquals(tripHead, wallet.reviewedListing?.head)) return;
               final action = wallet.beginAction();
               await _open(document);
@@ -1263,6 +1265,8 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                       ? latest.updatedAtUtc
                       : now,
                   travelerIds: latest.travelerIds,
+                  schedule: latest.schedule,
+                  tasks: latest.tasks,
                   documentIds: {
                     ...latest.documentIds,
                     _id(added.single.documentId),
@@ -1595,6 +1599,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                                     wallet: wallet,
                                     revision: _revision,
                                     onOpenDocument: _open,
+                                    onOpenTrip: (trip) => _trip(trip),
                                   ),
                                 ),
                               )

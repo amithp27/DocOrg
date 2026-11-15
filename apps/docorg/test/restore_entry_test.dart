@@ -2,6 +2,7 @@ import 'package:docorg/enrolled_wallet_main.dart';
 import 'package:docorg/dev/experimental_android_restore_files.dart';
 import 'package:docorg/main.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -151,7 +152,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('User'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Backup & recovery'));
+      await tester.tap(find.text('Preferences'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('preference-recovery')));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Recover files on this phone'), findsOneWidget);
       await tester.runAsync(

@@ -93,6 +93,24 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Sample Kerala trip'));
         await save('trip-${size.width.toInt()}');
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('open-trip-tasks')),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.byKey(const ValueKey('open-trip-tasks')));
+        await save('trip-tasks-${size.width.toInt()}');
+        await tester.tap(find.byTooltip('Add task'));
+        await save('trip-task-editor-${size.width.toInt()}');
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Traveller IDs'),
+          -100,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.tap(find.text('Traveller IDs'));
         await save('trip-travellers-${size.width.toInt()}');
         await tester.scrollUntilVisible(

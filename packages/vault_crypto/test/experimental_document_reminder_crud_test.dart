@@ -4,6 +4,8 @@ import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_core/experimental_private_trips.dart';
+import 'package:vault_crypto/experimental_storage_compatibility.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
@@ -71,6 +73,122 @@ void main() {
       .preferences!
       .expiryReminders
       .single;
+
+  for (final kind in [
+    ExperimentalDocumentKind.flights,
+    ExperimentalDocumentKind.stays,
+    ExperimentalDocumentKind.cabsRentals,
+    ExperimentalDocumentKind.travelDocument,
+    ExperimentalDocumentKind.property,
+    ExperimentalDocumentKind.custom,
+  ]) {
+    test(
+      '${kind.name} optional reminder survives reopen and uses forward refusal',
+      () async {
+        await add(kind: kind, reminder: draft());
+        expect(saved().repeat, ExpiryReminderRepeat.weekly);
+        final modern = port.data!.files.values
+            .where(
+              (bytes) =>
+                  bytes.length > 5 &&
+                  bytes[0] == 0x44 &&
+                  bytes[1] == 0x53 &&
+                  bytes[2] == 0x57 &&
+                  bytes[3] == 0x43 &&
+                  bytes[4] == 9,
+            )
+            .last;
+        final before = Uint8List.fromList(modern);
+        expect(
+          () => rejectExperimentalFutureStorageHeader(
+            bytes: modern,
+            magic: [0x44, 0x53, 0x57, 0x43],
+            maximumVersion: 8,
+            component: ExperimentalStorageComponent.catalog,
+          ),
+          throwsA(isA<ExperimentalUnsupportedStorageFormat>()),
+        );
+        expect(modern, before);
+        await wallet.lock();
+        await wallet.unlock();
+        expect(saved().repeat, ExpiryReminderRepeat.weekly);
+      },
+    );
+  }
+
+  test(
+    'encrypted trip plan survives reopen, document unlink and member edits',
+    () async {
+      await add();
+      final doc = wallet.documents.single;
+      final trip = ExperimentalPrivateTrip(
+        id: 'cccccccccccccccccccccccccccccc01',
+        name: 'Fictional trip',
+        createdAtUtc: DateTime.utc(2026),
+        updatedAtUtc: DateTime.utc(2026),
+        documentIds: {hex(doc.documentId)},
+        travelerIds: {'self', 'family'},
+        schedule: ExperimentalTripSchedule(
+          start: ReminderDay(2027, 1, 2),
+          remindBeforeDays: 1,
+        ),
+        tasks: [
+          ExperimentalTripTask(
+            id: 'cccccccccccccccccccccccccccccc02',
+            title: 'Collect visa',
+            reminder: DocumentReminderDraft(
+              date: ReminderDay(2026, 12, 20),
+              leadDays: 0,
+            ),
+          ),
+        ],
+      );
+      await wallet.putTrip(
+        trip: trip,
+        phoneNotificationsRequested: true,
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      expect(
+        wallet
+            .reviewedListing!
+            .household!
+            .profile
+            .preferences!
+            .phoneNotificationsRequested,
+        isTrue,
+      );
+      await wallet.lock();
+      await wallet.unlock();
+      expect(
+        wallet.reviewedListing!.trips!.trips.single.tasks.single.title,
+        'Collect visa',
+      );
+      await wallet.deleteDocument(
+        documentId: doc.documentId,
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      var latest = wallet.reviewedListing!.trips!.trips.single;
+      expect(latest.documentIds, isEmpty);
+      expect(latest.schedule!.reminderDay, ReminderDay(2027, 1, 1));
+      expect(latest.tasks.single.title, 'Collect visa');
+      await wallet.putTrip(
+        trip: latest.copyWith(travelerIds: {'self'}),
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      latest = wallet.reviewedListing!.trips!.trips.single;
+      expect(latest.travelerIds, {'self'});
+      expect(latest.tasks.single.title, 'Collect visa');
+      await wallet.deleteTrip(
+        tripId: trip.id,
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      expect(wallet.reviewedListing!.trips!.trips, isEmpty);
+    },
+  );
 
   test('Add publishes document and source-bound reminder together; survives reopen without losing preferences', () async {
     await add(reminder: draft());

@@ -1349,4 +1349,90 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get msgUseATypeNameOfUpTo80Characters =>
       'Use a type name of up to 80 characters.';
+
+  @override
+  String get msgTripDates => 'Trip dates';
+
+  @override
+  String get msgClearDates => 'Clear dates';
+
+  @override
+  String get msgStartDate => 'Start date';
+
+  @override
+  String get msgReturnDate => 'Return date';
+
+  @override
+  String get msgStartDateOptional => 'Start date · optional';
+
+  @override
+  String get msgReturnDateOptional => 'Return date · optional';
+
+  @override
+  String get msgTripReminder => 'Trip reminder';
+
+  @override
+  String get msgTasks => 'Tasks';
+
+  @override
+  String get msgPrepareForYourTrip => 'Prepare for your trip';
+
+  @override
+  String get msgTaskOptions => 'Task options';
+
+  @override
+  String get msgDeleteTask => 'Delete task?';
+
+  @override
+  String get msgTask => 'Task';
+
+  @override
+  String get msgNoTasksYet => 'No tasks yet';
+
+  @override
+  String get msgCompleted => 'Completed';
+
+  @override
+  String get msgAddTask => 'Add task';
+
+  @override
+  String get msgEditTask => 'Edit task';
+
+  @override
+  String get msgTaskName => 'Task name';
+
+  @override
+  String get msgEnterATaskName => 'Enter a task name.';
+
+  @override
+  String get msgChooseWhenYouWouldLikeToBeReminded =>
+      'Choose when you would like to be reminded.';
+
+  @override
+  String get msgPropertyTaxReminder => 'Property tax reminder';
+
+  @override
+  String get msgTravelReminder => 'Travel reminder';
+
+  @override
+  String get msgReminder => 'Reminder';
+
+  @override
+  String get msgTaxDueDate => 'Tax due date';
+
+  @override
+  String get msgCheckInDate => 'Check-in date';
+
+  @override
+  String get msgTravelDate => 'Travel date';
+
+  @override
+  String get msgReminderDate => 'Reminder date';
+
+  @override
+  String get msgTaskReminder => 'Task reminder';
+
+  @override
+  String get msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying =>
+      'Changes not saved. Return to the trip to check before retrying.';
 }
