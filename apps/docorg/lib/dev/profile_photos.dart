@@ -1,3 +1,5 @@
+import '../l10n/interface_text.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -477,7 +479,9 @@ class _PortraitPreviewState extends State<DocSafePortraitPreview> {
                   child: AspectRatio(
                     aspectRatio: 1,
                     child: failed
-                        ? const Center(child: Text('Photo preview unavailable'))
+                        ? const Center(
+                            child: DocSafeText('Photo preview unavailable'),
+                          )
                         : image == null
                         ? const Center(child: CircularProgressIndicator())
                         : InteractiveViewer(

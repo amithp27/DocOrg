@@ -297,6 +297,7 @@ final class ExperimentalWalletIntake {
           sourceDisplayName: sourceName,
           friendlyName: metadata!.friendlyName,
           customTypeName: metadata.customTypeName,
+          reminder: metadata.reminder,
           kind: metadata.kind,
           personIds: metadata.personIds,
           knownPeople: people.keys.toSet(),

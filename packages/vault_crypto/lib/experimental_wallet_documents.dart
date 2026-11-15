@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
@@ -26,6 +27,9 @@ final class ExperimentalStoredDocument {
       _fileMetadata = List.unmodifiable([
         for (final asset in doc.assets) asset.fileMetadata,
       ]),
+      _storedSizes = List.unmodifiable([
+        for (final asset in doc.assets) asset.ciphertextBytes,
+      ]),
       kind = doc.kind,
       createdAtUtc = doc.createdAtUtc,
       updatedAtUtc = doc.updatedAtUtc,
@@ -37,6 +41,16 @@ final class ExperimentalStoredDocument {
   final String name;
   final String? customTypeName;
   final List<ExperimentalDocumentFileMetadata?> _fileMetadata;
+  final List<int> _storedSizes;
+
+  /// Published encrypted file lengths, not a claim about total app disk use.
+  int get storedBytes => _storedSizes.fold(0, (total, size) => total + size);
+  int storedBytesFor(Uint8List payloadId) {
+    final index = _payloads.indexWhere((id) => _hex(id) == _hex(payloadId));
+    if (index < 0) throw ArgumentError('Unknown document file');
+    return _storedSizes[index];
+  }
+
   ExperimentalDocumentFileMetadata? metadataFor(Uint8List payloadId) {
     final index = _payloads.indexWhere((id) => _hex(id) == _hex(payloadId));
     if (index < 0) throw ArgumentError('Unknown document file');
@@ -270,9 +284,16 @@ Future<void> deleteExperimentalDocument({
           .toList();
       if (remaining.length != documents.length - 1)
         throw StateError('Document missing; refresh before delete');
+      final preferences = household?.profile.preferences;
       return (
         documents: remaining,
-        household: household,
+        household: preferences == null
+            ? household
+            : household!.withProfile(
+                household.profile.copyWith(
+                  preferences: preferences.withoutDocument(_hex(selected)),
+                ),
+              ),
         trips: trips?.withoutDocument(
           _hex(selected),
           changedAtUtc: DateTime.now().toUtc(),
@@ -294,6 +315,8 @@ Future<void> renameExperimentalDocument({
   required Uint8List documentId,
   required String name,
   Set<String>? personIds,
+  bool updateReminder = false,
+  DocumentReminderDraft? reminder,
   required void Function(void Function()? revoke) registerKeyRevocation,
 }) {
   if (documentId.length != 16 || name.trim().isEmpty)
@@ -313,7 +336,34 @@ Future<void> renameExperimentalDocument({
       final original = documents.singleWhere(
         (doc) => _hex(doc.documentId) == id,
       );
+      var nextHousehold = household;
+      if (updateReminder) {
+        if (reminder != null && !original.kind.supportsDocumentReminder)
+          throw ArgumentError('Document kind has no reminder');
+        final prior =
+            household ??
+            ExperimentalPrivateHousehold(profile: ExperimentalPrivateProfile());
+        var preferences =
+            prior.profile.preferences ?? ExperimentalUserPreferences();
+        preferences = reminder == null
+            ? preferences.withoutDocument(id)
+            : preferences.withExpiry(
+                DocumentExpiryReminder.fromDraft(
+                  documentId: id,
+                  sourceAssetIds: original.assets.map((a) => _hex(a.payloadId)),
+                  draft: reminder,
+                ),
+              );
+        if (reminder?.enablePhoneNotifications != null)
+          preferences = preferences.copyWith(
+            phoneNotificationsRequested: reminder!.enablePhoneNotifications,
+          );
+        nextHousehold = prior.withProfile(
+          prior.profile.copyWith(preferences: preferences),
+        );
+      }
       final changed =
+          updateReminder ||
           chosen != original.name ||
           (selectedPeople != null &&
               (selectedPeople.length != original.personIds.length ||
@@ -351,7 +401,7 @@ Future<void> renameExperimentalDocument({
                 customTypeName: doc.customTypeName,
               ),
         ],
-        household: household,
+        household: nextHousehold,
         trips: trips,
       );
     },

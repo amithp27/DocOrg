@@ -1,10 +1,15 @@
 import '../l10n/interface_text.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import 'profile_photos.dart';
+import 'reminder_notifications.dart';
+import '../widgets/expiry_reminder_editor.dart';
+
+import 'package:vault_core/experimental_preferences.dart';
 
 import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:vault_core/experimental_document_draft.dart';
@@ -47,6 +52,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
   final people = <String>{'self'};
   var kind = ExperimentalDocumentKind.custom, revoked = false;
   String? error, customTypeName;
+  DocumentReminderDraft? reminder;
   bool typeRefreshScheduled = false, searchingType = false, saving = false;
   final typeFocus = FocusNode();
   final typeMenu = MenuController();
@@ -95,6 +101,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
       }
       setState(() {
         kind = ExperimentalDocumentKind.custom;
+        reminder = null;
         customTypeName = name;
         error = null;
         typeSearch.text = tripDocumentKindLabel(kind);
@@ -110,6 +117,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
       name.clear();
       typeSearch.clear();
       people.clear();
+      reminder = null;
       customTypeName = null;
       if (widget.onRevoked != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -144,6 +152,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
         personIds: people,
         friendlyName: name.text,
         customTypeName: customTypeName,
+        reminder: reminder,
       );
       if (value.friendlyName == null && widget.sourceName != null) {
         ExperimentalDocumentIntakeMetadata(
@@ -155,7 +164,31 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
       if (!widget.people.keys.toSet().containsAll(value.personIds)) {
         throw StateError('Unknown owner');
       }
-      Navigator.pop(context, value);
+      final prepared = await prepareDocSafeReminderPermission(
+        value.reminder,
+        widget.wallet.reviewedListing?.household?.profile.preferences,
+      );
+      if (!mounted || !current) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      Navigator.pop(
+        context,
+        ExperimentalDocumentIntakeMetadata(
+          kind: value.kind,
+          personIds: value.personIds,
+          friendlyName: value.friendlyName,
+          customTypeName: value.customTypeName,
+          reminder: prepared.draft,
+        ),
+      );
+      if (prepared.denied) {
+        messenger?.showSnackBar(
+          const SnackBar(
+            content: DocSafeText(
+              'Phone notifications are blocked. The reminder will be saved in DocSafe. Enable notifications in Preferences.',
+            ),
+          ),
+        );
+      }
     } catch (_) {
       if (!mounted) return;
       setState(
@@ -235,7 +268,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                         if (widget.generated)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
-                            child: Text(
+                            child: DocSafeText(
                               'Save creates a fictional test image. The name is its label.',
                               style: TextStyle(fontSize: 12, color: muted),
                             ),
@@ -274,6 +307,10 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                                   requestFocusOnTap: searchingType,
                                   selectOnly: !searchingType,
                                   focusNode: typeFocus,
+                                  // The anchor is already revealed by its scroll
+                                  // view. Extra caret padding scrolls it again
+                                  // and closes the newly opened type menu.
+                                  scrollPadding: EdgeInsets.zero,
                                   menuHeight: 320,
                                   expandedInsets: EdgeInsets.zero,
                                   label: const DocSafeText('Document type'),
@@ -292,6 +329,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                                     typeFocus.unfocus();
                                     setState(() {
                                       searchingType = false;
+                                      if (kind != value) reminder = null;
                                       kind = value;
                                       customTypeName = null;
                                       if (kind.isPersonalIdentity &&
@@ -313,6 +351,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                                 ) {
                                   if (mounted && current) {
                                     typeFocus.requestFocus();
+                                    typeMenu.open();
                                     typeSearch.selection = TextSelection(
                                       baseOffset: 0,
                                       extentOffset: typeSearch.text.length,
@@ -417,6 +456,21 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                             counterText: '',
                           ),
                         ),
+                        if (kind.supportsDocumentReminder) ...[
+                          const SizedBox(height: 20),
+                          DocSafeReminderDraftField(
+                            kind: kind,
+                            value: reminder,
+                            revision: widget.revision,
+                            isCurrent: () => current,
+                            enabled: !saving,
+                            onChanged: (value) {
+                              if (mounted && current) {
+                                setState(() => reminder = value);
+                              }
+                            },
+                          ),
+                        ],
                         const SizedBox(height: 32),
                         const DocSafeText(
                           'Belongs to',

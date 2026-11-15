@@ -1,3 +1,5 @@
+import '../l10n/interface_text.dart';
+
 import 'package:flutter/material.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
@@ -90,7 +92,9 @@ class _PickerState extends State<ExperimentalTripDocumentPicker> {
           ),
           child: !current
               ? const Center(
-                  child: Text('Wallet changed or locked. Reopen the trip.'),
+                  child: DocSafeText(
+                    'Wallet changed or locked. Reopen the trip.',
+                  ),
                 )
               : Column(
                   children: [
@@ -100,7 +104,7 @@ class _PickerState extends State<ExperimentalTripDocumentPicker> {
                           SliverToBoxAdapter(
                             child: Column(
                               children: [
-                                Text(
+                                DocSafeText(
                                   'Wallet documents',
                                   style: Theme.of(context).textTheme.titleLarge,
                                 ),
@@ -226,11 +230,13 @@ class _MemberState extends State<ExperimentalTripMemberPicker> {
         padding: const EdgeInsets.all(24),
         child: !widget.isCurrent()
             ? const Center(
-                child: Text('Wallet changed or locked. Reopen the trip.'),
+                child: DocSafeText(
+                  'Wallet changed or locked. Reopen the trip.',
+                ),
               )
             : Column(
                 children: [
-                  Text(
+                  DocSafeText(
                     'Trip members',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
@@ -263,7 +269,7 @@ class _MemberState extends State<ExperimentalTripMemberPicker> {
                         if (widget.people.length < 2)
                           const Padding(
                             padding: EdgeInsets.all(16),
-                            child: Text(
+                            child: DocSafeText(
                               'Add family members in User → Family to include them here.',
                             ),
                           ),

@@ -1,7 +1,10 @@
 import '../l10n/interface_text.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:vault_core/experimental_preferences.dart';
+import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_crypto/experimental_user_backup.dart';
@@ -348,9 +351,44 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     });
     try {
       final saved = await backup.start();
+      var historySaved = !saved;
+      if (saved) {
+        // Recording history is a separate encrypted publication. Its failure
+        // must never turn a good external backup into an automatic re-export.
+        try {
+          final wallet = widget.wallet;
+          final listing = wallet?.reviewedListing;
+          final household =
+              listing?.household ??
+              ExperimentalPrivateHousehold(
+                profile: ExperimentalPrivateProfile(),
+              );
+          final receipt = backup.verifiedBackupReceipt;
+          if (wallet != null && listing != null && receipt != null) {
+            final preferences =
+                household.profile.preferences ?? ExperimentalUserPreferences();
+            await wallet.updateHousehold(
+              household: household.withProfile(
+                household.profile.copyWith(
+                  preferences: preferences.copyWith(
+                    lastVerifiedBackup: receipt,
+                  ),
+                ),
+              ),
+              reviewedHead: listing.head,
+              action: wallet.beginAction(),
+            );
+            historySaved = true;
+          }
+        } catch (_) {
+          /* Keep the checked external backup. */
+        }
+      }
       if (mounted) {
         _message = saved
-            ? 'Encrypted backup saved and checked.'
+            ? historySaved
+                  ? 'Encrypted backup saved and checked.'
+                  : 'Encrypted backup saved and checked. Backup history could not be updated.'
             : backup.privateBackupPrepared
             ? 'Saving cancelled. A prepared backup remains on this phone.'
             : 'Action cancelled.';
@@ -640,7 +678,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
               if (services?.createRepair != null)
                 const Padding(
                   padding: EdgeInsets.only(top: 16),
-                  child: Text(
+                  child: DocSafeText(
                     'Restore uses a backup file. Recover checks encrypted files already on this phone.',
                     style: TextStyle(fontSize: 12, color: muted),
                   ),

@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'experimental_language_options.dart';
+import 'experimental_preferences.dart';
 
 String _text(String input, int runes, int bytes, {bool lineBreaks = false}) {
   final value = input.trim();
@@ -32,6 +33,7 @@ final class ExperimentalPrivateProfile {
     String? birthDate,
     String? address,
     this.languageTag = 'en',
+    this.preferences,
   }) : preferredName = _optional(preferredName, 120, 480),
        officialName = _optional(officialName, 120, 480),
        birthDate = _date(birthDate),
@@ -46,6 +48,20 @@ final class ExperimentalPrivateProfile {
   );
   final String? preferredName, officialName, birthDate, address;
   final String languageTag;
+  final ExperimentalUserPreferences? preferences;
+
+  ExperimentalPrivateProfile copyWith({
+    String? officialName,
+    String? languageTag,
+    ExperimentalUserPreferences? preferences,
+  }) => ExperimentalPrivateProfile(
+    preferredName: preferredName,
+    officialName: officialName ?? this.officialName,
+    birthDate: birthDate,
+    address: address,
+    languageTag: languageTag ?? this.languageTag,
+    preferences: preferences ?? this.preferences,
+  );
   static String? _date(String? input) {
     if (input == null || input.isEmpty) return null;
     if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(input))
@@ -67,6 +83,7 @@ final class ExperimentalPrivateProfile {
     'birthDate': birthDate,
     'address': address,
     'languageTag': languageTag,
+    if (preferences != null) 'preferences': preferences!.toJson(),
   };
 }
 
@@ -150,7 +167,7 @@ final class ExperimentalPrivateHousehold {
     final bytes = Uint8List.fromList(
       utf8.encode(
         jsonEncode({
-          'v': 1,
+          'v': profile.preferences == null ? 1 : 2,
           'profile': profile.toJson(),
           'members': [for (final member in sorted) member.toJson()],
         }),
@@ -168,7 +185,7 @@ final class ExperimentalPrivateHousehold {
       final text = utf8.decode(bytes, allowMalformed: false);
       final value = jsonDecode(text);
       if (value is! Map<String, dynamic> ||
-          value['v'] != 1 ||
+          (value['v'] != 1 && value['v'] != 2) ||
           value['profile'] is! Map<String, dynamic> ||
           value['members'] is! List) {
         throw const FormatException('Unknown household schema');
@@ -180,6 +197,11 @@ final class ExperimentalPrivateHousehold {
         birthDate: p['birthDate'] as String?,
         address: p['address'] as String?,
         languageTag: p['languageTag'] as String,
+        preferences: value['v'] == 2
+            ? ExperimentalUserPreferences.fromJson(
+                Map<String, Object?>.from(p['preferences'] as Map),
+              )
+            : null,
       );
       final raw = value['members'] as List;
       if (raw.length > 127) throw const FormatException('Family count limit');

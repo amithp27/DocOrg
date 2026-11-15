@@ -99,7 +99,8 @@ void main() {
     }
   });
   test('future catalog version is classified only after owned authenticated head and digest agreement', () {
-    final altered = Uint8List.fromList(store.files[hex(id(3))]!)..[4] = 8;
+    final altered = Uint8List.fromList(store.files[hex(id(3))]!)
+      ..[4] = ExperimentalWalletCatalogSession.maximumCatalogVersion + 1;
     final old = keys.openHead(store.head!);
     expect(
       () => keys.openCatalog(old, altered),

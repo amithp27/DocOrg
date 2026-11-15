@@ -8,6 +8,8 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_document_file_metadata.dart';
+import 'package:vault_core/experimental_preferences.dart';
+import 'package:vault_core/experimental_private_household.dart';
 
 import 'experimental_context.dart';
 import 'experimental_stream_decryption.dart';
@@ -55,6 +57,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
   required String sourceDisplayName,
   String? friendlyName,
   String? customTypeName,
+  DocumentReminderDraft? reminder,
   ExperimentalDocumentFileMetadata? fileMetadata,
   required ExperimentalDocumentKind kind,
   required Set<String> personIds,
@@ -69,6 +72,8 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
   if (expected != null &&
       expected.length != ExperimentalWalletCatalogSession.headBytes)
     throw ArgumentError('Reviewed import head bounds');
+  if (reminder != null && !kind.supportsDocumentReminder)
+    throw ArgumentError('Document kind has no reminder');
   final chosen = friendlyName?.trim();
   final name = chosen == null || chosen.isEmpty
       ? sourceDisplayName.trim()
@@ -102,6 +107,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     vaultId: vaultId,
     store: store,
     plaintext: plaintext,
+    reminder: reminder,
     newMetadata: (
       name: name,
       kind: kind,
@@ -171,6 +177,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
   required void Function(void Function()? revoke) registerKeyRevocation,
   required Uint8List? reviewedHead,
   ExperimentalDocumentFileMetadata? fileMetadata,
+  DocumentReminderDraft? reminder,
   Uint8List? replacementDocument,
   Uint8List? replacementPayload,
   DateTime Function()? now,
@@ -292,7 +299,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
     final name = replacing?.name ?? newMetadata!.name,
         kind = replacing?.kind ?? newMetadata!.kind,
         people = replacing?.personIds ?? newMetadata!.people;
-    final household = oldKeys.household(opened);
+    var household = oldKeys.household(opened);
     final trips = oldKeys.trips(opened);
     final recovery = oldKeys.recovery(opened);
     final assets = documents.fold<int>(0, (n, doc) => n + doc.assets.length);
@@ -326,6 +333,29 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
         payloadId = fresh(),
         catalogId = fresh(),
         snapshotId = fresh();
+    if (reminder != null) {
+      if (replacing != null || !kind.supportsDocumentReminder)
+        throw ArgumentError('Reminder requires new eligible document');
+      final prior =
+          household ??
+          ExperimentalPrivateHousehold(profile: ExperimentalPrivateProfile());
+      var preferences =
+          prior.profile.preferences ?? ExperimentalUserPreferences();
+      preferences = preferences.withExpiry(
+        DocumentExpiryReminder.fromDraft(
+          documentId: _hex(documentId),
+          sourceAssetIds: {_hex(payloadId)},
+          draft: reminder,
+        ),
+      );
+      if (reminder.enablePhoneNotifications != null)
+        preferences = preferences.copyWith(
+          phoneNotificationsRequested: reminder.enablePhoneNotifications,
+        );
+      household = prior.withProfile(
+        prior.profile.copyWith(preferences: preferences),
+      );
+    }
     content = sodium.secureRandom(32);
     candidateKeys = ExperimentalWalletCatalogSession.open(
       sodium: sodium,

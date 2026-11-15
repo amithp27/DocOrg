@@ -250,6 +250,11 @@ void main() {
       expect(privateCreates, 1);
       expect(sourceCreates, 1);
       expect(job.phase, ExperimentalUserBackupPhase.complete);
+      expect(job.verifiedBackupReceipt, isNotNull);
+      expect(
+        job.verifiedBackupReceipt!.archiveDigest,
+        matches(RegExp(r'^[a-f0-9]{64}$')),
+      );
       expect(job.isBusy, isFalse);
       expect(target.file.bytes, privateFile.bytes);
       expect(key.reply, everyElement(0));
@@ -304,7 +309,9 @@ void main() {
     'cancelled first/second chooser never reads key or starts encryption',
     () async {
       final first = create(chooseTarget: () async => null);
+      expect(first.verifiedBackupReceipt, isNull);
       expect(await first.start(), isFalse);
+      expect(first.verifiedBackupReceipt, isNull);
       expect(unlocks, 0);
       expect(keyChoosers, 0);
       final second = create(chooseKey: () async => null);
@@ -365,6 +372,7 @@ void main() {
         throwsA(failure(publication: true, written: false)),
       );
       expect(job.phase, ExperimentalUserBackupPhase.reconciliationRequired);
+      expect(job.verifiedBackupReceipt, isNull);
       expect(sourceCreates, 0);
       expect(target.file.appends, 0);
       expect(privateFile.aborted, isFalse);
@@ -383,6 +391,7 @@ void main() {
           throwsA(failure(written: true, verified: false)),
         );
         expect(job.phase, ExperimentalUserBackupPhase.reconciliationRequired);
+        expect(job.verifiedBackupReceipt, isNull);
         expect(privateFile.published, isTrue);
         expect(privateFile.priorGood, [1, 2, 3]);
         expect(target.file.previous, [7, 8, 9]);
@@ -431,6 +440,7 @@ void main() {
       await failed;
       expect(target.file.appends, 1);
       expect(job.phase, ExperimentalUserBackupPhase.reconciliationRequired);
+      expect(job.verifiedBackupReceipt, isNull);
       expect(memory.data!.head, head);
     },
   );
@@ -452,6 +462,7 @@ void main() {
       expect(published!.source.closed, isTrue);
       expect(target.file.appends, appends);
       expect(job.phase, ExperimentalUserBackupPhase.reconciliationRequired);
+      expect(job.verifiedBackupReceipt, isNull);
     },
   );
   test('observer cancellation at completion preserves already-verified file status', () async {
@@ -467,6 +478,7 @@ void main() {
     );
     await job.cancel();
     expect(job.phase, ExperimentalUserBackupPhase.reconciliationRequired);
+    expect(job.verifiedBackupReceipt, isNull);
     expect(target.file.bytes, privateFile.bytes);
   });
   test('observer failure cannot prevent backup or cleanup', () async {

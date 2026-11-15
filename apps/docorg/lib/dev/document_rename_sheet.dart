@@ -1,7 +1,12 @@
 import '../l10n/interface_text.dart';
+
 import 'package:flutter/material.dart';
 
 import 'profile_photos.dart';
+import 'reminder_notifications.dart';
+import '../widgets/expiry_reminder_editor.dart';
+
+import 'package:vault_core/experimental_preferences.dart';
 
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_core/experimental_document_draft.dart';
@@ -18,6 +23,8 @@ class ExperimentalDocumentRenameSheet extends StatefulWidget {
     required this.kind,
     required this.people,
     required this.personIds,
+    this.reminder,
+    this.sourceReview = false,
   });
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
@@ -26,6 +33,8 @@ class ExperimentalDocumentRenameSheet extends StatefulWidget {
   final ExperimentalDocumentKind kind;
   final Map<String, String> people;
   final Set<String> personIds;
+  final DocumentReminderDraft? reminder;
+  final bool sourceReview;
   @override
   State<ExperimentalDocumentRenameSheet> createState() => _RenameState();
 }
@@ -34,6 +43,7 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
   late final name = TextEditingController(text: widget.initialName);
   late final selected = Set<String>.of(widget.personIds);
   String? error;
+  late DocumentReminderDraft? reminder = widget.reminder;
   bool submitted = false;
   bool get current => widget.wallet.isCurrentAction(widget.action);
   @override
@@ -45,6 +55,7 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
   void changed() {
     if (!current) {
       name.clear();
+      reminder = null;
     }
     if (mounted) {
       setState(() {});
@@ -80,7 +91,26 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
       return;
     }
     if (!mounted || !current) return;
-    Navigator.pop(context, (name: submittedName, personIds: submittedPeople));
+    final prepared = await prepareDocSafeReminderPermission(
+      reminder,
+      widget.wallet.reviewedListing?.household?.profile.preferences,
+    );
+    if (!mounted || !current) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    Navigator.pop(context, (
+      name: submittedName,
+      personIds: submittedPeople,
+      reminder: prepared.draft,
+    ));
+    if (prepared.denied) {
+      messenger?.showSnackBar(
+        const SnackBar(
+          content: DocSafeText(
+            'Phone notifications are blocked. The reminder will be saved in DocSafe. Enable notifications in Preferences.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -113,6 +143,20 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
               ),
               onSubmitted: (_) => save(),
             ),
+            if (widget.kind.supportsDocumentReminder) ...[
+              const SizedBox(height: 20),
+              DocSafeReminderDraftField(
+                kind: widget.kind,
+                value: reminder,
+                revision: widget.revision,
+                isCurrent: () => current,
+                sourceReview: widget.sourceReview,
+                enabled: !submitted,
+                onChanged: (value) {
+                  if (mounted && current) setState(() => reminder = value);
+                },
+              ),
+            ],
             const SizedBox(height: 24),
             const DocSafeText('Belongs to'),
             const SizedBox(height: 12),

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
+import 'package:vault_core/experimental_preferences.dart';
 
 import 'experimental_archive_acquisition.dart';
 import 'experimental_archive_export.dart';
@@ -122,6 +123,11 @@ final class ExperimentalUserBackup {
         ExperimentalUserBackupPhase.choosingKey,
       }.contains(_phase);
   bool get privateBackupPrepared => _privateReceipt != null;
+  VerifiedBackupReceipt? _verifiedBackupReceipt;
+
+  /// Available only after external readback and every owned cleanup succeeds.
+  /// A prepared private archive or a key-only check never creates this receipt.
+  VerifiedBackupReceipt? get verifiedBackupReceipt => _verifiedBackupReceipt;
   void _state(ExperimentalUserBackupPhase phase) {
     _phase = phase;
     try {
@@ -455,6 +461,16 @@ final class ExperimentalUserBackup {
       _check(authenticated: true);
       _state(ExperimentalUserBackupPhase.complete);
       _check(authenticated: true);
+      final receipt = _privateReceipt;
+      if (!_externalVerified || receipt == null) {
+        throw StateError('Verified backup receipt unavailable');
+      }
+      _verifiedBackupReceipt = VerifiedBackupReceipt(
+        verifiedAtUtc: DateTime.now().toUtc(),
+        archiveDigest: receipt.digest
+            .map((b) => b.toRadixString(16).padLeft(2, '0'))
+            .join(),
+      );
       return true;
     } catch (error) {
       _record(error);

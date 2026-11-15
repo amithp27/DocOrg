@@ -49,7 +49,7 @@ class DocSafeActionCard extends StatelessWidget {
                           label,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 10.5,
                             color: foreground,
                             fontWeight: FontWeight.w600,
                           ),

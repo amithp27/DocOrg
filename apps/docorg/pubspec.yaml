@@ -16,6 +16,7 @@ dependencies:
     path: ../../packages/vault_core
   vault_crypto:
     path: ../../packages/vault_crypto
+  intl: 0.20.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -44,6 +44,7 @@ void main() {
   bool authOwnsFocus = false;
   String? openedRestored;
   late UserTarget backupTarget;
+  late Uint8List archivedHead;
   late Destination privateBackup;
   ArchiveSource? published;
   void Function()? backupProbe;
@@ -269,6 +270,7 @@ void main() {
     await open(tester, backupEnabled: true, restoreEnabled: true);
     await save(tester);
     source = KitSource(Uint8List.fromList(destination.file!));
+    archivedHead = Uint8List.fromList(memory.data!.head!);
     await startBackup(tester);
     source = KitSource(Uint8List.fromList(destination.file!));
   }
@@ -522,7 +524,19 @@ void main() {
       expect(backupTarget.file.bytes, privateBackup.bytes);
       expect(published!.closed, isTrue);
       expect(source!.reply, everyElement(0));
-      expect(memory.data!.head, head);
+      expect(memory.data!.head, isNot(head));
+      final receipt = wallet
+          .reviewedListing!
+          .household!
+          .profile
+          .preferences!
+          .lastVerifiedBackup;
+      expect(receipt, isNotNull);
+      expect(
+        receipt!.archiveDigest,
+        backup!.verifiedBackupReceipt!.archiveDigest,
+      );
+      expect(wallet.reviewedListing!.documents, isEmpty);
       expect(find.textContaining('DOCSAFE-RECOVERY-1:'), findsNothing);
     },
   );
@@ -633,8 +647,9 @@ void main() {
         find.text('Backup restored into a separate wallet.'),
         findsOneWidget,
       );
-      expect(fresh.memory.data!.head, before);
+      expect(fresh.memory.data!.head, archivedHead);
       expect(memory.data!.head, before);
+      expect(fresh.memory.data!.head, isNot(before));
       expect(source!.reply, everyElement(0));
       expect(openedRestored, isNull);
       expect(find.byTooltip('Open restored wallet'), findsOneWidget);

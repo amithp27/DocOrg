@@ -1,5 +1,6 @@
 import 'l10n/interface_text.dart';
 import 'l10n/generated/app_localizations.dart';
+import 'dev/device_preferences.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +28,24 @@ class DocSafeApp extends StatefulWidget {
 
 class _DocSafeAppState extends State<DocSafeApp> {
   final DocSafeLocaleController _locale = DocSafeLocaleController();
+  @override
+  void initState() {
+    super.initState();
+    _restoreLanguageHint();
+  }
+
+  Future<void> _restoreLanguageHint() async {
+    final revision = _locale.revision;
+    final code = await DocSafeDevicePreferences.readLanguageHint();
+    if (!mounted ||
+        revision != _locale.revision ||
+        code == null ||
+        !AppLocalizations.supportedLocales.contains(Locale(code))) {
+      return;
+    }
+    _locale.select(code);
+  }
+
   @override
   void dispose() {
     _locale.dispose();
@@ -428,9 +447,12 @@ class _WalletPageState extends State<WalletPage> {
                           itemBuilder: (_) => const [
                             PopupMenuItem(
                               value: 'all',
-                              child: Text('Everyone'),
+                              child: DocSafeText('Everyone'),
                             ),
-                            PopupMenuItem(value: 'self', child: Text('Myself')),
+                            PopupMenuItem(
+                              value: 'self',
+                              child: DocSafeText('Myself'),
+                            ),
                             PopupMenuItem(
                               value: 'family',
                               child: Text('Jordan (sample)'),
@@ -469,7 +491,7 @@ class _WalletPageState extends State<WalletPage> {
                 if (shown.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
+                    child: DocSafeText(
                       'No sample documents found.',
                       style: TextStyle(color: muted),
                     ),
@@ -598,7 +620,7 @@ class DocSafeIconAction extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: muted,
-                      fontSize: compact ? 9 : 10,
+                      fontSize: compact ? 8.5 : 9.5,
                       height: 1.15,
                     ),
                   ),
@@ -822,8 +844,8 @@ class _SortMenu extends StatelessWidget {
     initialValue: oldestFirst,
     onSelected: onSelected,
     itemBuilder: (_) => const [
-      PopupMenuItem(value: false, child: Text('Newest first')),
-      PopupMenuItem(value: true, child: Text('Oldest first')),
+      PopupMenuItem(value: false, child: DocSafeText('Newest first')),
+      PopupMenuItem(value: true, child: DocSafeText('Oldest first')),
     ],
     child: const SizedBox(
       width: 48,
@@ -834,7 +856,7 @@ class _SortMenu extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.sort_rounded, size: 20),
-            Text('Sort', style: TextStyle(fontSize: 9)),
+            DocSafeText('Sort', style: TextStyle(fontSize: 8.5)),
           ],
         ),
       ),
@@ -932,7 +954,7 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
               const Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: DocSafeText(
                       'Sample trip · Nothing is saved',
                       style: TextStyle(color: muted),
                     ),
@@ -1092,7 +1114,10 @@ class AccountSignInPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Sign-in is coming later', style: TextStyle(color: muted)),
+            DocSafeText(
+              'Sign-in is coming later',
+              style: TextStyle(color: muted),
+            ),
             SizedBox(height: 20),
             Wrap(
               spacing: 20,

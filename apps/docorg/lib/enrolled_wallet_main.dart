@@ -1,4 +1,5 @@
 import 'l10n/interface_text.dart';
+
 // Separate generated-data target. Launch through CatalogBridgeProbeActivity;
 // normal main.dart remains the fictional preview with real intake disabled.
 import 'dart:async';
@@ -166,6 +167,8 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         plaintext: input(),
         sourceDisplayName: 'Generated camera image',
         friendlyName: metadata.friendlyName,
+        customTypeName: metadata.customTypeName,
+        reminder: metadata.reminder,
         kind: metadata.kind,
         personIds: metadata.personIds,
         knownPeople:

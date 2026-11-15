@@ -1,4 +1,7 @@
 import '../l10n/interface_text.dart';
+
+import 'package:vault_core/experimental_preferences.dart';
+
 // Encrypted trip links over the candidate wallet; no document copies/cloud.
 import 'dart:math';
 import 'dart:typed_data';
@@ -85,6 +88,9 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
     super.initState();
     scope = widget.wallet.beginAction();
     head = widget.wallet.reviewedListing!.head;
+    newest =
+        widget.wallet.reviewedListing!.household?.profile.preferences?.sort !=
+        PreferredDocumentSort.oldestFirst;
     available = widget.wallet.reviewedListing!.documents
         .where((d) => !isProfilePortrait(d))
         .toList();
@@ -151,7 +157,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                   ),
                 ],
               )
-            : const AlertDialog(content: Text('Wallet locked')),
+            : const AlertDialog(content: DocSafeText('Wallet locked')),
       ),
     );
     if (!mounted || discard != true || !current) return;
@@ -337,7 +343,9 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         builder: (context, _, child) => current
             ? AlertDialog(
                 title: Text(isFolder ? 'Delete folder?' : 'Delete trip?'),
-                content: const DocSafeText('Your documents will stay in your wallet.'),
+                content: const DocSafeText(
+                  'Your documents will stay in your wallet.',
+                ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),
@@ -349,7 +357,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                   ),
                 ],
               )
-            : const AlertDialog(content: Text('Wallet locked')),
+            : const AlertDialog(content: DocSafeText('Wallet locked')),
       ),
     );
     if (!mounted || approved != true || !current) return;
@@ -455,7 +463,9 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
         ),
         body: !visible
             ? const Center(
-                child: Text('Wallet changed or locked. Reopen this trip.'),
+                child: DocSafeText(
+                  'Wallet changed or locked. Reopen this trip.',
+                ),
               )
             : Center(
                 child: ConstrainedBox(
@@ -535,7 +545,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                             if (isFolder) ...[
                               Row(
                                 children: [
-                                  const Expanded(child: Text('Members')),
+                                  const Expanded(child: DocSafeText('Members')),
                                   DocSafeIconAction(
                                     compact: true,
                                     icon: Icons.person_add_alt_1_outlined,
@@ -566,7 +576,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                 title: Row(
                                   children: [
                                     const Flexible(
-                                      child: Text('Traveller IDs'),
+                                      child: DocSafeText('Traveller IDs'),
                                     ),
                                     IconButton(
                                       tooltip: 'About traveller IDs',
@@ -577,8 +587,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                       onPressed: () => showDialog<void>(
                                         context: context,
                                         builder: (_) => const AlertDialog(
-                                          title: Text('Traveller IDs'),
-                                          content: Text(
+                                          title: DocSafeText('Traveller IDs'),
+                                          content: DocSafeText(
                                             'Only Aadhar, PAN, driving licence and passport documents linked to each traveller appear here. Other documents stay in the trip’s document list.',
                                           ),
                                         ),

@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 
 import 'experimental_document_file_metadata.dart';
+import 'experimental_reminder_values.dart';
 
 /// Reviewed intake metadata only; no source path/bytes, account identity or key.
 final class ExperimentalDocumentIntakeMetadata {
@@ -13,6 +14,7 @@ final class ExperimentalDocumentIntakeMetadata {
     required Set<String> personIds,
     String? friendlyName,
     String? customTypeName,
+    this.reminder,
   }) : customTypeName = customTypeName == null
            ? null
            : experimentalDocumentTypeName(customTypeName),
@@ -22,6 +24,8 @@ final class ExperimentalDocumentIntakeMetadata {
            : friendlyName.trim() {
     if (this.customTypeName != null && kind != ExperimentalDocumentKind.custom)
       throw ArgumentError('Custom type requires custom document');
+    if (reminder != null && !kind.supportsDocumentReminder)
+      throw ArgumentError('Document kind has no expiry or renewal reminder');
     final name = this.friendlyName;
     if (name != null &&
         (name.runes.length > 120 ||
@@ -41,6 +45,7 @@ final class ExperimentalDocumentIntakeMetadata {
   final ExperimentalDocumentKind kind;
   final Set<String> personIds;
   final String? friendlyName, customTypeName;
+  final DocumentReminderDraft? reminder;
 }
 
 enum ExperimentalDocumentKind {
@@ -64,6 +69,18 @@ enum ExperimentalDocumentKind {
 }
 
 extension ExperimentalDocumentKindPolicy on ExperimentalDocumentKind {
+  bool get supportsDocumentReminder => const {
+    ExperimentalDocumentKind.passport,
+    ExperimentalDocumentKind.drivingLicence,
+    ExperimentalDocumentKind.visa,
+    ExperimentalDocumentKind.insurance,
+    ExperimentalDocumentKind.workOrEducationId,
+    ExperimentalDocumentKind.vehicleRegistration,
+  }.contains(this);
+  bool get usesRenewalReminder =>
+      this == ExperimentalDocumentKind.insurance ||
+      this == ExperimentalDocumentKind.vehicleRegistration;
+
   String get displayLabel => switch (this) {
     ExperimentalDocumentKind.passport => 'Passport',
     ExperimentalDocumentKind.drivingLicence => 'Driving licence',

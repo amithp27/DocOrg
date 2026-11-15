@@ -1,4 +1,5 @@
 import '../l10n/interface_text.dart';
+
 // Encrypted profile UI over the generated wallet. Provider adapters must be
 // configured and authenticated externally; no sample/fabricated login fallback.
 import 'dart:math';
@@ -9,14 +10,22 @@ import 'dart:ui' as ui;
 import 'package:vault_crypto/experimental_wallet_intake.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_core/experimental_preferences.dart';
+import 'package:vault_core/experimental_language_options.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 
 import '../main.dart' show DocSafeIconAction, muted;
 import 'recovery_page.dart';
 import 'profile_photos.dart';
 import '../widgets/action_card.dart';
+import '../widgets/preferences_section.dart';
+import '../widgets/language_picker.dart';
+import '../l10n/generated/app_localizations.dart';
+import 'device_preferences.dart';
+import 'reminder_notifications.dart';
 
 class ExperimentalEnrolledAccountPage extends StatefulWidget {
   const ExperimentalEnrolledAccountPage({
@@ -51,7 +60,20 @@ class ExperimentalEnrolledAccountPage extends StatefulWidget {
   State<ExperimentalEnrolledAccountPage> createState() => _AccountState();
 }
 
-class _AccountState extends State<ExperimentalEnrolledAccountPage> {
+class _AccountState extends State<ExperimentalEnrolledAccountPage>
+    with WidgetsBindingObserver {
+  bool? _phonePermission;
+  bool _changingNotifications = false;
+  Future<void> refreshPhonePermission() async {
+    final granted = await DocSafeReminderNotifications.permissionGranted();
+    if (mounted) setState(() => _phonePermission = granted);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(refreshPhonePermission());
+  }
+
   final official = TextEditingController();
   ExperimentalWalletAction? scope;
   ExperimentalPrivateHousehold? household;
@@ -126,6 +148,8 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(refreshPhonePermission());
     widget.revision.addListener(changed);
     widget.account.addListener(accountChanged);
     final managed = widget.adapters.values
@@ -210,6 +234,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
   @override
   void dispose() {
     _nameTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     widget.revision.removeListener(changed);
     widget.account.removeListener(accountChanged);
     // Leaving this route revokes its pending consent. A late SDK result may
@@ -420,19 +445,267 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
         });
         return;
       }
-      final profile = ExperimentalPrivateProfile(
-        preferredName: household!.profile.preferredName,
-        officialName: official.text,
-        birthDate: household!.profile.birthDate,
-        address: household!.profile.address,
-        languageTag: household!.profile.languageTag,
-      );
+      final profile = household!.profile.copyWith(officialName: official.text);
       await persist(household!.withProfile(profile), preserveNameDraft: true);
     } catch (_) {
       if (mounted) {
         setState(() => error = 'Enter your full name, up to 120 characters.');
       }
     }
+  }
+
+  Future<bool> preferenceReady() async {
+    try {
+      await flushName();
+      await waitForProfilePortraits(widget.wallet);
+      return mounted && current && !pending && !dirty && household != null;
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => error =
+              'Profile changes are not ready. Try again after they finish.',
+        );
+      }
+      return false;
+    }
+  }
+
+  Future<void> chooseLanguage() async {
+    if (!await preferenceReady() || !mounted) return;
+    final selected = household!.profile.languageTag;
+    final code = await showDocSafeLanguagePicker(
+      context,
+      selectedCode: selected,
+      availableCodes: AppLocalizations.supportedLocales
+          .map((locale) => locale.languageCode)
+          .toSet(),
+    );
+    if (!mounted || code == null || code == selected || !current) return;
+    if (await persist(
+      household!.withProfile(household!.profile.copyWith(languageTag: code)),
+    )) {
+      if (!mounted) return;
+      DocSafeLocaleScope.maybeOf(context)?.select(code);
+      await DocSafeDevicePreferences.saveLanguageHint(code);
+    }
+  }
+
+  Future<void> chooseDefaultSort() async {
+    if (!await preferenceReady() || !mounted) return;
+    final preferences =
+        household!.profile.preferences ?? ExperimentalUserPreferences();
+    final value = await showDialog<PreferredDocumentSort>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const DocSafeText('Default sorting'),
+        children: [
+          for (final sort in PreferredDocumentSort.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, sort),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: DocSafeText(
+                      sort == PreferredDocumentSort.newestFirst
+                          ? 'Newest first'
+                          : 'Oldest first',
+                    ),
+                  ),
+                  if (sort == preferences.sort) const Icon(Icons.check_rounded),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (!mounted || value == null || value == preferences.sort || !current) {
+      return;
+    }
+    await persist(
+      household!.withProfile(
+        household!.profile.copyWith(
+          preferences: preferences.copyWith(sort: value),
+        ),
+      ),
+    );
+  }
+
+  Future<void> changePhoneNotifications(bool enabled) async {
+    if (_changingNotifications || !await preferenceReady() || !mounted) return;
+    final generation = scope;
+    final head = reviewedHead;
+    setState(() => _changingNotifications = true);
+    try {
+      if (enabled && !await DocSafeReminderNotifications.requestPermission()) {
+        if (mounted) {
+          setState(
+            () => error = 'Phone notifications are unavailable or blocked. In-app reminders remain available.',
+          );
+        }
+        return;
+      }
+      if (!mounted ||
+          !current ||
+          scope != generation ||
+          !listEquals(head, reviewedHead)) {
+        return;
+      }
+      final preferences =
+          household!.profile.preferences ?? ExperimentalUserPreferences();
+      await persist(
+        household!.withProfile(
+          household!.profile.copyWith(
+            preferences: preferences.copyWith(
+              phoneNotificationsRequested: enabled,
+            ),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _changingNotifications = false);
+        await refreshPhonePermission();
+      }
+    }
+  }
+
+  Future<void> chooseBackupReminders() async {
+    if (!await preferenceReady() || !mounted) return;
+    final preferences =
+        household!.profile.preferences ?? ExperimentalUserPreferences();
+    final value = await showDialog<BackupReminderFrequency>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const DocSafeText('Backup reminders'),
+        children: [
+          for (final frequency in BackupReminderFrequency.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, frequency),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: DocSafeText(switch (frequency) {
+                      BackupReminderFrequency.off => 'Off',
+                      BackupReminderFrequency.weekly => 'Weekly',
+                      BackupReminderFrequency.monthly => 'Monthly',
+                    }),
+                  ),
+                  if (frequency == preferences.backupReminder)
+                    const Icon(Icons.check_rounded),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (!mounted ||
+        value == null ||
+        value == preferences.backupReminder ||
+        !current) {
+      return;
+    }
+    await persist(
+      household!.withProfile(
+        household!.profile.copyWith(
+          preferences: preferences.copyWith(
+            backupReminder: value,
+            remindersEnabledAtUtc:
+                preferences.backupReminder == BackupReminderFrequency.off
+                ? DateTime.now().toUtc()
+                : preferences.remindersEnabledAtUtc,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> openAvailabilitySettings() async {
+    if (!await preferenceReady() || !mounted) return;
+    final opened = await DocSafeDevicePreferences.openAppSettings();
+    if (!mounted || opened) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const DocSafeText('Keep DocSafe available'),
+        content: const DocSafeText(
+          'On your phone, open DocSafe app settings and review unused-app or archiving settings. Your phone controls these options.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const DocSafeText('Done'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> showStorageUsage() async {
+    if (!await preferenceReady() || !mounted) return;
+    final action = scope!;
+    final documents = widget.wallet.reviewedListing!.documents;
+    final visible = documents.where((doc) => !isProfilePortrait(doc)).toList();
+    final total = documents.fold<int>(0, (sum, doc) => sum + doc.storedBytes);
+    final portraits = documents
+        .where(isProfilePortrait)
+        .fold<int>(0, (sum, doc) => sum + doc.storedBytes);
+    String bytes(int value) {
+      if (value < 1024) return '$value B';
+      if (value < 1024 * 1024) {
+        return '${(value / 1024).toStringAsFixed(1)} KiB';
+      }
+      if (value < 1024 * 1024 * 1024) {
+        return '${(value / 1024 / 1024).toStringAsFixed(1)} MiB';
+      }
+      return '${(value / 1024 / 1024 / 1024).toStringAsFixed(1)} GiB';
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (context) => ValueListenableBuilder<int>(
+        valueListenable: widget.revision,
+        builder: (context, _, child) => !widget.wallet.isCurrentAction(action)
+            ? const AlertDialog(content: DocSafeText('Wallet changed'))
+            : AlertDialog(
+                title: const DocSafeText('Storage usage'),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const DocSafeText('Saved encrypted files'),
+                      Text(bytes(total)),
+                      const SizedBox(height: 16),
+                      const DocSafeText('Profile photos'),
+                      Text(bytes(portraits)),
+                      const SizedBox(height: 16),
+                      for (final doc in visible)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(doc.name),
+                          subtitle: Text(bytes(doc.storedBytes)),
+                        ),
+                      const SizedBox(height: 12),
+                      const DocSafeText(
+                        'These are saved file sizes. Retained history, metadata and app files also use space.',
+                      ),
+                    ],
+                  ),
+                ),
+                actions: [
+                  if (DocSafeDevicePreferences.supported)
+                    TextButton(
+                      onPressed: DocSafeDevicePreferences.openAppSettings,
+                      child: const DocSafeText('Open phone settings'),
+                    ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const DocSafeText('Done'),
+                  ),
+                ],
+              ),
+      ),
+    );
   }
 
   Future<void> member([ExperimentalFamilyMember? existing]) async {
@@ -544,7 +817,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                   ),
                 ],
               )
-            : const AlertDialog(content: Text('Wallet locked')),
+            : const AlertDialog(content: DocSafeText('Wallet locked')),
       ),
     );
     if (!mounted ||
@@ -695,7 +968,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       child: Text(error!, style: const TextStyle(color: muted)),
                     ),
                   if (!signedIn) ...[
-                    Text(
+                    DocSafeText(
                       'Your wallet, your choice',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleLarge,
@@ -789,7 +1062,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                           ),
                           SizedBox(width: 8),
                           Expanded(
-                            child: Text(
+                            child: DocSafeText(
                               'Local account · stored on this device',
                               style: TextStyle(color: muted, fontSize: 12),
                             ),
@@ -853,7 +1126,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                         household!.profile.preferredName?.isNotEmpty != true)
                       const Padding(
                         padding: EdgeInsets.only(top: 12),
-                        child: Text(
+                        child: DocSafeText(
                           'Your name saves automatically. Add family after it is saved.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 12, color: muted),
@@ -868,7 +1141,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       Row(
                         children: [
                           const Expanded(
-                            child: Text(
+                            child: DocSafeText(
                               'Family',
                               style: TextStyle(
                                 fontSize: 20,
@@ -886,7 +1159,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       ),
                       const Padding(
                         padding: EdgeInsets.only(top: 12),
-                        child: Text(
+                        child: DocSafeText(
                           'Add the people whose documents you keep. Choose their name when saving a document or grouping files in a trip or folder.',
                           style: TextStyle(color: muted, fontSize: 12),
                         ),
@@ -894,7 +1167,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       if (dirty)
                         const Padding(
                           padding: EdgeInsets.only(top: 12),
-                          child: Text(
+                          child: DocSafeText(
                             'Your name changes are saving…',
                             style: TextStyle(color: muted),
                           ),
@@ -902,7 +1175,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                       if (household!.members.isEmpty)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Text(
+                          child: DocSafeText(
                             'Add family to link their documents.',
                             style: TextStyle(color: muted),
                           ),
@@ -960,24 +1233,136 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage> {
                     const SizedBox(height: 28),
                     const Divider(),
                     const SizedBox(height: 24),
-                    const DocSafeText(
-                      'Preferences',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const DocSafeText(
-                      'English · translations in progress',
-                      style: TextStyle(color: muted),
-                    ),
-                    const SizedBox(height: 20),
-                    const SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('Save to cloud'),
-                      value: false,
-                      onChanged: null,
+                    DocSafePreferencesSection(
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.language_rounded),
+                          key: const ValueKey('preference-language'),
+                          title: const DocSafeText('Language'),
+                          subtitle: Text(
+                            ExperimentalLanguage.values
+                                .firstWhere(
+                                  (language) =>
+                                      language.code ==
+                                      household!.profile.languageTag,
+                                )
+                                .nativeName,
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: pending || dirty ? null : chooseLanguage,
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.apps_rounded),
+                          key: const ValueKey('preference-availability'),
+                          title: const DocSafeText('Keep DocSafe available'),
+                          trailing: const Icon(Icons.open_in_new_rounded),
+                          onTap: pending || dirty
+                              ? null
+                              : openAvailabilitySettings,
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.notifications_none_rounded),
+                          key: const ValueKey('preference-backup'),
+                          title: const DocSafeText('Backup reminders'),
+                          subtitle: DocSafeText(switch (household!
+                              .profile
+                              .preferences
+                              ?.backupReminder) {
+                            BackupReminderFrequency.weekly => 'Weekly',
+                            BackupReminderFrequency.monthly => 'Monthly',
+                            _ => 'Off',
+                          }),
+                          onTap: pending || dirty
+                              ? null
+                              : chooseBackupReminders,
+                        ),
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          key: const ValueKey('preference-notifications'),
+                          secondary: const Icon(
+                            Icons.notifications_none_rounded,
+                          ),
+                          title: const DocSafeText(
+                            'Private phone notifications',
+                          ),
+                          subtitle: DocSafeText(
+                            !DocSafeReminderNotifications.supported
+                                ? 'Phone notifications are available in the Android app.'
+                                : _phonePermission == null
+                                ? 'Checking notification permission…'
+                                : _phonePermission == false
+                                ? 'Phone permission blocked · in-app reminders remain available'
+                                : 'Permission allowed · private text only',
+                          ),
+                          value:
+                              household
+                                  ?.profile
+                                  .preferences
+                                  ?.phoneNotificationsRequested ??
+                              false,
+                          onChanged:
+                              current &&
+                                  !pending &&
+                                  !_changingNotifications &&
+                                  DocSafeReminderNotifications.supported
+                              ? changePhoneNotifications
+                              : null,
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.verified_outlined),
+                          key: const ValueKey('preference-verified-backup'),
+                          title: const DocSafeText('Last verified backup'),
+                          subtitle:
+                              household!
+                                      .profile
+                                      .preferences
+                                      ?.lastVerifiedBackup ==
+                                  null
+                              ? const DocSafeText('No verified backup recorded')
+                              : Text(
+                                  MaterialLocalizations.of(context)
+                                      .formatMediumDate(
+                                        household!
+                                            .profile
+                                            .preferences!
+                                            .lastVerifiedBackup!
+                                            .verifiedAtUtc
+                                            .toLocal(),
+                                      ),
+                                ),
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.storage_rounded),
+                          key: const ValueKey('preference-storage'),
+                          title: const DocSafeText('Storage usage'),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: pending || dirty ? null : showStorageUsage,
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.sort_rounded),
+                          key: const ValueKey('preference-sort'),
+                          title: const DocSafeText('Default sorting'),
+                          subtitle: DocSafeText(
+                            household!.profile.preferences?.sort ==
+                                    PreferredDocumentSort.oldestFirst
+                                ? 'Oldest first'
+                                : 'Newest first',
+                          ),
+                          onTap: pending || dirty ? null : chooseDefaultSort,
+                        ),
+                        const SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: DocSafeText('Save to cloud'),
+                          value: false,
+                          onChanged: null,
+                        ),
+                      ],
                     ),
                   ],
                   if (signedIn)

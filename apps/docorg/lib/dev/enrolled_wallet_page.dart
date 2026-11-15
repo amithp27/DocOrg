@@ -1,4 +1,15 @@
 import '../l10n/interface_text.dart';
+import '../l10n/generated/app_localizations.dart';
+import 'device_preferences.dart';
+import 'reminder_center_page.dart';
+import 'reminder_notifications.dart';
+
+import 'dart:convert' show jsonEncode;
+
+import '../widgets/expiry_reminder_editor.dart';
+
+import 'package:vault_core/experimental_preferences.dart';
+
 import 'dart:math' show min;
 // Controlled generated-data UI. Never imported by normal main.dart.
 import 'dart:async';
@@ -189,7 +200,65 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       _search.clear();
       _clearBackgroundGrace();
     }
+    _syncWalletLanguage();
+    _syncReminderNotifications();
     _revision.value++;
+  }
+
+  Future<void>? _notificationSync;
+  String? _notificationSignature;
+  bool _notificationDirty = false;
+  void _syncReminderNotifications() {
+    if (!DocSafeReminderNotifications.supported ||
+        wallet.phase != ExperimentalWalletPhase.ready) {
+      return;
+    }
+    if (_notificationSync != null) {
+      _notificationDirty = true;
+      return;
+    }
+    final listing = wallet.reviewedListing;
+    if (listing == null) return;
+    final signature = jsonEncode(docSafeNotificationRules(listing));
+    if (signature == _notificationSignature) return;
+    _notificationSync =
+        () async {
+          if (await DocSafeReminderNotifications.replaceSchedule(listing)) {
+            _notificationSignature = signature;
+          }
+        }().whenComplete(() {
+          _notificationSync = null;
+          if (_notificationDirty && mounted) {
+            _notificationDirty = false;
+            _syncReminderNotifications();
+          }
+        });
+  }
+
+  String? _appliedWalletLanguage;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncWalletLanguage();
+  }
+
+  void _syncWalletLanguage() {
+    if (!mounted || !hasMetadata) return;
+    final code = wallet.reviewedListing?.household?.profile.languageTag;
+    if (code == null ||
+        _appliedWalletLanguage == code ||
+        !AppLocalizations.supportedLocales.contains(Locale(code))) {
+      return;
+    }
+    _appliedWalletLanguage = code;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          wallet.reviewedListing?.household?.profile.languageTag != code) {
+        return;
+      }
+      DocSafeLocaleScope.maybeOf(context)?.select(code);
+      unawaited(DocSafeDevicePreferences.saveLanguageHint(code));
+    });
   }
 
   void _clearBackgroundGrace() {
@@ -210,6 +279,11 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Reconcile OS permission/settings changes without locking the workflow.
+      _notificationSignature = null;
+      _syncReminderNotifications();
+    }
     if (!widget.workflowLocking) return;
     if (state == AppLifecycleState.resumed) {
       if ((_away?.elapsed ?? Duration.zero) >= _backgroundGrace) {
@@ -418,7 +492,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
+            content: DocSafeText(
               'Choose a JPEG or PNG photo up to 16 MiB. Your previous photo was kept.',
             ),
           ),
@@ -597,6 +671,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
         sourceDisplayName: 'Generated document',
         friendlyName: metadata.friendlyName,
         customTypeName: metadata.customTypeName,
+        reminder: metadata.reminder,
         kind: metadata.kind,
         personIds: metadata.personIds,
         knownPeople: people.keys.toSet(),
@@ -806,7 +881,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
             shrinkWrap: true,
             padding: const EdgeInsets.all(24),
             children: [
-              Text(
+              DocSafeText(
                 'Add VISA to a trip?',
                 style: Theme.of(sheet).textTheme.titleLarge,
               ),
@@ -876,7 +951,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
+            content: DocSafeText(
               'VISA is saved in your wallet. Reopen the trip to check its links.',
             ),
           ),
@@ -1193,7 +1268,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text(
+                    content: DocSafeText(
                       'The file is saved in your wallet. Reopen the trip to check its links.',
                     ),
                   ),
@@ -1203,7 +1278,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text(
+                content: DocSafeText(
                   'Document saved in your wallet. Add it from the trip when ready.',
                 ),
               ),
@@ -1251,7 +1326,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                       name: person.value,
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(child: Text('View documents')),
+                    const Expanded(child: DocSafeText('View documents')),
                     const Icon(Icons.chevron_right_rounded),
                   ],
                 ),
@@ -1491,6 +1566,24 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                             ),
                           ),
                         ),
+                      ),
+                      DocSafeIconAction(
+                        key: const ValueKey('reminderCenter'),
+                        icon: Icons.notifications_none_rounded,
+                        label: 'Reminders',
+                        tooltip: 'Reminders',
+                        onPressed: ready
+                            ? () => Navigator.push<void>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => DocSafeReminderCenterPage(
+                                    wallet: wallet,
+                                    revision: _revision,
+                                    onOpenDocument: _open,
+                                  ),
+                                ),
+                              )
+                            : null,
                       ),
                       DocSafeIconAction(
                         icon: Icons.person_outline_rounded,
@@ -1809,6 +1902,107 @@ class _PersistedDetailState extends State<_PersistedDetail> {
     }
   }
 
+  DocumentExpiryReminder? get expiryReminder {
+    for (final reminder
+        in wallet
+                .reviewedListing
+                ?.household
+                ?.profile
+                .preferences
+                ?.expiryReminders ??
+            const <DocumentExpiryReminder>[]) {
+      if (reminder.documentId == _id(document.documentId)) return reminder;
+    }
+    return null;
+  }
+
+  Future<void> _editExpiry() async {
+    try {
+      await waitForProfilePortraits(wallet);
+    } catch (_) {
+      return;
+    }
+    if (!mounted || !current || wallet.phase != ExperimentalWalletPhase.ready) {
+      return;
+    }
+    final listing = wallet.reviewedListing!;
+    final household = listing.household;
+    if (household == null) return;
+    final action = wallet.beginAction();
+    final result = await showDialog<ExpiryReminderEdit>(
+      context: context,
+      builder: (context) => ValueListenableBuilder<int>(
+        valueListenable: revision,
+        builder: (context, _, child) => !current
+            ? const AlertDialog(content: DocSafeText('Reopen this document'))
+            : DocSafeExpiryReminderEditor(
+                documentId: _id(document.documentId),
+                kind: document.kind,
+                revision: revision,
+                isCurrent: () => current,
+                sourceAssetIds: document.payloadIds.map(_id).toSet(),
+                initial: expiryReminder,
+              ),
+      ),
+    );
+    if (!mounted ||
+        result == null ||
+        !current ||
+        !wallet.isCurrentAction(action)) {
+      return;
+    }
+    final preferences =
+        household.profile.preferences ?? ExperimentalUserPreferences();
+    var next = result.reminder == null
+        ? preferences.withoutDocument(_id(document.documentId))
+        : preferences.withExpiry(result.reminder!);
+    bool? firstReminderPermission;
+    if (result.reminder?.enabled == true &&
+        preferences.expiryReminders.isEmpty &&
+        DocSafeReminderNotifications.supported) {
+      // The first explicit Save is the contextual notification opt-in. Cancel,
+      // merely opening a date editor, and ordinary app launch never prompt.
+      firstReminderPermission =
+          await DocSafeReminderNotifications.requestPermission();
+      if (!mounted || !current || !wallet.isCurrentAction(action)) return;
+      next = next.copyWith(
+        phoneNotificationsRequested: firstReminderPermission,
+      );
+    }
+    try {
+      await wallet.updateHousehold(
+        household: household.withProfile(
+          household.profile.copyWith(preferences: next),
+        ),
+        reviewedHead: listing.head,
+        action: action,
+      );
+      if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
+        Navigator.pop(context);
+        if (firstReminderPermission == false) {
+          messenger.showSnackBar(
+            const SnackBar(
+              content: DocSafeText(
+                'Reminder saved in DocSafe. Phone notifications are blocked. Enable them in Preferences.',
+              ),
+            ),
+          );
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: DocSafeText(
+              'Reminder changes were not confirmed. Reopen the document before retrying.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _editName() async {
     try {
       await waitForProfilePortraits(wallet);
@@ -1821,7 +2015,13 @@ class _PersistedDetailState extends State<_PersistedDetail> {
     }
     final action = wallet.beginAction();
     final value =
-        await showModalBottomSheet<({String name, Set<String> personIds})>(
+        await showModalBottomSheet<
+          ({
+            String name,
+            Set<String> personIds,
+            DocumentReminderDraft? reminder,
+          })
+        >(
           context: context,
           isScrollControlled: true,
           builder: (_) => ExperimentalDocumentRenameSheet(
@@ -1830,6 +2030,12 @@ class _PersistedDetailState extends State<_PersistedDetail> {
             action: action,
             initialName: document.name,
             kind: document.kind,
+            reminder: expiryReminder?.draft,
+            sourceReview:
+                expiryReminder?.needsSourceReview(
+                  document.payloadIds.map(_id).toSet(),
+                ) ??
+                false,
             people:
                 wallet.reviewedListing?.household?.people ?? {'self': 'Myself'},
             personIds: document.personIds,
@@ -1847,6 +2053,8 @@ class _PersistedDetailState extends State<_PersistedDetail> {
         reviewedHead: widget.reviewedHead,
         name: value.name,
         personIds: value.personIds,
+        updateReminder: document.kind.supportsDocumentReminder,
+        reminder: value.reminder,
         action: action,
       );
       if (mounted) {
@@ -1878,11 +2086,13 @@ class _PersistedDetailState extends State<_PersistedDetail> {
         builder: (context, _, child) {
           if (!wallet.isCurrentAction(action) ||
               wallet.phase != ExperimentalWalletPhase.ready) {
-            return const AlertDialog(content: Text('Wallet locked'));
+            return const AlertDialog(content: DocSafeText('Wallet locked'));
           }
           return AlertDialog(
             title: const DocSafeText('Delete document?'),
-            content: const DocSafeText('Remove this document from your wallet?'),
+            content: const DocSafeText(
+              'Remove this document from your wallet?',
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialog, false),
@@ -2130,6 +2340,26 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                                   ),
                                 ),
                               ),
+                              if (mayOfferExpiryReminder(document.kind)) ...[
+                                DocSafeReminderTile(
+                                  key: const ValueKey('documentExpiryReminder'),
+                                  kind: document.kind,
+                                  value: expiryReminder?.draft,
+                                  sourceReview:
+                                      expiryReminder?.needsSourceReview(
+                                        document.payloadIds.map(_id).toSet(),
+                                      ) ??
+                                      false,
+                                  onTap:
+                                      wallet.phase ==
+                                              ExperimentalWalletPhase.ready &&
+                                          !viewStarting &&
+                                          !downloadStarting &&
+                                          !replacementStarting
+                                      ? _editExpiry
+                                      : null,
+                                ),
+                              ],
                               const SizedBox(height: 16),
                               Text(
                                 '${document.fileCount} encrypted file',

@@ -48,6 +48,7 @@ class DocSafeText extends StatelessWidget {
 /// App-scoped rather than global: locale changes keep Navigator and vault alive.
 class DocSafeLocaleController extends ValueNotifier<Locale> {
   DocSafeLocaleController() : super(const Locale('en'));
+  int revision = 0;
 
   void select(String languageCode) {
     final locale = Locale(languageCode);
@@ -58,6 +59,7 @@ class DocSafeLocaleController extends ValueNotifier<Locale> {
         'Unavailable translation',
       );
     }
+    revision++;
     value = locale;
   }
 }

@@ -420,7 +420,16 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 - [ ] P27 final post-delete Add action visibility: home/file-removal observed but FAB missing in saved hierarchy. Reproduce route/focus/inset conditions on host before claiming a cause/fix; phone disconnected.
 - [x] Localization foundation: SDK flutter_localizations/intl resolved offline;264 English ARB entries; app-scoped locale host;87 static interface Text wrappers; action caption/tooltips isolated from saved content. Analyzer clean;4 focused privacy/SDK/fallback tests PASS and8 existing profile checks PASS. One missing-test-path run failed setup, corrected. This does not mean complete translation.
 - [ ] Complete nine catalogs, dynamic/native/enum/error/date strings; searchable persisted language popup; UrduRTL, font/large-text/render/focus coverage; no translating user data.
-- [ ] Collapsible Preferences: app-availability system settings, backup status/reminders, storage usage/file sizes, persisted default sort.
-- [ ] User-confirmed optional private phone notifications (off until opted in/permission); local bell/reminder center beside User.
-- [ ] Manual expiry dates/reminders only eligible types; advance/repeat options. Local OCR later opt-in/confirm; no remote parsing. Phone notifications are not native calendar/Reminders entries.
+- [x] Source: collapsible Preferences with app settings, backup status/frequency, storage/file sizes/default sort; focused tests pass. Integrated persistence/layout and native runtime acceptance remain open.
+- [x] Source: local bell/reminder centre, first-reminder contextual Android permission, private phone-notification switch/OS status under Preferences; generic next-due scheduler compiles,20native calendar checks pass. Actual notification delivery/permission/reboot runtime acceptance still pending.
+- [x] Source: eligible-only manual expiry editor/advance/repeat/disable/remove; replacement source confirmation and atomic deletion cleanup. Focused persistence/UI checks pass. Local OCR later opt-in/confirm; no remote parsing or calendar/Reminders entries.
 - [ ] New portable preferences/reminder metadata compatibility and migration/no-loss tests; final full regression and resource-guarded native build/emulator checks. Current installed APK predates all this new scope.
+
+### Current reminder CRUD validation
+
+- [x] Shared optional Add/Edit/details reminder controls; insurance/vehicleRC renewal wording; real document/payload IDs bound in atomic import/edit publication.
+- [x] Ten distinct simulated users exercise creation, optional/unsupported dates, Cancel, Edit owners/name, removal, background draft and notification denial; final full424appPASS includes stress and30renders.
+- [x] Core162PASS; crypto740unique passing cases including corrected native-wrapper retest,10opt-ins deferred; report retains initialfailed fullrun.
+- [x] Fix type-menu caret scrolling and large-text card overflow; verified backup receipt/restore head assertions;0.5pt icon-caption reduction without touch/icon-size changes.
+- [x] Latest localhostCRUD/styles rebuild staged andHTTP200 confirmed; current phone/publicAPK unchanged.
+- [ ] Complete nine-language catalogs/full UI coverage, native notification delivery/reboot/denial runtime and integrated Preferences edge cases. Production-scaleP01–P25/phone/platform gates remain open.

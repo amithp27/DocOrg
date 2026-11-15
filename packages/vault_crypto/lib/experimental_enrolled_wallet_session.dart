@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
@@ -379,6 +380,7 @@ final class ExperimentalEnrolledWalletSession {
     required String sourceDisplayName,
     String? friendlyName,
     String? customTypeName,
+    DocumentReminderDraft? reminder,
     ExperimentalDocumentFileMetadata? fileMetadata,
     required ExperimentalDocumentKind kind,
     required Set<String> personIds,
@@ -396,6 +398,7 @@ final class ExperimentalEnrolledWalletSession {
         sourceDisplayName: sourceDisplayName,
         friendlyName: friendlyName,
         customTypeName: customTypeName,
+        reminder: reminder,
         fileMetadata: fileMetadata,
         kind: kind,
         personIds: personIds,
@@ -412,6 +415,8 @@ final class ExperimentalEnrolledWalletSession {
     required Uint8List reviewedHead,
     required String name,
     Set<String>? personIds,
+    bool updateReminder = false,
+    DocumentReminderDraft? reminder,
   }) {
     final selectedPeople = personIds == null ? null : Set<String>.of(personIds);
     final document = Uint8List.fromList(documentId),
@@ -426,6 +431,8 @@ final class ExperimentalEnrolledWalletSession {
         documentId: document,
         name: name,
         personIds: selectedPeople,
+        updateReminder: updateReminder,
+        reminder: reminder,
         registerKeyRevocation: _childRegistration,
       ),
       mutating: true,

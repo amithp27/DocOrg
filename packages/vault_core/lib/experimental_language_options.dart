@@ -17,6 +17,32 @@ enum ExperimentalLanguage {
   final String nativeName;
   final bool isRightToLeft;
 
+  /// Stable discovery names; selecting a language never changes saved content.
+  String get englishName => switch (this) {
+    english => 'English',
+    hindi => 'Hindi',
+    malayalam => 'Malayalam',
+    tamil => 'Tamil',
+    kannada => 'Kannada',
+    assamese => 'Assamese',
+    bengali => 'Bengali',
+    gujarati => 'Gujarati',
+    urdu => 'Urdu',
+  };
+
+  bool matchesSearch(String query) {
+    final value = query.trim().toLowerCase();
+    final names = [
+      code,
+      nativeName,
+      englishName,
+      if (this == hindi) 'हिंदी',
+      if (this == gujarati) 'Gujrati',
+    ];
+    return value.isEmpty ||
+        names.any((name) => name.toLowerCase().contains(value));
+  }
+
   /// Other choices remain disabled until complete, reviewed translations exist.
   bool get availableInPreview => this == ExperimentalLanguage.english;
 }

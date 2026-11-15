@@ -194,7 +194,7 @@ class _SearchFilter extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 9),
+                    style: const TextStyle(fontSize: 8.5),
                   ),
                 ],
               )

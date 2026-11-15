@@ -402,7 +402,7 @@ final class ExperimentalWalletCatalogSession {
   );
   static const maxPlaintextBytes = 65536, maxDocuments = 128, maxAssets = 512;
   static const headBytes = 129;
-  static const maximumCatalogVersion = 7;
+  static const maximumCatalogVersion = 8;
   final SodiumSumo _sodium;
   final Uint8List _vault;
   final SecureKey _catalogKey, _headKey;
@@ -589,6 +589,9 @@ final class ExperimentalWalletCatalogSession {
     _unique(documents, objectId);
     _recoveryIdentities(recovery, documents, objectId);
     household?.requireReferences(documents.map((doc) => doc.personIds));
+    household?.profile.preferences?.requireDocuments({
+      for (final doc in documents) _hex(doc._id): doc.kind,
+    });
     tripMetadata?.requireReferences(
       people: household?.people.keys.toSet() ?? {'self'},
       documents: {for (final doc in documents) _hex(doc._id)},
@@ -603,7 +606,10 @@ final class ExperimentalWalletCatalogSession {
         ? 1
         : 2;
     final updatedDates = documents.any((doc) => doc.updatedAtUtc != null);
+    final privatePreferences = household?.profile.preferences != null;
+    final datedLayout = updatedDates || privatePreferences;
     final extended =
+        privatePreferences ||
         updatedDates ||
         documents.any(
           (doc) =>
@@ -644,7 +650,7 @@ final class ExperimentalWalletCatalogSession {
       for (final doc in documents) {
         output.bytes(doc._id);
         output.u64(doc.createdAtUtc.millisecondsSinceEpoch);
-        if (updatedDates) {
+        if (datedLayout) {
           output.u8(doc.updatedAtUtc == null ? 0 : 1);
           if (doc.updatedAtUtc != null) {
             output.u64(doc.updatedAtUtc!.millisecondsSinceEpoch);
@@ -683,7 +689,9 @@ final class ExperimentalWalletCatalogSession {
           0x53,
           0x57,
           0x43,
-          updatedDates
+          privatePreferences
+              ? 8
+              : updatedDates
               ? 7
               : extended
               ? 6
@@ -1064,6 +1072,9 @@ final class ExperimentalWalletCatalogSession {
       _recoveryIdentities(recovery, documents, head._catalogId);
       try {
         household?.requireReferences(documents.map((doc) => doc.personIds));
+        household?.profile.preferences?.requireDocuments({
+          for (final doc in documents) _hex(doc._id): doc.kind,
+        });
         trips?.requireReferences(
           people: household?.people.keys.toSet() ?? {'self'},
           documents: {for (final doc in documents) _hex(doc._id)},

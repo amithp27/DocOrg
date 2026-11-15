@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
+import 'package:vault_crypto/experimental_wallet_catalog.dart';
 
 import 'enrollment_memory_port.dart';
 
@@ -13,7 +14,7 @@ final class FutureCatalogFixture {
     required SecureKey root,
     required Uint8List head,
     required Uint8List catalog,
-    int version = 8,
+    int version = ExperimentalWalletCatalogSession.maximumCatalogVersion + 1,
   }) {
     final key = sodium.crypto.kdf.deriveFromKey(
       masterKey: root,

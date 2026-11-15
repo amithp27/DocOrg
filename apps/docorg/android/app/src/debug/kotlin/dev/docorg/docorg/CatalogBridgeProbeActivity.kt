@@ -95,6 +95,8 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var restoreFiles:ExperimentalRestoreFileBridge
     private lateinit var localRepair:ExperimentalLocalRepairBridge
     private lateinit var channel: MethodChannel
+    private lateinit var devicePreferences: ExperimentalDevicePreferencesBridge
+    private lateinit var reminderNotifications: ExperimentalReminderNotificationsBridge
     // Confined to io; these paths were created by this exact probe instance.
     private val fixtures = linkedMapOf<String, Path>()
     private val retainedFixtures = linkedSetOf<String>()
@@ -143,6 +145,12 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.private_view"),rootBridge).also { it.entryOnlySession = entryOnlySession }
         thread = HandlerThread("DocSafe ciphertext storage").apply { start() }
         io = Handler(thread.looper)
+        devicePreferences = ExperimentalDevicePreferencesBridge(this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+                "docsafe.experimental.device_preferences"), io)
+        reminderNotifications = ExperimentalReminderNotificationsBridge(this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+                "docsafe.experimental.reminders"), io)
         registerScreenLock()
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.catalog_store")
         channel.setMethodCallHandler { call, result ->
@@ -415,7 +423,14 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         } else revokeSession()
         super.onPause()
     }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (::reminderNotifications.isInitialized && reminderNotifications.onPermissionResult(requestCode)) return
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
     override fun onDestroy() {
+        if (::reminderNotifications.isInitialized) reminderNotifications.destroy()
+        if (::devicePreferences.isInitialized) devicePreferences.destroy()
         clearIdleGrace()
         screenReceiver?.let { try { unregisterReceiver(it) } catch (_: IllegalArgumentException) {} }
         screenReceiver = null

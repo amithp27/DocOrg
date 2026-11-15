@@ -11,6 +11,7 @@ import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 import 'package:vault_core/experimental_metadata_index.dart';
 import 'package:vault_core/vault_core.dart' show OperationEpoch;
@@ -81,6 +82,7 @@ final class ExperimentalWalletController {
   Future<void>? _closing;
   int _generation = 0;
   bool _disposed = false, _newestFirst = true;
+  PreferredDocumentSort? _appliedDefaultSort;
   String _query = '';
   String? _personFilter;
   ExperimentalWalletPhase get phase => _phase;
@@ -139,6 +141,13 @@ final class ExperimentalWalletController {
   }
 
   void _indexListing() {
+    final preferredSort =
+        _listing?.household?.profile.preferences?.sort ??
+        PreferredDocumentSort.newestFirst;
+    if (_appliedDefaultSort != preferredSort) {
+      _newestFirst = preferredSort == PreferredDocumentSort.newestFirst;
+      _appliedDefaultSort = preferredSort;
+    }
     _metadataIndex?.close();
     _metadataIndex = null;
     _indexedDocuments.clear();
@@ -538,6 +547,7 @@ final class ExperimentalWalletController {
     required String sourceDisplayName,
     String? friendlyName,
     String? customTypeName,
+    DocumentReminderDraft? reminder,
     ExperimentalDocumentFileMetadata? fileMetadata,
     required ExperimentalDocumentKind kind,
     required Set<String> personIds,
@@ -560,6 +570,7 @@ final class ExperimentalWalletController {
         sourceDisplayName: sourceDisplayName,
         friendlyName: friendlyName,
         customTypeName: customTypeName,
+        reminder: reminder,
         fileMetadata: fileMetadata,
         kind: kind,
         personIds: people,
@@ -598,6 +609,8 @@ final class ExperimentalWalletController {
     required Uint8List reviewedHead,
     required String name,
     Set<String>? personIds,
+    bool updateReminder = false,
+    DocumentReminderDraft? reminder,
     required ExperimentalWalletAction action,
   }) {
     requireAction(action);
@@ -610,6 +623,8 @@ final class ExperimentalWalletController {
         reviewedHead: head,
         name: name,
         personIds: selectedPeople,
+        updateReminder: updateReminder,
+        reminder: reminder,
       ),
     );
   }
@@ -687,6 +702,7 @@ final class ExperimentalWalletController {
         cancelInput = _cancelInput;
     _revoke = null;
     _listing = null;
+    _appliedDefaultSort = null;
     _metadataEpoch.invalidate();
     _metadataIndex?.close();
     _metadataIndex = null;
