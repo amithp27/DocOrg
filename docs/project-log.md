@@ -1697,3 +1697,10 @@ Verified all child assignments completed and no owned build/test/emulator/phone 
 ### 17 November — requested Downloads APK replacement
 
 Replaced only `/sdcard/Download/DocSafe-android-debug.apk` on authorized S24 RZCXA0ZBSNL with the existing normal-auth source5adcf93 artifact. Local and phone SHA256 match `ff1f9030ecaf80eef9bc73ba906871a28a730b4baeca970a3a5e41b8dba40c11` (73,529,141 bytes). No rebuild, reinstall, app-data change or unrelated file deletion. Receipt retained under `.local/verification/apk-download-replacement-*`. Current remaining-work list checked against the implementation checklist; no broader completion claimed.
+
+
+### 17 November — four-workstream resume and compatibility baseline
+
+User explicitly requests completion of scalable storage, recovery resilience, remaining native journeys and full acceptance. Added completion plan with dependencies and per-workstream gates; root remains sole application writer. Captured public synthetic plaintext fixtures for legacy catalog V1–V10 before touching production record encoding. Opaque recovery metadata in these byte fixtures is intentionally not a recoverable backup. Runner `compatibility-calendar-20261117T162220Z`: app/crypto analyzer PASS; focused trip/calendar checks PASS; 10 legacy byte checks on VM and10 on Chrome PASS. Initial fixture lacked the model's required reminder origin timestamp; corrected the fixture, not production validation. Capture tool refuses to overwrite an existing baseline.
+
+User questioned APK9:15pm timestamp; a fresh device hash/stat check proved exact latest normal APK (source5adcf93), build and filetime21:15:23IST, matching local SHAff1f9030…40c11. No rebuild or extra file changes. User then identified competing Save actions in trip/date popup: source uses Done in the calendar and reserves/hides the underlying form Save while another route is current, avoiding layout reflow; focused integration test passed. README key/password workflow clarification is also in progress. No stop at this checkpoint: next is private record-codec extraction with frozen-byte regression checks.

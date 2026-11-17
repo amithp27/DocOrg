@@ -1,0 +1,22 @@
+# Four-workstream completion plan
+
+User explicitly resumed these four workstreams on 17 November 2026. Root owns integration and is the sole application writer. Work proceeds through dependent, bounded increments; completing an increment does not mean application acceptance. No real documents, destructive device resets, cloud services or publication. Shared memory guard and serialized heavy jobs remain mandatory.
+
+| Workstream | Completion criteria | Dependencies / evidence |
+| --- | --- | --- |
+| 1. Scalable storage | Persistent authenticated pages and disposable persistent indexing; history-preserving migration/compaction; ordinary import/edit/search beyond the 128-record prototype guard | AP1–AP5 in the paging contract. Legacy byte fixtures precede extraction. Actual generated records, fresh reopen, edit, unchanged unaffected pages/payloads, complete retained history and old-reader refusal required. |
+| 2. Recovery resilience | Complete new-format backup/restore; isolated restore publication only after full verification; crash/interruption/low-space/uncertain outcome handling preserves valid copies | Workstream1 format/closure. Inject failures at publication/copy boundaries; source bytes and existing head must remain recoverable. Test password retries/cancellation and retained-history contents. |
+| 3. Native validation | Remaining document/family/trip CRUD and file linking; safe camera permission/capture; notification arrival and locale persistence; task controls fixed or conclusively triaged | Exact tested APK, generated-only isolated app/emulator and named device. Do not treat host mocks as native evidence or genuine biometrics as automated. Preserve daily-use phone data/settings. |
+| 4. Full acceptance | Applicable Amith S01–S10/P01–P25 and upgrade/downgrade/accessibility scenarios executed with correct per-case disposition | Integrated workstreams1–3. Define budgets before benchmarks; record workload, file sizes, device, cold/warm samples, correctness, latency, memory and storage. Unsupported/missing prerequisites are not PASS. |
+
+## Ordered implementation checklist
+
+- [ ] A1. Capture fixed synthetic V1–V10 plaintext fixtures; extract shared private record codec without changing legacy bytes or limits.
+- [ ] A2. Typed bounded record/metadata pages; authenticated complete closure and actual129-record publication/reopen/edit fixture.
+- [ ] A3. Complete history/archive/restore format and preservation migration; failed/uncertain destinations retained, no source deletion.
+- [ ] A4. Adopt storage in the wallet controller/native adapter; persistent paged query projection, rebuild/recovery and measurable scale behavior.
+- [ ] B. Exercise recovery/low-space/process-death/upgrade/downgrade matrix against the integrated storage and archives.
+- [ ] C. Finish task-control and remaining native journeys using safe generated data; validate language/notification persistence and arrival.
+- [ ] D. Execute the full agreed stress/performance/security/accessibility matrix; resolve material defects and obtain independent acceptance gates.
+
+Current committed basis: `c1041e8` contains tested root/branch/head groundwork; the user-facing APK remains source `5adcf93`. This plan does not increase any active guard. First action is A1. Existing architecture handoff is in [authoritative paging](authoritative-paged-storage.md); actual results and source changes go in [project log](../project-log.md).
