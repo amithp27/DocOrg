@@ -43,3 +43,22 @@ The search projection is rebuildable. It must never become the only authority fo
 Freeze canonical manifest/page reference fixtures first, then implement codecs, bounded closure verification and publication together in a generated isolated store. Test129 fictional records, reopen/edit, prior-snapshot retention, unchanged payload bytes and exact-head publication. No migration/discovery/adoption of an existing wallet in that slice. Use existing primitives and portable fixed-width encoding; new context/key-purpose bytes require explicit fixtures and review.
 
 The resulting slice is not application capacity acceptance. Application adoption waits for complete backup/restore, byte-preserving legacy migration, low-space/interruption/uncertain-destination handling and meaningful independent integration/QA gates. Pruning and compaction must not discard retained source history; policy/implementation follows closure preservation. Full user S01–S10/P01–P25 scenarios run against the integrated application, with unsupported workloads explicitly reported.
+
+## Isolated manifest-encryption candidate — 17 November
+
+`experimental_paged_manifest_cipher.dart` is an unwired prototype around the canonical root/branch codec. It does not create a wallet head, verify a complete closure, publish objects or increase application limits. No existing wallet bytes are migrated or rewritten.
+
+| Candidate field | Bytes / rule |
+| --- | --- |
+| Domain/version | `DSPG`, version 1 |
+| Manifest kind | 1 byte: root 1, branch 2 |
+| Vault and immutable object identities | 16 bytes each, nonzero |
+| Random nonce | 24 bytes from libsodium |
+| Encrypted body | Canonical manifest, at most 65,536 plaintext bytes |
+| Authentication tag | 16 bytes; XChaCha20-Poly1305 authenticates the complete 62-byte header |
+
+Root key is borrowed only to derive a 32-byte session key with libsodium purpose context `DSPAGE01`, subkey 0. This candidate context is distinct from existing catalog/head purposes; it is not a newly admitted production format. Ciphertext references use a 32-byte libsodium generic hash (BLAKE2b). A hash is not authentication: the expected identity/kind/length/digest must come from an authenticated parent/head, and AEAD verification remains mandatory even after a digest matches.
+
+Seal/open bound memory before allocation, copy caller-owned buffers, clear temporary plaintext and revoke operations immediately on close. Close can retry a failed owned-key disposal. An opened manifest proves only this object's authentication/canonical decoding; it grants no commit or backup-completeness capability. Remaining prerequisites: reviewed format fixtures, authenticated paged head, record/metadata pages, full closure/ancestry verification, publication, backup/restore and preservation migration.
+
+Candidate evidence: `paged-cipher-20261117T151407Z` passed analyzer and 21 checks on each of Dart VM and Chrome, with unchanged source hashes. `tools/fixtures/paged_manifest_kdf_vector.py` independently derives the fixed public seed/context vector using Python BLAKE2b; the Dart/Chrome tests decrypt session output with that independently computed key. Tampering with a recomputed digest still fails AEAD; wrong vault/type/object/key, malformed sizes and post-close use are rejected. Read-only reviewer inspected codec/cipher/tests against `db93a0a` plus this candidate, found no confirmed source defect and explicitly withheld closure/publication/capacity acceptance. Reviewer ran no tests. Root reconciled actual executions; this remains isolated prototype evidence.

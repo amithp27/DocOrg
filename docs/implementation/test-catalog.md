@@ -6,6 +6,7 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name / group | Intent |
 | --- | --- |
+| Paged manifest canonical codec / cipher candidate | Bound and canonicalize references; bind AEAD to vault/object/type, verify fixed KDF vector, reject digest-recomputed tampering and closed-session use. No publication/capacity claim. |
 | Password header / Unicode compatibility | Derive the same key for canonically equivalent passwords; preserve case/spaces; reject malformed profiles, hints, passwords and tampering. |
 | Unicode 17 NFC conformance | Check all five NFC relations in the official normalization corpus against the pinned dependency. |
 | Password archive streaming and target readback | Handle fragmented input without reopening; compare the protected prefix and fully verify the existing archive before success. |
