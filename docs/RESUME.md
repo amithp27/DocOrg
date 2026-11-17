@@ -2,7 +2,7 @@
 
 ## Authority and resources
 
-Continue authorized implementation through milestones. Root is sole writer; no quota monitoring, periodic security audits or background daemon. Two bounded read-only architecture/integration-review assignments completed this checkpoint; no agent wrote source. Preserve inherited changes on main, base `c515342`. Use fictional documents only. Phone validation last. Every heavy job uses `python3 tools/resource_job.py -- ...`, one test worker and no overlapping TripMate work. Do not bypass guard deferrals or stop another project's processes.
+Continue authorized implementation through milestones. Root is sole writer; no quota monitoring, periodic security audits or background daemon. Two bounded read-only architecture/integration-review assignments completed this checkpoint; no agent wrote source. Implementation checkpoint on main: `7937a42` (local-only password backups and nine-language interface); inherited authorized changes are included. Use fictional documents only. Phone validation last. Every heavy job uses `python3 tools/resource_job.py -- ...`, one test worker and no overlapping TripMate work. Do not bypass guard deferrals or stop another project's processes.
 
 ## Active scope — local-only/password backup
 
