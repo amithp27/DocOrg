@@ -1664,3 +1664,10 @@ Saved UI checkpoint `db93a0a` (108 authorized files); localhost serves that UI, 
 User asks whether everything is finished and offers connected phone. Reported pending production paging/history/migrations/compaction, complete storage-compatible backup/restore, native workflows/notifications, stress/performance and release gates; iOS/persistent web separate. Initial ADB devices empty, memorypressure1 and no recognized heavy TripMate tools. Asked user to reconnect/unlock/authorize; preparation continues. Guarded isolated test-auth candidate build34eaaa0 active inphone-ui-20261117T152642Z. Normal app/data and stay-awake unchanged so far. Do not claim native outcomes until device is observed and tests execute.
 
 Phone follow-up buildPASS: isolated34eaaa0candidate73,528,657bytes/SHAf60bb99e…ddc8e, normal-auth artifact/app unchanged. Two ADB inventories empty; phone checks WAITING_DEVICE, notPASS. Async reconnect/unlock/debugging request pending. No wake changes, installation, screenshots, resets or activeownedheavyjob. Resumephoneplan points to exactcandidate/session; originalnormalAPKsource clarified as81a26d3.
+
+
+### 17 November — USB restored, native QA active; recovery labels
+
+macOSUSB inventory originally showed controllers only; no ADBrestart or unrelatedprocessstop. After user reconnected, S24RZCXA0ZBSNL/API36authorized. Savedawake0→7, installed-r isolated34eaaa0sourcepilot/testauth APK, installedSHAf60bb99e…ddc8everified, launcheropen. IndependentQA ownsphoneUI exclusively, confirms knownpriorfictional wallet38d7a4ef, nativepickerCancelretainsunlockedPASS. Remainingnewrestore/trip/reminder/CRUD checks inprogress; no acceptanceclaimyet. Rootownsawake0restoration.
+
+Latestuser asks slightlylarger Backup&recoverycardtext. Sharedactioncardnow optionalcaptionfontsize default10.5, only3Recoverycardspass11.5. Existing23RecoverytestsPASS includingnarrow200%layout. This captionchange is not in pinnedQA APK; build/update afterphoneQA release. Otheractioncaptionsunchanged.

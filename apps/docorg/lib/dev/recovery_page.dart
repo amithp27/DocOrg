@@ -654,6 +654,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                   if (widget.wallet != null) ...[
                     DocSafeActionCard(
                       extent: extent,
+                      labelFontSize: 11.5,
                       icon: Icons.password_rounded,
                       label: 'Password',
                       tooltip: 'Set backup password',
@@ -669,6 +670,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                     ),
                     DocSafeActionCard(
                       extent: extent,
+                      labelFontSize: 11.5,
                       icon: Icons.save_alt_rounded,
                       label: 'Backup',
                       tooltip: 'Export encrypted backup',
@@ -683,6 +685,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                   ],
                   DocSafeActionCard(
                     extent: extent,
+                    labelFontSize: 11.5,
                     icon: _restoredId == null
                         ? Icons.restore_rounded
                         : Icons.folder_open_rounded,

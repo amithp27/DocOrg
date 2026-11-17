@@ -11,8 +11,10 @@ class DocSafeActionCard extends StatelessWidget {
     required this.tooltip,
     this.onPressed,
     this.extent,
+    this.labelFontSize = 10.5,
   });
   final double? extent;
+  final double labelFontSize;
   final IconData icon;
   final String label, tooltip;
   final VoidCallback? onPressed;
@@ -54,7 +56,7 @@ class DocSafeActionCard extends StatelessWidget {
                           label,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: labelFontSize,
                             color: foreground,
                             fontWeight: FontWeight.w600,
                           ),
