@@ -1,4 +1,6 @@
 <resources>
-  <color name="docsafe_accent">#F1CB7F</color>
+  <color name="docsafe_accent">#FFD589</color>
   <color name="docsafe_ink">#151820</color>
+  <color name="docsafe_disabled_foreground">#858A94</color>
+  <color name="docsafe_disabled_surface">#2D3038</color>
 </resources>

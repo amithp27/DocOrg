@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Android app-owned auth/notification labels from the same ARB catalog.
+"""Generate Android app-owned auth/notification/camera labels from the same ARB catalog.
 No saved values, filesystem names, exception codes or OS-owned text are translated.
 """
 from pathlib import Path
@@ -7,6 +7,16 @@ import json
 import xml.etree.ElementTree as ET
 
 MESSAGES = {
+ 'docsafe_camera_preparing': 'Preparing camera…',
+ 'docsafe_camera_permission': 'Allow camera access to take a photo, or return and select a file.',
+ 'docsafe_camera_instruction': 'Capture a clear, well-lit document',
+ 'docsafe_camera_unavailable': 'Camera unavailable. Return and select a file.',
+ 'docsafe_camera_cleanup': 'Capture cleanup is pending. Return before retrying.',
+ 'docsafe_camera_prepare_failed': 'Capture could not be prepared. Please try again.',
+ 'docsafe_camera_failed': 'Photo was not captured. Please try again.',
+ 'docsafe_camera_cancel': 'Cancel',
+ 'docsafe_camera_switch': 'Switch',
+ 'docsafe_camera_capture': 'Capture',
  'docsafe_vault_protect': 'Protect test vault',
  'docsafe_vault_unlock': 'Unlock test vault',
  'docsafe_vault_subtitle': 'DocSafe · generated data only',

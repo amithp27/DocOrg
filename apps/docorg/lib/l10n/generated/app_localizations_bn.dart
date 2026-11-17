@@ -1707,4 +1707,41 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get msgClose => 'বন্ধ করুন';
+
+  @override
+  String get uiRefinement01 => 'ক্যামেরা প্রস্তুত হচ্ছে…';
+
+  @override
+  String get uiRefinement02 =>
+      'ছবি তুলতে ক্যামেরার অনুমতি দিন, অথবা ফিরে গিয়ে ফাইল বেছে নিন।';
+
+  @override
+  String get uiRefinement03 => 'পরিষ্কার, ভালো আলোয় থাকা নথির ছবি তুলুন';
+
+  @override
+  String get uiRefinement04 =>
+      'ক্যামেরা পাওয়া যাচ্ছে না। ফিরে গিয়ে ফাইল বেছে নিন।';
+
+  @override
+  String get uiRefinement05 =>
+      'ক্যামেরার অস্থায়ী তথ্য মুছে ফেলা বাকি আছে। আবার চেষ্টা করার আগে ফিরে যান।';
+
+  @override
+  String get uiRefinement06 => 'ছবি প্রস্তুত করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get uiRefinement07 => 'ছবি তোলা হয়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get uiRefinement08 => 'বদলান';
+
+  @override
+  String get uiRefinement09 => 'ঐচ্ছিক';
+
+  @override
+  String get uiRefinement12 =>
+      'এই ওয়ালেটের স্টোরেজ আপডেট করতে হবে। মূল ব্যাকআপটি রাখুন।';
+
+  @override
+  String get msgFamilyMember => 'পরিবারের সদস্য';
 }

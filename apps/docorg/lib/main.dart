@@ -117,6 +117,32 @@ class _DocSafeAppState extends State<DocSafeApp> {
             outline: Color(0xFF626570),
             outlineVariant: Color(0xFF414653),
           ),
+          disabledColor: disabledForeground,
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              disabledBackgroundColor: disabledSurface,
+              disabledForegroundColor: disabledForeground,
+            ),
+          ),
+          textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(
+              disabledForegroundColor: disabledForeground,
+            ),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              disabledForegroundColor: disabledForeground,
+            ),
+          ),
+          iconButtonTheme: IconButtonThemeData(
+            style: ButtonStyle(
+              foregroundColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.disabled)
+                    ? disabledForeground
+                    : null,
+              ),
+            ),
+          ),
           iconTheme: const IconThemeData(color: accent),
           appBarTheme: const AppBarTheme(
             centerTitle: true,
@@ -632,17 +658,21 @@ class DocSafeIconAction extends StatelessWidget {
                 children: [
                   Icon(
                     icon,
-                    color: onPressed == null ? muted : null,
+                    color: onPressed == null
+                        ? Theme.of(context).disabledColor
+                        : null,
                     size: compact ? 20 : 24,
                   ),
                   const SizedBox(height: 4),
                   DocSafeText(
                     label,
                     textAlign: TextAlign.center,
-                    maxLines: compact ? 1 : 2,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: muted,
+                      color: onPressed == null
+                          ? Theme.of(context).disabledColor
+                          : muted,
                       fontSize: compact ? 8.5 : 9.5,
                       height: 1.15,
                     ),

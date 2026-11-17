@@ -196,9 +196,11 @@ class DocSafePerson extends StatefulWidget {
     this.size = 48,
     this.nameColor,
     this.showName = true,
+    this.semanticLabel,
   });
   final ExperimentalWalletController wallet;
   final String personId, name;
+  final String? semanticLabel;
   final bool selected;
   final VoidCallback? onTap;
   final double size;
@@ -286,7 +288,7 @@ class _PersonState extends State<DocSafePerson> {
   Widget build(BuildContext context) => Semantics(
     container: true,
     excludeSemantics: true,
-    label: widget.name,
+    label: widget.semanticLabel ?? widget.name,
     selected: widget.selected,
     button: widget.onTap != null,
     onTap: widget.onTap,

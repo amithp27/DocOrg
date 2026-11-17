@@ -42,7 +42,7 @@ class ExperimentalDocumentRenameSheet extends StatefulWidget {
 class _RenameState extends State<ExperimentalDocumentRenameSheet> {
   late final name = TextEditingController(text: widget.initialName);
   late final selected = Set<String>.of(widget.personIds);
-  String? error;
+  String? error, nameError, ownerError;
   late DocumentReminderDraft? reminder = widget.reminder;
   bool submitted = false;
   bool get current => widget.wallet.isCurrentAction(widget.action);
@@ -74,16 +74,21 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
       return;
     }
     if (name.text.trim().isEmpty || name.text.trim().runes.length > 120) {
-      setState(() => error = 'Enter a name, up to 120 characters.');
+      setState(() => nameError = 'Enter a name, up to 120 characters.');
       return;
     }
     if (selected.isEmpty || !widget.people.keys.toSet().containsAll(selected)) {
-      setState(() => error = 'Choose who this document belongs to.');
+      setState(() => ownerError = 'Choose who this document belongs to.');
       return;
     }
     final submittedName = name.text.trim(),
         submittedPeople = Set<String>.of(selected);
-    setState(() => submitted = true);
+    setState(() {
+      submitted = true;
+      nameError = null;
+      ownerError = null;
+      error = null;
+    });
     try {
       await waitForProfilePortraits(widget.wallet);
     } catch (_) {
@@ -135,13 +140,16 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
               key: const ValueKey('editDocumentName'),
               enabled: !submitted,
               controller: name,
+              onChanged: (_) {
+                if (nameError != null) setState(() => nameError = null);
+              },
               maxLength: 120,
               autofocus: true,
               decoration: InputDecoration(
                 labelText: interfaceMessage(context, 'Document name'),
-                errorText: error == null
+                errorText: nameError == null
                     ? null
-                    : interfaceMessage(context, error!),
+                    : interfaceMessage(context, nameError!),
               ),
               onSubmitted: (_) => save(),
             ),
@@ -161,6 +169,14 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
             ],
             const SizedBox(height: 24),
             const DocSafeText('Belongs to'),
+            if (ownerError != null)
+              Semantics(
+                liveRegion: true,
+                child: DocSafeText(
+                  ownerError!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -175,6 +191,7 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
                     onTap: submitted
                         ? null
                         : () => setState(() {
+                            ownerError = null;
                             final value = !selected.contains(person.key);
                             if (widget.kind.isPersonalIdentity) {
                               selected
@@ -191,6 +208,14 @@ class _RenameState extends State<ExperimentalDocumentRenameSheet> {
                   ),
               ],
             ),
+            if (error != null)
+              Semantics(
+                liveRegion: true,
+                child: DocSafeText(
+                  error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
             const SizedBox(height: 16),
             DocSafeIconAction(
               icon: Icons.save_outlined,

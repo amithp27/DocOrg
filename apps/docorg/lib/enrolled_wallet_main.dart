@@ -353,6 +353,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     DocSafePasswordBackupKeySource? key;
     return ExperimentalUserRestore(
       archiveFirst: true,
+      lockAfterSelection: true,
       lockExistingWallet: () => controller?.lock() ?? Future.value(),
       chooseArchive: () async {
         final selected = await inputs.chooseArchive();
@@ -395,6 +396,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     bool current() => mounted && identical(_controller, controller);
     final inputs = ExperimentalAndroidRestoreFiles(isCurrent: current);
     return ExperimentalUserRestore(
+      lockAfterSelection: true,
       lockExistingWallet: () => controller?.lock() ?? Future.value(),
       chooseKey: inputs.chooseKey,
       chooseArchive: inputs.chooseArchive,

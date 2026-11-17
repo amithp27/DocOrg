@@ -95,11 +95,11 @@ for name in ["ic_launcher","ic_launcher_round"] {
 """+"\n","apps/docorg/android/app/src/main/res/mipmap-anydpi-v26/\(name).xml")
 }
 var dart="// Generated from assets/brand/brand.json by tools/render_brand_icons.swift.\nimport 'package:flutter/material.dart';\n\n"
-for name in ["ink","panel","muted","accent","accentHighlight","accentDeep","brandPrimaryContainer"] {
+for name in ["ink","panel","muted","accent","accentHighlight","accentDeep","brandPrimaryContainer","disabledForeground","disabledSurface"] {
     dart += "const \(name) = Color(0xFF\(colors[name]!));\n"
 }
 try write(dart,"apps/docorg/lib/brand/brand_colors.dart")
-try write("<resources>\n  <color name=\"docsafe_accent\">#\(colors["accent"]!)</color>\n  <color name=\"docsafe_ink\">#\(colors["ink"]!)</color>\n</resources>\n","apps/docorg/android/app/src/main/res/values/docsafe_brand_colors.xml")
+try write("<resources>\n  <color name=\"docsafe_accent\">#\(colors["accent"]!)</color>\n  <color name=\"docsafe_ink\">#\(colors["ink"]!)</color>\n  <color name=\"docsafe_disabled_foreground\">#\(colors["disabledForeground"]!)</color>\n  <color name=\"docsafe_disabled_surface\">#\(colors["disabledSurface"]!)</color>\n</resources>\n","apps/docorg/android/app/src/main/res/values/docsafe_brand_colors.xml")
 func raster(_ pixels:Int,_ path:String,round:Bool=false) throws {
     let alpha=round ? CGImageAlphaInfo.premultipliedLast : CGImageAlphaInfo.noneSkipLast
     guard let context=CGContext(data:nil,width:pixels,height:pixels,bitsPerComponent:8,bytesPerRow:pixels*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:alpha.rawValue) else {fatalError("Icon bitmap unavailable")}

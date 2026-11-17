@@ -26,6 +26,11 @@ def sync(root, inventory, apply=False):
     messages = {text for row in inventory if row['role'] == 'explicit' for text in row['strings']}
     # Titles returned by the shared reminder-kind policy rather than literals
     # at their DocSafeText call sites.
+    if __package__:
+        from .generate_native_localizations import MESSAGES
+    else:
+        from generate_native_localizations import MESSAGES
+    messages.update(MESSAGES.values())
     messages.update({'Trips', 'Documents', 'Search trips', 'Search documents', 'Search members', 'Protect test vault', 'Unlock test vault', 'DocSafe · generated data only', 'Private reminders', 'You have a private reminder. Open DocSafe to review it.', 'Expiry reminder', 'Expiry date', 'Renewal reminder', 'Renewal date', 'Created', 'Updated', 'Property tax reminder', 'Travel reminder', 'Reminder', 'Tax due date', 'Check-in date', 'Travel date', 'Reminder date'})
     missing = sorted(messages - existing.keys())
     for text in missing:

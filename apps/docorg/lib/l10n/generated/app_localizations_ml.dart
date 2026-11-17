@@ -1724,4 +1724,41 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get msgClose => 'അടയ്ക്കുക';
+
+  @override
+  String get uiRefinement01 => 'ക്യാമറ തയ്യാറാക്കുന്നു…';
+
+  @override
+  String get uiRefinement02 =>
+      'ഫോട്ടോ എടുക്കാൻ ക്യാമറയ്ക്ക് അനുമതി നൽകുക, അല്ലെങ്കിൽ മടങ്ങി ഫയൽ തിരഞ്ഞെടുക്കുക.';
+
+  @override
+  String get uiRefinement03 =>
+      'വ്യക്തവും നല്ല വെളിച്ചമുള്ളതുമായ രേഖയുടെ ഫോട്ടോ എടുക്കുക';
+
+  @override
+  String get uiRefinement04 => 'ക്യാമറ ലഭ്യമല്ല. മടങ്ങി ഫയൽ തിരഞ്ഞെടുക്കുക.';
+
+  @override
+  String get uiRefinement05 =>
+      'ക്യാമറയുടെ താൽക്കാലിക ഡാറ്റ നീക്കം ചെയ്യാനുണ്ട്. വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് മടങ്ങുക.';
+
+  @override
+  String get uiRefinement06 => 'ഫോട്ടോ തയ്യാറാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get uiRefinement07 => 'ഫോട്ടോ എടുത്തില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get uiRefinement08 => 'മാറ്റുക';
+
+  @override
+  String get uiRefinement09 => 'ഐച്ഛികം';
+
+  @override
+  String get uiRefinement12 =>
+      'ഈ വാലറ്റിന്റെ സംഭരണം പുതുക്കേണ്ടതുണ്ട്. യഥാർത്ഥ ബാക്കപ്പ് സൂക്ഷിക്കുക.';
+
+  @override
+  String get msgFamilyMember => 'കുടുംബാംഗം';
 }

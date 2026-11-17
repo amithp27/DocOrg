@@ -1310,7 +1310,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get msgClearDates => 'تاریخیں صاف کریں';
 
   @override
-  String get msgStartDate => 'شروع ہونے کی تاریخ';
+  String get msgStartDate => 'آغاز کی تاریخ';
 
   @override
   String get msgReturnDate => 'واپسی کی تاریخ';
@@ -1712,4 +1712,41 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get msgClose => 'بند کریں';
+
+  @override
+  String get uiRefinement01 => 'کیمرہ تیار ہو رہا ہے…';
+
+  @override
+  String get uiRefinement02 =>
+      'تصویر لینے کے لیے کیمرے کی اجازت دیں، یا واپس جا کر فائل منتخب کریں۔';
+
+  @override
+  String get uiRefinement03 =>
+      'صاف اور اچھی روشنی میں موجود دستاویز کی تصویر لیں';
+
+  @override
+  String get uiRefinement04 => 'کیمرہ دستیاب نہیں۔ واپس جا کر فائل منتخب کریں۔';
+
+  @override
+  String get uiRefinement05 =>
+      'کیمرے کا عارضی ڈیٹا صاف کرنا باقی ہے۔ دوبارہ کوشش سے پہلے واپس جائیں۔';
+
+  @override
+  String get uiRefinement06 => 'تصویر تیار نہیں ہو سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get uiRefinement07 => 'تصویر نہیں لی گئی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get uiRefinement08 => 'بدلیں';
+
+  @override
+  String get uiRefinement09 => 'اختیاری';
+
+  @override
+  String get uiRefinement12 =>
+      'اس والٹ کی اسٹوریج اپ ڈیٹ کرنا ضروری ہے۔ اصل بیک اپ محفوظ رکھیں۔';
+
+  @override
+  String get msgFamilyMember => 'خاندان کا فرد';
 }

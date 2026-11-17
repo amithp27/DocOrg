@@ -1712,4 +1712,41 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get msgClose => 'बंद करें';
+
+  @override
+  String get uiRefinement01 => 'कैमरा तैयार हो रहा है…';
+
+  @override
+  String get uiRefinement02 =>
+      'फ़ोटो लेने के लिए कैमरे की अनुमति दें, या वापस जाकर फ़ाइल चुनें।';
+
+  @override
+  String get uiRefinement03 =>
+      'दस्तावेज़ की साफ़ और अच्छी रोशनी वाली फ़ोटो लें';
+
+  @override
+  String get uiRefinement04 => 'कैमरा उपलब्ध नहीं है। वापस जाकर फ़ाइल चुनें।';
+
+  @override
+  String get uiRefinement05 =>
+      'कैमरे की सफ़ाई बाकी है। फिर कोशिश करने से पहले वापस जाएँ।';
+
+  @override
+  String get uiRefinement06 => 'फ़ोटो तैयार नहीं हो सकी। फिर कोशिश करें।';
+
+  @override
+  String get uiRefinement07 => 'फ़ोटो नहीं ली गई। फिर कोशिश करें।';
+
+  @override
+  String get uiRefinement08 => 'बदलें';
+
+  @override
+  String get uiRefinement09 => 'वैकल्पिक';
+
+  @override
+  String get uiRefinement12 =>
+      'इस वॉलेट के स्टोरेज को अपडेट करना होगा। अपना मूल बैकअप सुरक्षित रखें।';
+
+  @override
+  String get msgFamilyMember => 'परिवार का सदस्य';
 }

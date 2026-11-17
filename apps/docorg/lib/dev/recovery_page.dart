@@ -1,5 +1,6 @@
 import 'password_backup_setup.dart';
 import '../l10n/interface_text.dart';
+import '../widgets/action_card.dart';
 
 import 'dart:async';
 
@@ -238,23 +239,6 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     Navigator.pop(context);
   }
 
-  Future<void> _unlock() async {
-    setState(() {
-      _pending = true;
-      _message = null;
-    });
-    try {
-      await widget.wallet?.unlock();
-    } catch (_) {
-      if (mounted) {
-        _message =
-            'Wallet could not be unlocked. Your saved data has been kept.';
-      }
-    } finally {
-      if (mounted) setState(() => _pending = false);
-    }
-  }
-
   Future<void> _saveKey() async {
     final services = widget.services;
     if (services?.createSetup == null || widget.wallet == null || busy) return;
@@ -299,7 +283,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
       if (mounted) {
         _message = result == ExperimentalRecoverySetupOutcome.saved
             ? 'Recovery key saved and checked.'
-            : 'Key setup cancelled.';
+            : null;
       }
     } on ExperimentalCommitOutcomeUnknown {
       if (mounted) _message = 'Setup may have finished. Check your saved key before creating another.';
@@ -324,7 +308,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
     });
     try {
       final completed = await action();
-      if (mounted) _message = completed ? success : 'Action cancelled.';
+      if (mounted) _message = completed ? success : null;
     } on DocSafePasswordSetupNeedsReview {
       if (mounted) {
         _message =
@@ -409,7 +393,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                   : 'Encrypted backup saved and checked. Backup history could not be updated.'
             : backup.privateBackupPrepared
             ? 'Saving cancelled. A prepared backup remains on this phone.'
-            : 'Action cancelled.';
+            : null;
       }
     } on ExperimentalUserBackupFailure catch (error) {
       if (mounted) {
@@ -455,7 +439,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
       if (mounted) {
         _restoredId = locator;
         _message = locator == null
-            ? 'Action cancelled.'
+            ? null
             : local
             ? 'Wallet recovered separately. Your existing files were kept.'
             : 'Backup restored into a separate wallet.';
@@ -469,10 +453,14 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
               ? 'Recovery needs a check. Your existing files have been kept.'
               : 'Restore needs a check. Your existing files have been kept.';
         } else if (error.sourceNeedsUpgrade) {
-          _message = 'This wallet needs a storage update. Keep your original files and recovery key.';
+          _message = passwordBackups && !_legacyRestoreActive
+              ? 'This wallet needs a storage update. Keep your original backup.'
+              : 'This wallet needs a storage update. Keep your original files and recovery key.';
         } else {
           _message = local
               ? 'Recovery did not finish. Check your saved key.'
+              : passwordBackups && !_legacyRestoreActive
+              ? 'Restore did not finish. Your existing files have been kept.'
               : 'Restore did not finish. Check your key and backup.';
         }
       }
@@ -647,49 +635,76 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
   Widget _passwordActions(ExperimentalRecoveryServices? services) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Wrap(
-        spacing: 20,
-        runSpacing: 16,
-        children: [
-          if (widget.wallet != null) ...[
-            DocSafeIconAction(
-              icon: Icons.password_rounded,
-              label: 'Password',
-              tooltip: 'Set backup password',
-              onPressed:
-                  busy || !unlocked || services?.setBackupPassword == null
-                  ? null
-                  : () => _action(
-                      services!.setBackupPassword,
-                      'Backup password saved and checked.',
+      ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: MediaQuery.sizeOf(context).height * .35,
+        ),
+        child: Center(
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final large = MediaQuery.textScalerOf(context).scale(11) > 16.5;
+              final columns = large && bounds.maxWidth < 408 ? 2 : 3;
+              final extent = ((bounds.maxWidth - 12 * (columns - 1)) / columns)
+                  .clamp(80.0, large ? 128.0 : 112.0);
+              return Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  if (widget.wallet != null) ...[
+                    DocSafeActionCard(
+                      extent: extent,
+                      icon: Icons.password_rounded,
+                      label: 'Password',
+                      tooltip: 'Set backup password',
+                      onPressed:
+                          busy ||
+                              !unlocked ||
+                              services?.setBackupPassword == null
+                          ? null
+                          : () => _action(
+                              services!.setBackupPassword,
+                              'Backup password saved and checked.',
+                            ),
                     ),
-            ),
-            DocSafeIconAction(
-              icon: Icons.save_alt_rounded,
-              label: 'Backup',
-              tooltip: 'Export encrypted backup',
-              onPressed:
-                  busy ||
-                      !unlocked ||
-                      !passwordReady ||
-                      services?.createBackup == null
-                  ? null
-                  : _exportBackup,
-            ),
-          ],
-          DocSafeIconAction(
-            icon: Icons.restore_rounded,
-            label: 'Restore',
-            tooltip: 'Restore encrypted backup',
-            onPressed:
-                busy ||
-                    restoreNeedsReview ||
-                    _restoredId != null ||
-                    services?.createRestore == null
-                ? null
-                : _restoreBackup,
+                    DocSafeActionCard(
+                      extent: extent,
+                      icon: Icons.save_alt_rounded,
+                      label: 'Backup',
+                      tooltip: 'Export encrypted backup',
+                      onPressed:
+                          busy ||
+                              !unlocked ||
+                              !passwordReady ||
+                              services?.createBackup == null
+                          ? null
+                          : _exportBackup,
+                    ),
+                  ],
+                  DocSafeActionCard(
+                    extent: extent,
+                    icon: _restoredId == null
+                        ? Icons.restore_rounded
+                        : Icons.folder_open_rounded,
+                    label: _restoredId == null ? 'Restore' : 'Open',
+                    tooltip: _restoredId == null
+                        ? 'Restore encrypted backup'
+                        : 'Open restored wallet',
+                    onPressed: busy || restoreNeedsReview
+                        ? null
+                        : _restoredId != null
+                        ? services?.openRestoredWallet == null
+                              ? null
+                              : _openRestored
+                        : services?.createRestore == null
+                        ? null
+                        : _restoreBackup,
+                  ),
+                ],
+              );
+            },
           ),
-        ],
+        ),
       ),
       if (services?.createLegacyRestore != null ||
           services?.createRepair != null) ...[
@@ -737,6 +752,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
   @override
   Widget build(BuildContext context) {
     final services = widget.services;
+    final foregroundPage = ModalRoute.of(context)?.isCurrent ?? true;
     return PopScope(
       canPop: !busy,
       onPopInvokedWithResult: (didPop, result) {
@@ -874,7 +890,8 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                     ),
                   if (_backup?.destinationInfo != null)
                     _backupLocation(_backup!.destinationInfo!),
-                  if (_restoredId != null &&
+                  if (!passwordBackups &&
+                      _restoredId != null &&
                       !busy &&
                       services?.openRestoredWallet != null)
                     Padding(
@@ -889,20 +906,12 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                         ),
                       ),
                     ),
-                  if (widget.wallet != null && !unlocked && !busy)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: FilledButton(
-                        onPressed: _unlock,
-                        child: const DocSafeText('Unlock'),
-                      ),
-                    ),
-                  if (busy && !cleanupRequired) ...[
+                  if (foregroundPage && busy && !cleanupRequired) ...[
                     const SizedBox(height: 12),
                     const LinearProgressIndicator(),
                     const SizedBox(height: 12),
                   ],
-                  if (progress != null)
+                  if (foregroundPage && busy && progress != null)
                     DocSafeText(
                       progress!,
                       style: const TextStyle(color: muted),
@@ -912,7 +921,7 @@ class _RecoveryState extends State<ExperimentalRecoveryPage>
                       padding: const EdgeInsets.only(top: 16),
                       child: DocSafeText(_message!),
                     ),
-                  if (busy && !_openingRestored)
+                  if (foregroundPage && busy && !_openingRestored)
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton(

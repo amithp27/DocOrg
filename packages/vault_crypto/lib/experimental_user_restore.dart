@@ -48,7 +48,9 @@ final class ExperimentalUserRestoreFailure implements Exception {
       : 'Restore did not finish; original files have been kept';
 }
 
-/// Both read-only file choices finish while the old wallet is locked. The
+/// Legacy selection locks first. Password flows can defer that lock until the
+/// selected recovery material and archive identity have been checked. Fresh
+/// enrollment always starts after the old wallet lock completes. The
 /// selected plaintext recovery key is intentionally portable: reading it must
 /// NOT require the old device key or an account. A trusted native fresh-port
 /// adapter must require real OS authentication when wrapping the recovered root.
@@ -67,12 +69,16 @@ final class ExperimentalUserRestore {
     this.prepareArchive,
     this.archiveSelectionIsExternal = true,
     this.archiveFirst = false,
+    this.lockAfterSelection = false,
     this.onChanged,
   });
   final Future<void> Function() lockExistingWallet,
       cancelKeySelection,
       cancelArchiveSelection,
       waitForForeground;
+
+  /// Keep cancellation/incorrect password nonintrusive; never defer past new custody.
+  final bool lockAfterSelection;
   final Future<ExperimentalKitSource?> Function() chooseKey;
   final Future<ExperimentalRestoreArchiveSource?> Function() chooseArchive;
 
@@ -292,7 +298,7 @@ final class ExperimentalUserRestore {
   Future<String?> _perform() async {
     var failed = false, skipped = false;
     try {
-      await lockExistingWallet();
+      if (!lockAfterSelection) await lockExistingWallet();
       _check();
       final sodium = await SodiumSumoInit.init();
       _check();
@@ -362,6 +368,10 @@ final class ExperimentalUserRestore {
               throw const FormatException(
                 'Recovery file identities do not match',
               );
+            if (lockAfterSelection) {
+              await lockExistingWallet();
+              _check();
+            }
             _port = createFreshPort();
             if (_port!.enrollmentId != null || _port!.storeId != null)
               throw StateError('Restore requires a fresh enrollment port');

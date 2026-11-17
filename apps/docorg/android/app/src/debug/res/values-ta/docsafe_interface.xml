@@ -1,5 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="docsafe_camera_preparing" formatted="false">கேமரா தயாராகிறது…</string>
+    <string name="docsafe_camera_permission" formatted="false">படம் எடுக்க கேமரா அனுமதியை வழங்கவும் அல்லது திரும்பிச் சென்று கோப்பைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="docsafe_camera_instruction" formatted="false">தெளிவான, நல்ல வெளிச்சமுள்ள ஆவணத்தைப் படம் எடுக்கவும்</string>
+    <string name="docsafe_camera_unavailable" formatted="false">கேமரா கிடைக்கவில்லை. திரும்பிச் சென்று கோப்பைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="docsafe_camera_cleanup" formatted="false">கேமராவின் தற்காலிகத் தரவை அகற்றுவது நிலுவையில் உள்ளது. மீண்டும் முயலும் முன் திரும்பிச் செல்லவும்.</string>
+    <string name="docsafe_camera_prepare_failed" formatted="false">படத்தைத் தயாரிக்க முடியவில்லை. மீண்டும் முயலவும்.</string>
+    <string name="docsafe_camera_failed" formatted="false">படம் எடுக்கப்படவில்லை. மீண்டும் முயலவும்.</string>
+    <string name="docsafe_camera_cancel" formatted="false">ரத்து செய்</string>
+    <string name="docsafe_camera_switch" formatted="false">மாற்று</string>
+    <string name="docsafe_camera_capture" formatted="false">படமெடு</string>
     <string name="docsafe_vault_protect" formatted="false">சோதனை ஆவணப் பையைப் பாதுகா</string>
     <string name="docsafe_vault_unlock" formatted="false">சோதனை ஆவணப் பையைத் திற</string>
     <string name="docsafe_vault_subtitle" formatted="false">DocSafe · உருவாக்கப்பட்ட மாதிரித் தரவு மட்டும்</string>

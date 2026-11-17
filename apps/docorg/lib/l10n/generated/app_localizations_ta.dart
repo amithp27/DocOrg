@@ -1728,4 +1728,43 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get msgClose => 'மூடு';
+
+  @override
+  String get uiRefinement01 => 'கேமரா தயாராகிறது…';
+
+  @override
+  String get uiRefinement02 =>
+      'படம் எடுக்க கேமரா அனுமதியை வழங்கவும் அல்லது திரும்பிச் சென்று கோப்பைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get uiRefinement03 =>
+      'தெளிவான, நல்ல வெளிச்சமுள்ள ஆவணத்தைப் படம் எடுக்கவும்';
+
+  @override
+  String get uiRefinement04 =>
+      'கேமரா கிடைக்கவில்லை. திரும்பிச் சென்று கோப்பைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get uiRefinement05 =>
+      'கேமராவின் தற்காலிகத் தரவை அகற்றுவது நிலுவையில் உள்ளது. மீண்டும் முயலும் முன் திரும்பிச் செல்லவும்.';
+
+  @override
+  String get uiRefinement06 =>
+      'படத்தைத் தயாரிக்க முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get uiRefinement07 => 'படம் எடுக்கப்படவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get uiRefinement08 => 'மாற்று';
+
+  @override
+  String get uiRefinement09 => 'விருப்பம்';
+
+  @override
+  String get uiRefinement12 =>
+      'இந்த வாலட்டின் சேமிப்பகத்தைப் புதுப்பிக்க வேண்டும். அசல் காப்புப்பிரதியைப் பாதுகாக்கவும்.';
+
+  @override
+  String get msgFamilyMember => 'குடும்ப உறுப்பினர்';
 }

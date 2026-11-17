@@ -207,7 +207,11 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         // delay another reader's wipe/interrupt behind a stalled archive close.
         if(::documentSources.isInitialized)groups.add { done ->documentSources.revokeReaders{done.complete(it)} }
         if(::recoveryFiles.isInitialized)groups.add { done ->recoveryFiles.revokeAll{done.complete(it)} }
-        if(::restoreFiles.isInitialized)groups.add { done ->restoreFiles.revokeAll{done.complete(it)} }
+        // Portable restore inputs are explicitly user-selected, read-only and
+        // independent of enrolled-root authentication. Keep their exact owner
+        // through old-root release; otherwise deferred restore cancels its own
+        // archive. Route cancellation, Activity pause/destroy retain their own
+        // joined restore-input revocation paths below.
         if(::localRepair.isInitialized)groups.add { done ->localRepair.revokeAll{done.complete(it)} }
         if(::archives.isInitialized)groups.add { done ->archives.revokeAll{done.complete(it)} }
         if(::archiveHandoff.isInitialized)groups.add { done ->archiveHandoff.revokeAll{done.complete(it)} }

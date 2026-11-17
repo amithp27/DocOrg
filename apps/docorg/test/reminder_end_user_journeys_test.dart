@@ -104,8 +104,11 @@ void main() {
     await t.tap(find.text('OK'));
     await t.pumpAndSettle();
     if (!enabled) {
-      await t.tap(find.byKey(const ValueKey('expiry-reminder-toggle')));
+      await t.tap(find.byKey(const ValueKey('expiryRemove')));
       await t.pumpAndSettle();
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+      return;
     }
     await t.tap(
       cancel ? find.text('Cancel') : find.byKey(const ValueKey('expirySave')),
@@ -141,6 +144,27 @@ void main() {
   List<DocumentExpiryReminder> reminders() =>
       wallet.reviewedListing!.household!.profile.preferences?.expiryReminders ??
       [];
+
+  testWidgets(
+    'ownership validation is beside members and never marks a valid name invalid',
+    (t) async {
+      await seed(t);
+      final self = find.text('Fictional Owner');
+      await visible(t, self);
+      await t.tap(self);
+      await t.pumpAndSettle();
+      final save = find.byTooltip('Save document changes');
+      await visible(t, save);
+      await t.tap(save);
+      await t.pumpAndSettle();
+      final field = t.widget<TextField>(
+        find.byKey(const ValueKey('editDocumentName')),
+      );
+      expect(field.decoration!.errorText, isNull);
+      expect(find.text('Choose who this document belongs to.'), findsOneWidget);
+      expect(wallet.reviewedListing!.documents.single.personIds, {'self'});
+    },
+  );
 
   testWidgets('U01 licence owner adds expiry while creating the document', (
     t,
@@ -190,13 +214,13 @@ void main() {
     },
   );
   testWidgets(
-    'U06 vehicle owner stores a renewal date with reminder delivery disabled',
+    'U06 vehicle owner clears the optional date and creates no reminder',
     (t) async {
       await begin(t, 'Vehicle RC');
       expect(find.text('Renewal reminder'), findsOneWidget);
       await date(t, enabled: false);
       await saveNew(t);
-      expect(reminders().single.enabled, isFalse);
+      expect(reminders(), isEmpty);
       expect(docSafeNotificationRules(wallet.reviewedListing!), isEmpty);
     },
   );
@@ -235,6 +259,8 @@ void main() {
       await t.tap(find.byKey(const ValueKey('documentReminderDraft')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('expiryRemove')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('expirySave')));
       await t.pumpAndSettle();
       final save = find.byTooltip('Save document changes');
       await visible(t, save);

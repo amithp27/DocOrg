@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:docorg/dev/enrolled_wallet_page.dart';
 import 'package:docorg/dev/ui_review_host.dart';
 import 'package:docorg/main.dart';
+import 'package:docorg/l10n/offline_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -13,10 +14,17 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final enabled = Platform.environment['DOCSAFE_LAYOUT_CAPTURE'] == '1';
   testWidgets(
-    'render wallet, login, local profile and trip at phone and desktop widths',
+    'render shared wallet, profile, preferences, recovery, dialogs and trips at phone and desktop widths',
     (tester) async {
       final output = Directory(Platform.environment['DOCSAFE_LAYOUT_OUTPUT']!);
       output.createSync(recursive: true);
+      // flutter_test does not automatically register bundled fallback fonts.
+      // The picker shows all scripts even while the interface is English.
+      for (final family in docSafeFontFallbacks) {
+        final loader = FontLoader(family)
+          ..addFont(rootBundle.load('assets/fonts/$family.ttf'));
+        await tester.runAsync(loader.load);
+      }
       final regular = File(
         '../../.toolchains/flutter/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
       );
@@ -89,6 +97,61 @@ void main() {
         await tester.tap(find.byTooltip('User'));
 
         await save('profile-${size.width.toInt()}');
+        for (final entry in {
+          'Edit family member': 'family-edit',
+          'Add family member': 'family-add',
+          'Remove family member': 'family-linked-removal',
+        }.entries) {
+          await tester.ensureVisible(find.byTooltip(entry.key));
+          await tester.tap(find.byTooltip(entry.key));
+          await save('${entry.value}-${size.width.toInt()}');
+          if (entry.key == 'Remove family member') {
+            // The fictional member is linked; refusal is inline, not a dialog.
+            expect(
+              find.text(
+                'This member has linked documents or trips. Reassign them before removing the member.',
+              ),
+              findsOneWidget,
+            );
+          } else {
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+          }
+        }
+        await tester.tap(find.byType(BackButton).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('User'));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Preferences'));
+        await tester.tap(find.text('Preferences'));
+        await save('preferences-${size.width.toInt()}');
+        for (final entry in {
+          'preference-backup': 'backup-frequency',
+          'preference-storage': 'storage-usage',
+          'preference-sort': 'default-sorting',
+        }.entries) {
+          await tester.ensureVisible(find.byKey(ValueKey(entry.key)));
+          await tester.tap(find.byKey(ValueKey(entry.key)));
+          await save('${entry.value}-${size.width.toInt()}');
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('preference-language')),
+        );
+        await tester.tap(find.byKey(const ValueKey('preference-language')));
+        await save('language-picker-${size.width.toInt()}');
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('preference-recovery')),
+        );
+        await tester.tap(find.byKey(const ValueKey('preference-recovery')));
+        await save('backup-recovery-${size.width.toInt()}');
+        await tester.tap(find.byType(BackButton).first);
+        await tester.pumpAndSettle();
         await tester.tap(find.byType(BackButton).first);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Sample Kerala trip'));
@@ -127,9 +190,25 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Family insurance'));
         await save('document-${size.width.toInt()}');
+        await tester.tap(find.byTooltip('Delete document'));
+        await save('document-delete-${size.width.toInt()}');
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
         await tester.tap(find.byTooltip('Edit document name'));
         await save('document-edit-${size.width.toInt()}');
-        await tester.tapAt(const Offset(10, 100));
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('documentReminderDraft')),
+        );
+        await tester.tap(find.byKey(const ValueKey('documentReminderDraft')));
+        await save('document-reminder-${size.width.toInt()}');
+        await tester.tap(find.byKey(const ValueKey('expiryDate')));
+        await save('document-reminder-calendar-${size.width.toInt()}');
+        await tester.tap(find.text('Cancel').last);
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         await tester.tap(find.byType(BackButton).first);
         await tester.pumpAndSettle();

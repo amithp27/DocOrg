@@ -424,6 +424,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
       context: context,
       isScrollControlled: true,
       builder: (_) => ExperimentalTripMemberPicker(
+        title: isFolder ? 'Members' : 'Trip members',
         wallet: widget.wallet,
         people: people,
         selected: Set.of(travelers),
@@ -673,21 +674,28 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                               ),
                             const SizedBox(height: 24),
                             if (!isFolder)
-                              DocSafeTripPlanning(
-                                schedule: schedule,
-                                tasks: tasks,
-                                revision: widget.revision,
-                                enabled: !pending,
-                                isCurrent: () =>
-                                    mounted &&
-                                    (current ||
-                                        (_publishing &&
-                                            widget.wallet.isCurrentAction(
-                                              scope,
-                                            ))),
-                                onSchedule: changeSchedule,
-                                onTasks: changeTasks,
+                              ExcludeFocus(
+                                excluding: pending,
+                                child: AbsorbPointer(
+                                  absorbing: pending,
+                                  child: DocSafeTripPlanning(
+                                    schedule: schedule,
+                                    tasks: tasks,
+                                    revision: widget.revision,
+                                    enabled: visible,
+                                    isCurrent: () =>
+                                        mounted &&
+                                        (current ||
+                                            (_publishing &&
+                                                widget.wallet.isCurrentAction(
+                                                  scope,
+                                                ))),
+                                    onSchedule: changeSchedule,
+                                    onTasks: changeTasks,
+                                  ),
+                                ),
                               ),
+                            const SizedBox(height: 12),
                             if (isFolder) ...[
                               Row(
                                 children: [
@@ -714,119 +722,126 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                 ],
                               ),
                             ] else
-                              ExpansionTile(
-                                key: const ValueKey('tripTravelers'),
-                                shape: const Border(),
-                                collapsedShape: const Border(),
-                                tilePadding: EdgeInsets.zero,
-                                title: Row(
-                                  children: [
-                                    const Flexible(
-                                      child: DocSafeText(
-                                        'Traveller IDs',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: interfaceMessage(
-                                        context,
-                                        'About traveller IDs',
-                                      ),
-                                      icon: const Icon(
-                                        Icons.info_outline_rounded,
-                                        size: 20,
-                                      ),
-                                      onPressed: () => showDialog<void>(
-                                        context: context,
-                                        builder: (_) => const AlertDialog(
-                                          title: DocSafeText('Traveller IDs'),
-                                          content: DocSafeText(
-                                            'Only Aadhar, PAN, driving licence and passport documents linked to each traveller appear here. Other documents stay in the trip’s document list.',
+                              Card(
+                                margin: EdgeInsets.zero,
+                                child: ExpansionTile(
+                                  key: const ValueKey('tripTravelers'),
+                                  backgroundColor: Colors.transparent,
+                                  collapsedBackgroundColor: Colors.transparent,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  collapsedShape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  tilePadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 4,
+                                  ),
+                                  childrenPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  title: Row(
+                                    children: [
+                                      const Flexible(
+                                        child: DocSafeText(
+                                          'Traveller IDs',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                subtitle: Text(
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
-                                  ),
-                                  travelers.isEmpty
-                                      ? 'No members selected'
-                                      : travelers
-                                            .map((id) => people[id] ?? 'Member')
-                                            .join(', '),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                children: [
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: DocSafeIconAction(
-                                      compact: true,
-                                      icon: Icons.group_outlined,
-                                      label: 'Members',
-                                      tooltip: 'Manage trip members',
-                                      onPressed: pending ? null : chooseMembers,
-                                    ),
-                                  ),
-                                  for (final person in travelers)
-                                    ExpansionTile(
-                                      key: ValueKey('trip-person-$person'),
-                                      shape: const Border(),
-                                      collapsedShape: const Border(),
-                                      title: Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: DocSafePerson(
-                                          wallet: widget.wallet,
-                                          personId: person,
-                                          size: 36,
-                                          nameColor: Theme.of(context)
-                                              .colorScheme
-                                              .primary,
-                                          name:
-                                              people[person] ?? 'Family member',
+                                      IconButton(
+                                        tooltip: interfaceMessage(
+                                          context,
+                                          'About traveller IDs',
+                                        ),
+                                        icon: const Icon(
+                                          Icons.info_outline_rounded,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => showDialog<void>(
+                                          context: context,
+                                          builder: (_) => const AlertDialog(
+                                            title: DocSafeText('Traveller IDs'),
+                                            content: DocSafeText(
+                                              'Only Aadhar, PAN, driving licence and passport documents linked to each traveller appear here. Other documents stay in the trip’s document list.',
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                      children: [
-                                        for (final doc in available.where(
-                                          (d) =>
-                                              d.personIds.contains(person) &&
-                                              {
-                                                ExperimentalDocumentKind
-                                                    .passport,
-                                                ExperimentalDocumentKind.taxPan,
-                                                ExperimentalDocumentKind
-                                                    .drivingLicence,
-                                                ExperimentalDocumentKind
-                                                    .aadhaar,
-                                              }.contains(d.kind),
-                                        ))
-                                          ListTile(
-                                            leading: Icon(
-                                              docSafeDocumentIcon(doc.kind),
-                                            ),
-                                            title: Text(doc.name),
-                                            subtitle: Text(
-                                              docSafeDocumentTypeLabel(
-                                                context,
-                                                doc.kind,
-                                                doc.customTypeName,
+                                    ],
+                                  ),
+                                  children: [
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: DocSafeIconAction(
+                                        compact: true,
+                                        icon: Icons.group_outlined,
+                                        label: 'Members',
+                                        tooltip: 'Manage trip members',
+                                        onPressed: pending
+                                            ? null
+                                            : chooseMembers,
+                                      ),
+                                    ),
+                                    for (final person in travelers)
+                                      ExpansionTile(
+                                        key: ValueKey('trip-person-$person'),
+                                        shape: const Border(),
+                                        collapsedShape: const Border(),
+                                        title: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: DocSafePerson(
+                                            wallet: widget.wallet,
+                                            personId: person,
+                                            size: 36,
+                                            nameColor: Theme.of(context)
+                                                .colorScheme
+                                                .primary,
+                                            name:
+                                                people[person] ??
+                                                'Family member',
+                                          ),
+                                        ),
+                                        children: [
+                                          for (final doc in available.where(
+                                            (d) =>
+                                                d.personIds.contains(person) &&
+                                                {
+                                                  ExperimentalDocumentKind
+                                                      .passport,
+                                                  ExperimentalDocumentKind
+                                                      .taxPan,
+                                                  ExperimentalDocumentKind
+                                                      .drivingLicence,
+                                                  ExperimentalDocumentKind
+                                                      .aadhaar,
+                                                }.contains(d.kind),
+                                          ))
+                                            ListTile(
+                                              leading: Icon(
+                                                docSafeDocumentIcon(doc.kind),
+                                              ),
+                                              title: Text(doc.name),
+                                              subtitle: Text(
+                                                docSafeDocumentTypeLabel(
+                                                  context,
+                                                  doc.kind,
+                                                  doc.customTypeName,
+                                                ),
+                                              ),
+                                              onTap: () => widget.openDocument(
+                                                doc,
+                                                head,
                                               ),
                                             ),
-                                            onTap: () =>
-                                                widget.openDocument(doc, head),
-                                          ),
-                                      ],
-                                    ),
-                                ],
+                                        ],
+                                      ),
+                                  ],
+                                ),
                               ),
                             const SizedBox(height: 28),
                             DocSafeDocumentSearch(
@@ -842,7 +857,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                 onPressed: pending ? null : addDocuments,
                               ),
                               controller: search,
-                              enabled: !pending,
+                              enabled: visible,
                               onChanged: (_) => setState(() {}),
                               people: people,
                               personId: personFilter,
@@ -874,6 +889,18 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                             ),
                             const SizedBox(height: 12),
                             if (editing) ...[
+                              if (results.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: DocSafeText(
+                                    search.text.isNotEmpty ||
+                                            typeFilter != null ||
+                                            personFilter != null
+                                        ? 'No matching documents. Try another search or reset filters.'
+                                        : 'No documents yet',
+                                    style: const TextStyle(color: muted),
+                                  ),
+                                ),
                               for (final doc in results)
                                 CheckboxListTile(
                                   value: documents.contains(

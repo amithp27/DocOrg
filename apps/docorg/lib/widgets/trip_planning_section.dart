@@ -61,99 +61,126 @@ class DocSafeTripPlanning extends StatelessWidget {
   }
 
   String format(BuildContext context, ReminderDay day) =>
-      MaterialLocalizations.of(context).formatMediumDate(day.utcCalendar);
+      MaterialLocalizations.of(context).formatShortDate(day.utcCalendar);
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SizedBox(height: 16),
-      const DocSafeText(
-        'Trip dates',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-      ),
-      const SizedBox(height: 8),
-      Row(
-        key: const ValueKey('trip-date-controls'),
-        children: [
-          Expanded(
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ActionChip(
-                  key: const ValueKey('trip-start-date'),
-                  avatar: const Icon(Icons.flight_takeoff, size: 18),
-                  label: schedule == null
-                      ? const DocSafeText('Start date · optional')
-                      : Text(format(context, schedule!.start)),
-                  onPressed: enabled ? () => date(context) : null,
+      Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const DocSafeText(
+                    'Trip dates',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  DocSafeText(
+                    'Optional',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  key: const ValueKey('trip-date-controls'),
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const ValueKey('trip-start-date'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 12,
+                          ),
+                        ),
+                        onPressed: enabled ? () => date(context) : null,
+                        child: schedule == null
+                            ? const DocSafeText('Start date')
+                            : Text(
+                                format(context, schedule!.start),
+                                textAlign: TextAlign.center,
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const ValueKey('trip-return-date'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 12,
+                          ),
+                        ),
+                        onPressed: enabled ? () => date(context) : null,
+                        child: schedule?.end == null
+                            ? const DocSafeText('Return date')
+                            : Text(
+                                format(context, schedule!.end!),
+                                textAlign: TextAlign.center,
+                              ),
+                      ),
+                    ),
+                    if (schedule != null) ...[
+                      const SizedBox(width: 4),
+                      IconButton(
+                        key: const ValueKey('trip-clear-dates'),
+                        tooltip: interfaceMessage(context, 'Clear dates'),
+                        onPressed: enabled ? () => onSchedule(null) : null,
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                      ),
+                    ],
+                  ],
                 ),
-                ActionChip(
-                  key: const ValueKey('trip-return-date'),
-                  avatar: const Icon(Icons.flight_land, size: 18),
-                  label: schedule?.end == null
-                      ? const DocSafeText('Return date · optional')
-                      : Text(format(context, schedule!.end!)),
-                  onPressed: enabled ? () => date(context) : null,
+              ),
+              if (schedule != null) ...[
+                const SizedBox(height: 16),
+                DocSafeReminderTimingRow(
+                  id: 'trip-reminder',
+                  label: 'Trip reminder',
+                  enabled: enabled,
+                  leadDays: schedule!.remindBeforeDays ?? -1,
+                  choices: const {
+                    -1: 'Select',
+                    0: 'On the day',
+                    1: 'One day before',
+                    7: 'One week before',
+                    30: 'One month before',
+                    90: '90 days before',
+                  },
+                  onLeadChanged: (lead) {
+                    if (!isCurrent()) return;
+                    onSchedule(
+                      ExperimentalTripSchedule(
+                        start: schedule!.start,
+                        end: schedule!.end,
+                        remindBeforeDays: lead < 0 ? null : lead,
+                      ),
+                    );
+                  },
                 ),
               ],
-            ),
+            ],
           ),
-          if (schedule != null) ...[
-            const SizedBox(width: 8),
-            IconButton(
-              key: const ValueKey('trip-clear-dates'),
-              tooltip: interfaceMessage(context, 'Clear dates'),
-              onPressed: enabled ? () => onSchedule(null) : null,
-              icon: const Icon(Icons.event_busy_outlined, size: 20),
-            ),
-          ],
-        ],
-      ),
-      if (schedule != null) ...[
-        const SizedBox(height: 8),
-        DocSafeReminderTimingRow(
-          id: 'trip-reminder',
-          label: 'Trip reminder',
-          active: schedule!.remindBeforeDays != null,
-          leadDays: schedule!.remindBeforeDays ?? 1,
-          enabled: enabled,
-          choices: const {
-            0: 'On the day',
-            1: 'One day before',
-            7: 'One week before',
-            30: 'One month before',
-            90: '90 days before',
-          },
-          onToggle: (value) {
-            if (!isCurrent()) return;
-            onSchedule(
-              ExperimentalTripSchedule(
-                start: schedule!.start,
-                end: schedule!.end,
-                remindBeforeDays: value ? 1 : null,
-              ),
-            );
-          },
-          onLeadChanged: (lead) {
-            if (!isCurrent()) return;
-            onSchedule(
-              ExperimentalTripSchedule(
-                start: schedule!.start,
-                end: schedule!.end,
-                remindBeforeDays: lead,
-              ),
-            );
-          },
         ),
-      ],
+      ),
       const SizedBox(height: 12),
       Card(
+        margin: EdgeInsets.zero,
         child: ListTile(
           key: const ValueKey('open-trip-tasks'),
-          leading: MediaQuery.textScalerOf(context).scale(16) > 22
-              ? null
-              : const Icon(Icons.checklist_rounded),
           title: const DocSafeText(
             'Tasks',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),

@@ -199,6 +199,14 @@ void main() {
       expect(find.byTooltip('Filter by family member'), findsNothing);
       await tester.tap(find.byTooltip('Search members'));
       await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('storedDocumentSearch')),
+        'No such member',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No matching results'), findsOneWidget);
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Anaya Example'));
       await tester.pumpAndSettle();
       final controller = tester

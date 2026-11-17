@@ -236,7 +236,10 @@ class _PrivateDocumentState extends State<ExperimentalPrivateDocumentPage>
                   : loading
                   ? const CircularProgressIndicator()
                   : Semantics(
-                      label: 'Private document preview',
+                      label: interfaceMessage(
+                        context,
+                        'Private document preview',
+                      ),
                       image: true,
                       child: InteractiveViewer(
                         child: RawImage(image: image, fit: BoxFit.contain),

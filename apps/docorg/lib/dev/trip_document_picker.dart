@@ -151,6 +151,10 @@ class _PickerState extends State<ExperimentalTripDocumentPicker> {
                                 secondary: Icon(docSafeDocumentIcon(doc.kind)),
                                 value: selected.contains(key),
                                 title: Text(doc.name),
+                                subtitle: Text(
+                                  '${docSafeDocumentTypeLabel(context, doc.kind, doc.customTypeName)} · ${doc.personIds.map((id) => widget.people[id] ?? interfaceMessage(context, 'Family member')).join(', ')}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
                                 onChanged: (value) => setState(() {
                                   if (value == true) {
                                     selected.add(key);
@@ -192,11 +196,13 @@ class ExperimentalTripMemberPicker extends StatefulWidget {
     super.key,
     required this.people,
     this.wallet,
+    this.title = 'Trip members',
     required this.selected,
     required this.revision,
     required this.isCurrent,
   });
   final ExperimentalWalletController? wallet;
+  final String title;
   final Map<String, String> people;
   final Set<String> selected;
   final ValueNotifier<int> revision;
@@ -243,7 +249,7 @@ class _MemberState extends State<ExperimentalTripMemberPicker> {
             : Column(
                 children: [
                   DocSafeText(
-                    'Trip members',
+                    widget.title,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 12),

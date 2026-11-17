@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.content.res.ColorStateList
 import android.graphics.ImageFormat
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
@@ -103,23 +104,23 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
             closed=true;finish();return
         }
         owner=this
-        val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(getColor(R.color.docsafe_ink))}
+        val root=LinearLayout(this).apply{layoutDirection=docSafeInterfaceLayoutDirection(this@ExperimentalCaptureActivity);orientation=LinearLayout.VERTICAL;setBackgroundColor(getColor(R.color.docsafe_ink))}
         surface=PreviewView(this).apply{implementationMode=PreviewView.ImplementationMode.COMPATIBLE}
         root.addView(surface,LinearLayout.LayoutParams(-1,0,1f))
-        status=TextView(this).apply{setTextColor(Color.WHITE);gravity=Gravity.CENTER;setPadding(24,16,24,16);text="Preparing camera…"}
+        status=TextView(this).apply{setTextColor(Color.WHITE);gravity=Gravity.CENTER;setPadding(24,16,24,16);text=docSafeInterfaceText(this@ExperimentalCaptureActivity,R.string.docsafe_camera_preparing)}
         root.addView(status)
         val actions=LinearLayout(this).apply{gravity=Gravity.CENTER;setPadding(24,16,24,24)}
         fun dp(value:Int)=(value*resources.displayMetrics.density+0.5f).toInt()
         fun action(icon:Int,label:String,press:()->Unit):ImageButton {
             val column=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER}
-            val button=ImageButton(this).apply{setImageResource(icon);contentDescription=label;setBackgroundColor(Color.TRANSPARENT);setColorFilter(getColor(R.color.docsafe_accent));setOnClickListener{press()}}
+            val button=ImageButton(this).apply{setImageResource(icon);contentDescription=label;setBackgroundColor(Color.TRANSPARENT);imageTintList=ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled),intArrayOf()),intArrayOf(getColor(R.color.docsafe_disabled_foreground),getColor(R.color.docsafe_accent)));setOnClickListener{press()}}
             column.addView(button,LinearLayout.LayoutParams(dp(64),dp(56)))
-            column.addView(TextView(this).apply{text=label;textSize=10f;setTextColor(Color.WHITE);gravity=Gravity.CENTER})
+            column.addView(TextView(this).apply{importantForAccessibility=android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO;text=label;textSize=10f;setTextColor(Color.WHITE);gravity=Gravity.CENTER})
             actions.addView(column,LinearLayout.LayoutParams(0,-2,1f));return button
         }
-        action(android.R.drawable.ic_menu_close_clear_cancel,"Cancel"){finish()}
-        action(android.R.drawable.ic_menu_rotate,"Switch"){if(!busy.get() && !binding){frontCamera=!frontCamera;unbind();startCamera()}}
-        shutter=action(android.R.drawable.ic_menu_camera,"Capture"){take()}
+        action(android.R.drawable.ic_menu_close_clear_cancel,docSafeInterfaceText(this,R.string.docsafe_camera_cancel)){finish()}
+        action(android.R.drawable.ic_menu_rotate,docSafeInterfaceText(this,R.string.docsafe_camera_switch)){if(!busy.get() && !binding){frontCamera=!frontCamera;unbind();startCamera()}}
+        shutter=action(android.R.drawable.ic_menu_camera,docSafeInterfaceText(this,R.string.docsafe_camera_capture)){take()}
         shutter.isEnabled=false
         root.addView(actions);setContentView(root)
     }
@@ -164,7 +165,7 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
         if(destroyed || !active.get() || binding || capture!=null)return
         if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED) {
             shutter.isEnabled=false
-            status.text="Allow camera access to take a photo, or return and select a file."
+            status.text=docSafeInterfaceText(this@ExperimentalCaptureActivity,R.string.docsafe_camera_permission)
             // The user already chose Capture. Ask immediately on entering this
             // screen, once per entry; denial/resume must not create a prompt loop.
             if(!permissionRequested && !awaitingPermission) {
@@ -177,7 +178,7 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
         }
         binding=true
         shutter.isEnabled=false
-        status.text="Preparing camera…"
+        status.text=docSafeInterfaceText(this@ExperimentalCaptureActivity,R.string.docsafe_camera_preparing)
         val future=ProcessCameraProvider.getInstance(this)
         future.addListener({
             binding=false
@@ -195,14 +196,14 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
                 val lens = if(frontCamera) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
                 check(camera.hasCamera(lens))
                 camera.bindToLifecycle(this,lens,view,image)
-                preview=view;capture=image;status.text="Capture a clear, well-lit document";shutter.isEnabled=true
-            } catch(_:Exception){unbind();status.text="Camera unavailable. Return and select a file.";shutter.isEnabled=true}
+                preview=view;capture=image;status.text=docSafeInterfaceText(this@ExperimentalCaptureActivity,R.string.docsafe_camera_instruction);shutter.isEnabled=true
+            } catch(_:Exception){unbind();status.text=docSafeInterfaceText(this@ExperimentalCaptureActivity,R.string.docsafe_camera_unavailable);shutter.isEnabled=true}
         },mainExecutor)
     }
     private var frontCamera = false
     private fun take() {
         if(destroyed || !active.get())return
-        if(failedStage.get()!=null || failedTransfer.get()!=null){status.text="Capture cleanup is pending. Return before retrying.";return}
+        if(failedStage.get()!=null || failedTransfer.get()!=null){status.text=docSafeInterfaceText(this@ExperimentalCaptureActivity,R.string.docsafe_camera_cleanup);return}
         if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){startCamera();return}
         val image=capture ?: run{startCamera();return}
         if(!busy.compareAndSet(false,true))return
@@ -241,7 +242,7 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
                     }
                     transfer=null
                 } catch(_:Exception) {
-                    runOnUiThread{if(active.get() && !destroyed){status.text="Capture could not be prepared. Please try again.";shutter.isEnabled=true}}
+                    runOnUiThread{if(active.get() && !destroyed){status.text=docSafeInterfaceText(this@ExperimentalCaptureActivity,R.string.docsafe_camera_prepare_failed);shutter.isEnabled=true}}
                 } finally {
                     try{if(!imageClosed)proxy.close()}finally{
                         try{transfer?.close()}catch(_:Exception){failedTransfer.set(transfer)}finally{
@@ -252,9 +253,9 @@ class ExperimentalCaptureActivity : Activity(),LifecycleOwner {
                 }
             }
             override fun onError(error:ImageCaptureException) {
-                captureFinished();runOnUiThread{if(active.get() && !destroyed){status.text="Photo was not captured. Please try again.";shutter.isEnabled=true}}
+                captureFinished();runOnUiThread{if(active.get() && !destroyed){status.text=docSafeInterfaceText(this@ExperimentalCaptureActivity,R.string.docsafe_camera_failed);shutter.isEnabled=true}}
             }
         }
-        try{image.takePicture(worker,callback)}catch(_:Exception){captureFinished();status.text="Photo was not captured. Please try again.";shutter.isEnabled=true}
+        try{image.takePicture(worker,callback)}catch(_:Exception){captureFinished();status.text=docSafeInterfaceText(this@ExperimentalCaptureActivity,R.string.docsafe_camera_failed);shutter.isEnabled=true}
     }
 }

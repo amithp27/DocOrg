@@ -1,5 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="docsafe_camera_preparing" formatted="false">કૅમેરા તૈયાર થઈ રહ્યો છે…</string>
+    <string name="docsafe_camera_permission" formatted="false">ફોટો લેવા માટે કૅમેરાની પરવાનગી આપો, અથવા પાછા જઈને ફાઇલ પસંદ કરો.</string>
+    <string name="docsafe_camera_instruction" formatted="false">સ્પષ્ટ અને સારા પ્રકાશવાળા દસ્તાવેજનો ફોટો લો</string>
+    <string name="docsafe_camera_unavailable" formatted="false">કૅમેરા ઉપલબ્ધ નથી. પાછા જઈને ફાઇલ પસંદ કરો.</string>
+    <string name="docsafe_camera_cleanup" formatted="false">કૅમેરાનો અસ્થાયી ડેટા દૂર કરવાનું બાકી છે. ફરી પ્રયાસ કરતાં પહેલાં પાછા જાઓ.</string>
+    <string name="docsafe_camera_prepare_failed" formatted="false">ફોટો તૈયાર થઈ શક્યો નથી. ફરી પ્રયાસ કરો.</string>
+    <string name="docsafe_camera_failed" formatted="false">ફોટો લેવાયો નથી. ફરી પ્રયાસ કરો.</string>
+    <string name="docsafe_camera_cancel" formatted="false">રદ કરો</string>
+    <string name="docsafe_camera_switch" formatted="false">બદલો</string>
+    <string name="docsafe_camera_capture" formatted="false">ફોટો પાડો</string>
     <string name="docsafe_vault_protect" formatted="false">પરીક્ષણ વૉલેટ સુરક્ષિત કરો</string>
     <string name="docsafe_vault_unlock" formatted="false">પરીક્ષણ વૉલેટ અનલૉક કરો</string>
     <string name="docsafe_vault_subtitle" formatted="false">DocSafe · માત્ર બનાવેલી નમૂનાની માહિતી</string>

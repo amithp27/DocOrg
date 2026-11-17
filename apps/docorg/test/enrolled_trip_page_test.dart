@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:docorg/widgets/trip_planning_section.dart';
+
 import 'support/wallet_actions.dart';
 
 import 'dart:typed_data';
@@ -69,6 +73,95 @@ void main() {
     await tapWalletAction(tester, 'Create trip');
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'reminder autosave keeps search enabled and query stable while commit is held',
+    (tester) async {
+      final trip = ExperimentalPrivateTrip(
+        id: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeee01',
+        name: 'Stable trip',
+        createdAtUtc: DateTime.utc(2026),
+        updatedAtUtc: DateTime.utc(2026),
+        travelerIds: {'self'},
+        documentIds: {},
+        schedule: ExperimentalTripSchedule(start: ReminderDay(2027, 1, 4)),
+      );
+      await wallet.putTrip(
+        trip: trip,
+        reviewedHead: wallet.reviewedListing!.head,
+        action: wallet.beginAction(),
+      );
+      await tester.pumpWidget(
+        DocSafeApp(home: ExperimentalEnrolledWalletPage(controller: wallet)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stable trip'));
+      await tester.pumpAndSettle();
+      final entered = Completer<void>(), release = Completer<void>();
+      memory.data!.beforeCommit = () async {
+        if (!entered.isCompleted) entered.complete();
+        await release.future;
+      };
+      try {
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('trip-reminder-timing')),
+        );
+        await tester.tap(find.byKey(const ValueKey('trip-reminder-timing')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(PopupMenuItem<int>, 'One day before'),
+        );
+        for (var i = 0; i < 200 && !entered.isCompleted; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 2)),
+          );
+          await tester.pump();
+        }
+        expect(entered.isCompleted, isTrue);
+        await tester.pump();
+        final search = find.byKey(const ValueKey('tripDocumentSearch'));
+        expect(tester.widget<TextField>(search).enabled, isTrue);
+        expect(
+          tester
+              .widget<DocSafeTripPlanning>(find.byType(DocSafeTripPlanning))
+              .enabled,
+          isTrue,
+        );
+        await tester.enterText(search, 'Unmatched query');
+        await tester.pump();
+        expect(
+          tester.widget<TextField>(search).controller!.text,
+          'Unmatched query',
+        );
+      } finally {
+        if (!release.isCompleted) release.complete();
+        memory.data!.beforeCommit = null;
+      }
+      for (
+        var i = 0;
+        i < 200 && wallet.phase != ExperimentalWalletPhase.ready;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 2)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(
+        wallet.reviewedListing!.trips!.trips.single.schedule!.remindBeforeDays,
+        1,
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('tripDocumentSearch')))
+            .controller!
+            .text,
+        'Unmatched query',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'task autosave keeps the sheet open; document access and member removal still work',

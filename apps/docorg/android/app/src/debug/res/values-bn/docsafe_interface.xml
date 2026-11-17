@@ -1,5 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="docsafe_camera_preparing" formatted="false">ক্যামেরা প্রস্তুত হচ্ছে…</string>
+    <string name="docsafe_camera_permission" formatted="false">ছবি তুলতে ক্যামেরার অনুমতি দিন, অথবা ফিরে গিয়ে ফাইল বেছে নিন।</string>
+    <string name="docsafe_camera_instruction" formatted="false">পরিষ্কার, ভালো আলোয় থাকা নথির ছবি তুলুন</string>
+    <string name="docsafe_camera_unavailable" formatted="false">ক্যামেরা পাওয়া যাচ্ছে না। ফিরে গিয়ে ফাইল বেছে নিন।</string>
+    <string name="docsafe_camera_cleanup" formatted="false">ক্যামেরার অস্থায়ী তথ্য মুছে ফেলা বাকি আছে। আবার চেষ্টা করার আগে ফিরে যান।</string>
+    <string name="docsafe_camera_prepare_failed" formatted="false">ছবি প্রস্তুত করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="docsafe_camera_failed" formatted="false">ছবি তোলা হয়নি। আবার চেষ্টা করুন।</string>
+    <string name="docsafe_camera_cancel" formatted="false">বাতিল করুন</string>
+    <string name="docsafe_camera_switch" formatted="false">বদলান</string>
+    <string name="docsafe_camera_capture" formatted="false">ছবি তুলুন</string>
     <string name="docsafe_vault_protect" formatted="false">পরীক্ষামূলক ওয়ালেট সুরক্ষিত করুন</string>
     <string name="docsafe_vault_unlock" formatted="false">পরীক্ষামূলক ওয়ালেট আনলক করুন</string>
     <string name="docsafe_vault_subtitle" formatted="false">DocSafe · শুধু তৈরি করা নমুনা তথ্য</string>

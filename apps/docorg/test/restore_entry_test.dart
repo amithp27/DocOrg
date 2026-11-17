@@ -45,7 +45,7 @@ void main() {
     messenger.setMockMethodCallHandler(files, (call) async {
       fileCalls.add(call.method);
       final args = call.arguments as Map;
-      if (call.method == 'chooseKey') {
+      if (call.method == 'chooseKey' || call.method == 'chooseArchive') {
         return {'capability': args['capability'], 'selected': false};
       }
       if (call.method == 'interrupt' || call.method == 'close') return null;
@@ -102,26 +102,23 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Restore a separate wallet'));
       await tester.pumpAndSettle();
-      expect(find.text('Restore your wallet'), findsOneWidget);
+      expect(find.text('Backup & recovery'), findsOneWidget);
       expect(find.text('Unlock'), findsNothing);
       expect(find.byTooltip('Continue with Google'), findsNothing);
       await tester.runAsync(() async {
         await tester.tap(find.byTooltip('Restore encrypted backup'));
       });
-      for (
-        var i = 0;
-        i < 100 && find.text('Action cancelled.').evaluate().isEmpty;
-        i++
-      ) {
+      for (var i = 0; i < 200 && !fileCalls.contains('close'); i++) {
         await tester.pump();
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 1)),
         );
       }
       await tester.pumpAndSettle();
-      expect(find.text('Action cancelled.'), findsOneWidget);
+      expect(find.text('Action cancelled.'), findsNothing);
       expect(rootCalls, ['listEnrollments']);
-      expect(fileCalls, contains('chooseKey'));
+      expect(fileCalls, contains('chooseArchive'));
+      expect(fileCalls, isNot(contains('chooseKey')));
       expect(fileCalls, isNot(contains('readKey')));
     },
   );
@@ -156,22 +153,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('preference-recovery')));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Older backups'));
+      await tester.pumpAndSettle();
       expect(find.byTooltip('Recover files on this phone'), findsOneWidget);
       await tester.runAsync(
         () async => tester.tap(find.byTooltip('Recover files on this phone')),
       );
-      for (
-        var n = 0;
-        n < 300 && find.text('Action cancelled.').evaluate().isEmpty;
-        n++
-      ) {
+      for (var n = 0; n < 200 && !fileCalls.contains('close'); n++) {
         await tester.pump();
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 1)),
         );
       }
       await tester.pumpAndSettle();
-      expect(find.text('Action cancelled.'), findsOneWidget);
+      expect(find.text('Action cancelled.'), findsNothing);
       expect(rootCalls, ['listEnrollments']);
       expect(fileCalls, contains('chooseKey'));
       expect(fileCalls, isNot(contains('chooseArchive')));

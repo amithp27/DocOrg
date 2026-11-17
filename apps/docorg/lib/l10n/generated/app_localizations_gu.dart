@@ -1312,7 +1312,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get msgStartDate => 'શરૂઆતની તારીખ';
 
   @override
-  String get msgReturnDate => 'પાછા ફરવાની તારીખ';
+  String get msgReturnDate => 'પરત ફરવાની તારીખ';
 
   @override
   String get msgStartDateOptional => 'શરૂઆતની તારીખ · વૈકલ્પિક';
@@ -1711,4 +1711,40 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get msgClose => 'બંધ કરો';
+
+  @override
+  String get uiRefinement01 => 'કૅમેરા તૈયાર થઈ રહ્યો છે…';
+
+  @override
+  String get uiRefinement02 =>
+      'ફોટો લેવા માટે કૅમેરાની પરવાનગી આપો, અથવા પાછા જઈને ફાઇલ પસંદ કરો.';
+
+  @override
+  String get uiRefinement03 => 'સ્પષ્ટ અને સારા પ્રકાશવાળા દસ્તાવેજનો ફોટો લો';
+
+  @override
+  String get uiRefinement04 => 'કૅમેરા ઉપલબ્ધ નથી. પાછા જઈને ફાઇલ પસંદ કરો.';
+
+  @override
+  String get uiRefinement05 =>
+      'કૅમેરાનો અસ્થાયી ડેટા દૂર કરવાનું બાકી છે. ફરી પ્રયાસ કરતાં પહેલાં પાછા જાઓ.';
+
+  @override
+  String get uiRefinement06 => 'ફોટો તૈયાર થઈ શક્યો નથી. ફરી પ્રયાસ કરો.';
+
+  @override
+  String get uiRefinement07 => 'ફોટો લેવાયો નથી. ફરી પ્રયાસ કરો.';
+
+  @override
+  String get uiRefinement08 => 'બદલો';
+
+  @override
+  String get uiRefinement09 => 'વૈકલ્પિક';
+
+  @override
+  String get uiRefinement12 =>
+      'આ વૉલેટના સ્ટોરેજને અપડેટ કરવું પડશે. મૂળ બૅકઅપ સાચવો.';
+
+  @override
+  String get msgFamilyMember => 'પરિવારના સભ્ય';
 }

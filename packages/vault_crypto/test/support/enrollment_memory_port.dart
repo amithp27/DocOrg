@@ -5,6 +5,7 @@ import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 
 final class _Data {
+  Future<void> Function()? beforeCommit;
   Uint8List? head;
   final files = <String, Uint8List>{};
 }
@@ -54,6 +55,11 @@ final class _Store implements ExperimentalSyntheticCiphertextStore {
   @override
   Future<void> commitHead(Uint8List? expected, Uint8List next) async {
     check();
+    final barrier = data.beforeCommit;
+    if (barrier != null) {
+      await barrier();
+      check();
+    }
     final current = data.head;
     if (current == null
         ? expected != null

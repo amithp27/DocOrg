@@ -1,5 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="docsafe_camera_preparing" formatted="false">ಕ್ಯಾಮರಾ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…</string>
+    <string name="docsafe_camera_permission" formatted="false">ಫೋಟೋ ತೆಗೆಯಲು ಕ್ಯಾಮರಾ ಅನುಮತಿ ನೀಡಿ, ಅಥವಾ ಹಿಂದಿರುಗಿ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="docsafe_camera_instruction" formatted="false">ಸ್ಪಷ್ಟವಾದ, ಚೆನ್ನಾಗಿ ಬೆಳಕಿರುವ ದಾಖಲೆಯ ಫೋಟೋ ತೆಗೆದುಕೊಳ್ಳಿ</string>
+    <string name="docsafe_camera_unavailable" formatted="false">ಕ್ಯಾಮರಾ ಲಭ್ಯವಿಲ್ಲ. ಹಿಂದಿರುಗಿ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="docsafe_camera_cleanup" formatted="false">ಕ್ಯಾಮರಾದ ತಾತ್ಕಾಲಿಕ ಡೇಟಾ ತೆರವು ಬಾಕಿಯಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ಹಿಂದಿರುಗಿ.</string>
+    <string name="docsafe_camera_prepare_failed" formatted="false">ಫೋಟೋ ಸಿದ್ಧಪಡಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="docsafe_camera_failed" formatted="false">ಫೋಟೋ ತೆಗೆಯಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="docsafe_camera_cancel" formatted="false">ರದ್ದುಮಾಡಿ</string>
+    <string name="docsafe_camera_switch" formatted="false">ಬದಲಿಸಿ</string>
+    <string name="docsafe_camera_capture" formatted="false">ಫೋಟೋ ತೆಗೆಯಿರಿ</string>
     <string name="docsafe_vault_protect" formatted="false">ಪರೀಕ್ಷಾ ವಾಲೆಟ್ ರಕ್ಷಿಸಿ</string>
     <string name="docsafe_vault_unlock" formatted="false">ಪರೀಕ್ಷಾ ವಾಲೆಟ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ</string>
     <string name="docsafe_vault_subtitle" formatted="false">DocSafe · ರಚಿಸಿದ ಮಾದರಿ ಮಾಹಿತಿ ಮಾತ್ರ</string>

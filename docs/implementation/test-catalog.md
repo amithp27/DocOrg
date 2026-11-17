@@ -10,10 +10,12 @@ Names and intent for the current automated test cases and completed manual/probe
 | Unicode 17 NFC conformance | Check all five NFC relations in the official normalization corpus against the pinned dependency. |
 | Password archive streaming and target readback | Handle fragmented input without reopening; compare the protected prefix and fully verify the existing archive before success. |
 | Password setup / cancellation / publication | Persist verified password metadata, preserve original documents, join cancellation and refuse an uncertain registration result. |
+| Restore selection / held-lock cancellation | Preserve the old wallet before credential validation, join cancellation during locking, and refuse destination creation after failed lock. |
+| Trip autosave visual stability | Hold publication, keep search usable and its query intact, block conflicting planning input locally without whole-page disabled styling. |
 | Password restore prompt / wrong-password retry | Keep archive ownership across retries, close only the owned dialog and wipe late credentials on cancellation. |
 | Native archive-only picker / destination labels | Avoid a separate key picker, bind the exact selected archive and validate provider/location display data before writing. |
 | One-calendar trip range / Cancel / clear / revoke | Select start then end in one calendar, save only a complete range, preserve old range on Cancel and other tasks on clear; conceal revoked calendar. |
-| Shared reminder inline alignment / inactive selectors | Keep label/switch/timing together at320/390px and100%/200%text; off blocks timing/recurrence, reenabling preserves document date. |
+| Date-driven reminder editor / timing / cancellation | No date means no reminder; show timing/repeat only after a date, remove on explicit Save, preserve old data on Cancel and fit narrow/200% layouts. |
 | Shared search typography | Keep hint and entered search text at the same14px font role throughout wallet/folders/trips. |
 | Trip planning canonical registry and metadata bounds | Preserve legacy formats; validate optional date ranges, unique bounded tasks, immutable values and folder exclusions. |
 | Trip planning encrypted persistence / downgrade / deletion | Reopen dates/tasks, retain them through document/member link changes and refuse new semantics in older readers without data loss. |

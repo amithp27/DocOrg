@@ -763,8 +763,15 @@ void main() {
         const ValueKey('trip-person-self'),
       ]) {
         final tile = t.widget<ExpansionTile>(find.byKey(key));
-        expect(tile.shape, const Border());
-        expect(tile.collapsedShape, const Border());
+        for (final shape in [tile.shape, tile.collapsedShape]) {
+          if (shape is Border) {
+            expect([shape.top, shape.right, shape.bottom, shape.left].every((side) => side.style == BorderStyle.none), isTrue);
+          } else if (shape is OutlinedBorder) {
+            expect(shape.side.style, BorderStyle.none);
+          } else {
+            fail('Traveller sections need an explicit borderless shape');
+          }
+        }
       }
       final person = t.widget<DocSafePerson>(
         find.descendant(

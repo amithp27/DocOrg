@@ -156,7 +156,7 @@ class DocSafeReminderTile extends StatelessWidget {
                         const DocSafeText('File replaced · confirm the date')
                       else ...[
                         Text(
-                          MaterialLocalizations.of(context).formatMediumDate(
+                          MaterialLocalizations.of(context).formatShortDate(
                             DateTime(
                               value!.date.year,
                               value!.date.month,
@@ -246,7 +246,6 @@ class _EditorState extends State<_ReminderDialog> {
       (widget.kind == ExperimentalDocumentKind.custom ? 0 : 7);
   late ExpiryReminderRepeat repeat =
       widget.initial?.repeat ?? ExpiryReminderRepeat.once;
-  late bool enabled = widget.initial?.enabled ?? true;
   String? error;
   Future<void> chooseDate() async {
     final value = date?.utcCalendar;
@@ -280,14 +279,18 @@ class _EditorState extends State<_ReminderDialog> {
   }
 
   void save() {
-    if (date == null || widget.isCurrent?.call() == false) return;
+    if (widget.isCurrent?.call() == false) return;
+    if (date == null) {
+      widget.onSave(null);
+      return;
+    }
     try {
       widget.onSave(
         DocumentReminderDraft(
           date: date!,
           leadDays: lead,
           repeat: repeat,
-          enabled: enabled,
+          enabled: true,
         ),
       );
     } catch (_) {
@@ -309,54 +312,71 @@ class _EditorState extends State<_ReminderDialog> {
             widget.kind == ExperimentalDocumentKind.custom
                 ? 'Choose when you would like to be reminded.'
                 : 'Enter the date on your document. DocSafe does not read it automatically.',
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            key: const ValueKey('expiryDate'),
-            onPressed: chooseDate,
-            icon: const Icon(Icons.event_outlined),
-            label: date == null
-                ? DocSafeText(documentReminderDateLabel(widget.kind))
-                : Text(
-                    MaterialLocalizations.of(context).formatMediumDate(
-                      DateTime(date!.year, date!.month, date!.day),
-                    ),
-                  ),
-          ),
-          const SizedBox(height: 16),
-          DocSafeReminderTimingRow(
-            id: 'expiry-reminder',
-            label: 'Reminder enabled',
-            active: enabled,
-            leadDays: lead,
-            onToggle: (value) => setState(() => enabled = value),
-            onLeadChanged: (value) => setState(() => lead = value),
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<ExpiryReminderRepeat>(
-            key: const ValueKey('expiryRepeat'),
-            initialValue: repeat,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: interfaceMessage(context, 'Repeat'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            items: [
-              for (final value in ExpiryReminderRepeat.values)
-                DropdownMenuItem(
-                  value: value,
-                  child: DocSafeText(switch (value) {
-                    ExpiryReminderRepeat.once => 'Once',
-                    ExpiryReminderRepeat.daily => 'Daily',
-                    ExpiryReminderRepeat.weekly => 'Weekly',
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('expiryDate'),
+                  onPressed: chooseDate,
+                  icon: const Icon(Icons.event_outlined),
+                  label: date == null
+                      ? DocSafeText(documentReminderDateLabel(widget.kind))
+                      : Text(
+                          MaterialLocalizations.of(context).formatShortDate(
+                            DateTime(date!.year, date!.month, date!.day),
+                          ),
+                        ),
+                ),
+              ),
+              if (date != null)
+                IconButton(
+                  key: const ValueKey('expiryRemove'),
+                  tooltip: interfaceMessage(context, 'Remove'),
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => setState(() {
+                    date = null;
+                    error = null;
                   }),
                 ),
             ],
-            onChanged: !enabled
-                ? null
-                : (value) {
-                    if (value != null) setState(() => repeat = value);
-                  },
           ),
+          if (date != null) ...[
+            const SizedBox(height: 16),
+            DocSafeReminderTimingRow(
+              id: 'expiry-reminder',
+              label: 'Remind me',
+              leadDays: lead,
+              onLeadChanged: (value) => setState(() => lead = value),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<ExpiryReminderRepeat>(
+              key: const ValueKey('expiryRepeat'),
+              initialValue: repeat,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: interfaceMessage(context, 'Repeat'),
+              ),
+              items: [
+                for (final value in ExpiryReminderRepeat.values)
+                  DropdownMenuItem(
+                    value: value,
+                    child: DocSafeText(switch (value) {
+                      ExpiryReminderRepeat.once => 'Once',
+                      ExpiryReminderRepeat.daily => 'Daily',
+                      ExpiryReminderRepeat.weekly => 'Weekly',
+                    }),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => repeat = value);
+              },
+            ),
+          ],
           if (widget.sourceReview)
             const DocSafeText(
               'File replaced. Save to confirm the date for this file.',
@@ -366,19 +386,13 @@ class _EditorState extends State<_ReminderDialog> {
       ),
     ),
     actions: [
-      if (widget.initial != null)
-        TextButton(
-          key: const ValueKey('expiryRemove'),
-          onPressed: () => widget.onSave(null),
-          child: const DocSafeText('Remove'),
-        ),
       TextButton(
         onPressed: () => Navigator.pop(context),
         child: const DocSafeText('Cancel'),
       ),
       FilledButton(
         key: const ValueKey('expirySave'),
-        onPressed: date == null ? null : save,
+        onPressed: date == null && widget.initial == null ? null : save,
         child: const DocSafeText('Save'),
       ),
     ],

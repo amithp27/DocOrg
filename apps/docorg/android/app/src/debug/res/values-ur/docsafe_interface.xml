@@ -1,5 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="docsafe_camera_preparing" formatted="false">کیمرہ تیار ہو رہا ہے…</string>
+    <string name="docsafe_camera_permission" formatted="false">تصویر لینے کے لیے کیمرے کی اجازت دیں، یا واپس جا کر فائل منتخب کریں۔</string>
+    <string name="docsafe_camera_instruction" formatted="false">صاف اور اچھی روشنی میں موجود دستاویز کی تصویر لیں</string>
+    <string name="docsafe_camera_unavailable" formatted="false">کیمرہ دستیاب نہیں۔ واپس جا کر فائل منتخب کریں۔</string>
+    <string name="docsafe_camera_cleanup" formatted="false">کیمرے کا عارضی ڈیٹا صاف کرنا باقی ہے۔ دوبارہ کوشش سے پہلے واپس جائیں۔</string>
+    <string name="docsafe_camera_prepare_failed" formatted="false">تصویر تیار نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
+    <string name="docsafe_camera_failed" formatted="false">تصویر نہیں لی گئی۔ دوبارہ کوشش کریں۔</string>
+    <string name="docsafe_camera_cancel" formatted="false">منسوخ کریں</string>
+    <string name="docsafe_camera_switch" formatted="false">بدلیں</string>
+    <string name="docsafe_camera_capture" formatted="false">تصویر لیں</string>
     <string name="docsafe_vault_protect" formatted="false">آزمائشی والیٹ محفوظ کریں</string>
     <string name="docsafe_vault_unlock" formatted="false">آزمائشی والیٹ کھولیں</string>
     <string name="docsafe_vault_subtitle" formatted="false">DocSafe · صرف تیار کردہ نمونہ معلومات</string>

@@ -10,18 +10,21 @@ class DocSafeActionCard extends StatelessWidget {
     required this.label,
     required this.tooltip,
     this.onPressed,
+    this.extent,
   });
+  final double? extent;
   final IconData icon;
   final String label, tooltip;
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final side = MediaQuery.textScalerOf(context).scale(11) > 16.5
-        ? 128.0
-        : 100.0;
+    final side =
+        extent ??
+        (MediaQuery.textScalerOf(context).scale(11) > 16.5 ? 128.0 : 100.0);
+    final small = side < 96;
     final foreground = onPressed == null
-        ? colors.onSurface.withValues(alpha: 0.38)
+        ? Theme.of(context).disabledColor
         : colors.primary;
     return Tooltip(
       message: interfaceMessage(context, tooltip),
@@ -40,12 +43,12 @@ class DocSafeActionCard extends StatelessWidget {
                 onTap: onPressed,
                 borderRadius: BorderRadius.circular(20),
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: EdgeInsets.all(small ? 8 : 12),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(icon, size: 36, color: foreground),
-                      const SizedBox(height: 10),
+                      Icon(icon, size: small ? 28 : 36, color: foreground),
+                      SizedBox(height: small ? 8 : 10),
                       Flexible(
                         child: DocSafeText(
                           label,

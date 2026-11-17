@@ -25,7 +25,7 @@ class NativeLocalizationTests(unittest.TestCase):
   (self.folder/'app_hi.arb').write_text(json.dumps(catalog))
   generate(self.root)
   xml=ET.parse(self.root/'apps/docorg/android/app/src/debug/res/values-hi/docsafe_interface.xml').getroot()
-  self.assertEqual(len(xml),5)
+  self.assertEqual(len(xml),len(MESSAGES))
   for i,node in enumerate(xml):
    self.assertIn('पाठ',node.text)
    self.assertIn('\\"',node.text)

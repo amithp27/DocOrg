@@ -188,7 +188,7 @@ void main() {
     cancelKey = true;
     await show(tester);
     await start(tester);
-    expect(find.text('Action cancelled.'), findsOneWidget);
+    expect(find.text('Action cancelled.'), findsNothing);
     expect(choiceEntered.isCompleted, isFalse);
     expect(fresh.reserved, isFalse);
   });
@@ -246,7 +246,7 @@ void main() {
       await until(tester, () => !operation!.isBusy);
       expect(fresh.reserved, isFalse);
       await resume(tester);
-      expect(find.text('Action cancelled.'), findsOneWidget);
+      expect(find.text('Action cancelled.'), findsNothing);
       expect(find.byTooltip('Open restored wallet'), findsNothing);
     },
   );

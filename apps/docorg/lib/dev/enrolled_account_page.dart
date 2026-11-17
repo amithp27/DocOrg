@@ -1005,6 +1005,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                               DocSafePerson(
                                 wallet: widget.wallet,
                                 personId: person.id,
+                                semanticLabel: person.name,
                                 name: person.name
                                     .trim()
                                     .split(RegExp(r'\s+'))

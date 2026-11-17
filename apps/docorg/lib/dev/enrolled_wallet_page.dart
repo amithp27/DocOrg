@@ -1299,11 +1299,23 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     if (_searchScope == 'user') {
       final people =
           wallet.reviewedListing?.household?.people ?? {'self': 'Myself'};
+      final matchingPeople = people.entries
+          .where(
+            (p) => p.value.toLowerCase().contains(
+              wallet.query.trim().toLowerCase(),
+            ),
+          )
+          .toList();
+      if (matchingPeople.isEmpty) {
+        return const [
+          Padding(
+            padding: EdgeInsets.all(24),
+            child: DocSafeText('No matching results'),
+          ),
+        ];
+      }
       return [
-        for (final person in people.entries.where(
-          (p) =>
-              p.value.toLowerCase().contains(wallet.query.trim().toLowerCase()),
-        ))
+        for (final person in matchingPeople)
           Card(
             child: InkWell(
               borderRadius: BorderRadius.circular(16),

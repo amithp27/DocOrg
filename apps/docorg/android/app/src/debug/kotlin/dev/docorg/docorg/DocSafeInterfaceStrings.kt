@@ -5,7 +5,7 @@ import android.content.res.Configuration
 import java.util.Locale
 
 /** Nonsecret interface hint only; no vault names, content, paths or keys. */
-internal fun docSafeInterfaceText(context: Context, resource: Int): String {
+private fun docSafeInterfaceContext(context: Context): Context {
     val languages = setOf("en", "hi", "ml", "ta", "kn", "as", "bn", "gu", "ur")
     val code = try {
         context.getSharedPreferences("docsafe.interface", Context.MODE_PRIVATE)
@@ -13,5 +13,11 @@ internal fun docSafeInterfaceText(context: Context, resource: Int): String {
     } catch (_: Exception) { "en" }
     val config = Configuration(context.resources.configuration)
     config.setLocale(Locale.forLanguageTag(code))
-    return context.createConfigurationContext(config).getString(resource)
+    return context.createConfigurationContext(config)
 }
+
+internal fun docSafeInterfaceText(context: Context, resource: Int): String =
+    docSafeInterfaceContext(context).getString(resource)
+
+internal fun docSafeInterfaceLayoutDirection(context: Context): Int =
+    docSafeInterfaceContext(context).resources.configuration.layoutDirection

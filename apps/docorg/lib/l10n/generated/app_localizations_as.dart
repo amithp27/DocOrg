@@ -1704,4 +1704,40 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get msgClose => 'বন্ধ কৰক';
+
+  @override
+  String get uiRefinement01 => 'কেমেৰা সাজু কৰা হৈছে…';
+
+  @override
+  String get uiRefinement02 =>
+      'ফটো তুলিবলৈ কেমেৰাৰ অনুমতি দিয়ক, বা উভতি গৈ ফাইল বাছক।';
+
+  @override
+  String get uiRefinement03 => 'স্পষ্ট আৰু ভাল পোহৰ থকা নথিৰ ফটো তোলক';
+
+  @override
+  String get uiRefinement04 => 'কেমেৰা উপলব্ধ নহয়। উভতি গৈ ফাইল বাছক।';
+
+  @override
+  String get uiRefinement05 =>
+      'কেমেৰাৰ অস্থায়ী তথ্য আঁতৰোৱা বাকী আছে। পুনৰ চেষ্টা কৰাৰ আগতে উভতি যাওক।';
+
+  @override
+  String get uiRefinement06 => 'ফটো সাজু কৰিব পৰা নগ’ল। পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get uiRefinement07 => 'ফটো তোলা নহ’ল। পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get uiRefinement08 => 'সলনি কৰক';
+
+  @override
+  String get uiRefinement09 => 'ঐচ্ছিক';
+
+  @override
+  String get uiRefinement12 =>
+      'এই ৱালেটৰ সংৰক্ষণ আপডেট কৰিব লাগিব। মূল বেকআপটো ৰাখক।';
+
+  @override
+  String get msgFamilyMember => 'পৰিয়ালৰ সদস্য';
 }

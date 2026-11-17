@@ -1928,5 +1928,49 @@
   "msgClose": "Close",
   "@msgClose": {
     "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "uiRefinement01": "Preparing camera…",
+  "@uiRefinement01": {
+    "description": "App-owned interface text; never translate saved user content."
+  },
+  "uiRefinement02": "Allow camera access to take a photo, or return and select a file.",
+  "@uiRefinement02": {
+    "description": "App-owned interface text; never translate saved user content."
+  },
+  "uiRefinement03": "Capture a clear, well-lit document",
+  "@uiRefinement03": {
+    "description": "App-owned interface text; never translate saved user content."
+  },
+  "uiRefinement04": "Camera unavailable. Return and select a file.",
+  "@uiRefinement04": {
+    "description": "App-owned interface text; never translate saved user content."
+  },
+  "uiRefinement05": "Capture cleanup is pending. Return before retrying.",
+  "@uiRefinement05": {
+    "description": "App-owned interface text; never translate saved user content."
+  },
+  "uiRefinement06": "Capture could not be prepared. Please try again.",
+  "@uiRefinement06": {
+    "description": "App-owned interface text; never translate saved user content."
+  },
+  "uiRefinement07": "Photo was not captured. Please try again.",
+  "@uiRefinement07": {
+    "description": "App-owned interface text; never translate saved user content."
+  },
+  "uiRefinement08": "Switch",
+  "@uiRefinement08": {
+    "description": "App-owned interface text; never translate saved user content."
+  },
+  "uiRefinement09": "Optional",
+  "@uiRefinement09": {
+    "description": "App-owned interface text; never translate saved user content."
+  },
+  "uiRefinement12": "This wallet needs a storage update. Keep your original backup.",
+  "@uiRefinement12": {
+    "description": "App-owned interface text; never translate saved user content."
+  },
+  "msgFamilyMember": "Family member",
+  "@msgFamilyMember": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
   }
 }

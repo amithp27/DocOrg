@@ -159,6 +159,8 @@ void main() {
   });
   ExperimentalUserRestore create({
     bool archiveFirst = false,
+    bool lockAfterSelection = false,
+    Future<void> Function()? lockExisting,
     Future<ExperimentalKitSource?> Function()? chooseKey,
     Future<ExperimentalRestoreArchiveSource?> Function()? chooseArchive,
     Future<void> Function()? cancelKey,
@@ -167,13 +169,16 @@ void main() {
     void Function()? changed,
   }) => operation = ExperimentalUserRestore(
     archiveFirst: archiveFirst,
-    lockExistingWallet: () async {
-      locked = true;
-    },
+    lockAfterSelection: lockAfterSelection,
+    lockExistingWallet:
+        lockExisting ??
+        () async {
+          locked = true;
+        },
     chooseKey:
         chooseKey ??
         () async {
-          expect(locked, isTrue);
+          expect(locked, !lockAfterSelection);
           expect(key.reads, 0);
           return key;
         },
@@ -181,7 +186,7 @@ void main() {
         chooseArchive ??
         () async {
           archiveChoices++;
-          expect(locked, isTrue);
+          expect(locked, !lockAfterSelection);
           expect(key.reads, 0);
           return archive;
         },
@@ -192,6 +197,7 @@ void main() {
     onChanged: changed,
     createFreshPort: () {
       creates++;
+      expect(locked, isTrue);
       expect(key.closed, isTrue);
       expect(key.reply, everyElement(0));
       return fresh;
@@ -265,6 +271,122 @@ void main() {
     expect(result, isNull);
     expect(archiveChoices, 1);
     expect(creates, 0);
+    expect(archive.closes, 1);
+    expect(original.data!.head, head);
+  });
+
+  test('deferred lock leaves wallet usable on archive cancellation', () async {
+    expect(
+      await create(
+        archiveFirst: true,
+        lockAfterSelection: true,
+        chooseArchive: () async => null,
+      ).start(),
+      isNull,
+    );
+    expect(locked, isFalse);
+    expect(creates, 0);
+    expect(original.data!.head, head);
+  });
+
+  test('deferred lock leaves wallet usable on password cancellation', () async {
+    expect(
+      await create(
+        archiveFirst: true,
+        lockAfterSelection: true,
+        chooseKey: () async => null,
+      ).start(),
+      isNull,
+    );
+    expect(locked, isFalse);
+    expect(archive.closes, 1);
+    expect(creates, 0);
+    expect(original.data!.head, head);
+  });
+
+  test(
+    'deferred lock rejects invalid recovery bytes before touching wallet',
+    () async {
+      key.file[0] ^= 1;
+      await expectLater(
+        create(archiveFirst: true, lockAfterSelection: true).start(),
+        throwsA(failure(destination: false)),
+      );
+      expect(locked, isFalse);
+      expect(creates, 0);
+      expect(original.data!.head, head);
+    },
+  );
+
+  test(
+    'deferred lock still closes old custody before fresh enrollment',
+    () async {
+      expect(
+        await create(archiveFirst: true, lockAfterSelection: true).start(),
+        isNotNull,
+      );
+      expect(locked, isTrue);
+      expect(creates, 1);
+      expect(fresh.memory.data!.head, head);
+      expect(original.data!.head, head);
+    },
+  );
+
+  test(
+    'legacy external choices can defer lock while still joining old custody',
+    () async {
+      expect(await create(lockAfterSelection: true).start(), isNotNull);
+      expect(locked, isTrue);
+      expect(creates, 1);
+      expect(fresh.memory.data!.head, head);
+    },
+  );
+
+  test(
+    'failed old custody release prevents any fresh destination allocation',
+    () async {
+      await expectLater(
+        create(
+          archiveFirst: true,
+          lockAfterSelection: true,
+          lockExisting: () async =>
+              throw StateError('Generated old custody release failure'),
+        ).start(),
+        throwsA(failure(destination: false)),
+      );
+      expect(creates, 0);
+      expect(fresh.reserved, isFalse);
+      expect(key.closed, isTrue);
+      expect(archive.closes, 1);
+      expect(original.data!.head, head);
+    },
+  );
+
+  test('cancel during held old custody release joins it and never allocates a new wallet', () async {
+    final entered = Completer<void>(), release = Completer<void>();
+    final job = create(
+      archiveFirst: true,
+      lockAfterSelection: true,
+      lockExisting: () async {
+        entered.complete();
+        await release.future;
+        locked = true;
+      },
+    );
+    final pending = job.start();
+    await entered.future;
+    var cancelled = false;
+    final closing = job.cancel().then((_) {
+      cancelled = true;
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(cancelled, isFalse);
+    expect(creates, 0);
+    release.complete();
+    await closing;
+    expect(await pending, isNull);
+    expect(creates, 0);
+    expect(fresh.reserved, isFalse);
     expect(archive.closes, 1);
     expect(original.data!.head, head);
   });

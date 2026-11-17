@@ -3098,6 +3098,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get msgClose;
+
+  /// App-owned interface text; never translate saved user content.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing camera…'**
+  String get uiRefinement01;
+
+  /// App-owned interface text; never translate saved user content.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera access to take a photo, or return and select a file.'**
+  String get uiRefinement02;
+
+  /// App-owned interface text; never translate saved user content.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture a clear, well-lit document'**
+  String get uiRefinement03;
+
+  /// App-owned interface text; never translate saved user content.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable. Return and select a file.'**
+  String get uiRefinement04;
+
+  /// App-owned interface text; never translate saved user content.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture cleanup is pending. Return before retrying.'**
+  String get uiRefinement05;
+
+  /// App-owned interface text; never translate saved user content.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture could not be prepared. Please try again.'**
+  String get uiRefinement06;
+
+  /// App-owned interface text; never translate saved user content.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo was not captured. Please try again.'**
+  String get uiRefinement07;
+
+  /// App-owned interface text; never translate saved user content.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get uiRefinement08;
+
+  /// App-owned interface text; never translate saved user content.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get uiRefinement09;
+
+  /// App-owned interface text; never translate saved user content.
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet needs a storage update. Keep your original backup.'**
+  String get uiRefinement12;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Family member'**
+  String get msgFamilyMember;
 }
 
 class _AppLocalizationsDelegate

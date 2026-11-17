@@ -1,5 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="docsafe_camera_preparing" formatted="false">কেমেৰা সাজু কৰা হৈছে…</string>
+    <string name="docsafe_camera_permission" formatted="false">ফটো তুলিবলৈ কেমেৰাৰ অনুমতি দিয়ক, বা উভতি গৈ ফাইল বাছক।</string>
+    <string name="docsafe_camera_instruction" formatted="false">স্পষ্ট আৰু ভাল পোহৰ থকা নথিৰ ফটো তোলক</string>
+    <string name="docsafe_camera_unavailable" formatted="false">কেমেৰা উপলব্ধ নহয়। উভতি গৈ ফাইল বাছক।</string>
+    <string name="docsafe_camera_cleanup" formatted="false">কেমেৰাৰ অস্থায়ী তথ্য আঁতৰোৱা বাকী আছে। পুনৰ চেষ্টা কৰাৰ আগতে উভতি যাওক।</string>
+    <string name="docsafe_camera_prepare_failed" formatted="false">ফটো সাজু কৰিব পৰা নগ’ল। পুনৰ চেষ্টা কৰক।</string>
+    <string name="docsafe_camera_failed" formatted="false">ফটো তোলা নহ’ল। পুনৰ চেষ্টা কৰক।</string>
+    <string name="docsafe_camera_cancel" formatted="false">বাতিল কৰক</string>
+    <string name="docsafe_camera_switch" formatted="false">সলনি কৰক</string>
+    <string name="docsafe_camera_capture" formatted="false">ফটো তোলক</string>
     <string name="docsafe_vault_protect" formatted="false">পৰীক্ষামূলক ৱালেট সুৰক্ষিত কৰক</string>
     <string name="docsafe_vault_unlock" formatted="false">পৰীক্ষামূলক ৱালেট আনলক কৰক</string>
     <string name="docsafe_vault_subtitle" formatted="false">DocSafe · কেৱল সৃষ্টি কৰা নমুনা তথ্য</string>

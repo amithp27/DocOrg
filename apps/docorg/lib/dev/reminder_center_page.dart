@@ -182,6 +182,12 @@ class DocSafeReminderCenterPage extends StatelessWidget {
                               subtitle: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  if (entry.label == 'Task reminder')
+                                    Text(
+                                      entry.trip.name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   DocSafeText(entry.label),
                                   Text(format(entry.day)),
                                 ],

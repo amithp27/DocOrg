@@ -1,3 +1,6 @@
+import 'package:docorg/widgets/backup_password_dialog.dart';
+import 'package:docorg/widgets/action_card.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -102,8 +105,11 @@ void main() {
   ExperimentalUserRestore createRestore(
     void Function() changed, {
     bool withoutWallet = false,
+    bool modern = false,
     Future<ExperimentalKitSource?> Function()? chooseKey,
   }) => restore = ExperimentalUserRestore(
+    archiveFirst: modern,
+    lockAfterSelection: modern,
     lockExistingWallet: withoutWallet ? () async {} : wallet.lock,
     chooseKey: chooseKey ?? () async => source,
     chooseArchive: () async => restoreArchive,
@@ -120,6 +126,8 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     bool enabled = true,
+    bool modern = false,
+    Future<bool> Function()? passwordAction,
     bool checkEnabled = false,
     bool backupEnabled = false,
     bool restoreEnabled = false,
@@ -136,10 +144,15 @@ void main() {
           authenticationOwnsFocus: () => authOwnsFocus,
           recoveryServices: enabled
               ? ExperimentalRecoveryServices(
+                  passwordBackups: modern,
+                  setBackupPassword: passwordAction,
                   createRestore: !restoreEnabled
                       ? null
-                      : (changed) =>
-                            createRestore(changed, chooseKey: restoreChooseKey),
+                      : (changed) => createRestore(
+                          changed,
+                          chooseKey: restoreChooseKey,
+                          modern: modern,
+                        ),
                   openRestoredWallet: (locator) async {
                     openedRestored = locator;
                   },
@@ -319,8 +332,8 @@ void main() {
       expect(find.text('Restore'), findsOneWidget);
       expect(
         tester
-            .widget<DocSafeIconAction>(
-              find.widgetWithText(DocSafeIconAction, 'Password'),
+            .widget<DocSafeActionCard>(
+              find.widgetWithText(DocSafeActionCard, 'Password'),
             )
             .onPressed,
         isNull,
@@ -328,6 +341,56 @@ void main() {
       expect(find.textContaining('not enabled'), findsOneWidget);
     },
   );
+  testWidgets(
+    'modern recovery cards stay aligned and cancelling password is quiet',
+    (tester) async {
+      await open(
+        tester,
+        modern: true,
+        passwordAction: () async {
+          final value = await showBackupPasswordDialog(
+            tester.element(find.byType(ExperimentalRecoveryPage)),
+            creating: true,
+          );
+          value?.dispose();
+          return value != null;
+        },
+      );
+      final cards = find.byType(DocSafeActionCard);
+      expect(cards, findsNWidgets(3));
+      final y = tester.getCenter(cards.at(0)).dy;
+      expect(tester.getCenter(cards.at(1)).dy, y);
+      expect(tester.getCenter(cards.at(2)).dy, y);
+      await tester.tap(find.byTooltip('Set backup password'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Action cancelled.'), findsNothing);
+      expect(find.text('Unlock'), findsNothing);
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
+    },
+  );
+
+  testWidgets(
+    'modern restore cancellation does not relock the current wallet or add status text',
+    (tester) async {
+      await open(
+        tester,
+        modern: true,
+        restoreEnabled: true,
+        restoreChooseKey: () async => null,
+      );
+      await startRestore(tester);
+      expect(restore!.phase, ExperimentalUserRestorePhase.cancelled);
+      expect(wallet.phase, ExperimentalWalletPhase.ready);
+      expect(find.text('Unlock'), findsNothing);
+      expect(find.text('Action cancelled.'), findsNothing);
+      expect(fresh.reserved, isFalse);
+    },
+  );
+
   testWidgets(
     'key setup uses actual crypto and registration without rendering the secret',
     (tester) async {
@@ -713,7 +776,7 @@ void main() {
       );
       final before = Uint8List.fromList(memory.data!.head!);
       await startRestore(tester);
-      expect(find.text('Action cancelled.'), findsOneWidget);
+      expect(find.text('Action cancelled.'), findsNothing);
       expect(fresh.memory.wraps, 0);
       expect(memory.data!.head, before);
       expect(find.byTooltip('Open restored wallet'), findsNothing);

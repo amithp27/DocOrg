@@ -161,7 +161,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(identical(schedule, saved), isTrue);
       expect(writes, 1);
-      await tester.tap(find.byKey(const ValueKey('trip-reminder-toggle')));
+      await tester.tap(find.byKey(const ValueKey('trip-reminder-timing')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(PopupMenuItem<int>, 'One day before'),
+      );
       await tester.pumpAndSettle();
       expect(schedule!.reminderDay, schedule!.start.addDays(-1));
       await tester.tap(find.byKey(const ValueKey('trip-clear-dates')));
@@ -241,22 +245,13 @@ void main() {
         final clear = tester.widget<IconButton>(
           find.byKey(const ValueKey('trip-clear-dates')),
         );
-        expect((clear.icon as Icon).icon, Icons.event_busy_outlined);
+        expect((clear.icon as Icon).icon, Icons.close_rounded);
         final timing = find.byKey(const ValueKey('trip-reminder-timing'));
-        expect(tester.widget<PopupMenuButton<int>>(timing).enabled, isFalse);
         await tester.ensureVisible(timing);
-        await tester.tap(timing);
-        await tester.pumpAndSettle();
         expect(find.byType(PopupMenuItem<int>), findsNothing);
-        final toggle = find.byKey(const ValueKey('trip-reminder-toggle'));
-        await tester.tap(toggle);
-        await tester.pumpAndSettle();
-        expect(schedule!.remindBeforeDays, 1);
+        expect(find.byType(Switch), findsNothing);
+        expect(schedule!.remindBeforeDays, isNull);
         expect(tester.widget<PopupMenuButton<int>>(timing).enabled, isTrue);
-        expect(
-          tester.getCenter(toggle).dy,
-          closeTo(tester.getCenter(timing).dy, 1),
-        );
         await tester.tap(timing);
         await tester.pumpAndSettle();
         await tester.tap(
@@ -264,9 +259,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(schedule!.remindBeforeDays, 90);
-        await tester.tap(toggle);
+        await tester.tap(timing);
         await tester.pumpAndSettle();
-        expect(tester.widget<PopupMenuButton<int>>(timing).enabled, isFalse);
+        await tester.tap(find.widgetWithText(PopupMenuItem<int>, 'Select'));
+        await tester.pumpAndSettle();
         expect(schedule!.reminderDay, isNull);
         await tester.ensureVisible(
           find.byKey(const ValueKey('trip-start-date')),

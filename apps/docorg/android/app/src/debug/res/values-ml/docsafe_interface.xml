@@ -1,5 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="docsafe_camera_preparing" formatted="false">ക്യാമറ തയ്യാറാക്കുന്നു…</string>
+    <string name="docsafe_camera_permission" formatted="false">ഫോട്ടോ എടുക്കാൻ ക്യാമറയ്ക്ക് അനുമതി നൽകുക, അല്ലെങ്കിൽ മടങ്ങി ഫയൽ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="docsafe_camera_instruction" formatted="false">വ്യക്തവും നല്ല വെളിച്ചമുള്ളതുമായ രേഖയുടെ ഫോട്ടോ എടുക്കുക</string>
+    <string name="docsafe_camera_unavailable" formatted="false">ക്യാമറ ലഭ്യമല്ല. മടങ്ങി ഫയൽ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="docsafe_camera_cleanup" formatted="false">ക്യാമറയുടെ താൽക്കാലിക ഡാറ്റ നീക്കം ചെയ്യാനുണ്ട്. വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് മടങ്ങുക.</string>
+    <string name="docsafe_camera_prepare_failed" formatted="false">ഫോട്ടോ തയ്യാറാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="docsafe_camera_failed" formatted="false">ഫോട്ടോ എടുത്തില്ല. വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="docsafe_camera_cancel" formatted="false">റദ്ദാക്കുക</string>
+    <string name="docsafe_camera_switch" formatted="false">മാറ്റുക</string>
+    <string name="docsafe_camera_capture" formatted="false">ഫോട്ടോ എടുക്കുക</string>
     <string name="docsafe_vault_protect" formatted="false">പരീക്ഷണ വാലറ്റ് സംരക്ഷിക്കുക</string>
     <string name="docsafe_vault_unlock" formatted="false">പരീക്ഷണ വാലറ്റ് അൺലോക്ക് ചെയ്യുക</string>
     <string name="docsafe_vault_subtitle" formatted="false">DocSafe · സൃഷ്ടിച്ച മാതൃകാ ഡാറ്റ മാത്രം</string>

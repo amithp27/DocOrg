@@ -4,15 +4,35 @@
     "ink": "151820",
     "panel": "252A37",
     "muted": "BDB9B1",
-    "accent": "F1CB7F",
-    "accentHighlight": "FFE3A3",
-    "accentDeep": "B9822D",
-    "brandPrimaryContainer": "59431F"
+    "accent": "FFD589",
+    "accentHighlight": "FFE9B4",
+    "accentDeep": "C59138",
+    "brandPrimaryContainer": "59431F",
+    "disabledForeground": "858A94",
+    "disabledSurface": "2D3038"
   },
   "materialGlyphs": [
-    {"codepoint": "efae", "size": 26, "x": 8, "y": 8, "color": "151820"},
-    {"codepoint": "f016b", "size": 22, "x": 19, "y": 19, "color": "151820"},
-    {"codepoint": "f889", "size": 11, "x": 25, "y": 25, "color": "FFFFFF"}
+    {
+      "codepoint": "efae",
+      "size": 26,
+      "x": 8,
+      "y": 8,
+      "color": "151820"
+    },
+    {
+      "codepoint": "f016b",
+      "size": 22,
+      "x": 19,
+      "y": 19,
+      "color": "151820"
+    },
+    {
+      "codepoint": "f889",
+      "size": 11,
+      "x": 25,
+      "y": 25,
+      "color": "FFFFFF"
+    }
   ],
   "launcherCanvas": 108,
   "safeRadius": 31.5,

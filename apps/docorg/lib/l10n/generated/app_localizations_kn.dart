@@ -1313,7 +1313,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get msgClearDates => 'ದಿನಾಂಕಗಳನ್ನು ಅಳಿಸಿ';
 
   @override
-  String get msgStartDate => 'ಆರಂಭದ ದಿನಾಂಕ';
+  String get msgStartDate => 'ಆರಂಭ ದಿನಾಂಕ';
 
   @override
   String get msgReturnDate => 'ಹಿಂತಿರುಗುವ ದಿನಾಂಕ';
@@ -1717,4 +1717,41 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get msgClose => 'ಮುಚ್ಚಿ';
+
+  @override
+  String get uiRefinement01 => 'ಕ್ಯಾಮರಾ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…';
+
+  @override
+  String get uiRefinement02 =>
+      'ಫೋಟೋ ತೆಗೆಯಲು ಕ್ಯಾಮರಾ ಅನುಮತಿ ನೀಡಿ, ಅಥವಾ ಹಿಂದಿರುಗಿ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ.';
+
+  @override
+  String get uiRefinement03 =>
+      'ಸ್ಪಷ್ಟವಾದ, ಚೆನ್ನಾಗಿ ಬೆಳಕಿರುವ ದಾಖಲೆಯ ಫೋಟೋ ತೆಗೆದುಕೊಳ್ಳಿ';
+
+  @override
+  String get uiRefinement04 => 'ಕ್ಯಾಮರಾ ಲಭ್ಯವಿಲ್ಲ. ಹಿಂದಿರುಗಿ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ.';
+
+  @override
+  String get uiRefinement05 =>
+      'ಕ್ಯಾಮರಾದ ತಾತ್ಕಾಲಿಕ ಡೇಟಾ ತೆರವು ಬಾಕಿಯಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ಹಿಂದಿರುಗಿ.';
+
+  @override
+  String get uiRefinement06 => 'ಫೋಟೋ ಸಿದ್ಧಪಡಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get uiRefinement07 => 'ಫೋಟೋ ತೆಗೆಯಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get uiRefinement08 => 'ಬದಲಿಸಿ';
+
+  @override
+  String get uiRefinement09 => 'ಐಚ್ಛಿಕ';
+
+  @override
+  String get uiRefinement12 =>
+      'ಈ ವಾಲಟ್ ಸಂಗ್ರಹಣೆಯನ್ನು ನವೀಕರಿಸಬೇಕಾಗಿದೆ. ಮೂಲ ಬ್ಯಾಕಪ್ ಉಳಿಸಿಕೊಳ್ಳಿ.';
+
+  @override
+  String get msgFamilyMember => 'ಕುಟುಂಬ ಸದಸ್ಯ';
 }

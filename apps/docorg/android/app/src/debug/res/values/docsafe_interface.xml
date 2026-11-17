@@ -1,5 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="docsafe_camera_preparing" formatted="false">Preparing camera…</string>
+    <string name="docsafe_camera_permission" formatted="false">Allow camera access to take a photo, or return and select a file.</string>
+    <string name="docsafe_camera_instruction" formatted="false">Capture a clear, well-lit document</string>
+    <string name="docsafe_camera_unavailable" formatted="false">Camera unavailable. Return and select a file.</string>
+    <string name="docsafe_camera_cleanup" formatted="false">Capture cleanup is pending. Return before retrying.</string>
+    <string name="docsafe_camera_prepare_failed" formatted="false">Capture could not be prepared. Please try again.</string>
+    <string name="docsafe_camera_failed" formatted="false">Photo was not captured. Please try again.</string>
+    <string name="docsafe_camera_cancel" formatted="false">Cancel</string>
+    <string name="docsafe_camera_switch" formatted="false">Switch</string>
+    <string name="docsafe_camera_capture" formatted="false">Capture</string>
     <string name="docsafe_vault_protect" formatted="false">Protect test vault</string>
     <string name="docsafe_vault_unlock" formatted="false">Unlock test vault</string>
     <string name="docsafe_vault_subtitle" formatted="false">DocSafe · generated data only</string>

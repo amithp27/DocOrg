@@ -1625,3 +1625,28 @@ Current-source web build/stagingPASS, existing8765server index/mainJSHTTP200/no-
 
 
 Source checkpoint committed as `7937a42` on main:129files, authorized inherited language/UI work plus local-only password backups/docs/notices. No vaults/keys/exports/verification fixtures committed. New password integration and architecture contract are saved; no off-device backup implied. Final focused proof23PASS/analyzerPASS and documentation validator164Markdown/163boundary IDsPASS. Exact next implementation slice remains authoritative paging/closure, versioned complete backup/restore, then preservation migration; broad app testing is pending implementation completion.
+
+
+### 17 November — S24 physical pass started
+
+Latest user explicitly prioritizes all phone-related testing now and permits test-authentication while keeping screen awake. Initial sharedworkload check: memorypressure1, only idleTripMateVite128MiB/no observedheavybuild or emulator. Guarded isolatedsourcepilotAPK built at81a26d3,73,510,125bytes,SHA256ccf1d4828d98bb35ac952491e822ff6b508c5ce1241b9fe2400967d0cc6d3194; nativeflags/packageasserted. adbinstall-rSuccess, installedhashmatch, GeneratedWalletLauncherstarted. Regularapp unchanged. Originalstayawake0saved and7enabled whileUSBconnected. New sessionphone-final-20261117T130610Z recordsprovenance; independentQA ownsUI and ignoredharness/evidence, no sourcewrites. No reset/uninstall of prior testdata, no realdocuments/privatecamera captures/cloudmessages. Root retainswake restoration/regular-artifact responsibility. Tests in progress; no newPASSclaim yet.
+
+
+### 17 November — partial phone QA, current delivery, UI follow-up
+
+IndependentS24test-authpass completed bounded nativebackup/restore/profile/photo/docsDownloadhash/Sharechooser cases; remainingtrip/tasks/reminders/languages/camera/reupload/scaleNOT_RUN. UX01restorecancel relocks priorwallet. Unshippeddeferredlockpatch passed31hostchecks aftercorrectingnewtestmatcher, thenreverted: nativeglobalcustodyinvalidation wouldrevokechosenrestorestream. Preservepatch/evidence, fixportableinputownershipbeforechangingorder. Rootnormalbuild81a26d3 test-authfalse/sourcepilottrue;73,510,109bytes,SHA76579779…a32dc installed-r/installedhash/DownloadsreplacementhashPASS. Awake7→0restored; no furtherdevicejobs. [Physical report](implementation/physical-workflows-2026-11-17.md).
+
+Offlinepagingstarted canonicalboundedroot/branchreferencecodec with11VM/11Chromechecks/analyzerPASS atpaged-manifest133545; no encryption/closure/adoption/capacityincrease. LatestuserUXfeedback nowpriority: datepresencecontrolsreminders; tripdropdowninsteadtoggle, refineTripdates/Tasks/TravellerIDs/allpopups, centerbackupcards, quietcancel/nohiddenprogress/unlocktext, brightergold/graydisabled. FullsurfaceUXreviewrequested; rootwriter, boundedread-onlyUXinventoryagainst81a26d3, no recurringsecurityaudit. Continuepaging/migrations/releasegapsafterUI andfullE2E/stressafterimplementation.
+
+
+### 17 November — clean UI refinement and preview refresh
+
+Replaced document reminder switches with date-driven Save/removal; trip timing uses a default Select dropdown. Dates include year and share card geometry with Tasks/Traveller IDs. Scoped pending input blocking keeps search usable without whole-page recoloring. Recovery uses centered cards, quiet cancellation, no extra Unlock and no modal-background progress. Brighter canonical champagne/neutral disabled tokens regenerated; camera labels share the nine catalogs. Added context/error/empty-state and accessibility refinements.
+
+Combined restore-cancellation ownership fix defers old-wallet lock until validated selection; native portable restore inputs survive root release but retain route/activity revocation. Read-only review and 34 host checks passed; actual native stream survival is NOT_RUN. Paging manifest codec remains isolated groundwork, not wallet adoption.
+
+`current-ui-20261117T143805Z`: 102 focused app, 34 restore, localization/native generation, analyzer and native compile/calendar PASS. `ui-matrix-20261117T145624Z`: 510 app PASS/2 intentional SKIP, 54 layout and 18 language captures plus 18 password-layout checks PASS; source inputs stable during run. Analyzer passed after whitespace formatting. Independent visual review of 36 captures found no confirmed alignment defect; missing picker glyphs traced to harness font registration (corrected recapture underway). Preview rebuilt; `preview-ui-20261117T150028Z` verifies HTTP200 and exact JS/font bytes at localhost8765. Installed phone APK remains81a26d3 and predates these changes; no new phone acceptance claim.
+
+One initial preview call nested the guard and was safely refused; rerun used preview's built-in guard. An initial direct capture invocation was intentionally skipped because its opt-in environment was missing; explicit opt-in rerun is in progress. No unrelated processes stopped or memory guard bypassed.
+
+Final UI follow-up: corrected font capture and expanded dialog coverage passed75PNG. Independent reviewer inspected nine additional images and verified replacement picker scripts; no confirmed visual defect remained. Updated canonical design guide with explicit neat/no-clutter principle and current palette/navigation. Final asset regeneration attempts using default15.2 then installed14.5SDK both failed before executing due to Swift/SDK module incompatibility; no asset writes. Do not retry without resolving toolchain provenance. This is a development reproducibility gap, not a new preview failure. Analyzer/docs checks run independently. Native phone validation, accessibility behavior, remaining44-surface interaction coverage, full E2E/stress and storage adoption remain open.

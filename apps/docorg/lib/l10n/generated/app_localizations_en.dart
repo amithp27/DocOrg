@@ -1704,4 +1704,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgClose => 'Close';
+
+  @override
+  String get uiRefinement01 => 'Preparing camera…';
+
+  @override
+  String get uiRefinement02 =>
+      'Allow camera access to take a photo, or return and select a file.';
+
+  @override
+  String get uiRefinement03 => 'Capture a clear, well-lit document';
+
+  @override
+  String get uiRefinement04 => 'Camera unavailable. Return and select a file.';
+
+  @override
+  String get uiRefinement05 =>
+      'Capture cleanup is pending. Return before retrying.';
+
+  @override
+  String get uiRefinement06 =>
+      'Capture could not be prepared. Please try again.';
+
+  @override
+  String get uiRefinement07 => 'Photo was not captured. Please try again.';
+
+  @override
+  String get uiRefinement08 => 'Switch';
+
+  @override
+  String get uiRefinement09 => 'Optional';
+
+  @override
+  String get uiRefinement12 =>
+      'This wallet needs a storage update. Keep your original backup.';
+
+  @override
+  String get msgFamilyMember => 'Family member';
 }
