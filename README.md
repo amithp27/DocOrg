@@ -296,11 +296,49 @@ The current import/profile/delete/name-edit candidate re-verifies all referenced
 
 For a prepared encrypted backup of B bytes, the new handoff candidate reads B from the private archive, writes B to the selected file and independently reads B back: one extra B-byte read over a normal unverified copy, plus hashing about2B. It adds no document cipher layer. Retaining both prepared/private and external copies can add2B storage when they share a volume, beyond existing wallet/history. The initial private backup/export has additional verification passes; native external handoff/UI and phone costs remain unadmitted. See [handoff costs and limits](docs/implementation/archive-handoff.md).
 
-## Local profile and recovery
+## Password, backup and restore
 
-No Google/Apple account or login SDK is included in current source. Profile, family, portraits, preferences and trip metadata remain encrypted wallet data. Opening the Android wallet uses device authentication; repeated workflow/background locking stays disabled by request.
+DocSafe is local-only. Profile, family, portraits, preferences and trip data are encrypted wallet data. **Phone authentication opens the wallet; the backup password opens a backup.** They are separate, and no Google/Apple account or certificate authority is needed.
 
-Recovery is under **User → Preferences**. Set a backup password, choose **Backup**, and select a local destination. Successful completion requires readback verification. The summary shows the provider, filename and location identifier supplied by Android; some providers cannot give an absolute path. Copy the verified backup elsewhere as needed and retain the original. Restore selects one backup and asks for its password, verifies it completely and creates a separate wallet. Existing wallets are preserved. Legacy key-file restore stays under **Older backups**. The browser review cannot perform native backup storage.
+### Everyday use
+
+| Action | What you do | What DocSafe does |
+| --- | --- | --- |
+| Set a password | User → Preferences → Backup & recovery → Password. Choose a long passphrase (at least 15 characters); an optional hint must not reveal it. | Creates independent recovery material, encrypts it using the password and verifies it before registering it in the encrypted wallet. This does **not** create an external backup. |
+| Make a backup | Choose Backup, select a destination in the system file picker, then enter the backup password when prompted. | Writes one password-protected archive containing encrypted wallet data, then reads it back and verifies it before reporting success. Existing document ciphertext is copied, rather than re-encrypted with your password. |
+| Keep a safe copy | Check the displayed filename/location. **Copy** the verified file to another device or storage medium; retain the original. | Shows the provider and location identifier Android supplies. Some providers cannot provide an absolute folder path; DocSafe does not invent one. |
+| Restore | Choose Restore, select the backup and enter its original backup password. | Opens the recovery material, authenticates the archive and files, then creates a **separate wallet**. The restored root is protected with a new device key; the old phone is not required. Existing wallets are not overwritten. |
+
+![Password-protected local backup and verified restore](assets/docs/password-backup-workflow.svg)
+
+A backup captures the saved state at the time it was made. Later documents and edits need another backup. Backup reminders prompt you to act; they are not automatic backups. Keep a verified copy outside the phone to survive loss of the phone or its storage.
+
+### Password changes, hints and forgotten passwords
+
+- The password is not stored as plaintext. The **hint is public** and can be read without the password; do not put the password, identity numbers or sensitive personal facts in it.
+- A hint helps memory; it is not a reset mechanism. DocSafe has no server-side password reset or spare decryption key.
+- If the wallet still opens, you can set a new backup password and make a fresh backup. **Older backup files still need their original password**; changing the setting does not rewrite existing files.
+- If the original wallet/device key is lost and the only backup's password is forgotten, DocSafe cannot recover that backup. Encryption does not protect against deletion or replace a backup.
+- Older separate-key backups remain supported under Older backups; the modern single-file workflow does not ask users to manage a separate recovery-key file.
+
+### Technical key flow
+
+![Technical backup-password, recovery-key and restored-wallet flow](assets/docs/technical-password-recovery.svg)
+
+| Key/material | Creation and storage | Protects / unlocks |
+| --- | --- | --- |
+| Device wrapping key | Android Keystore AES-256-GCM key; stays on that device. | Wraps `K_root` for local storage. It is **not** included in a backup. |
+| `K_root` | Random 32-byte wallet root; persisted protected, not as plaintext. Local opening uses the device envelope; backup recovery uses the recovery envelope below. | Derives catalog/head/inventory keys; the encrypted catalog contains file keys and private metadata. |
+| `K_file` | Fresh random 32-byte key per payload; stored inside the encrypted catalog. | XChaCha20-Poly1305 secretstream document chunks. The backup retains encrypted payloads. |
+| `K_recovery` | Independent random 32-byte recovery key, managed internally. The modern external backup contains it **only inside the password-encrypted recovery kit**. | XChaCha20-Poly1305 recovery envelope wrapping `K_root`, with vault/envelope identities authenticated. |
+| `K_password` | Derived temporarily from the Unicode-17-NFC/UTF-8 password and a public random 16-byte salt. Argon2id v1.3, **64 MiB, 3 passes, 32-byte output**. | XChaCha20-Poly1305 protects the recovery kit; random 24-byte nonce and 16-byte tag. Password profile 2 binds the public hint and header as authenticated data. |
+| Derived keys | Libsodium BLAKE2b KDF from `K_root`: `DSCATA01`/0, `DSHEAD01`/0, `DSINV001`/1. Derived on use, not separate plaintext key files. | Catalog, publication head and backup inventory respectively. |
+
+The recovery kit contains the recovery key and vault/envelope identifiers—not an exposed root or file key. Its protected header is registered in encrypted wallet metadata and included in the modern backup prefix. Hints, salts, nonces and opaque routing identifiers are public; they do not supply a decryption key. Temporary owned plaintext/key buffers are cleared/disposed where supported; managed-runtime copies cannot be guaranteed erased.
+
+**Restore order:** password → recovery kit → `K_recovery` → root envelope → `K_root` → inventory/catalog/head → individual file keys → authenticated files. The archive completion record and exact end-of-file must also pass before the restored wallet is published. Wrong passwords, altered/truncated objects or identity mismatches must fail verification. [Current format and evidence](docs/implementation/local-only-password-backup.md).
+
+This describes the current Android developer pilot. Tested native password/picker cancellation preserves the open original wallet, and valid separate restore passed. Restore into a fresh enrollment passed on the same phone; another-device runtime validation remains pending. The full interruption/low-storage matrix, new paged-storage backup format and production acceptance also remain pending. The browser review simulates native destinations and is not a persistent web vault.
 
 ## Data preservation across app versions
 

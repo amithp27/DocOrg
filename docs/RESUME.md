@@ -4,9 +4,9 @@
 
 User explicitly resumed all four completion workstreams; proceed through their dependency plan without treating a checkpoint as project completion. [Plan](implementation/completion-plan-2026-11-17.md). Root is sole writer.
 
-A1 legacy fixtures captured at4d75ba3 before production edits. Private shared record-codec extraction now passes analyzer,10byte-fixturesVM/Chrome,834crypto/10opt-inSKIP and511app/2intentionalSKIP; source hashes stable. Read-only review found no confirmed issue. Evidence `record-extraction-20261117T163021Z`. Next is A2 typed record/metadata pages and actual129-record authenticated publication/reopen/edit; no live-wallet guard increase/adoption yet.
+A1 legacy fixtures captured at4d75ba3 before production edits. Private shared record-codec extraction now passes analyzer,10byte-fixturesVM/Chrome,834crypto/10opt-inSKIP and511app/2intentionalSKIP; source hashes stable. Read-only review found no confirmed issue. Evidence `record-extraction-20261117T163021Z`. A2 typed record/metadata pages now pass generated129-file reopen/verification and byte-budget splitting checks. Latest runner `paged-records-20261117T170540Z` completed. New snapshot/publication part is UNVERIFIED: dedicated129-record store publication/reopen/edit, closure/history/CAS tests and review are next. No live-wallet guard increase/adoption yet.
 
-User steering also fixes duplicate Save actions: calendar uses Done; trip footer Save hidden with space reserved while popup route is current. README now includes explicit password/hint/change/backup/restore instructions and technical key diagram. These latest source changes are not yet in the installed source5adcf93APK. Preview refresh is next after this gate.
+User steering also fixes duplicate Save actions: calendar uses Done; trip footer Save hidden with space reserved while popup route is current. README now includes explicit password/hint/change/backup/restore instructions and technical key diagram. These latest source changes are not yet in the installed source5adcf93APK. Localhost preview was rebuilt with the Done/hidden-footer fix; installed APK still predates it. README diagrams were rendered and inspected; documentation review corrections are applied.
 
 ## Authority and resources
 
@@ -34,7 +34,7 @@ Canonical root/branch manifests plus isolated encryption were saved at34eaaa0. L
 
 `.local/verification/paged-cipher-20261117T155426Z`: analyzerPASS,34VMPASS/34ChromePASS, source hashes stable. Fixed Python BLAKE2b vectors interoperate with both runtimes; tests cover tampering with recomputed digest, branch/foreign-proof refusal, snapshot disagreement, revocation and disposal/derivation failures. Bounded read-only review found no confirmed defects. Review hash53dd8bed… differs from final1d5a3fac… only by removing an analyzer-redundant nonnull assertion; root reconstructed the exact hash. Reviewer ran no tests. See [paging contract](implementation/authoritative-paged-storage.md).
 
-**Next exact implementation action:** capture fixed synthetic legacy plaintext fixtures V1–V10 before extracting the existing private record codec; follow the record-codec handoff in the paging contract, then implement bounded record/metadata pages and authenticated closure for a generated129-record reopen/edit/publication proof. Preserve existing128-record/64KiB/history guards until complete versioned backup/restore, preservation migration and required independent gates pass. Do not trim history or delete source bytes.
+**Next exact implementation action:** format/include `packages/vault_crypto/lib/src/experimental_paged_snapshot.dart` in source receipts, then add actual129-record store publication/fresh-reopen/rename/history tests and malformed/stale-CAS/cleanup cases. Frozen legacy fixtures and shared record codec are already complete; do not recapture fixtures. Snapshot source is unverified and not adopted. Preserve existing128-record/64KiB/history guards until complete versioned backup/restore, preservation migration and required independent gates pass. Do not trim history or delete source bytes.
 
 ## Still pending
 

@@ -1,38 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 610" role="img" aria-labelledby="title desc">
 <title id="title">Technical: 64 KiB streaming chunks</title><desc id="desc">Normalize input into chunks of at most 65536 bytes. Secretstream encrypts ordered MESSAGE frames and a final FINAL frame. Each frame has a 4-byte length and 17-byte crypto overhead. Whole-file length, digest, final tag and EOF must match.</desc>
-<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#F1CB7F"/></marker></defs>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#FFD589"/></marker></defs>
 <rect width="1100" height="610" rx="24" fill="#141820"/>
-<text x="550.0" y="48" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#F1CB7F">Technical: 64 KiB streaming chunks</text>
+<text x="550.0" y="48" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#FFD589">Technical: 64 KiB streaming chunks</text>
 <rect x="30" y="85" width="1040" height="85" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
 <text x="550.0" y="117" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Input stream → normalize to at most 65,536 plaintext bytes per chunk</text>
-<path d="M185 170L185 210" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
-<rect x="30" y="215" width="310" height="105" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
-<text x="185.0" y="247" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">Chunk 1</text>
+<path d="M185 170L185 210" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="30" y="215" width="310" height="105" rx="16" fill="#302B22" stroke="#FFD589" stroke-width="2"/>
+<text x="185.0" y="247" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#FFD589">Chunk 1</text>
 <text x="185.0" y="276" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">MESSAGE</text>
-<path d="M185 320L185 355" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M185 320L185 355" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
 <rect x="30" y="360" width="310" height="100" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
 <text x="185.0" y="392" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Encrypted frame</text>
 <text x="185.0" y="421" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">4-byte length + ciphertext</text>
 <text x="185.0" y="446" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">+ 17-byte crypto overhead</text>
-<path d="M550 170L550 210" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
-<rect x="395" y="215" width="310" height="105" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
-<text x="550.0" y="247" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">Chunk 2 …</text>
+<path d="M550 170L550 210" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="395" y="215" width="310" height="105" rx="16" fill="#302B22" stroke="#FFD589" stroke-width="2"/>
+<text x="550.0" y="247" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#FFD589">Chunk 2 …</text>
 <text x="550.0" y="276" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">MESSAGE</text>
-<path d="M550 320L550 355" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M550 320L550 355" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
 <rect x="395" y="360" width="310" height="100" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
 <text x="550.0" y="392" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Encrypted frame</text>
 <text x="550.0" y="421" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">4-byte length + ciphertext</text>
 <text x="550.0" y="446" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">+ 17-byte crypto overhead</text>
-<path d="M915 170L915 210" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
-<rect x="760" y="215" width="310" height="105" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
-<text x="915.0" y="247" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">Last chunk</text>
+<path d="M915 170L915 210" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="760" y="215" width="310" height="105" rx="16" fill="#302B22" stroke="#FFD589" stroke-width="2"/>
+<text x="915.0" y="247" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#FFD589">Last chunk</text>
 <text x="915.0" y="276" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">FINAL; may be shorter</text>
-<path d="M915 320L915 355" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M915 320L915 355" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
 <rect x="760" y="360" width="310" height="100" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
 <text x="915.0" y="392" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Encrypted frame</text>
 <text x="915.0" y="421" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">4-byte length + ciphertext</text>
 <text x="915.0" y="446" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">+ 17-byte crypto overhead</text>
 <text x="550" y="500" text-anchor="middle" font-family="Arial, sans-serif" font-size="21" fill="#F6F3ED">One K_file + evolving stream state • authenticated context binds all three IDs</text>
-<text x="550" y="538" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#F1CB7F">Complete check: expected length + ciphertext digest + every frame + FINAL + EOF</text>
+<text x="550" y="538" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#FFD589">Complete check: expected length + ciphertext digest + every frame + FINAL + EOF</text>
 <text x="550" y="577" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Framed size = P + 37 + 21 × max(1, ceil(P / 65536)); catalog/history costs are additional.</text>
 </svg>

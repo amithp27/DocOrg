@@ -2,9 +2,11 @@
 """Render self-contained README diagrams; stdlib only, no runtime renderer."""
 from pathlib import Path
 from html import escape
+import json
 
 OUT = Path(__file__).resolve().parents[1] / 'assets/docs'
-GOLD, WHITE, MUTED = '#F1CB7F', '#F6F3ED', '#B8BAC4'
+GOLD = '#' + json.loads((OUT.parents[1] / 'assets/brand/brand.json').read_text())['colors']['accent']
+WHITE, MUTED = '#F6F3ED', '#B8BAC4'
 
 
 class Diagram:
@@ -12,7 +14,7 @@ class Diagram:
         self.width, self.height = width, height
         self.parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
                       f'<title id="title">{escape(title)}</title><desc id="desc">{escape(description)}</desc>',
-                      '<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#F1CB7F"/></marker></defs>',
+                      f'<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10" fill="{GOLD}"/></marker></defs>',
                       f'<rect width="{width}" height="{height}" rx="24" fill="#141820"/>']
         self.text(width / 2, 48, title, 28, GOLD)
 
@@ -57,8 +59,8 @@ def render():
     d.box(50, 960, 310, 110, 'View inside DocSafe', ['Private temporary view.', 'Encrypted original stays safe.'])
     d.box(400, 960, 310, 110, 'Download or Share', ['Confirm a readable copy.', 'Outside wallet protection.'])
     d.box(50, 1100, 660, 95, 'Moving to a new phone?',
-          ['Keep an encrypted backup and its separate recovery key.'])
-    d.text(380, 1220, 'Experimental Android implementation; device export validation remains pending.', 15, MUTED)
+          ['Keep a verified encrypted backup and its backup password.'])
+    d.text(380, 1220, 'Android developer pilot; complete production validation remains open.', 15, MUTED)
     d.save('document-safety-workflow.svg')
 
     d = Diagram(1100, 1050, 'Technical: which key protects what?',
@@ -75,13 +77,13 @@ def render():
     d.arrow(550, 490, 550, 535)
     d.box(30, 540, 310, 140, 'Encrypted catalog', ['Names, types, owners, links', 'Per-payload K_file + IDs', 'Lengths + ciphertext digests'], True)
     d.box(395, 540, 310, 140, 'Encrypted head', ['Snapshot + catalog ID', 'Catalog length + digest', 'CAS publication anchor'], True)
-    d.box(760, 540, 310, 140, 'Recovery secret: 32 bytes', ['Independent random secret', 'XChaCha20 wraps K_root', 'Keep separate from backup'])
+    d.box(760, 540, 310, 140, 'Recovery secret: 32 bytes', ['Independent random secret', 'XChaCha20 wraps K_root', 'Password wraps recovery kit'])
     d.arrow(185, 680, 185, 735)
     d.box(30, 740, 1040, 110, 'K_file: new random 32-byte key for every new payload',
           ['XChaCha20-Poly1305 secretstream encrypts ordered chunks.', 'Vault + document + payload IDs authenticate the file context.'], True)
     d.box(30, 885, 1040, 110, 'Private Android storage: noBackupFilesDir',
           ['Opaque .enc objects + head.enc; enrollment stores wrapped root, never the Keystore key.', 'Unwrapped keys and search metadata exist only in the live session.'])
-    d.text(550, 1030, 'Account login is separate. AES wraps the root; it is not a second cipher over each document.', 18, MUTED)
+    d.text(550, 1030, 'Device key and backup password are separate. AES wraps the root, not every document.', 18, MUTED)
     d.save('technical-key-hierarchy.svg')
 
     d = Diagram(1100, 610, 'Technical: 64 KiB streaming chunks',
@@ -128,7 +130,38 @@ def render():
     d.text(550, 1210, 'Share: new opens expire after 10 minutes; process death can defer cache cleanup until startup.', 17, MUTED)
     d.save('technical-publication-export.svg')
 
+    d = Diagram(760, 1180, 'Technical: password to restored wallet',
+                'Argon2id derives a temporary password key. It authenticates and decrypts a recovery kit. The independent recovery key unwraps the wallet root; derived catalog, head and inventory keys and per-file keys verify the complete archive before publication. A fresh device key protects the restored root.')
+    steps = [
+        ('Backup password → K_password (32 bytes)',
+         ['Unicode 17 NFC → UTF-8; random 16-byte salt.',
+          'Argon2id v1.3: 64 MiB, 3 passes. Password not saved.']),
+        ('K_password opens the protected recovery kit',
+         ['XChaCha20-Poly1305; nonce 24 bytes, tag 16 bytes.',
+          'Kit yields K_recovery + vault/envelope identities.']),
+        ('K_recovery opens the recovery envelope → K_root',
+         ['Independent random 32-byte recovery key.',
+          'XChaCha20-Poly1305 binds the vault/envelope IDs.']),
+        ('K_root derives three independent-purpose keys',
+         ['BLAKE2b KDF: DSCATA01 / 0, DSHEAD01 / 0,',
+          'DSINV001 / 1 → catalog, head and inventory.']),
+        ('Catalog yields each K_file → verified documents',
+         ['Random file keys; XChaCha20-Poly1305 secretstream.',
+          'Verify objects, frames, final tags and archive EOF.']),
+        ('Publish a separate verified wallet',
+         ['New phone: Keystore AES-256-GCM wraps K_root.',
+          'No original device key or online account is needed.']),
+    ]
+    for i, (title, lines) in enumerate(steps):
+        y = 90 + i * 165
+        d.box(30, y, 700, 125, title, lines, i in (1, 2, 5))
+        if i < len(steps) - 1:
+            d.arrow(380, y + 125, 380, y + 158)
+    d.text(380, 1100, 'The public hint and salt are not keys. The hint cannot reset a password.', 17, MUTED)
+    d.text(380, 1140, 'Current pilot format. Paged-storage integration is still pending.', 17, MUTED)
+    d.save('technical-password-recovery.svg')
+
 
 if __name__ == '__main__':
     render()
-    print('Rendered four self-contained SVG diagrams into assets/docs.')
+    print('Rendered five self-contained SVG diagrams into assets/docs.')

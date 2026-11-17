@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1050" role="img" aria-labelledby="title desc">
 <title id="title">Technical: which key protects what?</title><desc id="desc">Android Keystore AES-256-GCM wraps a random 32-byte root. BLAKE2b KDF derives catalog, head and inventory keys. Independent file keys encrypt secretstream chunks and live inside the encrypted catalog. Separate recovery secret wraps the root.</desc>
-<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#F1CB7F"/></marker></defs>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#FFD589"/></marker></defs>
 <rect width="1100" height="1050" rx="24" fill="#141820"/>
-<text x="550.0" y="48" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#F1CB7F">Technical: which key protects what?</text>
+<text x="550.0" y="48" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#FFD589">Technical: which key protects what?</text>
 <rect x="300" y="80" width="500" height="100" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
 <text x="550.0" y="112" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Android Keystore AES-256 key</text>
 <text x="550.0" y="141" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Non-exportable; biometric / device-credential entry</text>
-<path d="M550 180L550 215" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
-<rect x="300" y="220" width="500" height="100" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
-<text x="550.0" y="252" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">K_root: random 32 bytes</text>
+<path d="M550 180L550 215" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="300" y="220" width="500" height="100" rx="16" fill="#302B22" stroke="#FFD589" stroke-width="2"/>
+<text x="550.0" y="252" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#FFD589">K_root: random 32 bytes</text>
 <text x="550.0" y="281" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Stored as AES-256-GCM wrapped envelope</text>
-<path d="M550 320L185 370" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
-<path d="M550 320L550 370" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
-<path d="M550 320L915 370" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M550 320L185 370" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M550 320L550 370" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M550 320L915 370" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
 <rect x="30" y="375" width="310" height="115" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
 <text x="185.0" y="407" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">K_catalog: 32 bytes</text>
 <text x="185.0" y="436" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">BLAKE2b KDF: DSCATA01 / 0</text>
@@ -25,15 +25,15 @@
 <text x="915.0" y="407" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">K_inventory: 32 bytes</text>
 <text x="915.0" y="436" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">BLAKE2b KDF: DSINV001 / 1</text>
 <text x="915.0" y="461" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Encrypted backup inventory</text>
-<path d="M185 490L185 535" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
-<path d="M550 490L550 535" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
-<rect x="30" y="540" width="310" height="140" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
-<text x="185.0" y="572" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">Encrypted catalog</text>
+<path d="M185 490L185 535" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M550 490L550 535" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="30" y="540" width="310" height="140" rx="16" fill="#302B22" stroke="#FFD589" stroke-width="2"/>
+<text x="185.0" y="572" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#FFD589">Encrypted catalog</text>
 <text x="185.0" y="601" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Names, types, owners, links</text>
 <text x="185.0" y="626" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Per-payload K_file + IDs</text>
 <text x="185.0" y="651" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Lengths + ciphertext digests</text>
-<rect x="395" y="540" width="310" height="140" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
-<text x="550.0" y="572" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">Encrypted head</text>
+<rect x="395" y="540" width="310" height="140" rx="16" fill="#302B22" stroke="#FFD589" stroke-width="2"/>
+<text x="550.0" y="572" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#FFD589">Encrypted head</text>
 <text x="550.0" y="601" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Snapshot + catalog ID</text>
 <text x="550.0" y="626" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Catalog length + digest</text>
 <text x="550.0" y="651" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">CAS publication anchor</text>
@@ -41,15 +41,15 @@
 <text x="915.0" y="572" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Recovery secret: 32 bytes</text>
 <text x="915.0" y="601" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Independent random secret</text>
 <text x="915.0" y="626" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">XChaCha20 wraps K_root</text>
-<text x="915.0" y="651" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Password-encrypted in new backup prefix</text>
-<path d="M185 680L185 735" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
-<rect x="30" y="740" width="1040" height="110" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
-<text x="550.0" y="772" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">K_file: new random 32-byte key for every new payload</text>
+<text x="915.0" y="651" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Password wraps recovery kit</text>
+<path d="M185 680L185 735" stroke="#FFD589" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="30" y="740" width="1040" height="110" rx="16" fill="#302B22" stroke="#FFD589" stroke-width="2"/>
+<text x="550.0" y="772" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#FFD589">K_file: new random 32-byte key for every new payload</text>
 <text x="550.0" y="801" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">XChaCha20-Poly1305 secretstream encrypts ordered chunks.</text>
 <text x="550.0" y="826" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Vault + document + payload IDs authenticate the file context.</text>
 <rect x="30" y="885" width="1040" height="110" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
 <text x="550.0" y="917" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Private Android storage: noBackupFilesDir</text>
 <text x="550.0" y="946" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Opaque .enc objects + head.enc; enrollment stores wrapped root, never the Keystore key.</text>
 <text x="550.0" y="971" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Unwrapped keys and search metadata exist only in the live session.</text>
-<text x="550" y="1030" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Account login is separate. AES wraps the root; it is not a second cipher over each document.</text>
+<text x="550" y="1030" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Device key and backup password are separate. AES wraps the root, not every document.</text>
 </svg>
