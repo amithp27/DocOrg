@@ -7,6 +7,7 @@ import 'package:vault_crypto/experimental_archive_export.dart';
 import 'package:vault_crypto/experimental_backup_archive.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_crypto/experimental_recovery_kit.dart';
+import 'package:vault_crypto/experimental_password_backup_header.dart';
 import 'package:vault_crypto/experimental_restore_archive_input.dart';
 
 final class ExperimentalAndroidRestoreCleanupRequired implements Exception {
@@ -43,8 +44,13 @@ final class ExperimentalAndroidRestoreFiles {
   ExperimentalAndroidRestoreFiles({
     required this.isCurrent,
     this.keyOnly = false,
+    this.archiveOnly = false,
     MethodChannel channel = const MethodChannel(channelName),
-  }) : _broker = _Broker.get(channel);
+  }) : _broker = _Broker.get(channel) {
+    if (keyOnly && archiveOnly) {
+      throw ArgumentError('Choose one restore input mode');
+    }
+  }
   static const channelName = 'docsafe.experimental.restore_files';
   final _Broker _broker;
   final bool Function() isCurrent;
@@ -52,6 +58,7 @@ final class ExperimentalAndroidRestoreFiles {
   /// Local repair selects a saved key without choosing an external archive.
   /// Native binding still verifies actual selection/foreground, not old-root auth.
   final bool keyOnly;
+  final bool archiveOnly;
   ExperimentalAndroidRestoreKey? _key;
   ExperimentalAndroidRestoreArchive? _archive;
   Future<void>? _binding;
@@ -76,16 +83,18 @@ final class ExperimentalAndroidRestoreFiles {
   }
 
   Future<ExperimentalAndroidRestoreKey?> chooseKey() async {
-    if (_key != null) throw StateError('Restore key selection already used');
+    if (archiveOnly || _key != null) {
+      throw StateError('Restore key selection unavailable');
+    }
     final owner = _key = ExperimentalAndroidRestoreKey._(this);
     return await owner._select('chooseKey') ? owner : null;
   }
 
   Future<ExperimentalAndroidRestoreArchive?> chooseArchive() async {
-    if (keyOnly || _archive != null || _key == null) {
+    if (keyOnly || _archive != null || (!archiveOnly && _key == null)) {
       throw StateError('Select restore key first');
     }
-    _key!._fresh();
+    _key?._fresh();
     final owner = _archive = ExperimentalAndroidRestoreArchive._(this);
     return await owner._select('chooseArchive') ? owner : null;
   }
@@ -96,6 +105,23 @@ final class ExperimentalAndroidRestoreFiles {
     _binding = result.future;
     () async {
       try {
+        if (archiveOnly) {
+          final archive = _archive;
+          if (archive == null) throw StateError('Choose a backup file first');
+          archive._fresh();
+          final reply = await _broker.channel.invokeMapMethod<String, dynamic>(
+            'bindArchive',
+            {'archive': archive._token},
+          );
+          archive._fresh();
+          if (reply == null ||
+              reply.length != 1 ||
+              reply['archive'] != archive._token) {
+            throw const FormatException('Invalid backup file binding');
+          }
+          result.complete();
+          return;
+        }
         final key = _key, archive = _archive;
         if (key == null || !keyOnly && archive == null) {
           throw StateError('Select both recovery files');
@@ -364,7 +390,11 @@ final class ExperimentalAndroidRestoreArchive
         _fresh();
         if (value is! int ||
             value < ExperimentalBackupArchive.headerBytes ||
-            value > ExperimentalArchiveExport.maxBytes) {
+            value >
+                ExperimentalArchiveExport.maxBytes +
+                    (_pair.archiveOnly
+                        ? ExperimentalPasswordBackupHeader.maxEncodedBytes
+                        : 0)) {
           throw const FormatException('Restore archive length bounds');
         }
         return value;

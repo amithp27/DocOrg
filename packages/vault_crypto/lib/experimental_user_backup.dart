@@ -13,6 +13,7 @@ import 'experimental_archive_handoff.dart';
 import 'experimental_published_source_acquisition.dart';
 import 'experimental_recovery_check.dart';
 import 'experimental_recovery_kit.dart';
+import 'experimental_password_backup_header.dart';
 import 'experimental_wallet_controller.dart';
 
 /// Selected while locked. authorize binds actual fresh native presence/store
@@ -20,6 +21,43 @@ import 'experimental_wallet_controller.dart';
 abstract interface class ExperimentalUserBackupTarget
     implements ExperimentalEncryptedArchiveTarget {
   Future<void> authorize();
+}
+
+/// Display-only metadata from the selected local provider. Never a filesystem
+/// capability, proof of a saved file, or permission to reopen it later.
+final class ExperimentalBackupDestinationInfo {
+  ExperimentalBackupDestinationInfo({
+    required this.provider,
+    required this.identifier,
+    this.name,
+  }) {
+    final displayName = name;
+    for (final value in [
+      provider,
+      identifier,
+      if (displayName != null) displayName,
+    ]) {
+      if (value.isEmpty ||
+          value.length > 4096 ||
+          value.runes.any(
+            (r) =>
+                r < 32 ||
+                (r >= 127 && r <= 159) ||
+                r == 0x2028 ||
+                r == 0x2029 ||
+                (r >= 0x202a && r <= 0x202e) ||
+                (r >= 0x2066 && r <= 0x2069),
+          )) {
+        throw const FormatException('Backup destination display bounds');
+      }
+    }
+  }
+  final String provider, identifier;
+  final String? name;
+}
+
+abstract interface class ExperimentalBackupTargetLocation {
+  ExperimentalBackupDestinationInfo? get destinationInfo;
 }
 
 typedef ExperimentalBackupPublishedSourceFactory =
@@ -92,6 +130,8 @@ final class ExperimentalUserBackup {
   final ExperimentalBackupPublishedSourceFactory createPublishedSource;
   final void Function()? onChanged;
   ExperimentalUserBackupTarget? _target;
+  ExperimentalBackupDestinationInfo? _destinationInfo;
+  ExperimentalBackupDestinationInfo? get destinationInfo => _destinationInfo;
   ExperimentalKitSource? _keySource;
   ExperimentalAcquiredPublishedSource? _published;
   ExperimentalArchiveHandoff? _handoff;
@@ -348,6 +388,9 @@ final class ExperimentalUserBackup {
           });
           await _target!.authorize();
           _check(authenticated: true);
+          final located = _target;
+          if (located is ExperimentalBackupTargetLocation)
+            _destinationInfo = (located as ExperimentalBackupTargetLocation).destinationInfo;
           _state(ExperimentalUserBackupPhase.checkingKey);
           _check(authenticated: true);
           _bytes = await _keySource!.read();
@@ -435,8 +478,14 @@ final class ExperimentalUserBackup {
         }
       }
     } catch (error) {
-      failed = true;
-      _record(error);
+      if (error is ExperimentalPasswordBackupCancelled &&
+          !_externalWrite &&
+          !_privateUncertain)
+        skipped = true;
+      else {
+        failed = true;
+        _record(error);
+      }
     }
     try {
       await _cleanup(interrupt: failed || _cancelled);

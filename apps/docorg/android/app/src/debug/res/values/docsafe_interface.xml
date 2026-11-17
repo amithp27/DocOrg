@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="docsafe_vault_protect" formatted="false">Protect test vault</string>
+    <string name="docsafe_vault_unlock" formatted="false">Unlock test vault</string>
+    <string name="docsafe_vault_subtitle" formatted="false">DocSafe · generated data only</string>
+    <string name="docsafe_reminder_channel" formatted="false">Private reminders</string>
+    <string name="docsafe_reminder_message" formatted="false">You have a private reminder. Open DocSafe to review it.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="docsafe_vault_protect" formatted="false">परीक्षण वॉलेट सुरक्षित करें</string>
+    <string name="docsafe_vault_unlock" formatted="false">परीक्षण वॉलेट अनलॉक करें</string>
+    <string name="docsafe_vault_subtitle" formatted="false">DocSafe · केवल काल्पनिक डेटा</string>
+    <string name="docsafe_reminder_channel" formatted="false">निजी रिमाइंडर</string>
+    <string name="docsafe_reminder_message" formatted="false">आपका एक निजी रिमाइंडर है। देखने के लिए DocSafe खोलें।</string>
+</resources>

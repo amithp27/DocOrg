@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="docsafe_vault_protect" formatted="false">পৰীক্ষামূলক ৱালেট সুৰক্ষিত কৰক</string>
+    <string name="docsafe_vault_unlock" formatted="false">পৰীক্ষামূলক ৱালেট আনলক কৰক</string>
+    <string name="docsafe_vault_subtitle" formatted="false">DocSafe · কেৱল সৃষ্টি কৰা নমুনা তথ্য</string>
+    <string name="docsafe_reminder_channel" formatted="false">ব্যক্তিগত স্মাৰক</string>
+    <string name="docsafe_reminder_message" formatted="false">আপোনাৰ এটা ব্যক্তিগত স্মাৰক আছে। চাবলৈ DocSafe খোলক।</string>
+</resources>

@@ -41,7 +41,7 @@
 <text x="915.0" y="572" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Recovery secret: 32 bytes</text>
 <text x="915.0" y="601" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Independent random secret</text>
 <text x="915.0" y="626" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">XChaCha20 wraps K_root</text>
-<text x="915.0" y="651" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Keep separate from backup</text>
+<text x="915.0" y="651" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Password-encrypted in new backup prefix</text>
 <path d="M185 680L185 735" stroke="#F1CB7F" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
 <rect x="30" y="740" width="1040" height="110" rx="16" fill="#302B22" stroke="#F1CB7F" stroke-width="2"/>
 <text x="550.0" y="772" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F1CB7F">K_file: new random 32-byte key for every new payload</text>

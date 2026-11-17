@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
+import 'package:vault_crypto/experimental_password_backup_header.dart';
+import 'package:vault_crypto/experimental_password_backup_input.dart';
 import 'package:vault_crypto/experimental_enrolled_wallet_session.dart';
 import 'package:vault_crypto/experimental_recovery_check.dart';
 import 'package:vault_crypto/experimental_recovery_kit.dart';
@@ -156,6 +158,7 @@ void main() {
     key.file.fillRange(0, key.file.length, 0);
   });
   ExperimentalUserRestore create({
+    bool archiveFirst = false,
     Future<ExperimentalKitSource?> Function()? chooseKey,
     Future<ExperimentalRestoreArchiveSource?> Function()? chooseArchive,
     Future<void> Function()? cancelKey,
@@ -163,6 +166,7 @@ void main() {
     Future<void> Function()? foreground,
     void Function()? changed,
   }) => operation = ExperimentalUserRestore(
+    archiveFirst: archiveFirst,
     lockExistingWallet: () async {
       locked = true;
     },
@@ -201,6 +205,69 @@ void main() {
             'new destination',
             destination ?? anything,
           );
+
+  test('one password file selects archive once, then restores through the verified engine', () async {
+    final password = ExperimentalPasswordBackupHeader.passwordBytes(
+      'synthetic backup password',
+    );
+    final protected = await ExperimentalPasswordBackupHeader(sodium).seal(
+      kit: saved,
+      password: password,
+      hint: 'A fictional place',
+      checkActive: () {},
+    );
+    final before = {
+      for (final e in original.data!.files.entries)
+        e.key: Uint8List.fromList(e.value),
+    };
+    archive = Source(
+      () => Stream.fromIterable([protected, Uint8List.fromList(wire)]),
+    );
+    final input = ExperimentalPasswordBackupInput(
+      source: archive,
+      sodium: sodium,
+      checkActive: () {
+        if (!current) throw StateError('revoked');
+      },
+    );
+    final order = <String>[];
+    try {
+      final result = await create(
+        archiveFirst: true,
+        chooseArchive: () async {
+          order.add('archive');
+          return input;
+        },
+        chooseKey: () async {
+          order.add('password');
+          expect((await input.inspect()).text, 'A fictional place');
+          key = KitSource(await input.unlock(password));
+          return key;
+        },
+      ).start();
+      expect(result, isNotNull);
+      expect(creates, 1);
+      expect(order, ['archive', 'password']);
+      expect(fresh.memory.data!.head, head);
+      for (final e in before.entries) {
+        expect(original.data!.files[e.key], e.value);
+      }
+    } finally {
+      password.fillRange(0, password.length, 0);
+    }
+  });
+
+  test('archive-first password cancellation closes the selected input without allocating', () async {
+    final result = await create(
+      archiveFirst: true,
+      chooseKey: () async => null,
+    ).start();
+    expect(result, isNull);
+    expect(archiveChoices, 1);
+    expect(creates, 0);
+    expect(archive.closes, 1);
+    expect(original.data!.head, head);
+  });
 
   for (final withUpdate in [false, true]) {
     test(

@@ -466,6 +466,23 @@ final class ExperimentalWalletController {
     );
   }
 
+  Future<void> protectRecoveryKitCandidate({
+    required ExperimentalRecoveryKitCandidate candidate,
+    required Uint8List password,
+    String hint = '',
+    required ExperimentalWalletAction action,
+  }) {
+    requireAction(action);
+    final owned = Uint8List.fromList(password);
+    return _operation(
+      (session) => session.protectRecoveryKitCandidate(
+        candidate: candidate,
+        password: owned,
+        hint: hint,
+      ),
+    ).whenComplete(() => owned.fillRange(0, owned.length, 0));
+  }
+
   Future<void> registerRecoveryKitCandidate({
     required ExperimentalRecoveryKitCandidate candidate,
     required ExperimentalWalletAction action,

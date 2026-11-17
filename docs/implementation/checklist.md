@@ -1,8 +1,24 @@
 # DocSafe implementation checklist
 
-Last updated: 13 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
+Last updated: 17 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
 
 User-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Covers adversarial access, corruption/recovery, family/trip scale, multi-year history and user messages; per-case executed, partial, unsupported and pending outcomes are recorded in the [execution ledger](evidence/2026-11-10-amith-tests.md).
+
+## Current delivery ledger — 17 November
+
+This ledger supersedes historical unchecked status below; dated evidence remains historical.
+
+- [x] Trip dates/Tasks/contextual reminders persisted and integrated;168core/749crypto/449app checks passed15November. Native29calendar/namespace checks and actual debug Kotlin/resources nowPASS17November.
+- [x] Current-source normal-auth APK installed/copied to S24 on17November (SHA2565807b718…); includes trip Tasks/reminders/range controls, predates completed translations. USB stay-awake restored0.
+- [x] Complete nine485-message catalogs, generated native labels, offline scripts/RTL, searchable selection and encrypted persistence. Actual Preferences nine-choice/cancel/reopen/raw-data preservation checkPASS. Native-speaker release review still open.
+- [x] Full shared-theme/range/nine-language integration480appPASS,15PythonPASS, clean analyzer, stress/39layout+18language captures, web refresh and localhostHTTP/hash verification; receipt `localization-20261117T095237860084Z`. Android packaging memory-deferred; installed APK unchanged.
+- [ ] Production persistent encrypted indexing/paging, history preservation/migrations/compaction and full upgrade/downgrade/low-space matrix. [Coordinated implementation contract](authoritative-paged-storage.md) identifies head, archive and restore dependencies; no guard increase admitted.
+- [ ] Complete durable backup/recovery UI integration and physical admission; cross-store crash cancellation remains unverified.
+- [ ] Local-only/password backup: provider code removed; password setup/export/archive-first restore and destination display wired.495messages×9; analyzers,100,170Unicode conformance checks,92crypto and focused app checksPASS. Native compilation/29checks and complete synthetic setup/export/fresh-restore nowPASS; physical and whole-app acceptance still pending. See [scope and gates](local-only-password-backup.md). APK still predates this change; localhost refreshed and HTTP/hash verified.
+- [ ] Applicable fullS01–S10/P01–P25 end-to-end capacity/soak matrix and device acceptance; retain unsupported results.
+- [ ] Physical notification timing/reboot/time-zone and final new-workflow/native language/picker/camera/export checks; temporary test-app cleanup first.
+- [ ] Independent release gates andCOMP01–COMP17 closures; iOS and persistent web vault remain separate platform work.
+
 
 ## 1. Portable security foundation — in progress
 
@@ -465,3 +481,11 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 - [x] Planning backup/fresh-enrollment restore, reduced-motion/source, narrow/large-text/keyboard/revocation checks and full one-worker core/crypto/app stress/web gate pass. Native compilation/namespace fixture is still pending. Guarded command: `python3 tools/resource_job.py -- python3 tools/check_localization.py --planning --full --web`.
 - [x] Generated423-message catalogs synchronized; inspected390/1280px task sheet and390px editor/trip renders. Latest localhost fictional reminders staged;HTTP200/no-store verified. Hindi/Malayalam remain disabled drafts.
 - [ ] Final native notification delivery/permission/reboot/time-zone/phone workflow checks, only when phone is available. Cleanup from prior window first. No new APK requested.
+
+
+### Shared UI consistency and range calendar — WIP afterc515342
+
+- [x] Source: date clear beside dates; shared one-row reminder switch/timing across trip/document/task forms, Off disables timing and recurrence. Shared14body/search,12metadata,16sections,20dialog/appbar,24content-title hierarchy; preserve tiny captions/brand/scaling.
+- [x] Source: latest user refinement replaces endpoint calendars with one start→end/highlighted-range calendar; optional whole range/Cancel/clear preserve other trip data.
+- [ ] Corrected focused checks, range-calendar click/cancel/revoke/large-text tests and39responsive captures; full UI regression for shared theme, then preview refresh. First run63PASS/5selectorFAIL predates latest range source; corrections/new range areNOT_RUN due memory guard.
+- [ ] Android compile remains queued by user; no APK/phone changes. Current localhost is stillc515342. [Source changes and evidence](ui-consistency-2026-11-15.md).

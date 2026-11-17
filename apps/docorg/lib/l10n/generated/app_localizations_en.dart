@@ -20,10 +20,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get msgAccount => 'Account';
 
   @override
-  String get msgAccountSignInIsAwaitingProviderConfiguration =>
-      'Account sign-in is awaiting provider configuration.';
-
-  @override
   String get msgAdd => 'Add';
 
   @override
@@ -58,9 +54,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgAllTypes => 'All types';
-
-  @override
-  String get msgAppleSignInComingLater => 'Apple sign-in coming later';
 
   @override
   String get msgAvailableAfterADocumentIsUploaded =>
@@ -136,22 +129,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get msgClosePhotoPreview => 'Close photo preview';
 
   @override
-  String get msgCloud => 'Cloud';
-
-  @override
-  String get msgCloudSaveComingLater => 'Cloud save coming later';
-
-  @override
   String get msgCollection => 'Collection';
 
   @override
   String get msgContinue => 'Continue';
-
-  @override
-  String get msgContinueWithApple => 'Continue with Apple';
-
-  @override
-  String get msgContinueWithGoogle => 'Continue with Google';
 
   @override
   String get msgCopy => 'Copy';
@@ -214,10 +195,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgDiscard => 'Discard';
-
-  @override
-  String get msgDiscardUnsavedChangesAndSignOut =>
-      'Discard unsaved changes and sign out?';
 
   @override
   String get msgDiscardUnsavedChanges => 'Discard unsaved changes?';
@@ -332,9 +309,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Full number unavailable in preview';
 
   @override
-  String get msgGoogleSignInComingLater => 'Google sign-in coming later';
-
-  @override
   String get msgInAppReminders => 'In-app reminders';
 
   @override
@@ -374,9 +348,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgLater => 'Later';
-
-  @override
-  String get msgLogout => 'Logout';
 
   @override
   String get msgManageFolderMembers => 'Manage folder members';
@@ -470,9 +441,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgOpenRestoredWallet => 'Open restored wallet';
-
-  @override
-  String get msgOpenSignInOptions => 'Open sign-in options';
 
   @override
   String get msgOpenWallet => 'Open wallet';
@@ -631,9 +599,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get msgSaveReminder => 'Save reminder';
 
   @override
-  String get msgSaveToCloud => 'Save to cloud';
-
-  @override
   String get msgSaveToFile => 'Save to file';
 
   @override
@@ -695,23 +660,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get msgShowDocumentTypes => 'Show document types';
 
   @override
-  String get msgSignIn => 'Sign in';
-
-  @override
-  String get msgSignOut => 'Sign out';
-
-  @override
-  String get msgSignOutOfAccount => 'Sign out of account';
-
-  @override
   String get msgSimulatedAuthenticationForFictionalDataNoBiometricOrDevice =>
       'Simulated authentication for fictional data. No biometric or device credential is checked.';
 
   @override
   String get msgSkip => 'Skip';
-
-  @override
-  String get msgSkipLogin => 'Skip login';
 
   @override
   String get msgSortDocuments => 'Sort documents';
@@ -747,10 +700,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get msgThisIsAPreviewNothingYouEnterWillBe =>
       'This is a preview. Nothing you enter will be saved.';
-
-  @override
-  String get msgThisOpensAFictionalProfileNoGoogleOrApple =>
-      'This opens a fictional profile. No Google or Apple account is contacted or signed in.';
 
   @override
   String get msgThisSavesADecryptedCopyOutsideDocSafeOtherApps =>
@@ -1107,9 +1056,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get msgSetUpYourRecoveryKey => 'Set up your recovery key';
 
   @override
-  String get msgSignInIsComingLater => 'Sign-in is coming later';
-
-  @override
   String get msgSort => 'Sort';
 
   @override
@@ -1435,4 +1381,327 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying =>
       'Changes not saved. Return to the trip to check before retrying.';
+
+  @override
+  String get msgActionCancelled => 'Action cancelled.';
+
+  @override
+  String get msgBackupDidNotFinishYourWalletHasBeenKept =>
+      'Backup did not finish. Your wallet has been kept.';
+
+  @override
+  String get msgBackupPreparationNeedsReviewYourWalletHasBeenKept =>
+      'Backup preparation needs review. Your wallet has been kept.';
+
+  @override
+  String get msgBackupRestoredIntoASeparateWallet =>
+      'Backup restored into a separate wallet.';
+
+  @override
+  String get msgChangesWereNotConfirmedReopenTheProfileBeforeRetrying =>
+      'Changes were not confirmed. Reopen the profile before retrying.';
+
+  @override
+  String get msgChooseALaterDateOrLessAdvanceNotice =>
+      'Choose a later date or less advance notice.';
+
+  @override
+  String get msgCleanupCouldNotFinishRetryBeforeLeaving =>
+      'Cleanup could not finish. Retry before leaving.';
+
+  @override
+  String get msgCleanupFinishedCheckYourSavedKey =>
+      'Cleanup finished. Check your saved key.';
+
+  @override
+  String get msgCleanupFinishedKeepTheSelectedBackupFile =>
+      'Cleanup finished. Keep the selected backup file.';
+
+  @override
+  String get msgCleanupFinishedKeepYourOriginalFiles =>
+      'Cleanup finished. Keep your original files.';
+
+  @override
+  String get msgCleanupNeedsAnotherTryYourFilesHaveBeenKept =>
+      'Cleanup needs another try. Your files have been kept.';
+
+  @override
+  String get msgCleanupNeedsAnotherTryYourWalletHasBeenKept =>
+      'Cleanup needs another try. Your wallet has been kept.';
+
+  @override
+  String get msgCouldNotDeleteReturnAndReopenTheTrip =>
+      'Could not delete. Return and reopen the trip.';
+
+  @override
+  String get msgCouldNotOpenItYourRestoredWalletHasBeenKept =>
+      'Could not open it. Your restored wallet has been kept.';
+
+  @override
+  String
+  get msgCouldNotSaveChangesYourSavedTripIsUnchangedOrNeedsReopeningToCheck =>
+      'Could not save changes. Your saved trip is unchanged or needs reopening to check.';
+
+  @override
+  String get msgDocSafeGeneratedDataOnly => 'DocSafe · generated data only';
+
+  @override
+  String get msgEncryptedBackupSavedAndChecked =>
+      'Encrypted backup saved and checked.';
+
+  @override
+  String get msgEncryptedBackupSavedAndCheckedBackupHistoryCouldNotBeUpdated =>
+      'Encrypted backup saved and checked. Backup history could not be updated.';
+
+  @override
+  String get msgEnterYourFullNameUpTo120Characters =>
+      'Enter your full name, up to 120 characters.';
+
+  @override
+  String get msgEnterYourFullName => 'Enter your full name.';
+
+  @override
+  String get msgKeySetupCancelled => 'Key setup cancelled.';
+
+  @override
+  String get msgKeySetupDidNotFinishYourExistingWalletHasBeenKept =>
+      'Key setup did not finish. Your existing wallet has been kept.';
+
+  @override
+  String
+  get msgMemberChangesWereNotConfirmedReopenTheProfileToCheckBeforeRetrying =>
+      'Member changes were not confirmed. Reopen the profile to check before retrying.';
+
+  @override
+  String get msgMemberIsSavedThePhotoWasNotConfirmedReopenTheProfileToCheckIt =>
+      'Member is saved. The photo was not confirmed; reopen the profile to check it.';
+
+  @override
+  String
+  get msgPhoneNotificationsAreUnavailableOrBlockedInAppRemindersRemainAvailable =>
+      'Phone notifications are unavailable or blocked. In-app reminders remain available.';
+
+  @override
+  String get msgPrivateReminders => 'Private reminders';
+
+  @override
+  String get msgProfileChangesAreNotReadyTryAgainAfterTheyFinish =>
+      'Profile changes are not ready. Try again after they finish.';
+
+  @override
+  String get msgProtectTestVault => 'Protect test vault';
+
+  @override
+  String get msgRecoveryDidNotFinishCheckYourSavedKey =>
+      'Recovery did not finish. Check your saved key.';
+
+  @override
+  String get msgRecoveryDidNotFinishYourExistingFilesHaveBeenKept =>
+      'Recovery did not finish. Your existing files have been kept.';
+
+  @override
+  String get msgRecoveryKeySavedAndChecked => 'Recovery key saved and checked.';
+
+  @override
+  String get msgRecoveryNeedsACheckYourExistingFilesHaveBeenKept =>
+      'Recovery needs a check. Your existing files have been kept.';
+
+  @override
+  String get msgRemovalWasNotConfirmedReopenTheProfileToCheckBeforeRetrying =>
+      'Removal was not confirmed. Reopen the profile to check before retrying.';
+
+  @override
+  String get msgRestoreDidNotFinishCheckYourKeyAndBackup =>
+      'Restore did not finish. Check your key and backup.';
+
+  @override
+  String get msgRestoreDidNotFinishYourExistingFilesHaveBeenKept =>
+      'Restore did not finish. Your existing files have been kept.';
+
+  @override
+  String get msgRestoreNeedsACheckYourExistingFilesHaveBeenKept =>
+      'Restore needs a check. Your existing files have been kept.';
+
+  @override
+  String get msgReturningToYourProfile => 'Returning to your profile…';
+
+  @override
+  String get msgSavingCancelledAPreparedBackupRemainsOnThisPhone =>
+      'Saving cancelled. A prepared backup remains on this phone.';
+
+  @override
+  String get msgSavingDidNotFinishKeepTheSelectedFileUntilItIsChecked =>
+      'Saving did not finish. Keep the selected file until it is checked.';
+
+  @override
+  String get msgSetupMayHaveFinishedCheckYourSavedKeyBeforeCreatingAnother =>
+      'Setup may have finished. Check your saved key before creating another.';
+
+  @override
+  String get msgTheFileWasCheckedCleanupNeedsAnotherTry =>
+      'The file was checked. Cleanup needs another try.';
+
+  @override
+  String get msgThePhotoUpdateWasNotConfirmedReopenTheProfileToCheckIt =>
+      'The photo update was not confirmed. Reopen the profile to check it.';
+
+  @override
+  String get msgThisCouldNotFinishYourExistingWalletHasBeenKept =>
+      'This could not finish. Your existing wallet has been kept.';
+
+  @override
+  String get msgThisKeyOpensYourWallet => 'This key opens your wallet.';
+
+  @override
+  String
+  get msgThisMemberHasLinkedDocumentsOrTripsReassignThemBeforeRemovingTheMember =>
+      'This member has linked documents or trips. Reassign them before removing the member.';
+
+  @override
+  String
+  get msgThisWalletNeedsAStorageUpdateKeepYourOriginalFilesAndRecoveryKey =>
+      'This wallet needs a storage update. Keep your original files and recovery key.';
+
+  @override
+  String get msgUnlockTestVault => 'Unlock test vault';
+
+  @override
+  String get msgWalletCouldNotBeUnlockedYourSavedDataHasBeenKept =>
+      'Wallet could not be unlocked. Your saved data has been kept.';
+
+  @override
+  String get msgWalletIsStillLocked => 'Wallet is still locked.';
+
+  @override
+  String get msgWalletRecoveredSeparatelyYourExistingFilesWereKept =>
+      'Wallet recovered separately. Your existing files were kept.';
+
+  @override
+  String get msgWalletSetupCleanupIsStillPendingYourFilesWereKept =>
+      'Wallet setup cleanup is still pending. Your files were kept.';
+
+  @override
+  String get msgYouHaveAPrivateReminderOpenDocSafeToReviewIt =>
+      'You have a private reminder. Open DocSafe to review it.';
+
+  @override
+  String get msgYourLastNameChangeWasNotSavedCheckItAndTryAgain =>
+      'Your last name change was not saved. Check it and try again.';
+
+  @override
+  String get msgDocuments => 'Documents';
+
+  @override
+  String get msgSearchDocuments => 'Search documents';
+
+  @override
+  String get msgSearchMembers => 'Search members';
+
+  @override
+  String get msgSearchTrips => 'Search trips';
+
+  @override
+  String get msgTrips => 'Trips';
+
+  @override
+  String get passwordBackup01 => 'Enter your backup password.';
+
+  @override
+  String get passwordBackup02 =>
+      'Use at least 15 characters. Shorten very long passwords.';
+
+  @override
+  String get passwordBackup03 => 'Protect your backup';
+
+  @override
+  String get passwordBackup04 => 'Open your backup';
+
+  @override
+  String get passwordBackup05 => 'Password hint from this backup';
+
+  @override
+  String get passwordBackup06 => 'Backup password';
+
+  @override
+  String get passwordBackup07 => 'Hide password';
+
+  @override
+  String get passwordBackup08 => 'Show password';
+
+  @override
+  String get passwordBackup09 => 'Confirm backup password';
+
+  @override
+  String get passwordBackup10 => 'Password hint (optional)';
+
+  @override
+  String get passwordBackup11 => 'Shorten your password hint.';
+
+  @override
+  String get passwordBackup12 => 'The hint must not contain your password.';
+
+  @override
+  String get passwordBackup13 =>
+      'Anyone with the backup can read its hint. Avoid sensitive information.';
+
+  @override
+  String get passwordBackup14 =>
+      'Keep your backup password safe. DocSafe cannot reset it.';
+
+  @override
+  String get passwordBackup15 => 'Passwords do not match.';
+
+  @override
+  String get passwordFlow01 =>
+      'Password setup may have finished. Check before changing it.';
+
+  @override
+  String get passwordFlow02 => 'Password';
+
+  @override
+  String get passwordFlow03 => 'Set backup password';
+
+  @override
+  String get passwordFlow04 => 'Backup password saved and checked.';
+
+  @override
+  String get passwordFlow05 => 'Older backups';
+
+  @override
+  String get passwordFlow06 =>
+      'Older backups need their original key file. A new password will not open them.';
+
+  @override
+  String get passwordFlow07 => 'Restore an older backup';
+
+  @override
+  String get passwordFlow08 =>
+      'Save an encrypted backup with a password. Copy it to another safe location and keep the original.';
+
+  @override
+  String get passwordFlow09 =>
+      'Password incorrect, or this backup cannot be opened.';
+
+  @override
+  String get passwordFlow10 => 'Existing backups keep their original password.';
+
+  @override
+  String get passwordFlow11 => 'Backup location';
+
+  @override
+  String get passwordFlow12 => 'Selected backup location';
+
+  @override
+  String get passwordFlow13 => 'About backup location';
+
+  @override
+  String get passwordFlow14 =>
+      'Android supplies this location. Some providers show a storage identifier instead of a complete folder path.';
+
+  @override
+  String get passwordFlow15 =>
+      'Copy this encrypted file to another safe location. Keep the original until you verify the copy.';
+
+  @override
+  String get msgClose => 'Close';
 }

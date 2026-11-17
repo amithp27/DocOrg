@@ -416,47 +416,22 @@ void main() {
     },
   );
 
-  testWidgets(
-    'user opens disabled provider sign-in without exposing profile fields',
-    (tester) async {
-      await tester.pumpWidget(const DocSafeApp());
-      await tester.tap(find.byTooltip('Account'));
-      await tester.pumpAndSettle();
-      expect(find.text('Sign in'), findsOneWidget);
-      expect(find.text('Preferred name'), findsNothing);
-      expect(find.byTooltip('Google sign-in coming later'), findsOneWidget);
-      expect(find.byTooltip('Apple sign-in coming later'), findsOneWidget);
-      for (final provider in ['Google', 'Apple']) {
-        final action = find.descendant(
-          of: find.byTooltip('$provider sign-in coming later'),
-          matching: find.byType(InkWell),
-        );
-        expect(tester.widget<InkWell>(action).onTap, isNull);
-      }
-    },
-  );
-  testWidgets('profile design uses requested fields and keeps cloud disabled', (
+  testWidgets('user opens local design profile without provider options', (
     tester,
   ) async {
+    await tester.pumpWidget(const DocSafeApp());
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Google'), findsNothing);
+    expect(find.text('Apple'), findsNothing);
+  });
+  testWidgets('profile design uses only local full name', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ProfilePreviewPage()));
-    for (final field in [
-      'Preferred name',
-      'Official name',
-      'Birth date',
-      'Address',
-    ]) {
-      expect(find.text(field), findsOneWidget);
-    }
-    final cloud = find.byTooltip('Cloud save coming later');
-    await tester.ensureVisible(cloud);
-    expect(
-      tester
-          .widget<InkWell>(
-            find.descendant(of: cloud, matching: find.byType(InkWell)),
-          )
-          .onTap,
-      isNull,
-    );
+    expect(find.text('Full name'), findsOneWidget);
+    expect(find.byTooltip('Cloud save coming later'), findsNothing);
+    expect(find.text('Birth date'), findsNothing);
+    expect(find.text('Address'), findsNothing);
     expect(find.text('Preview only · Nothing is saved'), findsOneWidget);
   });
   testWidgets('intake choices reflow at 200% text on a small phone', (

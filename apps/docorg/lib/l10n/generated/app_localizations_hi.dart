@@ -21,10 +21,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get msgAccount => 'खाता';
 
   @override
-  String get msgAccountSignInIsAwaitingProviderConfiguration =>
-      'खाते में साइन इन के लिए सेवा का सेटअप अभी बाकी है।';
-
-  @override
   String get msgAdd => 'जोड़ें';
 
   @override
@@ -61,10 +57,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get msgAllTypes => 'सभी प्रकार';
-
-  @override
-  String get msgAppleSignInComingLater =>
-      'Apple से साइन इन की सुविधा बाद में आएगी';
 
   @override
   String get msgAvailableAfterADocumentIsUploaded =>
@@ -141,23 +133,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get msgClosePhotoPreview => 'फ़ोटो का पूर्वावलोकन बंद करें';
 
   @override
-  String get msgCloud => 'क्लाउड';
-
-  @override
-  String get msgCloudSaveComingLater =>
-      'क्लाउड में सहेजने की सुविधा बाद में आएगी';
-
-  @override
   String get msgCollection => 'संग्रह';
 
   @override
   String get msgContinue => 'आगे बढ़ें';
-
-  @override
-  String get msgContinueWithApple => 'Apple से जारी रखें';
-
-  @override
-  String get msgContinueWithGoogle => 'Google से जारी रखें';
 
   @override
   String get msgCopy => 'कॉपी करें';
@@ -220,10 +199,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get msgDiscard => 'छोड़ दें';
-
-  @override
-  String get msgDiscardUnsavedChangesAndSignOut =>
-      'बिना सहेजे बदलाव छोड़कर साइन आउट करें?';
 
   @override
   String get msgDiscardUnsavedChanges => 'बिना सहेजे बदलाव छोड़ दें?';
@@ -338,10 +313,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'पूर्वावलोकन में पूरा नंबर उपलब्ध नहीं है';
 
   @override
-  String get msgGoogleSignInComingLater =>
-      'Google से साइन इन की सुविधा बाद में आएगी';
-
-  @override
   String get msgInAppReminders => 'ऐप में रिमाइंडर';
 
   @override
@@ -381,9 +352,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get msgLater => 'बाद में';
-
-  @override
-  String get msgLogout => 'लॉग आउट';
 
   @override
   String get msgManageFolderMembers => 'फ़ोल्डर के सदस्य बदलें';
@@ -477,9 +445,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get msgOpenRestoredWallet => 'बहाल किया हुआ वॉलेट खोलें';
-
-  @override
-  String get msgOpenSignInOptions => 'साइन इन के विकल्प खोलें';
 
   @override
   String get msgOpenWallet => 'वॉलेट खोलें';
@@ -639,9 +604,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get msgSaveReminder => 'रिमाइंडर सहेजें';
 
   @override
-  String get msgSaveToCloud => 'क्लाउड में सहेजें';
-
-  @override
   String get msgSaveToFile => 'फ़ाइल में सहेजें';
 
   @override
@@ -703,23 +665,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get msgShowDocumentTypes => 'दस्तावेज़ के प्रकार दिखाएँ';
 
   @override
-  String get msgSignIn => 'साइन इन';
-
-  @override
-  String get msgSignOut => 'साइन आउट';
-
-  @override
-  String get msgSignOutOfAccount => 'खाते से साइन आउट करें';
-
-  @override
   String get msgSimulatedAuthenticationForFictionalDataNoBiometricOrDevice =>
       'काल्पनिक डेटा के लिए नकली प्रमाणीकरण। बायोमेट्रिक या फ़ोन के पासकोड की जाँच नहीं होती।';
 
   @override
   String get msgSkip => 'छोड़ें';
-
-  @override
-  String get msgSkipLogin => 'बिना साइन इन जारी रखें';
 
   @override
   String get msgSortDocuments => 'दस्तावेज़ क्रम में लगाएँ';
@@ -755,10 +705,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get msgThisIsAPreviewNothingYouEnterWillBe =>
       'यह पूर्वावलोकन है। आपकी दर्ज की गई जानकारी सहेजी नहीं जाएगी।';
-
-  @override
-  String get msgThisOpensAFictionalProfileNoGoogleOrApple =>
-      'इससे काल्पनिक प्रोफ़ाइल खुलती है। Google या Apple खाते से संपर्क या साइन इन नहीं होता।';
 
   @override
   String get msgThisSavesADecryptedCopyOutsideDocSafeOtherApps =>
@@ -1118,9 +1064,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get msgSetUpYourRecoveryKey => 'अपनी रिकवरी कुंजी बनाएँ';
 
   @override
-  String get msgSignInIsComingLater => 'साइन इन की सुविधा बाद में आएगी';
-
-  @override
   String get msgSort => 'क्रम';
 
   @override
@@ -1447,4 +1390,326 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying =>
       'बदलाव सहेजे नहीं गए। फिर कोशिश करने से पहले यात्रा पर लौटकर जाँचें।';
+
+  @override
+  String get msgActionCancelled => 'कार्रवाई रद्द की गई।';
+
+  @override
+  String get msgBackupDidNotFinishYourWalletHasBeenKept =>
+      'बैकअप पूरा नहीं हुआ। आपका वॉलेट सुरक्षित रखा गया है।';
+
+  @override
+  String get msgBackupPreparationNeedsReviewYourWalletHasBeenKept =>
+      'बैकअप की तैयारी की जाँच ज़रूरी है। आपका वॉलेट सुरक्षित रखा गया है।';
+
+  @override
+  String get msgBackupRestoredIntoASeparateWallet =>
+      'बैकअप एक अलग वॉलेट में बहाल किया गया।';
+
+  @override
+  String get msgChangesWereNotConfirmedReopenTheProfileBeforeRetrying =>
+      'बदलाव की पुष्टि नहीं हुई। फिर कोशिश करने से पहले प्रोफ़ाइल दोबारा खोलें।';
+
+  @override
+  String get msgChooseALaterDateOrLessAdvanceNotice =>
+      'बाद की तारीख चुनें या पहले मिलने वाली सूचना के दिन कम करें।';
+
+  @override
+  String get msgCleanupCouldNotFinishRetryBeforeLeaving =>
+      'सफ़ाई पूरी नहीं हुई। बाहर जाने से पहले फिर कोशिश करें।';
+
+  @override
+  String get msgCleanupFinishedCheckYourSavedKey =>
+      'सफ़ाई पूरी हुई। अपनी सहेजी हुई कुंजी जाँचें।';
+
+  @override
+  String get msgCleanupFinishedKeepTheSelectedBackupFile =>
+      'सफ़ाई पूरी हुई। चुनी हुई बैकअप फ़ाइल रखें।';
+
+  @override
+  String get msgCleanupFinishedKeepYourOriginalFiles =>
+      'सफ़ाई पूरी हुई। अपनी मूल फ़ाइलें रखें।';
+
+  @override
+  String get msgCleanupNeedsAnotherTryYourFilesHaveBeenKept =>
+      'सफ़ाई फिर से करनी होगी। आपकी फ़ाइलें रखी गई हैं।';
+
+  @override
+  String get msgCleanupNeedsAnotherTryYourWalletHasBeenKept =>
+      'सफ़ाई फिर से करनी होगी। आपका वॉलेट रखा गया है।';
+
+  @override
+  String get msgCouldNotDeleteReturnAndReopenTheTrip =>
+      'हटा नहीं सके। वापस जाकर यात्रा दोबारा खोलें।';
+
+  @override
+  String get msgCouldNotOpenItYourRestoredWalletHasBeenKept =>
+      'खोल नहीं सके। आपका बहाल वॉलेट रखा गया है।';
+
+  @override
+  String
+  get msgCouldNotSaveChangesYourSavedTripIsUnchangedOrNeedsReopeningToCheck =>
+      'बदलाव सहेज नहीं सके। सहेजी गई यात्रा बदली नहीं है या जाँच के लिए दोबारा खोलनी होगी।';
+
+  @override
+  String get msgDocSafeGeneratedDataOnly => 'DocSafe · केवल काल्पनिक डेटा';
+
+  @override
+  String get msgEncryptedBackupSavedAndChecked =>
+      'एन्क्रिप्टेड बैकअप सहेजा और जाँचा गया।';
+
+  @override
+  String get msgEncryptedBackupSavedAndCheckedBackupHistoryCouldNotBeUpdated =>
+      'एन्क्रिप्टेड बैकअप सहेजा और जाँचा गया। बैकअप का इतिहास अपडेट नहीं हो सका।';
+
+  @override
+  String get msgEnterYourFullNameUpTo120Characters =>
+      'अपना पूरा नाम लिखें, अधिकतम 120 अक्षर।';
+
+  @override
+  String get msgEnterYourFullName => 'अपना पूरा नाम लिखें।';
+
+  @override
+  String get msgKeySetupCancelled => 'कुंजी सेटअप रद्द किया गया।';
+
+  @override
+  String get msgKeySetupDidNotFinishYourExistingWalletHasBeenKept =>
+      'कुंजी सेटअप पूरा नहीं हुआ। आपका मौजूदा वॉलेट रखा गया है।';
+
+  @override
+  String
+  get msgMemberChangesWereNotConfirmedReopenTheProfileToCheckBeforeRetrying =>
+      'सदस्य के बदलाव की पुष्टि नहीं हुई। फिर कोशिश करने से पहले प्रोफ़ाइल खोलकर जाँचें।';
+
+  @override
+  String get msgMemberIsSavedThePhotoWasNotConfirmedReopenTheProfileToCheckIt =>
+      'सदस्य सहेजा गया। फ़ोटो की पुष्टि नहीं हुई; प्रोफ़ाइल दोबारा खोलकर जाँचें।';
+
+  @override
+  String
+  get msgPhoneNotificationsAreUnavailableOrBlockedInAppRemindersRemainAvailable =>
+      'फ़ोन की सूचनाएँ उपलब्ध नहीं हैं या बंद हैं। ऐप के रिमाइंडर उपलब्ध हैं।';
+
+  @override
+  String get msgPrivateReminders => 'निजी रिमाइंडर';
+
+  @override
+  String get msgProfileChangesAreNotReadyTryAgainAfterTheyFinish =>
+      'प्रोफ़ाइल के बदलाव पूरे नहीं हुए। पूरे होने के बाद फिर कोशिश करें।';
+
+  @override
+  String get msgProtectTestVault => 'परीक्षण वॉलेट सुरक्षित करें';
+
+  @override
+  String get msgRecoveryDidNotFinishCheckYourSavedKey =>
+      'रिकवरी पूरी नहीं हुई। अपनी सहेजी हुई कुंजी जाँचें।';
+
+  @override
+  String get msgRecoveryDidNotFinishYourExistingFilesHaveBeenKept =>
+      'रिकवरी पूरी नहीं हुई। आपकी मौजूदा फ़ाइलें रखी गई हैं।';
+
+  @override
+  String get msgRecoveryKeySavedAndChecked => 'रिकवरी कुंजी सहेजी और जाँची गई।';
+
+  @override
+  String get msgRecoveryNeedsACheckYourExistingFilesHaveBeenKept =>
+      'रिकवरी की जाँच ज़रूरी है। आपकी मौजूदा फ़ाइलें रखी गई हैं।';
+
+  @override
+  String get msgRemovalWasNotConfirmedReopenTheProfileToCheckBeforeRetrying =>
+      'हटाने की पुष्टि नहीं हुई। फिर कोशिश करने से पहले प्रोफ़ाइल दोबारा खोलकर जाँचें।';
+
+  @override
+  String get msgRestoreDidNotFinishCheckYourKeyAndBackup =>
+      'बहाली पूरी नहीं हुई। अपनी कुंजी और बैकअप जाँचें।';
+
+  @override
+  String get msgRestoreDidNotFinishYourExistingFilesHaveBeenKept =>
+      'बहाली पूरी नहीं हुई। आपकी मौजूदा फ़ाइलें रखी गई हैं।';
+
+  @override
+  String get msgRestoreNeedsACheckYourExistingFilesHaveBeenKept =>
+      'बहाली की जाँच ज़रूरी है। आपकी मौजूदा फ़ाइलें रखी गई हैं।';
+
+  @override
+  String get msgReturningToYourProfile => 'आपकी प्रोफ़ाइल पर लौट रहे हैं…';
+
+  @override
+  String get msgSavingCancelledAPreparedBackupRemainsOnThisPhone =>
+      'सहेजना रद्द हुआ। तैयार बैकअप इस फ़ोन पर मौजूद है।';
+
+  @override
+  String get msgSavingDidNotFinishKeepTheSelectedFileUntilItIsChecked =>
+      'सहेजना पूरा नहीं हुआ। जाँच होने तक चुनी हुई फ़ाइल रखें।';
+
+  @override
+  String get msgSetupMayHaveFinishedCheckYourSavedKeyBeforeCreatingAnother =>
+      'सेटअप पूरा हुआ हो सकता है। दूसरी कुंजी बनाने से पहले सहेजी हुई कुंजी जाँचें।';
+
+  @override
+  String get msgTheFileWasCheckedCleanupNeedsAnotherTry =>
+      'फ़ाइल जाँची गई। सफ़ाई की फिर कोशिश करनी होगी।';
+
+  @override
+  String get msgThePhotoUpdateWasNotConfirmedReopenTheProfileToCheckIt =>
+      'फ़ोटो अपडेट की पुष्टि नहीं हुई। प्रोफ़ाइल दोबारा खोलकर जाँचें।';
+
+  @override
+  String get msgThisCouldNotFinishYourExistingWalletHasBeenKept =>
+      'यह पूरा नहीं हो सका। आपका मौजूदा वॉलेट रखा गया है।';
+
+  @override
+  String get msgThisKeyOpensYourWallet => 'यह कुंजी आपका वॉलेट खोलती है।';
+
+  @override
+  String
+  get msgThisMemberHasLinkedDocumentsOrTripsReassignThemBeforeRemovingTheMember =>
+      'इस सदस्य से दस्तावेज़ या यात्राएँ जुड़े हैं। सदस्य हटाने से पहले उन्हें किसी और से जोड़ें।';
+
+  @override
+  String
+  get msgThisWalletNeedsAStorageUpdateKeepYourOriginalFilesAndRecoveryKey =>
+      'इस वॉलेट के स्टोरेज को अपडेट करना ज़रूरी है। अपनी मूल फ़ाइलें और रिकवरी कुंजी रखें।';
+
+  @override
+  String get msgUnlockTestVault => 'परीक्षण वॉलेट अनलॉक करें';
+
+  @override
+  String get msgWalletCouldNotBeUnlockedYourSavedDataHasBeenKept =>
+      'वॉलेट अनलॉक नहीं हुआ। आपका सहेजा हुआ डेटा रखा गया है।';
+
+  @override
+  String get msgWalletIsStillLocked => 'वॉलेट अभी भी लॉक है।';
+
+  @override
+  String get msgWalletRecoveredSeparatelyYourExistingFilesWereKept =>
+      'वॉलेट अलग से रिकवर किया गया। आपकी मौजूदा फ़ाइलें रखी गई हैं।';
+
+  @override
+  String get msgWalletSetupCleanupIsStillPendingYourFilesWereKept =>
+      'वॉलेट सेटअप की सफ़ाई अभी बाकी है। आपकी फ़ाइलें रखी गई हैं।';
+
+  @override
+  String get msgYouHaveAPrivateReminderOpenDocSafeToReviewIt =>
+      'आपका एक निजी रिमाइंडर है। देखने के लिए DocSafe खोलें।';
+
+  @override
+  String get msgYourLastNameChangeWasNotSavedCheckItAndTryAgain =>
+      'नाम में पिछला बदलाव सहेजा नहीं गया। जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get msgDocuments => 'दस्तावेज़';
+
+  @override
+  String get msgSearchDocuments => 'दस्तावेज़ खोजें';
+
+  @override
+  String get msgSearchMembers => 'सदस्य खोजें';
+
+  @override
+  String get msgSearchTrips => 'यात्राएँ खोजें';
+
+  @override
+  String get msgTrips => 'यात्राएँ';
+
+  @override
+  String get passwordBackup01 => 'अपना बैकअप पासवर्ड दर्ज करें।';
+
+  @override
+  String get passwordBackup02 =>
+      'कम से कम 15 अक्षर रखें। बहुत लंबे पासवर्ड को छोटा करें।';
+
+  @override
+  String get passwordBackup03 => 'अपना बैकअप सुरक्षित करें';
+
+  @override
+  String get passwordBackup04 => 'अपना बैकअप खोलें';
+
+  @override
+  String get passwordBackup05 => 'इस बैकअप का पासवर्ड संकेत';
+
+  @override
+  String get passwordBackup06 => 'बैकअप पासवर्ड';
+
+  @override
+  String get passwordBackup07 => 'पासवर्ड छिपाएँ';
+
+  @override
+  String get passwordBackup08 => 'पासवर्ड दिखाएँ';
+
+  @override
+  String get passwordBackup09 => 'बैकअप पासवर्ड की पुष्टि करें';
+
+  @override
+  String get passwordBackup10 => 'पासवर्ड संकेत (वैकल्पिक)';
+
+  @override
+  String get passwordBackup11 => 'पासवर्ड संकेत छोटा करें।';
+
+  @override
+  String get passwordBackup12 => 'संकेत में आपका पासवर्ड नहीं होना चाहिए।';
+
+  @override
+  String get passwordBackup13 =>
+      'बैकअप रखने वाला कोई भी व्यक्ति संकेत पढ़ सकता है। संवेदनशील जानकारी न दें।';
+
+  @override
+  String get passwordBackup14 =>
+      'अपना बैकअप पासवर्ड सुरक्षित रखें। DocSafe इसे रीसेट नहीं कर सकता।';
+
+  @override
+  String get passwordBackup15 => 'पासवर्ड मेल नहीं खाते।';
+
+  @override
+  String get passwordFlow01 =>
+      'पासवर्ड सेटअप पूरा हो चुका हो सकता है। बदलने से पहले जाँचें।';
+
+  @override
+  String get passwordFlow02 => 'पासवर्ड';
+
+  @override
+  String get passwordFlow03 => 'बैकअप पासवर्ड सेट करें';
+
+  @override
+  String get passwordFlow04 => 'बैकअप पासवर्ड सहेजा और जाँचा गया।';
+
+  @override
+  String get passwordFlow05 => 'पुराने बैकअप';
+
+  @override
+  String get passwordFlow06 =>
+      'पुराने बैकअप के लिए उनकी मूल कुंजी फ़ाइल चाहिए। नया पासवर्ड उन्हें नहीं खोल सकता।';
+
+  @override
+  String get passwordFlow07 => 'पुराना बैकअप बहाल करें';
+
+  @override
+  String get passwordFlow08 =>
+      'पासवर्ड से सुरक्षित एन्क्रिप्टेड बैकअप सहेजें। इसे किसी अन्य सुरक्षित स्थान पर कॉपी करें और मूल फ़ाइल रखें।';
+
+  @override
+  String get passwordFlow09 => 'पासवर्ड गलत है, या यह बैकअप नहीं खुल सकता।';
+
+  @override
+  String get passwordFlow10 => 'मौजूदा बैकअप का पुराना पासवर्ड बना रहता है।';
+
+  @override
+  String get passwordFlow11 => 'बैकअप का स्थान';
+
+  @override
+  String get passwordFlow12 => 'चुना गया बैकअप स्थान';
+
+  @override
+  String get passwordFlow13 => 'बैकअप स्थान के बारे में';
+
+  @override
+  String get passwordFlow14 =>
+      'यह स्थान Android देता है। कुछ प्रदाता पूरे फ़ोल्डर पथ के बजाय स्टोरेज पहचान दिखाते हैं।';
+
+  @override
+  String get passwordFlow15 =>
+      'इस एन्क्रिप्टेड फ़ाइल को दूसरे सुरक्षित स्थान पर कॉपी करें। कॉपी जाँचने तक मूल फ़ाइल रखें।';
+
+  @override
+  String get msgClose => 'बंद करें';
 }

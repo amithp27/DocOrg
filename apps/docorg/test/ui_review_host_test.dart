@@ -94,43 +94,29 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets(
-    'review account options explicitly simulate login and open shared profile',
-    (tester) async {
-      await show(tester);
-      await tester.tap(find.byTooltip('User'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('Full name')), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.byTooltip('Open sign-in options'),
-        180,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Open sign-in options'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Continue with Google'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('No Google or Apple account'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Use preview account'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('Full name')), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.byTooltip('Add family member'),
-        160,
-        scrollable: find
-            .byWidgetPredicate(
-              (widget) =>
-                  widget is Scrollable &&
-                  widget.axisDirection == AxisDirection.down,
-            )
-            .first,
-      );
-      expect(find.byTooltip('Add family member'), findsOneWidget);
-      await close(tester);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('review opens local profile without provider sign-in', (
+    tester,
+  ) async {
+    await show(tester);
+    await tester.tap(find.byTooltip('User'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('Full name')), findsOneWidget);
+    expect(find.byTooltip('Open sign-in options'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byTooltip('Add family member'),
+      160,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    expect(find.byTooltip('Add family member'), findsOneWidget);
+    await close(tester);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'review viewer uses shared page and bounded sample renderer after simulated unlock',
     (tester) async {

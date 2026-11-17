@@ -313,13 +313,14 @@ void main() {
       await open(tester, enabled: false);
       expect(find.text('Backup & recovery'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Key'), findsOneWidget);
+      expect(find.text('Key'), findsNothing);
+      expect(find.text('Password'), findsOneWidget);
       expect(find.text('Backup'), findsOneWidget);
       expect(find.text('Restore'), findsOneWidget);
       expect(
         tester
             .widget<DocSafeIconAction>(
-              find.widgetWithText(DocSafeIconAction, 'Key'),
+              find.widgetWithText(DocSafeIconAction, 'Password'),
             )
             .onPressed,
         isNull,

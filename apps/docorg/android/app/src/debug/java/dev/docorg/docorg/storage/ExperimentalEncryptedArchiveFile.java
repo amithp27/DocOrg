@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class ExperimentalEncryptedArchiveFile implements AutoCloseable {
     public static final int CHUNK_BYTES=65536;
-    public static final long MAX_BYTES=8L*1024*1024*1024+1024*1024;
+    public static final long MAX_BYTES=8L*1024*1024*1024+1024*1024+465; // Bounded DSPB v1 recovery header; archive-body budget unchanged.
     private static final class Owned<T extends ExperimentalRecoveryKitFile.Handle> {
         final T handle;
         CompletableFuture<IOException> closing;

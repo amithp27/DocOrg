@@ -198,7 +198,7 @@ class ExperimentalArchiveHandoffBridge(private val activity:FlutterActivity,
                 val job=Job(token,Kind.TARGET,nextRequest++,reply);reserve(job);requests[job.request]=job
                 val intent=Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE);type="application/octet-stream"
-                    putExtra(Intent.EXTRA_TITLE,"DocSafe test backup.dsafe");putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+                    putExtra(Intent.EXTRA_TITLE,"DocSafe backup.dsafe");putExtra(Intent.EXTRA_LOCAL_ONLY,true)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 }
                 try{activity.startActivityForResult(intent,job.request)}catch(_:Exception) {
@@ -244,7 +244,7 @@ class ExperimentalArchiveHandoffBridge(private val activity:FlutterActivity,
             try {
                 val bytes=if(call.method=="append")call.argument<ByteArray>("bytes")?.also{
                     check(it.isNotEmpty()&&it.size<=65536)}?.copyOf()?:error("Ciphertext chunk required")else null
-                check(call.method in setOf("beginWrite","append","seal","openRead","read"))
+                check(call.method in setOf("beginWrite","append","seal","openRead","read","describeTarget"))
                 if(job.kind==Kind.SOURCE)check(call.method=="read")
                 io.execute {
                     var value:Any?=null;var failure:Exception?=null
@@ -252,7 +252,10 @@ class ExperimentalArchiveHandoffBridge(private val activity:FlutterActivity,
                         active(job)
                         if(job.kind==Kind.SOURCE)value=(job.source.get()?:error("Source unavailable")).read()
                         else {
-                            if(call.method=="beginWrite") {
+                            if(call.method=="describeTarget") {
+                                check(job.target.get()==null)
+                                value=(job.capability.get()?:error("Target unavailable")).describeSelection()
+                            } else if(call.method=="beginWrite") {
                                 check(job.target.get()==null)
                                 val target=ExperimentalEncryptedArchiveFile(job.capability.get()?:error("Target unavailable")){active(job)}
                                 job.target.set(target);target.begin()

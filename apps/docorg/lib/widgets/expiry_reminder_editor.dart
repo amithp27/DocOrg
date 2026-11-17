@@ -4,6 +4,7 @@ import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_preferences.dart';
 
 import '../l10n/interface_text.dart';
+import 'reminder_timing_row.dart';
 
 typedef ExpiryReminderEdit = ({DocumentExpiryReminder? reminder});
 typedef ReminderDraftEdit = ({DocumentReminderDraft? reminder});
@@ -323,29 +324,13 @@ class _EditorState extends State<_ReminderDialog> {
                   ),
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<int>(
-            key: const ValueKey('expiryAdvance'),
-            initialValue: lead,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: interfaceMessage(context, 'Remind me'),
-            ),
-            items: [
-              for (final days in [0, 1, 7, 30, 90])
-                DropdownMenuItem(
-                  value: days,
-                  child: DocSafeText(switch (days) {
-                    0 => 'On the date',
-                    1 => '1 day before',
-                    7 => '7 days before',
-                    30 => '30 days before',
-                    _ => '90 days before',
-                  }),
-                ),
-            ],
-            onChanged: (value) {
-              if (value != null) setState(() => lead = value);
-            },
+          DocSafeReminderTimingRow(
+            id: 'expiry-reminder',
+            label: 'Reminder enabled',
+            active: enabled,
+            leadDays: lead,
+            onToggle: (value) => setState(() => enabled = value),
+            onLeadChanged: (value) => setState(() => lead = value),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<ExpiryReminderRepeat>(
@@ -366,16 +351,11 @@ class _EditorState extends State<_ReminderDialog> {
                   }),
                 ),
             ],
-            onChanged: (value) {
-              if (value != null) setState(() => repeat = value);
-            },
-          ),
-          const SizedBox(height: 8),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: const DocSafeText('Reminder enabled'),
-            value: enabled,
-            onChanged: (value) => setState(() => enabled = value),
+            onChanged: !enabled
+                ? null
+                : (value) {
+                    if (value != null) setState(() => repeat = value);
+                  },
           ),
           if (widget.sourceReview)
             const DocSafeText(

@@ -641,8 +641,8 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          fontSize: 26,
-                                          fontWeight: FontWeight.w700,
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
@@ -722,10 +722,19 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                 title: Row(
                                   children: [
                                     const Flexible(
-                                      child: DocSafeText('Traveller IDs'),
+                                      child: DocSafeText(
+                                        'Traveller IDs',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                     IconButton(
-                                      tooltip: 'About traveller IDs',
+                                      tooltip: interfaceMessage(
+                                        context,
+                                        'About traveller IDs',
+                                      ),
                                       icon: const Icon(
                                         Icons.info_outline_rounded,
                                         size: 20,
@@ -744,6 +753,7 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
                                 ),
                                 subtitle: Text(
                                   style: TextStyle(
+                                    fontSize: 12,
                                     color: Theme.of(context)
                                         .colorScheme
                                         .primary,

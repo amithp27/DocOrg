@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_core/experimental_document_media.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
@@ -199,20 +198,6 @@ final class _UiReviewStore implements ExperimentalSyntheticCiphertextStore {
   Future<void> close() async {
     _closed = true;
   }
-}
-
-final class UiReviewAccountAdapter implements ExperimentalAccountAdapter {
-  UiReviewAccountAdapter(this.provider, this.confirm);
-  @override
-  final ExperimentalAccountProvider provider;
-  final Future<bool> Function(ExperimentalAccountProvider) confirm;
-  @override
-  Future<ExperimentalAccountIdentity?> signIn() async => await confirm(provider)
-      ? ExperimentalAccountIdentity(
-          provider: provider,
-          subject: 'fictional-ui-review-${provider.name}',
-        )
-      : null;
 }
 
 final class UiReviewIntakeSource implements ExperimentalIntakeMediaSource {

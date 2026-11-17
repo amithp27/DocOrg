@@ -6,13 +6,22 @@ Names and intent for the current automated test cases and completed manual/probe
 
 | Test name / group | Intent |
 | --- | --- |
+| Password header / Unicode compatibility | Derive the same key for canonically equivalent passwords; preserve case/spaces; reject malformed profiles, hints, passwords and tampering. |
+| Unicode 17 NFC conformance | Check all five NFC relations in the official normalization corpus against the pinned dependency. |
+| Password archive streaming and target readback | Handle fragmented input without reopening; compare the protected prefix and fully verify the existing archive before success. |
+| Password setup / cancellation / publication | Persist verified password metadata, preserve original documents, join cancellation and refuse an uncertain registration result. |
+| Password restore prompt / wrong-password retry | Keep archive ownership across retries, close only the owned dialog and wipe late credentials on cancellation. |
+| Native archive-only picker / destination labels | Avoid a separate key picker, bind the exact selected archive and validate provider/location display data before writing. |
+| One-calendar trip range / Cancel / clear / revoke | Select start then end in one calendar, save only a complete range, preserve old range on Cancel and other tasks on clear; conceal revoked calendar. |
+| Shared reminder inline alignment / inactive selectors | Keep label/switch/timing together at320/390px and100%/200%text; off blocks timing/recurrence, reenabling preserves document date. |
+| Shared search typography | Keep hint and entered search text at the same14px font role throughout wallet/folders/trips. |
 | Trip planning canonical registry and metadata bounds | Preserve legacy formats; validate optional date ranges, unique bounded tasks, immutable values and folder exclusions. |
 | Trip planning encrypted persistence / downgrade / deletion | Reopen dates/tasks, retain them through document/member link changes and refuse new semantics in older readers without data loss. |
 | Planning retained backup and fresh-device restore | Preserve trip dates, task titles and reminder dates across complete verified recovery into a separate enrollment. |
 | Task sheet CRUD, completion, dismissal and calendar cancellation | Exercise the60% sheet, create/edit/complete/reopen/delete, swipe close, optional dates and Cancel without writes. |
 | Task sheet narrow screen / enlarged text / keyboard / revocation | Keep controls usable at320px and200% text; avoid overflow, retain Save above keyboard and conceal revoked content. |
 | Namespaced document/trip/task reminder lifecycle | Keep colliding IDs independent; remove only deleted/completed items and preserve rules on unlink; verify persisted deletion after reopen. |
-| Cloud Back and profile Recovery navigation | Remove obsolete Skip/Recovery cloud actions; return to saved local profile and keep Recovery available under Preferences, including while locked. |
+| Local-only profile / Recovery navigation | Open the private profile directly without a provider account; retain Recovery under Preferences and preserve family data. |
 | Native trip/task schedule ID bounds | Accept opaque namespace IDs and reject malformed identifiers without storing names/content. |
 | Floating Add menu geometry / Back / stale action | Keep one 64 dp Add action and labelled Document/Trip choices; preserve wallet on dismissal and refuse stale creation callbacks. |
 | First-use Continue and trip/folder Save keyboard geometry | Keep persistence/navigation controls above Android IME and verify actual publication. |
@@ -803,3 +812,15 @@ Current outcomes and unverified boundaries: [UX follow-up](ux-followup-2026-11-1
 | --- | --- |
 | document_kind_localization_test | Require catalog entries for every built-in kind; search localized/English labels while leaving colliding custom names unchanged. |
 | Metadata locale change and invalid type | Refresh selected type captions, retain draft name/search, and show an actual Malayalam validation message without saving a document. |
+
+
+## Nine-language developer gate — 17 November
+
+| Test name | Intent |
+| --- | --- |
+| Nine-language real Preferences selection/cancel/reopen | Persist each choice, restoreUrduRTL on reopen, preserve encrypted file bytes/raw names and avoid extra authentication. |
+| Nine-script wallet/trip/task100%/200% layouts | Exercise translated type search, routed UI, RTL ratios and narrow large-text layout with offline fonts. |
+| Shared range calendar and reminder rows | Keep dates/clear and enable/timing controls usable; preserve drafts on Cancel and disable dependent controls when off. |
+| Generated Android labels and catalog parity | Refuse missing/unsafe locale input and verify exact keys/parameters/literal escaping without translating saved content. |
+
+Full receipt `localization-20261117T095237860084Z`:480appPASS,15PythonPASS, analyzerPASS,39layout+18language renders, bounded hoststress and web/stagePASS. Native compile/29calendar cases are separate093918evidence; no current phone or native-speaker certification.

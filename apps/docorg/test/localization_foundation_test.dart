@@ -112,14 +112,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('draft catalogs do not admit a locale to the app', () {
+  test('only the nine admitted languages can be selected', () {
     final controller = DocSafeLocaleController();
-    for (final code in ['en', 'hi', 'ml', 'ta', 'kn', 'as', 'bn', 'gu', 'ur']) {
-      if (!docSafeReadyLocales.contains(Locale(code))) {
-        expect(() => controller.select(code), throwsArgumentError);
-      }
+    const codes = ['en', 'hi', 'ml', 'ta', 'kn', 'as', 'bn', 'gu', 'ur'];
+    expect(docSafeReadyLocales.map((locale) => locale.languageCode), codes);
+    for (final code in codes) {
+      controller.select(code);
+      expect(controller.value, Locale(code));
     }
-    expect(controller.value, const Locale('en'));
+    expect(() => controller.select('xx'), throwsArgumentError);
+    expect(controller.value, const Locale('ur'));
     controller.dispose();
   });
 

@@ -133,6 +133,17 @@ class _DocSafeAppState extends State<DocSafeApp> {
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
           ),
+          // One app-owned type hierarchy; retain platform calendar/headline roles.
+          textTheme: const TextTheme(
+            headlineSmall: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            bodyLarge: TextStyle(fontSize: 14, height: 1.4),
+            bodyMedium: TextStyle(fontSize: 14, height: 1.4),
+            bodySmall: TextStyle(fontSize: 12, height: 1.4),
+            labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
           fontFamily: 'sans-serif',
           fontFamilyFallback: docSafeFontFallbacks,
         ),
@@ -430,7 +441,7 @@ class _WalletPageState extends State<WalletPage> {
                       onPressed: () => Navigator.push(
                         context,
                         MaterialPageRoute<void>(
-                          builder: (_) => const AccountSignInPage(),
+                          builder: (_) => const ProfilePreviewPage(),
                         ),
                       ),
                       icon: Icons.account_circle_outlined,
@@ -1115,45 +1126,7 @@ class _TripPreviewPageState extends State<TripPreviewPage> {
   );
 }
 
-class AccountSignInPage extends StatelessWidget {
-  const AccountSignInPage({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const DocSafeText('Sign in'), centerTitle: true),
-    body: const SafeArea(
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DocSafeText(
-              'Sign-in is coming later',
-              style: TextStyle(color: muted),
-            ),
-            SizedBox(height: 20),
-            Wrap(
-              spacing: 20,
-              children: [
-                DocSafeIconAction(
-                  icon: Icons.g_mobiledata_rounded,
-                  label: 'Google',
-                  tooltip: 'Google sign-in coming later',
-                ),
-                DocSafeIconAction(
-                  icon: Icons.apple,
-                  label: 'Apple',
-                  tooltip: 'Apple sign-in coming later',
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-// Design preview only. No app route exposes a profile before real sign-in.
+// Local design-only profile; persisted review uses the encrypted profile page.
 class ProfilePreviewPage extends StatelessWidget {
   const ProfilePreviewPage({super.key});
 
@@ -1179,12 +1152,7 @@ class ProfilePreviewPage extends StatelessWidget {
                 style: TextStyle(color: muted),
               ),
               const SizedBox(height: 28),
-              for (final label in [
-                'Preferred name',
-                'Official name',
-                'Birth date',
-                'Address',
-              ]) ...[
+              for (final label in ['Full name']) ...[
                 TextField(
                   decoration: InputDecoration(
                     labelText: label,
@@ -1213,11 +1181,6 @@ class ProfilePreviewPage extends StatelessWidget {
               Wrap(
                 spacing: 16,
                 children: [
-                  const DocSafeIconAction(
-                    icon: Icons.cloud_upload_outlined,
-                    label: 'Cloud',
-                    tooltip: 'Cloud save coming later',
-                  ),
                   DocSafeIconAction(
                     icon: Icons.language_rounded,
                     label: 'Language',

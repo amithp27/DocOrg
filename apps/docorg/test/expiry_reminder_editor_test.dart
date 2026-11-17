@@ -104,4 +104,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets(
+    'document reminder toggle controls timing and recurrence without losing the date',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DocSafeExpiryReminderEditor(
+            documentId: initial.documentId,
+            sourceAssetIds: initial.sourceAssetIds,
+            initial: initial,
+          ),
+        ),
+      );
+      final toggle = find.byKey(const ValueKey('expiry-reminder-toggle'));
+      final timing = find.byKey(const ValueKey('expiry-reminder-timing'));
+      final repeat = find.byKey(const ValueKey('expiryRepeat'));
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<PopupMenuButton<int>>(timing).enabled, isFalse);
+      expect(
+        tester
+            .widget<DropdownButtonFormField<ExpiryReminderRepeat>>(repeat)
+            .onChanged,
+        isNull,
+      );
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<PopupMenuButton<int>>(timing).enabled, isTrue);
+      expect(
+        tester
+            .widget<DropdownButtonFormField<ExpiryReminderRepeat>>(repeat)
+            .onChanged,
+        isNotNull,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const ValueKey('expirySave')))
+            .onPressed,
+        isNotNull,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

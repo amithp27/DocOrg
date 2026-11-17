@@ -7,6 +7,7 @@ import 'package:sodium/sodium_sumo.dart';
 
 import 'experimental_recovery_envelope.dart';
 import 'experimental_recovery_kit.dart';
+import 'experimental_password_backup_header.dart';
 import 'experimental_wallet_catalog.dart';
 
 /// An independent random secret/envelope for ONE reviewed wallet revision.
@@ -34,7 +35,59 @@ final class ExperimentalRecoveryKitCandidate {
   bool get isDisposed => _disposed;
   bool get savedCopyChecked => _active && _savedCopyChecked;
   bool get envelopeReadbackChecked => _active && _envelopeChecked;
-  bool get mayRegister => savedCopyChecked && envelopeReadbackChecked;
+  Uint8List? _passwordHeader;
+  bool _protecting = false;
+  bool get hasPasswordProtection => _active && _passwordHeader != null;
+  bool get mayStageEnvelope => savedCopyChecked || hasPasswordProtection;
+  bool get mayRegister => mayStageEnvelope && envelopeReadbackChecked;
+  Uint8List? get passwordBackupHeader {
+    _check();
+    return _passwordHeader == null
+        ? null
+        : Uint8List.fromList(_passwordHeader!);
+  }
+
+  /// Proves password protection, not a saved external backup. Registration must
+  /// durably publish/read back this ciphertext in authenticated wallet metadata.
+  Future<void> protectWithPassword({
+    required Uint8List password,
+    String hint = '',
+    required void Function() checkActive,
+  }) async {
+    _check();
+    if (_protecting) throw StateError('Password protection already running');
+    _protecting = true;
+    _passwordHeader = null;
+    Uint8List? kit, readback;
+    void check() {
+      _check();
+      checkActive();
+    }
+
+    try {
+      kit = encodeForSave();
+      final codec = ExperimentalPasswordBackupHeader(_sodium);
+      final encoded = await codec.seal(
+        kit: kit,
+        password: password,
+        hint: hint,
+        checkActive: check,
+      );
+      readback = await codec.open(
+        encoded: encoded,
+        password: password,
+        checkActive: check,
+      );
+      _requireMatchingKit(readback);
+      check();
+      _passwordHeader = encoded;
+    } finally {
+      kit?.fillRange(0, kit.length, 0);
+      readback?.fillRange(0, readback.length, 0);
+      _protecting = false;
+    }
+  }
+
   void _check() {
     if (!_active) throw StateError('Recovery setup closed');
   }
@@ -116,6 +169,12 @@ final class ExperimentalRecoveryKitCandidate {
   void checkSavedCopy(Uint8List saved) {
     _check();
     _savedCopyChecked = false;
+    _requireMatchingKit(saved);
+    _savedCopyChecked = true;
+  }
+
+  void _requireMatchingKit(Uint8List saved) {
+    _check();
     final material = ExperimentalRecoveryKitCodec.decode(
       sodium: _sodium,
       encoded: saved,
@@ -133,7 +192,6 @@ final class ExperimentalRecoveryKitCandidate {
       )) {
         throw const FormatException('Recovery kit does not match this setup');
       }
-      _savedCopyChecked = true;
     } finally {
       imported?.dispose();
       material.dispose();
@@ -154,6 +212,7 @@ final class ExperimentalRecoveryKitCandidate {
   void dispose() {
     _active = false;
     _savedCopyChecked = _envelopeChecked = false;
+    _passwordHeader = null;
     if (_disposed) return;
     _secret.dispose();
     _disposed = true;

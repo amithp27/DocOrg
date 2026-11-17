@@ -24,7 +24,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_document_media.dart';
-import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_wallet_documents.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
@@ -62,7 +61,6 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
     required this.controller,
     this.authenticationOwnsFocus,
     this.importGenerated,
-    this.accountAdapters = const {},
     this.privateViewFactory,
     this.pickSource,
     this.cancelSourceSelection,
@@ -95,8 +93,7 @@ class ExperimentalEnrolledWalletPage extends StatefulWidget {
   final Future<void> Function()? cancelSourceSelection, waitForSourceForeground;
   final ExperimentalWalletController controller;
   final ExperimentalPrivateDocumentView Function()? privateViewFactory;
-  final Map<ExperimentalAccountProvider, ExperimentalAccountAdapter>
-  accountAdapters;
+
   final bool Function()? authenticationOwnsFocus;
   final Future<void> Function(
     ExperimentalDocumentIntakeMetadata metadata,
@@ -132,7 +129,6 @@ class _OriginalDownloadSlot {
 class _WalletState extends State<ExperimentalEnrolledWalletPage>
     with WidgetsBindingObserver {
   final _revision = ValueNotifier<int>(0), _search = TextEditingController();
-  final _account = ExperimentalAccountSession();
   ExperimentalWalletIntake? _intake;
   ExperimentalUserOriginalDownload? _download;
   String? _downloadGuidance;
@@ -336,11 +332,6 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     WidgetsBinding.instance.removeObserver(this);
     wallet.onChanged = null;
     clearProfilePortraits(wallet);
-    // Navigator-owned profile routes unmount after this home State. Let their
-    // controllers detach before notifying account revocation during teardown.
-    unawaited(
-      Future<void>.microtask(_account.dispose).catchError((Object _) {}),
-    );
     unawaited(_intake?.dispose().catchError((Object _) {}));
     if (_download != null &&
         identical(_OriginalDownloadSlot.owner, _download)) {
@@ -1454,11 +1445,9 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
           workflowLocking: widget.workflowLocking,
           wallet: wallet,
           revision: _revision,
-          account: _account,
           uploadPhoto: widget.sourceIntakeAvailable ? _photo : null,
           pickPortrait: widget.sourceIntakeAvailable ? _pickPortrait : null,
           storePortrait: widget.sourceIntakeAvailable ? _storePortrait : null,
-          adapters: widget.accountAdapters,
           recoveryServices: widget.recoveryServices,
           authenticationOwnsFocus: widget.authenticationOwnsFocus,
         );
@@ -1616,7 +1605,6 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                               workflowLocking: widget.workflowLocking,
                               wallet: wallet,
                               revision: _revision,
-                              account: _account,
                               uploadPhoto: widget.sourceIntakeAvailable
                                   ? _photo
                                   : null,
@@ -1626,7 +1614,6 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                               storePortrait: widget.sourceIntakeAvailable
                                   ? _storePortrait
                                   : null,
-                              adapters: widget.accountAdapters,
                               recoveryServices: widget.recoveryServices,
                               authenticationOwnsFocus:
                                   widget.authenticationOwnsFocus,
@@ -1664,7 +1651,7 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                       'Your wallet is locked',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1822,7 +1809,11 @@ class _WalletSearchTools extends StatelessWidget {
                 compact: true,
                 icon: item.$2,
                 label: item.$3,
-                tooltip: 'Search ${item.$3.toLowerCase()}',
+                tooltip: switch (item.$1) {
+                  'trips' => 'Search trips',
+                  'documents' => 'Search documents',
+                  _ => 'Search members',
+                },
                 onPressed: () =>
                     onScopeChanged(scope == item.$1 ? 'all' : item.$1),
               ),
@@ -2237,8 +2228,8 @@ class _PersistedDetailState extends State<_PersistedDetail> {
                                 document.name,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                       ),

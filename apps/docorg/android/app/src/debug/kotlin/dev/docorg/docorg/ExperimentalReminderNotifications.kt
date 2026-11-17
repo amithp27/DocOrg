@@ -85,12 +85,12 @@ internal object ExperimentalReminderDelivery {
             }
             if (due.isNotEmpty()) {
                 val manager = context.getSystemService(NotificationManager::class.java)
-                manager.createNotificationChannel(NotificationChannel(CHANNEL, "Private reminders", NotificationManager.IMPORTANCE_DEFAULT).apply { lockscreenVisibility = Notification.VISIBILITY_SECRET })
+                manager.createNotificationChannel(NotificationChannel(CHANNEL, docSafeInterfaceText(context, R.string.docsafe_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT).apply { lockscreenVisibility = Notification.VISIBILITY_SECRET })
                 val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 val builder = Notification.Builder(context, CHANNEL)
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                     .setContentTitle("DocSafe")
-                    .setContentText("You have a private reminder. Open DocSafe to review it.")
+                    .setContentText(docSafeInterfaceText(context, R.string.docsafe_reminder_message))
                     .setVisibility(Notification.VISIBILITY_SECRET)
                     .setAutoCancel(true)
                     .setOnlyAlertOnce(true)

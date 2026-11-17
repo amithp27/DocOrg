@@ -10,6 +10,7 @@ import 'experimental_enrollment_restore.dart';
 import 'experimental_isolated_restore.dart';
 import 'experimental_recovery_check.dart';
 import 'experimental_recovery_kit.dart';
+import 'experimental_password_backup_header.dart';
 import 'experimental_restore_archive_input.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_retained_history.dart';
@@ -65,6 +66,7 @@ final class ExperimentalUserRestore {
     required this.createFreshPort,
     this.prepareArchive,
     this.archiveSelectionIsExternal = true,
+    this.archiveFirst = false,
     this.onChanged,
   });
   final Future<void> Function() lockExistingWallet,
@@ -80,6 +82,7 @@ final class ExperimentalUserRestore {
 
   /// Local source acquisition has no system picker lifecycle grace.
   final bool archiveSelectionIsExternal;
+  final bool archiveFirst;
 
   /// Optional synchronous setup for an already OWNED local repair input. No
   /// native IO/chooser here; it must own any copied key and join cleanup. The
@@ -293,88 +296,113 @@ final class ExperimentalUserRestore {
       _check();
       final sodium = await SodiumSumoInit.init();
       _check();
-      _state(ExperimentalUserRestorePhase.choosingKey);
-      _check();
-      _key = await chooseKey();
-      _check();
-      if (_key == null)
-        skipped = true;
-      else {
-        await _foreground();
+      ExperimentalRestoreArchiveSource? preselected;
+      if (archiveFirst) {
         _state(ExperimentalUserRestorePhase.choosingArchive);
         _check();
-        final selected = await chooseArchive();
-        if (selected != null)
+        preselected = await chooseArchive();
+        if (preselected != null)
           _archive = ExperimentalRestoreArchiveInput(
-            source: selected,
+            source: preselected,
             isCurrent: () => !_cancelled && !_disposed && isCurrent(),
           );
         _check();
-        if (selected == null)
+        if (preselected == null)
+          skipped = true;
+        else
+          await _foreground();
+      }
+      if (!skipped) {
+        _state(ExperimentalUserRestorePhase.choosingKey);
+        _check();
+        _key = await chooseKey();
+        _check();
+        if (_key == null)
           skipped = true;
         else {
           await _foreground();
-          _state(ExperimentalUserRestorePhase.readingKey);
+          if (!archiveFirst)
+            _state(ExperimentalUserRestorePhase.choosingArchive);
           _check();
-          _bytes = await _key!.read();
-          _check();
-          _material = ExperimentalRecoveryKitCodec.decode(
-            sodium: sodium,
-            encoded: _bytes!,
-          );
-          final vault = _material!.vaultId, envelope = _material!.envelopeId;
-          _secret = _material!.takeSecret();
-          _material!.dispose();
-          _material = null;
-          _bytes!.fillRange(0, _bytes!.length, 0);
-          _bytes = null;
-          await _closeKey();
-          _check();
-          _state(ExperimentalUserRestorePhase.readingArchive);
-          _check();
-          prepareArchive?.call(selected, sodium, _secret!, vault, envelope);
-          _check();
-          final header = await _archive!.inspect();
-          _check();
-          if (!sodium.memcmp(vault, header.vaultId) ||
-              !sodium.memcmp(envelope, header.envelopeId))
-            throw const FormatException(
-              'Recovery file identities do not match',
+          final selected = archiveFirst ? preselected : await chooseArchive();
+          if (!archiveFirst && selected != null)
+            _archive = ExperimentalRestoreArchiveInput(
+              source: selected,
+              isCurrent: () => !_cancelled && !_disposed && isCurrent(),
             );
-          _port = createFreshPort();
-          if (_port!.enrollmentId != null || _port!.storeId != null)
-            throw StateError('Restore requires a fresh enrollment port');
           _check();
-          _state(ExperimentalUserRestorePhase.restoring);
-          _check();
-          _restoring = restoreExperimentalDeviceEnrollment(
-            sodium: sodium,
-            port: _port!,
-            recoveryKey: _secret!,
-            expectedVaultId: vault,
-            expectedSnapshotId: header.snapshotId,
-            expectedEnvelopeId: envelope,
-            archive: _archive!.stream(),
-            onRecoveryKeyConsumed: () {
-              _secret?.dispose();
-              _secret = null;
-            },
-            onEnrollmentCreationAttempted: () => _destinationAttempted = true,
-            registerKeyRevocation: (callback) {
-              if (callback != null || _childFailure == null) _child = callback;
-              if (_cancelled || _disposed) _revoke();
-            },
-          );
-          _restoring!.ignore();
-          _locator = await _restoring!;
-          _port =
-              null; // Restore engine joined this exact port's successful close.
-          _check();
+          if (selected == null)
+            skipped = true;
+          else {
+            await _foreground();
+            _state(ExperimentalUserRestorePhase.readingKey);
+            _check();
+            _bytes = await _key!.read();
+            _check();
+            _material = ExperimentalRecoveryKitCodec.decode(
+              sodium: sodium,
+              encoded: _bytes!,
+            );
+            final vault = _material!.vaultId, envelope = _material!.envelopeId;
+            _secret = _material!.takeSecret();
+            _material!.dispose();
+            _material = null;
+            _bytes!.fillRange(0, _bytes!.length, 0);
+            _bytes = null;
+            await _closeKey();
+            _check();
+            _state(ExperimentalUserRestorePhase.readingArchive);
+            _check();
+            prepareArchive?.call(selected, sodium, _secret!, vault, envelope);
+            _check();
+            final header = await _archive!.inspect();
+            _check();
+            if (!sodium.memcmp(vault, header.vaultId) ||
+                !sodium.memcmp(envelope, header.envelopeId))
+              throw const FormatException(
+                'Recovery file identities do not match',
+              );
+            _port = createFreshPort();
+            if (_port!.enrollmentId != null || _port!.storeId != null)
+              throw StateError('Restore requires a fresh enrollment port');
+            _check();
+            _state(ExperimentalUserRestorePhase.restoring);
+            _check();
+            _restoring = restoreExperimentalDeviceEnrollment(
+              sodium: sodium,
+              port: _port!,
+              recoveryKey: _secret!,
+              expectedVaultId: vault,
+              expectedSnapshotId: header.snapshotId,
+              expectedEnvelopeId: envelope,
+              archive: _archive!.stream(),
+              onRecoveryKeyConsumed: () {
+                _secret?.dispose();
+                _secret = null;
+              },
+              onEnrollmentCreationAttempted: () => _destinationAttempted = true,
+              registerKeyRevocation: (callback) {
+                if (callback != null || _childFailure == null)
+                  _child = callback;
+                if (_cancelled || _disposed) _revoke();
+              },
+            );
+            _restoring!.ignore();
+            _locator = await _restoring!;
+            _port = null; // Restore engine joined this exact port's successful close.
+            _check();
+          }
         }
       }
     } catch (error) {
-      failed = true;
-      _record(error);
+      if (error is ExperimentalPasswordBackupCancelled &&
+          !_destinationAttempted &&
+          _locator == null)
+        skipped = true;
+      else {
+        failed = true;
+        _record(error);
+      }
     }
     try {
       await _cleanup(interrupt: failed || _cancelled);

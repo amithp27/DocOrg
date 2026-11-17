@@ -12,10 +12,6 @@
   "@msgAccount": {
     "description": "App interface text; do not translate saved user content. English: Account"
   },
-  "msgAccountSignInIsAwaitingProviderConfiguration": "Account sign-in is awaiting provider configuration.",
-  "@msgAccountSignInIsAwaitingProviderConfiguration": {
-    "description": "App interface text; do not translate saved user content. English: Account sign-in is awaiting provider configuration."
-  },
   "msgAdd": "Add",
   "@msgAdd": {
     "description": "App interface text; do not translate saved user content. English: Add"
@@ -63,10 +59,6 @@
   "msgAllTypes": "All types",
   "@msgAllTypes": {
     "description": "App interface text; do not translate saved user content. English: All types"
-  },
-  "msgAppleSignInComingLater": "Apple sign-in coming later",
-  "@msgAppleSignInComingLater": {
-    "description": "App interface text; do not translate saved user content. English: Apple sign-in coming later"
   },
   "msgAvailableAfterADocumentIsUploaded": "Available after a document is uploaded.",
   "@msgAvailableAfterADocumentIsUploaded": {
@@ -164,14 +156,6 @@
   "@msgClosePhotoPreview": {
     "description": "App interface text; do not translate saved user content. English: Close photo preview"
   },
-  "msgCloud": "Cloud",
-  "@msgCloud": {
-    "description": "App interface text; do not translate saved user content. English: Cloud"
-  },
-  "msgCloudSaveComingLater": "Cloud save coming later",
-  "@msgCloudSaveComingLater": {
-    "description": "App interface text; do not translate saved user content. English: Cloud save coming later"
-  },
   "msgCollection": "Collection",
   "@msgCollection": {
     "description": "App interface text; do not translate saved user content. English: Collection"
@@ -179,14 +163,6 @@
   "msgContinue": "Continue",
   "@msgContinue": {
     "description": "App interface text; do not translate saved user content. English: Continue"
-  },
-  "msgContinueWithApple": "Continue with Apple",
-  "@msgContinueWithApple": {
-    "description": "App interface text; do not translate saved user content. English: Continue with Apple"
-  },
-  "msgContinueWithGoogle": "Continue with Google",
-  "@msgContinueWithGoogle": {
-    "description": "App interface text; do not translate saved user content. English: Continue with Google"
   },
   "msgCopy": "Copy",
   "@msgCopy": {
@@ -267,10 +243,6 @@
   "msgDiscard": "Discard",
   "@msgDiscard": {
     "description": "App interface text; do not translate saved user content. English: Discard"
-  },
-  "msgDiscardUnsavedChangesAndSignOut": "Discard unsaved changes and sign out?",
-  "@msgDiscardUnsavedChangesAndSignOut": {
-    "description": "App interface text; do not translate saved user content. English: Discard unsaved changes and sign out?"
   },
   "msgDiscardUnsavedChanges": "Discard unsaved changes?",
   "@msgDiscardUnsavedChanges": {
@@ -416,10 +388,6 @@
   "@msgFullNumberUnavailableInPreview": {
     "description": "App interface text; do not translate saved user content. English: Full number unavailable in preview"
   },
-  "msgGoogleSignInComingLater": "Google sign-in coming later",
-  "@msgGoogleSignInComingLater": {
-    "description": "App interface text; do not translate saved user content. English: Google sign-in coming later"
-  },
   "msgInAppReminders": "In-app reminders",
   "@msgInAppReminders": {
     "description": "App interface text; do not translate saved user content. English: In-app reminders"
@@ -471,10 +439,6 @@
   "msgLater": "Later",
   "@msgLater": {
     "description": "App interface text; do not translate saved user content. English: Later"
-  },
-  "msgLogout": "Logout",
-  "@msgLogout": {
-    "description": "App interface text; do not translate saved user content. English: Logout"
   },
   "msgManageFolderMembers": "Manage folder members",
   "@msgManageFolderMembers": {
@@ -595,10 +559,6 @@
   "msgOpenRestoredWallet": "Open restored wallet",
   "@msgOpenRestoredWallet": {
     "description": "App interface text; do not translate saved user content. English: Open restored wallet"
-  },
-  "msgOpenSignInOptions": "Open sign-in options",
-  "@msgOpenSignInOptions": {
-    "description": "App interface text; do not translate saved user content. English: Open sign-in options"
   },
   "msgOpenWallet": "Open wallet",
   "@msgOpenWallet": {
@@ -800,10 +760,6 @@
   "@msgSaveReminder": {
     "description": "App interface text; do not translate saved user content. English: Save reminder"
   },
-  "msgSaveToCloud": "Save to cloud",
-  "@msgSaveToCloud": {
-    "description": "App interface text; do not translate saved user content. English: Save to cloud"
-  },
   "msgSaveToFile": "Save to file",
   "@msgSaveToFile": {
     "description": "App interface text; do not translate saved user content. English: Save to file"
@@ -884,18 +840,6 @@
   "@msgShowDocumentTypes": {
     "description": "App interface text; do not translate saved user content. English: Show document types"
   },
-  "msgSignIn": "Sign in",
-  "@msgSignIn": {
-    "description": "App interface text; do not translate saved user content. English: Sign in"
-  },
-  "msgSignOut": "Sign out",
-  "@msgSignOut": {
-    "description": "App interface text; do not translate saved user content. English: Sign out"
-  },
-  "msgSignOutOfAccount": "Sign out of account",
-  "@msgSignOutOfAccount": {
-    "description": "App interface text; do not translate saved user content. English: Sign out of account"
-  },
   "msgSimulatedAuthenticationForFictionalDataNoBiometricOrDevice": "Simulated authentication for fictional data. No biometric or device credential is checked.",
   "@msgSimulatedAuthenticationForFictionalDataNoBiometricOrDevice": {
     "description": "App interface text; do not translate saved user content. English: Simulated authentication for fictional data. No biometric or device credential is checked."
@@ -903,10 +847,6 @@
   "msgSkip": "Skip",
   "@msgSkip": {
     "description": "App interface text; do not translate saved user content. English: Skip"
-  },
-  "msgSkipLogin": "Skip login",
-  "@msgSkipLogin": {
-    "description": "App interface text; do not translate saved user content. English: Skip login"
   },
   "msgSortDocuments": "Sort documents",
   "@msgSortDocuments": {
@@ -951,10 +891,6 @@
   "msgThisIsAPreviewNothingYouEnterWillBe": "This is a preview. Nothing you enter will be saved.",
   "@msgThisIsAPreviewNothingYouEnterWillBe": {
     "description": "App interface text; do not translate saved user content. English: This is a preview. Nothing you enter will be saved."
-  },
-  "msgThisOpensAFictionalProfileNoGoogleOrApple": "This opens a fictional profile. No Google or Apple account is contacted or signed in.",
-  "@msgThisOpensAFictionalProfileNoGoogleOrApple": {
-    "description": "App interface text; do not translate saved user content. English: This opens a fictional profile. No Google or Apple account is contacted or signed in."
   },
   "msgThisSavesADecryptedCopyOutsideDocSafeOtherApps": "This saves a decrypted copy outside DocSafe. Other apps may be able to read it.",
   "@msgThisSavesADecryptedCopyOutsideDocSafeOtherApps": {
@@ -1360,10 +1296,6 @@
   "@msgSetUpYourRecoveryKey": {
     "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
   },
-  "msgSignInIsComingLater": "Sign-in is coming later",
-  "@msgSignInIsComingLater": {
-    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
-  },
   "msgSort": "Sort",
   "@msgSort": {
     "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
@@ -1730,5 +1662,271 @@
   "msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying": "Changes not saved. Return to the trip to check before retrying.",
   "@msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying": {
     "description": "App-owned planning/reminder interface. Never translate saved task titles or trip/member names."
+  },
+  "msgActionCancelled": "Action cancelled.",
+  "@msgActionCancelled": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgBackupDidNotFinishYourWalletHasBeenKept": "Backup did not finish. Your wallet has been kept.",
+  "@msgBackupDidNotFinishYourWalletHasBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgBackupPreparationNeedsReviewYourWalletHasBeenKept": "Backup preparation needs review. Your wallet has been kept.",
+  "@msgBackupPreparationNeedsReviewYourWalletHasBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgBackupRestoredIntoASeparateWallet": "Backup restored into a separate wallet.",
+  "@msgBackupRestoredIntoASeparateWallet": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgChangesWereNotConfirmedReopenTheProfileBeforeRetrying": "Changes were not confirmed. Reopen the profile before retrying.",
+  "@msgChangesWereNotConfirmedReopenTheProfileBeforeRetrying": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgChooseALaterDateOrLessAdvanceNotice": "Choose a later date or less advance notice.",
+  "@msgChooseALaterDateOrLessAdvanceNotice": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCleanupCouldNotFinishRetryBeforeLeaving": "Cleanup could not finish. Retry before leaving.",
+  "@msgCleanupCouldNotFinishRetryBeforeLeaving": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCleanupFinishedCheckYourSavedKey": "Cleanup finished. Check your saved key.",
+  "@msgCleanupFinishedCheckYourSavedKey": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCleanupFinishedKeepTheSelectedBackupFile": "Cleanup finished. Keep the selected backup file.",
+  "@msgCleanupFinishedKeepTheSelectedBackupFile": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCleanupFinishedKeepYourOriginalFiles": "Cleanup finished. Keep your original files.",
+  "@msgCleanupFinishedKeepYourOriginalFiles": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCleanupNeedsAnotherTryYourFilesHaveBeenKept": "Cleanup needs another try. Your files have been kept.",
+  "@msgCleanupNeedsAnotherTryYourFilesHaveBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCleanupNeedsAnotherTryYourWalletHasBeenKept": "Cleanup needs another try. Your wallet has been kept.",
+  "@msgCleanupNeedsAnotherTryYourWalletHasBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCouldNotDeleteReturnAndReopenTheTrip": "Could not delete. Return and reopen the trip.",
+  "@msgCouldNotDeleteReturnAndReopenTheTrip": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCouldNotOpenItYourRestoredWalletHasBeenKept": "Could not open it. Your restored wallet has been kept.",
+  "@msgCouldNotOpenItYourRestoredWalletHasBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgCouldNotSaveChangesYourSavedTripIsUnchangedOrNeedsReopeningToCheck": "Could not save changes. Your saved trip is unchanged or needs reopening to check.",
+  "@msgCouldNotSaveChangesYourSavedTripIsUnchangedOrNeedsReopeningToCheck": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgDocSafeGeneratedDataOnly": "DocSafe · generated data only",
+  "@msgDocSafeGeneratedDataOnly": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgEncryptedBackupSavedAndChecked": "Encrypted backup saved and checked.",
+  "@msgEncryptedBackupSavedAndChecked": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgEncryptedBackupSavedAndCheckedBackupHistoryCouldNotBeUpdated": "Encrypted backup saved and checked. Backup history could not be updated.",
+  "@msgEncryptedBackupSavedAndCheckedBackupHistoryCouldNotBeUpdated": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgEnterYourFullNameUpTo120Characters": "Enter your full name, up to 120 characters.",
+  "@msgEnterYourFullNameUpTo120Characters": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgEnterYourFullName": "Enter your full name.",
+  "@msgEnterYourFullName": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgKeySetupCancelled": "Key setup cancelled.",
+  "@msgKeySetupCancelled": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgKeySetupDidNotFinishYourExistingWalletHasBeenKept": "Key setup did not finish. Your existing wallet has been kept.",
+  "@msgKeySetupDidNotFinishYourExistingWalletHasBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgMemberChangesWereNotConfirmedReopenTheProfileToCheckBeforeRetrying": "Member changes were not confirmed. Reopen the profile to check before retrying.",
+  "@msgMemberChangesWereNotConfirmedReopenTheProfileToCheckBeforeRetrying": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgMemberIsSavedThePhotoWasNotConfirmedReopenTheProfileToCheckIt": "Member is saved. The photo was not confirmed; reopen the profile to check it.",
+  "@msgMemberIsSavedThePhotoWasNotConfirmedReopenTheProfileToCheckIt": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgPhoneNotificationsAreUnavailableOrBlockedInAppRemindersRemainAvailable": "Phone notifications are unavailable or blocked. In-app reminders remain available.",
+  "@msgPhoneNotificationsAreUnavailableOrBlockedInAppRemindersRemainAvailable": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgPrivateReminders": "Private reminders",
+  "@msgPrivateReminders": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgProfileChangesAreNotReadyTryAgainAfterTheyFinish": "Profile changes are not ready. Try again after they finish.",
+  "@msgProfileChangesAreNotReadyTryAgainAfterTheyFinish": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgProtectTestVault": "Protect test vault",
+  "@msgProtectTestVault": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRecoveryDidNotFinishCheckYourSavedKey": "Recovery did not finish. Check your saved key.",
+  "@msgRecoveryDidNotFinishCheckYourSavedKey": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRecoveryDidNotFinishYourExistingFilesHaveBeenKept": "Recovery did not finish. Your existing files have been kept.",
+  "@msgRecoveryDidNotFinishYourExistingFilesHaveBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRecoveryKeySavedAndChecked": "Recovery key saved and checked.",
+  "@msgRecoveryKeySavedAndChecked": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRecoveryNeedsACheckYourExistingFilesHaveBeenKept": "Recovery needs a check. Your existing files have been kept.",
+  "@msgRecoveryNeedsACheckYourExistingFilesHaveBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRemovalWasNotConfirmedReopenTheProfileToCheckBeforeRetrying": "Removal was not confirmed. Reopen the profile to check before retrying.",
+  "@msgRemovalWasNotConfirmedReopenTheProfileToCheckBeforeRetrying": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRestoreDidNotFinishCheckYourKeyAndBackup": "Restore did not finish. Check your key and backup.",
+  "@msgRestoreDidNotFinishCheckYourKeyAndBackup": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRestoreDidNotFinishYourExistingFilesHaveBeenKept": "Restore did not finish. Your existing files have been kept.",
+  "@msgRestoreDidNotFinishYourExistingFilesHaveBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgRestoreNeedsACheckYourExistingFilesHaveBeenKept": "Restore needs a check. Your existing files have been kept.",
+  "@msgRestoreNeedsACheckYourExistingFilesHaveBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgReturningToYourProfile": "Returning to your profile…",
+  "@msgReturningToYourProfile": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSavingCancelledAPreparedBackupRemainsOnThisPhone": "Saving cancelled. A prepared backup remains on this phone.",
+  "@msgSavingCancelledAPreparedBackupRemainsOnThisPhone": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSavingDidNotFinishKeepTheSelectedFileUntilItIsChecked": "Saving did not finish. Keep the selected file until it is checked.",
+  "@msgSavingDidNotFinishKeepTheSelectedFileUntilItIsChecked": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSetupMayHaveFinishedCheckYourSavedKeyBeforeCreatingAnother": "Setup may have finished. Check your saved key before creating another.",
+  "@msgSetupMayHaveFinishedCheckYourSavedKeyBeforeCreatingAnother": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgTheFileWasCheckedCleanupNeedsAnotherTry": "The file was checked. Cleanup needs another try.",
+  "@msgTheFileWasCheckedCleanupNeedsAnotherTry": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgThePhotoUpdateWasNotConfirmedReopenTheProfileToCheckIt": "The photo update was not confirmed. Reopen the profile to check it.",
+  "@msgThePhotoUpdateWasNotConfirmedReopenTheProfileToCheckIt": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgThisCouldNotFinishYourExistingWalletHasBeenKept": "This could not finish. Your existing wallet has been kept.",
+  "@msgThisCouldNotFinishYourExistingWalletHasBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgThisKeyOpensYourWallet": "This key opens your wallet.",
+  "@msgThisKeyOpensYourWallet": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgThisMemberHasLinkedDocumentsOrTripsReassignThemBeforeRemovingTheMember": "This member has linked documents or trips. Reassign them before removing the member.",
+  "@msgThisMemberHasLinkedDocumentsOrTripsReassignThemBeforeRemovingTheMember": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgThisWalletNeedsAStorageUpdateKeepYourOriginalFilesAndRecoveryKey": "This wallet needs a storage update. Keep your original files and recovery key.",
+  "@msgThisWalletNeedsAStorageUpdateKeepYourOriginalFilesAndRecoveryKey": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgUnlockTestVault": "Unlock test vault",
+  "@msgUnlockTestVault": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgWalletCouldNotBeUnlockedYourSavedDataHasBeenKept": "Wallet could not be unlocked. Your saved data has been kept.",
+  "@msgWalletCouldNotBeUnlockedYourSavedDataHasBeenKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgWalletIsStillLocked": "Wallet is still locked.",
+  "@msgWalletIsStillLocked": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgWalletRecoveredSeparatelyYourExistingFilesWereKept": "Wallet recovered separately. Your existing files were kept.",
+  "@msgWalletRecoveredSeparatelyYourExistingFilesWereKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgWalletSetupCleanupIsStillPendingYourFilesWereKept": "Wallet setup cleanup is still pending. Your files were kept.",
+  "@msgWalletSetupCleanupIsStillPendingYourFilesWereKept": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgYouHaveAPrivateReminderOpenDocSafeToReviewIt": "You have a private reminder. Open DocSafe to review it.",
+  "@msgYouHaveAPrivateReminderOpenDocSafeToReviewIt": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgYourLastNameChangeWasNotSavedCheckItAndTryAgain": "Your last name change was not saved. Check it and try again.",
+  "@msgYourLastNameChangeWasNotSavedCheckItAndTryAgain": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgDocuments": "Documents",
+  "@msgDocuments": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSearchDocuments": "Search documents",
+  "@msgSearchDocuments": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSearchMembers": "Search members",
+  "@msgSearchMembers": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgSearchTrips": "Search trips",
+  "@msgSearchTrips": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "msgTrips": "Trips",
+  "@msgTrips": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
+  },
+  "passwordBackup01": "Enter your backup password.",
+  "passwordBackup02": "Use at least 15 characters. Shorten very long passwords.",
+  "passwordBackup03": "Protect your backup",
+  "passwordBackup04": "Open your backup",
+  "passwordBackup05": "Password hint from this backup",
+  "passwordBackup06": "Backup password",
+  "passwordBackup07": "Hide password",
+  "passwordBackup08": "Show password",
+  "passwordBackup09": "Confirm backup password",
+  "passwordBackup10": "Password hint (optional)",
+  "passwordBackup11": "Shorten your password hint.",
+  "passwordBackup12": "The hint must not contain your password.",
+  "passwordBackup13": "Anyone with the backup can read its hint. Avoid sensitive information.",
+  "passwordBackup14": "Keep your backup password safe. DocSafe cannot reset it.",
+  "passwordBackup15": "Passwords do not match.",
+  "passwordFlow01": "Password setup may have finished. Check before changing it.",
+  "passwordFlow02": "Password",
+  "passwordFlow03": "Set backup password",
+  "passwordFlow04": "Backup password saved and checked.",
+  "passwordFlow05": "Older backups",
+  "passwordFlow06": "Older backups need their original key file. A new password will not open them.",
+  "passwordFlow07": "Restore an older backup",
+  "passwordFlow08": "Save an encrypted backup with a password. Copy it to another safe location and keep the original.",
+  "passwordFlow09": "Password incorrect, or this backup cannot be opened.",
+  "passwordFlow10": "Existing backups keep their original password.",
+  "passwordFlow11": "Backup location",
+  "passwordFlow12": "Selected backup location",
+  "passwordFlow13": "About backup location",
+  "passwordFlow14": "Android supplies this location. Some providers show a storage identifier instead of a complete folder path.",
+  "passwordFlow15": "Copy this encrypted file to another safe location. Keep the original until you verify the copy.",
+  "msgClose": "Close",
+  "@msgClose": {
+    "description": "App-owned interface text. Never apply to saved names, identifiers, custom types or file contents."
   }
 }

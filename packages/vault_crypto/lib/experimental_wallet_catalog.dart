@@ -402,7 +402,7 @@ final class ExperimentalWalletCatalogSession {
   );
   static const maxPlaintextBytes = 65536, maxDocuments = 128, maxAssets = 512;
   static const headBytes = 129;
-  static const maximumCatalogVersion = 9;
+  static const maximumCatalogVersion = 10;
   final SodiumSumo _sodium;
   final Uint8List _vault;
   final SecureKey _catalogKey, _headKey;
@@ -606,6 +606,7 @@ final class ExperimentalWalletCatalogSession {
         ? 1
         : 2;
     final updatedDates = documents.any((doc) => doc.updatedAtUtc != null);
+    final passwordBackups = recovery?.hasPasswordBackups ?? false;
     final privatePreferences = household?.profile.preferences != null;
     final contextualReminders =
         household?.profile.preferences?.expiryReminders.any(
@@ -626,8 +627,10 @@ final class ExperimentalWalletCatalogSession {
     final planning =
         (tripMetadata?.trips.any((trip) => trip.hasPlanning) ?? false) ||
         contextualReminders;
-    final datedLayout = updatedDates || privatePreferences || planning;
+    final datedLayout =
+        updatedDates || privatePreferences || planning || passwordBackups;
     final extended =
+        passwordBackups ||
         planning ||
         privatePreferences ||
         updatedDates ||
@@ -709,7 +712,9 @@ final class ExperimentalWalletCatalogSession {
           0x53,
           0x57,
           0x43,
-          planning
+          passwordBackups
+              ? 10
+              : planning
               ? 9
               : privatePreferences
               ? 8
@@ -1083,6 +1088,11 @@ final class ExperimentalWalletCatalogSession {
         );
       }
       if (!reader.done) throw const FormatException('Trailing catalog fields');
+      if ((recovery?.hasPasswordBackups ?? false) != (version == 10)) {
+        throw const FormatException(
+          'Password recovery catalog version mismatch',
+        );
+      }
       if (baseVersion >= 4 &&
           parent == null &&
           (documents.isNotEmpty ||

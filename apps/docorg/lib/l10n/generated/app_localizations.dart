@@ -5,9 +5,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_as.dart';
+import 'app_localizations_bn.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_gu.dart';
 import 'app_localizations_hi.dart';
+import 'app_localizations_kn.dart';
 import 'app_localizations_ml.dart';
+import 'app_localizations_ta.dart';
+import 'app_localizations_ur.dart';
 
 // ignore_for_file: type=lint
 
@@ -95,9 +101,15 @@ abstract class AppLocalizations {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
+    Locale('as'),
+    Locale('bn'),
     Locale('en'),
+    Locale('gu'),
     Locale('hi'),
+    Locale('kn'),
     Locale('ml'),
+    Locale('ta'),
+    Locale('ur'),
   ];
 
   /// App interface text; do not translate saved user content. English: A fictional example to explore the layout.
@@ -117,12 +129,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account'**
   String get msgAccount;
-
-  /// App interface text; do not translate saved user content. English: Account sign-in is awaiting provider configuration.
-  ///
-  /// In en, this message translates to:
-  /// **'Account sign-in is awaiting provider configuration.'**
-  String get msgAccountSignInIsAwaitingProviderConfiguration;
 
   /// App interface text; do not translate saved user content. English: Add
   ///
@@ -195,12 +201,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All types'**
   String get msgAllTypes;
-
-  /// App interface text; do not translate saved user content. English: Apple sign-in coming later
-  ///
-  /// In en, this message translates to:
-  /// **'Apple sign-in coming later'**
-  String get msgAppleSignInComingLater;
 
   /// App interface text; do not translate saved user content. English: Available after a document is uploaded.
   ///
@@ -346,18 +346,6 @@ abstract class AppLocalizations {
   /// **'Close photo preview'**
   String get msgClosePhotoPreview;
 
-  /// App interface text; do not translate saved user content. English: Cloud
-  ///
-  /// In en, this message translates to:
-  /// **'Cloud'**
-  String get msgCloud;
-
-  /// App interface text; do not translate saved user content. English: Cloud save coming later
-  ///
-  /// In en, this message translates to:
-  /// **'Cloud save coming later'**
-  String get msgCloudSaveComingLater;
-
   /// App interface text; do not translate saved user content. English: Collection
   ///
   /// In en, this message translates to:
@@ -369,18 +357,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue'**
   String get msgContinue;
-
-  /// App interface text; do not translate saved user content. English: Continue with Apple
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with Apple'**
-  String get msgContinueWithApple;
-
-  /// App interface text; do not translate saved user content. English: Continue with Google
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with Google'**
-  String get msgContinueWithGoogle;
 
   /// App interface text; do not translate saved user content. English: Copy
   ///
@@ -501,12 +477,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get msgDiscard;
-
-  /// App interface text; do not translate saved user content. English: Discard unsaved changes and sign out?
-  ///
-  /// In en, this message translates to:
-  /// **'Discard unsaved changes and sign out?'**
-  String get msgDiscardUnsavedChangesAndSignOut;
 
   /// App interface text; do not translate saved user content. English: Discard unsaved changes?
   ///
@@ -724,12 +694,6 @@ abstract class AppLocalizations {
   /// **'Full number unavailable in preview'**
   String get msgFullNumberUnavailableInPreview;
 
-  /// App interface text; do not translate saved user content. English: Google sign-in coming later
-  ///
-  /// In en, this message translates to:
-  /// **'Google sign-in coming later'**
-  String get msgGoogleSignInComingLater;
-
   /// App interface text; do not translate saved user content. English: In-app reminders
   ///
   /// In en, this message translates to:
@@ -807,12 +771,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Later'**
   String get msgLater;
-
-  /// App interface text; do not translate saved user content. English: Logout
-  ///
-  /// In en, this message translates to:
-  /// **'Logout'**
-  String get msgLogout;
 
   /// App interface text; do not translate saved user content. English: Manage folder members
   ///
@@ -993,12 +951,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open restored wallet'**
   String get msgOpenRestoredWallet;
-
-  /// App interface text; do not translate saved user content. English: Open sign-in options
-  ///
-  /// In en, this message translates to:
-  /// **'Open sign-in options'**
-  String get msgOpenSignInOptions;
 
   /// App interface text; do not translate saved user content. English: Open wallet
   ///
@@ -1300,12 +1252,6 @@ abstract class AppLocalizations {
   /// **'Save reminder'**
   String get msgSaveReminder;
 
-  /// App interface text; do not translate saved user content. English: Save to cloud
-  ///
-  /// In en, this message translates to:
-  /// **'Save to cloud'**
-  String get msgSaveToCloud;
-
   /// App interface text; do not translate saved user content. English: Save to file
   ///
   /// In en, this message translates to:
@@ -1426,24 +1372,6 @@ abstract class AppLocalizations {
   /// **'Show document types'**
   String get msgShowDocumentTypes;
 
-  /// App interface text; do not translate saved user content. English: Sign in
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in'**
-  String get msgSignIn;
-
-  /// App interface text; do not translate saved user content. English: Sign out
-  ///
-  /// In en, this message translates to:
-  /// **'Sign out'**
-  String get msgSignOut;
-
-  /// App interface text; do not translate saved user content. English: Sign out of account
-  ///
-  /// In en, this message translates to:
-  /// **'Sign out of account'**
-  String get msgSignOutOfAccount;
-
   /// App interface text; do not translate saved user content. English: Simulated authentication for fictional data. No biometric or device credential is checked.
   ///
   /// In en, this message translates to:
@@ -1455,12 +1383,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skip'**
   String get msgSkip;
-
-  /// App interface text; do not translate saved user content. English: Skip login
-  ///
-  /// In en, this message translates to:
-  /// **'Skip login'**
-  String get msgSkipLogin;
 
   /// App interface text; do not translate saved user content. English: Sort documents
   ///
@@ -1527,12 +1449,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is a preview. Nothing you enter will be saved.'**
   String get msgThisIsAPreviewNothingYouEnterWillBe;
-
-  /// App interface text; do not translate saved user content. English: This opens a fictional profile. No Google or Apple account is contacted or signed in.
-  ///
-  /// In en, this message translates to:
-  /// **'This opens a fictional profile. No Google or Apple account is contacted or signed in.'**
-  String get msgThisOpensAFictionalProfileNoGoogleOrApple;
 
   /// App interface text; do not translate saved user content. English: This saves a decrypted copy outside DocSafe. Other apps may be able to read it.
   ///
@@ -2152,12 +2068,6 @@ abstract class AppLocalizations {
   /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
   ///
   /// In en, this message translates to:
-  /// **'Sign-in is coming later'**
-  String get msgSignInIsComingLater;
-
-  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
-  ///
-  /// In en, this message translates to:
   /// **'Sort'**
   String get msgSort;
 
@@ -2649,6 +2559,545 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changes not saved. Return to the trip to check before retrying.'**
   String get msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Action cancelled.'**
+  String get msgActionCancelled;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup did not finish. Your wallet has been kept.'**
+  String get msgBackupDidNotFinishYourWalletHasBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup preparation needs review. Your wallet has been kept.'**
+  String get msgBackupPreparationNeedsReviewYourWalletHasBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored into a separate wallet.'**
+  String get msgBackupRestoredIntoASeparateWallet;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes were not confirmed. Reopen the profile before retrying.'**
+  String get msgChangesWereNotConfirmedReopenTheProfileBeforeRetrying;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a later date or less advance notice.'**
+  String get msgChooseALaterDateOrLessAdvanceNotice;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup could not finish. Retry before leaving.'**
+  String get msgCleanupCouldNotFinishRetryBeforeLeaving;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup finished. Check your saved key.'**
+  String get msgCleanupFinishedCheckYourSavedKey;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup finished. Keep the selected backup file.'**
+  String get msgCleanupFinishedKeepTheSelectedBackupFile;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup finished. Keep your original files.'**
+  String get msgCleanupFinishedKeepYourOriginalFiles;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup needs another try. Your files have been kept.'**
+  String get msgCleanupNeedsAnotherTryYourFilesHaveBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup needs another try. Your wallet has been kept.'**
+  String get msgCleanupNeedsAnotherTryYourWalletHasBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete. Return and reopen the trip.'**
+  String get msgCouldNotDeleteReturnAndReopenTheTrip;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open it. Your restored wallet has been kept.'**
+  String get msgCouldNotOpenItYourRestoredWalletHasBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save changes. Your saved trip is unchanged or needs reopening to check.'**
+  String
+  get msgCouldNotSaveChangesYourSavedTripIsUnchangedOrNeedsReopeningToCheck;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'DocSafe · generated data only'**
+  String get msgDocSafeGeneratedDataOnly;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup saved and checked.'**
+  String get msgEncryptedBackupSavedAndChecked;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup saved and checked. Backup history could not be updated.'**
+  String get msgEncryptedBackupSavedAndCheckedBackupHistoryCouldNotBeUpdated;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name, up to 120 characters.'**
+  String get msgEnterYourFullNameUpTo120Characters;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name.'**
+  String get msgEnterYourFullName;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Key setup cancelled.'**
+  String get msgKeySetupCancelled;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Key setup did not finish. Your existing wallet has been kept.'**
+  String get msgKeySetupDidNotFinishYourExistingWalletHasBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Member changes were not confirmed. Reopen the profile to check before retrying.'**
+  String
+  get msgMemberChangesWereNotConfirmedReopenTheProfileToCheckBeforeRetrying;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Member is saved. The photo was not confirmed; reopen the profile to check it.'**
+  String get msgMemberIsSavedThePhotoWasNotConfirmedReopenTheProfileToCheckIt;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone notifications are unavailable or blocked. In-app reminders remain available.'**
+  String
+  get msgPhoneNotificationsAreUnavailableOrBlockedInAppRemindersRemainAvailable;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Private reminders'**
+  String get msgPrivateReminders;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile changes are not ready. Try again after they finish.'**
+  String get msgProfileChangesAreNotReadyTryAgainAfterTheyFinish;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect test vault'**
+  String get msgProtectTestVault;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery did not finish. Check your saved key.'**
+  String get msgRecoveryDidNotFinishCheckYourSavedKey;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery did not finish. Your existing files have been kept.'**
+  String get msgRecoveryDidNotFinishYourExistingFilesHaveBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery key saved and checked.'**
+  String get msgRecoveryKeySavedAndChecked;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery needs a check. Your existing files have been kept.'**
+  String get msgRecoveryNeedsACheckYourExistingFilesHaveBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Removal was not confirmed. Reopen the profile to check before retrying.'**
+  String get msgRemovalWasNotConfirmedReopenTheProfileToCheckBeforeRetrying;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore did not finish. Check your key and backup.'**
+  String get msgRestoreDidNotFinishCheckYourKeyAndBackup;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore did not finish. Your existing files have been kept.'**
+  String get msgRestoreDidNotFinishYourExistingFilesHaveBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore needs a check. Your existing files have been kept.'**
+  String get msgRestoreNeedsACheckYourExistingFilesHaveBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Returning to your profile…'**
+  String get msgReturningToYourProfile;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving cancelled. A prepared backup remains on this phone.'**
+  String get msgSavingCancelledAPreparedBackupRemainsOnThisPhone;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving did not finish. Keep the selected file until it is checked.'**
+  String get msgSavingDidNotFinishKeepTheSelectedFileUntilItIsChecked;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup may have finished. Check your saved key before creating another.'**
+  String get msgSetupMayHaveFinishedCheckYourSavedKeyBeforeCreatingAnother;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'The file was checked. Cleanup needs another try.'**
+  String get msgTheFileWasCheckedCleanupNeedsAnotherTry;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo update was not confirmed. Reopen the profile to check it.'**
+  String get msgThePhotoUpdateWasNotConfirmedReopenTheProfileToCheckIt;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'This could not finish. Your existing wallet has been kept.'**
+  String get msgThisCouldNotFinishYourExistingWalletHasBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'This key opens your wallet.'**
+  String get msgThisKeyOpensYourWallet;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'This member has linked documents or trips. Reassign them before removing the member.'**
+  String
+  get msgThisMemberHasLinkedDocumentsOrTripsReassignThemBeforeRemovingTheMember;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet needs a storage update. Keep your original files and recovery key.'**
+  String
+  get msgThisWalletNeedsAStorageUpdateKeepYourOriginalFilesAndRecoveryKey;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock test vault'**
+  String get msgUnlockTestVault;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet could not be unlocked. Your saved data has been kept.'**
+  String get msgWalletCouldNotBeUnlockedYourSavedDataHasBeenKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet is still locked.'**
+  String get msgWalletIsStillLocked;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet recovered separately. Your existing files were kept.'**
+  String get msgWalletRecoveredSeparatelyYourExistingFilesWereKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet setup cleanup is still pending. Your files were kept.'**
+  String get msgWalletSetupCleanupIsStillPendingYourFilesWereKept;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a private reminder. Open DocSafe to review it.'**
+  String get msgYouHaveAPrivateReminderOpenDocSafeToReviewIt;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last name change was not saved. Check it and try again.'**
+  String get msgYourLastNameChangeWasNotSavedCheckItAndTryAgain;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get msgDocuments;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Search documents'**
+  String get msgSearchDocuments;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Search members'**
+  String get msgSearchMembers;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Search trips'**
+  String get msgSearchTrips;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips'**
+  String get msgTrips;
+
+  /// No description provided for @passwordBackup01.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your backup password.'**
+  String get passwordBackup01;
+
+  /// No description provided for @passwordBackup02.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 15 characters. Shorten very long passwords.'**
+  String get passwordBackup02;
+
+  /// No description provided for @passwordBackup03.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect your backup'**
+  String get passwordBackup03;
+
+  /// No description provided for @passwordBackup04.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your backup'**
+  String get passwordBackup04;
+
+  /// No description provided for @passwordBackup05.
+  ///
+  /// In en, this message translates to:
+  /// **'Password hint from this backup'**
+  String get passwordBackup05;
+
+  /// No description provided for @passwordBackup06.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup password'**
+  String get passwordBackup06;
+
+  /// No description provided for @passwordBackup07.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get passwordBackup07;
+
+  /// No description provided for @passwordBackup08.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get passwordBackup08;
+
+  /// No description provided for @passwordBackup09.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm backup password'**
+  String get passwordBackup09;
+
+  /// No description provided for @passwordBackup10.
+  ///
+  /// In en, this message translates to:
+  /// **'Password hint (optional)'**
+  String get passwordBackup10;
+
+  /// No description provided for @passwordBackup11.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorten your password hint.'**
+  String get passwordBackup11;
+
+  /// No description provided for @passwordBackup12.
+  ///
+  /// In en, this message translates to:
+  /// **'The hint must not contain your password.'**
+  String get passwordBackup12;
+
+  /// No description provided for @passwordBackup13.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the backup can read its hint. Avoid sensitive information.'**
+  String get passwordBackup13;
+
+  /// No description provided for @passwordBackup14.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your backup password safe. DocSafe cannot reset it.'**
+  String get passwordBackup14;
+
+  /// No description provided for @passwordBackup15.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match.'**
+  String get passwordBackup15;
+
+  /// No description provided for @passwordFlow01.
+  ///
+  /// In en, this message translates to:
+  /// **'Password setup may have finished. Check before changing it.'**
+  String get passwordFlow01;
+
+  /// No description provided for @passwordFlow02.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordFlow02;
+
+  /// No description provided for @passwordFlow03.
+  ///
+  /// In en, this message translates to:
+  /// **'Set backup password'**
+  String get passwordFlow03;
+
+  /// No description provided for @passwordFlow04.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup password saved and checked.'**
+  String get passwordFlow04;
+
+  /// No description provided for @passwordFlow05.
+  ///
+  /// In en, this message translates to:
+  /// **'Older backups'**
+  String get passwordFlow05;
+
+  /// No description provided for @passwordFlow06.
+  ///
+  /// In en, this message translates to:
+  /// **'Older backups need their original key file. A new password will not open them.'**
+  String get passwordFlow06;
+
+  /// No description provided for @passwordFlow07.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore an older backup'**
+  String get passwordFlow07;
+
+  /// No description provided for @passwordFlow08.
+  ///
+  /// In en, this message translates to:
+  /// **'Save an encrypted backup with a password. Copy it to another safe location and keep the original.'**
+  String get passwordFlow08;
+
+  /// No description provided for @passwordFlow09.
+  ///
+  /// In en, this message translates to:
+  /// **'Password incorrect, or this backup cannot be opened.'**
+  String get passwordFlow09;
+
+  /// No description provided for @passwordFlow10.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing backups keep their original password.'**
+  String get passwordFlow10;
+
+  /// No description provided for @passwordFlow11.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup location'**
+  String get passwordFlow11;
+
+  /// No description provided for @passwordFlow12.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected backup location'**
+  String get passwordFlow12;
+
+  /// No description provided for @passwordFlow13.
+  ///
+  /// In en, this message translates to:
+  /// **'About backup location'**
+  String get passwordFlow13;
+
+  /// No description provided for @passwordFlow14.
+  ///
+  /// In en, this message translates to:
+  /// **'Android supplies this location. Some providers show a storage identifier instead of a complete folder path.'**
+  String get passwordFlow14;
+
+  /// No description provided for @passwordFlow15.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy this encrypted file to another safe location. Keep the original until you verify the copy.'**
+  String get passwordFlow15;
+
+  /// App-owned interface text. Never apply to saved names, identifiers, custom types or file contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get msgClose;
 }
 
 class _AppLocalizationsDelegate
@@ -2661,8 +3110,17 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'hi', 'ml'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'as',
+    'bn',
+    'en',
+    'gu',
+    'hi',
+    'kn',
+    'ml',
+    'ta',
+    'ur',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -2671,12 +3129,24 @@ class _AppLocalizationsDelegate
 AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'as':
+      return AppLocalizationsAs();
+    case 'bn':
+      return AppLocalizationsBn();
     case 'en':
       return AppLocalizationsEn();
+    case 'gu':
+      return AppLocalizationsGu();
     case 'hi':
       return AppLocalizationsHi();
+    case 'kn':
+      return AppLocalizationsKn();
     case 'ml':
       return AppLocalizationsMl();
+    case 'ta':
+      return AppLocalizationsTa();
+    case 'ur':
+      return AppLocalizationsUr();
   }
 
   throw FlutterError(

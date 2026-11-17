@@ -21,10 +21,6 @@ class AppLocalizationsMl extends AppLocalizations {
   String get msgAccount => 'അക്കൗണ്ട്';
 
   @override
-  String get msgAccountSignInIsAwaitingProviderConfiguration =>
-      'അക്കൗണ്ടിൽ പ്രവേശിക്കാനുള്ള സേവന സജ്ജീകരണം പൂർത്തിയായിട്ടില്ല.';
-
-  @override
   String get msgAdd => 'ചേർക്കുക';
 
   @override
@@ -61,10 +57,6 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get msgAllTypes => 'എല്ലാ തരങ്ങളും';
-
-  @override
-  String get msgAppleSignInComingLater =>
-      'Apple വഴി പ്രവേശിക്കുന്ന സൗകര്യം പിന്നീട് വരും';
 
   @override
   String get msgAvailableAfterADocumentIsUploaded =>
@@ -142,23 +134,10 @@ class AppLocalizationsMl extends AppLocalizations {
   String get msgClosePhotoPreview => 'ഫോട്ടോയുടെ മുൻകാഴ്ച അടയ്ക്കുക';
 
   @override
-  String get msgCloud => 'ക്ലൗഡ്';
-
-  @override
-  String get msgCloudSaveComingLater =>
-      'ക്ലൗഡിൽ സേവ് ചെയ്യുന്ന സൗകര്യം പിന്നീട് വരും';
-
-  @override
   String get msgCollection => 'ശേഖരം';
 
   @override
   String get msgContinue => 'തുടരുക';
-
-  @override
-  String get msgContinueWithApple => 'Apple വഴി തുടരുക';
-
-  @override
-  String get msgContinueWithGoogle => 'Google വഴി തുടരുക';
 
   @override
   String get msgCopy => 'പകർത്തുക';
@@ -222,10 +201,6 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get msgDiscard => 'ഉപേക്ഷിക്കുക';
-
-  @override
-  String get msgDiscardUnsavedChangesAndSignOut =>
-      'സേവ് ചെയ്യാത്ത മാറ്റങ്ങൾ ഉപേക്ഷിച്ച് സൈൻ ഔട്ട് ചെയ്യണോ?';
 
   @override
   String get msgDiscardUnsavedChanges =>
@@ -344,10 +319,6 @@ class AppLocalizationsMl extends AppLocalizations {
       'മുൻകാഴ്ചയിൽ പൂർണ്ണ നമ്പർ ലഭ്യമല്ല';
 
   @override
-  String get msgGoogleSignInComingLater =>
-      'Google വഴി പ്രവേശിക്കുന്ന സൗകര്യം പിന്നീട് വരും';
-
-  @override
   String get msgInAppReminders => 'ആപ്പിലെ ഓർമ്മപ്പെടുത്തലുകൾ';
 
   @override
@@ -388,9 +359,6 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get msgLater => 'പിന്നീട്';
-
-  @override
-  String get msgLogout => 'ലോഗ് ഔട്ട്';
 
   @override
   String get msgManageFolderMembers => 'ഫോൾഡറിലെ അംഗങ്ങളെ മാറ്റുക';
@@ -484,9 +452,6 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get msgOpenRestoredWallet => 'പുനഃസ്ഥാപിച്ച വാലറ്റ് തുറക്കുക';
-
-  @override
-  String get msgOpenSignInOptions => 'സൈൻ ഇൻ ഓപ്ഷനുകൾ തുറക്കുക';
 
   @override
   String get msgOpenWallet => 'വാലറ്റ് തുറക്കുക';
@@ -648,9 +613,6 @@ class AppLocalizationsMl extends AppLocalizations {
   String get msgSaveReminder => 'ഓർമ്മപ്പെടുത്തൽ സേവ് ചെയ്യുക';
 
   @override
-  String get msgSaveToCloud => 'ക്ലൗഡിൽ സേവ് ചെയ്യുക';
-
-  @override
   String get msgSaveToFile => 'ഫയലായി സേവ് ചെയ്യുക';
 
   @override
@@ -712,23 +674,11 @@ class AppLocalizationsMl extends AppLocalizations {
   String get msgShowDocumentTypes => 'രേഖകളുടെ തരങ്ങൾ കാണിക്കുക';
 
   @override
-  String get msgSignIn => 'സൈൻ ഇൻ';
-
-  @override
-  String get msgSignOut => 'സൈൻ ഔട്ട്';
-
-  @override
-  String get msgSignOutOfAccount => 'അക്കൗണ്ടിൽനിന്ന് സൈൻ ഔട്ട് ചെയ്യുക';
-
-  @override
   String get msgSimulatedAuthenticationForFictionalDataNoBiometricOrDevice =>
       'സാങ്കൽപ്പിക വിവരങ്ങൾക്കുള്ള മാതൃകാ പ്രാമാണീകരണം. ബയോമെട്രിക് വിവരമോ ഫോണിന്റെ പാസ്‌കോഡോ പരിശോധിക്കില്ല.';
 
   @override
   String get msgSkip => 'ഒഴിവാക്കുക';
-
-  @override
-  String get msgSkipLogin => 'സൈൻ ഇൻ ഒഴിവാക്കുക';
 
   @override
   String get msgSortDocuments => 'രേഖകൾ ക്രമപ്പെടുത്തുക';
@@ -764,10 +714,6 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get msgThisIsAPreviewNothingYouEnterWillBe =>
       'ഇത് മുൻകാഴ്ചയാണ്. നിങ്ങൾ നൽകുന്ന വിവരങ്ങളൊന്നും സേവ് ചെയ്യില്ല.';
-
-  @override
-  String get msgThisOpensAFictionalProfileNoGoogleOrApple =>
-      'സാങ്കൽപ്പിക പ്രൊഫൈൽ തുറക്കും. Google അല്ലെങ്കിൽ Apple അക്കൗണ്ടുമായി ബന്ധപ്പെടുകയോ സൈൻ ഇൻ ചെയ്യുകയോ ഇല്ല.';
 
   @override
   String get msgThisSavesADecryptedCopyOutsideDocSafeOtherApps =>
@@ -1127,9 +1073,6 @@ class AppLocalizationsMl extends AppLocalizations {
   String get msgSetUpYourRecoveryKey => 'വീണ്ടെടുക്കൽ കീ സജ്ജമാക്കുക';
 
   @override
-  String get msgSignInIsComingLater => 'സൈൻ ഇൻ സൗകര്യം പിന്നീട് വരും';
-
-  @override
   String get msgSort => 'ക്രമം';
 
   @override
@@ -1455,4 +1398,330 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get msgChangesNotSavedReturnToTheTripToCheckBeforeRetrying =>
       'മാറ്റങ്ങൾ സേവ് ചെയ്തില്ല. വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് യാത്രയിലേക്ക് മടങ്ങി പരിശോധിക്കുക.';
+
+  @override
+  String get msgActionCancelled => 'പ്രവർത്തനം റദ്ദാക്കി.';
+
+  @override
+  String get msgBackupDidNotFinishYourWalletHasBeenKept =>
+      'ബാക്കപ്പ് പൂർത്തിയായില്ല. നിങ്ങളുടെ വാലറ്റ് നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgBackupPreparationNeedsReviewYourWalletHasBeenKept =>
+      'ബാക്കപ്പ് തയ്യാറാക്കൽ പരിശോധിക്കണം. നിങ്ങളുടെ വാലറ്റ് നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgBackupRestoredIntoASeparateWallet =>
+      'ബാക്കപ്പ് മറ്റൊരു വാലറ്റിലേക്ക് പുനഃസ്ഥാപിച്ചു.';
+
+  @override
+  String get msgChangesWereNotConfirmedReopenTheProfileBeforeRetrying =>
+      'മാറ്റങ്ങൾ സ്ഥിരീകരിച്ചില്ല. വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് പ്രൊഫൈൽ വീണ്ടും തുറക്കുക.';
+
+  @override
+  String get msgChooseALaterDateOrLessAdvanceNotice =>
+      'പിന്നീടുള്ള തീയതി തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ മുൻകൂർ അറിയിപ്പിന്റെ ദിവസങ്ങൾ കുറയ്ക്കുക.';
+
+  @override
+  String get msgCleanupCouldNotFinishRetryBeforeLeaving =>
+      'വൃത്തിയാക്കൽ പൂർത്തിയായില്ല. പുറത്തുപോകുന്നതിന് മുമ്പ് വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get msgCleanupFinishedCheckYourSavedKey =>
+      'വൃത്തിയാക്കൽ പൂർത്തിയായി. സൂക്ഷിച്ച കീ പരിശോധിക്കുക.';
+
+  @override
+  String get msgCleanupFinishedKeepTheSelectedBackupFile =>
+      'വൃത്തിയാക്കൽ പൂർത്തിയായി. തിരഞ്ഞെടുത്ത ബാക്കപ്പ് ഫയൽ സൂക്ഷിക്കുക.';
+
+  @override
+  String get msgCleanupFinishedKeepYourOriginalFiles =>
+      'വൃത്തിയാക്കൽ പൂർത്തിയായി. യഥാർത്ഥ ഫയലുകൾ സൂക്ഷിക്കുക.';
+
+  @override
+  String get msgCleanupNeedsAnotherTryYourFilesHaveBeenKept =>
+      'വൃത്തിയാക്കൽ വീണ്ടും ശ്രമിക്കണം. നിങ്ങളുടെ ഫയലുകൾ നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgCleanupNeedsAnotherTryYourWalletHasBeenKept =>
+      'വൃത്തിയാക്കൽ വീണ്ടും ശ്രമിക്കണം. നിങ്ങളുടെ വാലറ്റ് നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgCouldNotDeleteReturnAndReopenTheTrip =>
+      'നീക്കാനായില്ല. തിരികെ പോയി യാത്ര വീണ്ടും തുറക്കുക.';
+
+  @override
+  String get msgCouldNotOpenItYourRestoredWalletHasBeenKept =>
+      'തുറക്കാനായില്ല. പുനഃസ്ഥാപിച്ച വാലറ്റ് നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String
+  get msgCouldNotSaveChangesYourSavedTripIsUnchangedOrNeedsReopeningToCheck =>
+      'മാറ്റങ്ങൾ സൂക്ഷിക്കാനായില്ല. സൂക്ഷിച്ച യാത്ര മാറിയിട്ടില്ല, അല്ലെങ്കിൽ പരിശോധിക്കാൻ വീണ്ടും തുറക്കണം.';
+
+  @override
+  String get msgDocSafeGeneratedDataOnly =>
+      'DocSafe · സൃഷ്ടിച്ച മാതൃകാ ഡാറ്റ മാത്രം';
+
+  @override
+  String get msgEncryptedBackupSavedAndChecked =>
+      'എൻക്രിപ്റ്റ് ചെയ്ത ബാക്കപ്പ് സൂക്ഷിച്ച് പരിശോധിച്ചു.';
+
+  @override
+  String get msgEncryptedBackupSavedAndCheckedBackupHistoryCouldNotBeUpdated =>
+      'എൻക്രിപ്റ്റ് ചെയ്ത ബാക്കപ്പ് സൂക്ഷിച്ച് പരിശോധിച്ചു. ബാക്കപ്പ് ചരിത്രം പുതുക്കാനായില്ല.';
+
+  @override
+  String get msgEnterYourFullNameUpTo120Characters =>
+      'പൂർണ്ണ പേര് നൽകുക, പരമാവധി 120 അക്ഷരങ്ങൾ.';
+
+  @override
+  String get msgEnterYourFullName => 'പൂർണ്ണ പേര് നൽകുക.';
+
+  @override
+  String get msgKeySetupCancelled => 'കീ സജ്ജീകരണം റദ്ദാക്കി.';
+
+  @override
+  String get msgKeySetupDidNotFinishYourExistingWalletHasBeenKept =>
+      'കീ സജ്ജീകരണം പൂർത്തിയായില്ല. നിലവിലുള്ള വാലറ്റ് നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String
+  get msgMemberChangesWereNotConfirmedReopenTheProfileToCheckBeforeRetrying =>
+      'അംഗത്തിന്റെ മാറ്റങ്ങൾ സ്ഥിരീകരിച്ചില്ല. വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് പ്രൊഫൈൽ തുറന്ന് പരിശോധിക്കുക.';
+
+  @override
+  String get msgMemberIsSavedThePhotoWasNotConfirmedReopenTheProfileToCheckIt =>
+      'അംഗത്തെ സൂക്ഷിച്ചു. ഫോട്ടോ സ്ഥിരീകരിച്ചില്ല; പ്രൊഫൈൽ വീണ്ടും തുറന്ന് പരിശോധിക്കുക.';
+
+  @override
+  String
+  get msgPhoneNotificationsAreUnavailableOrBlockedInAppRemindersRemainAvailable =>
+      'ഫോൺ അറിയിപ്പുകൾ ലഭ്യമല്ല അല്ലെങ്കിൽ തടഞ്ഞിരിക്കുന്നു. ആപ്പിലെ ഓർമ്മപ്പെടുത്തലുകൾ ലഭ്യമാണ്.';
+
+  @override
+  String get msgPrivateReminders => 'സ്വകാര്യ ഓർമ്മപ്പെടുത്തലുകൾ';
+
+  @override
+  String get msgProfileChangesAreNotReadyTryAgainAfterTheyFinish =>
+      'പ്രൊഫൈൽ മാറ്റങ്ങൾ പൂർത്തിയായിട്ടില്ല. പൂർത്തിയായ ശേഷം വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get msgProtectTestVault => 'പരീക്ഷണ വാലറ്റ് സംരക്ഷിക്കുക';
+
+  @override
+  String get msgRecoveryDidNotFinishCheckYourSavedKey =>
+      'വീണ്ടെടുക്കൽ പൂർത്തിയായില്ല. സൂക്ഷിച്ച കീ പരിശോധിക്കുക.';
+
+  @override
+  String get msgRecoveryDidNotFinishYourExistingFilesHaveBeenKept =>
+      'വീണ്ടെടുക്കൽ പൂർത്തിയായില്ല. നിലവിലുള്ള ഫയലുകൾ നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgRecoveryKeySavedAndChecked =>
+      'വീണ്ടെടുക്കൽ കീ സൂക്ഷിച്ച് പരിശോധിച്ചു.';
+
+  @override
+  String get msgRecoveryNeedsACheckYourExistingFilesHaveBeenKept =>
+      'വീണ്ടെടുക്കൽ പരിശോധിക്കണം. നിലവിലുള്ള ഫയലുകൾ നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgRemovalWasNotConfirmedReopenTheProfileToCheckBeforeRetrying =>
+      'നീക്കൽ സ്ഥിരീകരിച്ചില്ല. വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് പ്രൊഫൈൽ തുറന്ന് പരിശോധിക്കുക.';
+
+  @override
+  String get msgRestoreDidNotFinishCheckYourKeyAndBackup =>
+      'പുനഃസ്ഥാപിക്കൽ പൂർത്തിയായില്ല. കീയും ബാക്കപ്പും പരിശോധിക്കുക.';
+
+  @override
+  String get msgRestoreDidNotFinishYourExistingFilesHaveBeenKept =>
+      'പുനഃസ്ഥാപിക്കൽ പൂർത്തിയായില്ല. നിലവിലുള്ള ഫയലുകൾ നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgRestoreNeedsACheckYourExistingFilesHaveBeenKept =>
+      'പുനഃസ്ഥാപിക്കൽ പരിശോധിക്കണം. നിലവിലുള്ള ഫയലുകൾ നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgReturningToYourProfile => 'പ്രൊഫൈലിലേക്ക് മടങ്ങുന്നു…';
+
+  @override
+  String get msgSavingCancelledAPreparedBackupRemainsOnThisPhone =>
+      'സൂക്ഷിക്കൽ റദ്ദാക്കി. തയ്യാറാക്കിയ ബാക്കപ്പ് ഈ ഫോണിലുണ്ട്.';
+
+  @override
+  String get msgSavingDidNotFinishKeepTheSelectedFileUntilItIsChecked =>
+      'സൂക്ഷിക്കൽ പൂർത്തിയായില്ല. പരിശോധിക്കുന്നതുവരെ തിരഞ്ഞെടുത്ത ഫയൽ സൂക്ഷിക്കുക.';
+
+  @override
+  String get msgSetupMayHaveFinishedCheckYourSavedKeyBeforeCreatingAnother =>
+      'സജ്ജീകരണം പൂർത്തിയായിരിക്കാം. മറ്റൊരു കീ സൃഷ്ടിക്കുന്നതിന് മുമ്പ് സൂക്ഷിച്ച കീ പരിശോധിക്കുക.';
+
+  @override
+  String get msgTheFileWasCheckedCleanupNeedsAnotherTry =>
+      'ഫയൽ പരിശോധിച്ചു. വൃത്തിയാക്കൽ വീണ്ടും ശ്രമിക്കണം.';
+
+  @override
+  String get msgThePhotoUpdateWasNotConfirmedReopenTheProfileToCheckIt =>
+      'ഫോട്ടോ പുതുക്കൽ സ്ഥിരീകരിച്ചില്ല. പ്രൊഫൈൽ വീണ്ടും തുറന്ന് പരിശോധിക്കുക.';
+
+  @override
+  String get msgThisCouldNotFinishYourExistingWalletHasBeenKept =>
+      'ഇത് പൂർത്തിയാക്കാനായില്ല. നിലവിലുള്ള വാലറ്റ് നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgThisKeyOpensYourWallet => 'ഈ കീ നിങ്ങളുടെ വാലറ്റ് തുറക്കുന്നു.';
+
+  @override
+  String
+  get msgThisMemberHasLinkedDocumentsOrTripsReassignThemBeforeRemovingTheMember =>
+      'ഈ അംഗവുമായി രേഖകളോ യാത്രകളോ ബന്ധിപ്പിച്ചിരിക്കുന്നു. അംഗത്തെ നീക്കുന്നതിനുമുമ്പ് അവ മറ്റൊരാൾക്ക് നൽകുക.';
+
+  @override
+  String
+  get msgThisWalletNeedsAStorageUpdateKeepYourOriginalFilesAndRecoveryKey =>
+      'ഈ വാലറ്റിന്റെ സംഭരണം പുതുക്കണം. യഥാർത്ഥ ഫയലുകളും വീണ്ടെടുക്കൽ കീയും സൂക്ഷിക്കുക.';
+
+  @override
+  String get msgUnlockTestVault => 'പരീക്ഷണ വാലറ്റ് അൺലോക്ക് ചെയ്യുക';
+
+  @override
+  String get msgWalletCouldNotBeUnlockedYourSavedDataHasBeenKept =>
+      'വാലറ്റ് അൺലോക്ക് ചെയ്യാനായില്ല. സൂക്ഷിച്ച ഡാറ്റ നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgWalletIsStillLocked => 'വാലറ്റ് ഇപ്പോഴും ലോക്കാണ്.';
+
+  @override
+  String get msgWalletRecoveredSeparatelyYourExistingFilesWereKept =>
+      'വാലറ്റ് വേർതിരിച്ച് വീണ്ടെടുത്തു. നിലവിലുള്ള ഫയലുകൾ നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgWalletSetupCleanupIsStillPendingYourFilesWereKept =>
+      'വാലറ്റ് സജ്ജീകരണത്തിന്റെ വൃത്തിയാക്കൽ ബാക്കിയുണ്ട്. ഫയലുകൾ നിലനിർത്തിയിട്ടുണ്ട്.';
+
+  @override
+  String get msgYouHaveAPrivateReminderOpenDocSafeToReviewIt =>
+      'നിങ്ങൾക്ക് ഒരു സ്വകാര്യ ഓർമ്മപ്പെടുത്തലുണ്ട്. കാണാൻ DocSafe തുറക്കുക.';
+
+  @override
+  String get msgYourLastNameChangeWasNotSavedCheckItAndTryAgain =>
+      'പേരിലെ അവസാന മാറ്റം സൂക്ഷിച്ചില്ല. പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get msgDocuments => 'രേഖകൾ';
+
+  @override
+  String get msgSearchDocuments => 'രേഖകൾ തിരയുക';
+
+  @override
+  String get msgSearchMembers => 'അംഗങ്ങളെ തിരയുക';
+
+  @override
+  String get msgSearchTrips => 'യാത്രകൾ തിരയുക';
+
+  @override
+  String get msgTrips => 'യാത്രകൾ';
+
+  @override
+  String get passwordBackup01 => 'ബാക്കപ്പ് പാസ്‌വേഡ് നൽകുക.';
+
+  @override
+  String get passwordBackup02 =>
+      'കുറഞ്ഞത് 15 അക്ഷരങ്ങൾ ഉപയോഗിക്കുക. വളരെ നീണ്ട പാസ്‌വേഡുകൾ ചുരുക്കുക.';
+
+  @override
+  String get passwordBackup03 => 'ബാക്കപ്പ് സംരക്ഷിക്കുക';
+
+  @override
+  String get passwordBackup04 => 'ബാക്കപ്പ് തുറക്കുക';
+
+  @override
+  String get passwordBackup05 => 'ഈ ബാക്കപ്പിന്റെ പാസ്‌വേഡ് സൂചന';
+
+  @override
+  String get passwordBackup06 => 'ബാക്കപ്പ് പാസ്‌വേഡ്';
+
+  @override
+  String get passwordBackup07 => 'പാസ്‌വേഡ് മറയ്ക്കുക';
+
+  @override
+  String get passwordBackup08 => 'പാസ്‌വേഡ് കാണിക്കുക';
+
+  @override
+  String get passwordBackup09 => 'ബാക്കപ്പ് പാസ്‌വേഡ് സ്ഥിരീകരിക്കുക';
+
+  @override
+  String get passwordBackup10 => 'പാസ്‌വേഡ് സൂചന (വേണമെങ്കിൽ)';
+
+  @override
+  String get passwordBackup11 => 'പാസ്‌വേഡ് സൂചന ചുരുക്കുക.';
+
+  @override
+  String get passwordBackup12 => 'സൂചനയിൽ പാസ്‌വേഡ് ഉണ്ടാകരുത്.';
+
+  @override
+  String get passwordBackup13 =>
+      'ബാക്കപ്പ് കൈവശമുള്ള ആർക്കും സൂചന വായിക്കാം. സ്വകാര്യ വിവരങ്ങൾ ഒഴിവാക്കുക.';
+
+  @override
+  String get passwordBackup14 =>
+      'ബാക്കപ്പ് പാസ്‌വേഡ് സുരക്ഷിതമായി സൂക്ഷിക്കുക. DocSafe-ന് അത് പുനഃസജ്ജമാക്കാനാവില്ല.';
+
+  @override
+  String get passwordBackup15 => 'പാസ്‌വേഡുകൾ പൊരുത്തപ്പെടുന്നില്ല.';
+
+  @override
+  String get passwordFlow01 =>
+      'പാസ്‌വേഡ് സജ്ജീകരണം പൂർത്തിയായിരിക്കാം. മാറ്റുന്നതിന് മുമ്പ് പരിശോധിക്കുക.';
+
+  @override
+  String get passwordFlow02 => 'പാസ്‌വേഡ്';
+
+  @override
+  String get passwordFlow03 => 'ബാക്കപ്പ് പാസ്‌വേഡ് സജ്ജമാക്കുക';
+
+  @override
+  String get passwordFlow04 => 'ബാക്കപ്പ് പാസ്‌വേഡ് സൂക്ഷിച്ച് പരിശോധിച്ചു.';
+
+  @override
+  String get passwordFlow05 => 'പഴയ ബാക്കപ്പുകൾ';
+
+  @override
+  String get passwordFlow06 =>
+      'പഴയ ബാക്കപ്പുകൾക്ക് അവയുടെ യഥാർത്ഥ കീ ഫയൽ വേണം. പുതിയ പാസ്‌വേഡ് അവ തുറക്കില്ല.';
+
+  @override
+  String get passwordFlow07 => 'പഴയ ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുക';
+
+  @override
+  String get passwordFlow08 =>
+      'പാസ്‌വേഡ് ഉപയോഗിച്ച് എൻക്രിപ്റ്റ് ചെയ്ത ബാക്കപ്പ് സൂക്ഷിക്കുക. മറ്റൊരു സുരക്ഷിത സ്ഥലത്തേക്ക് പകർത്തി യഥാർത്ഥ ഫയൽ നിലനിർത്തുക.';
+
+  @override
+  String get passwordFlow09 =>
+      'പാസ്‌വേഡ് തെറ്റാണ്, അല്ലെങ്കിൽ ഈ ബാക്കപ്പ് തുറക്കാനാവില്ല.';
+
+  @override
+  String get passwordFlow10 =>
+      'നിലവിലുള്ള ബാക്കപ്പുകളുടെ പഴയ പാസ്‌വേഡ് തുടരും.';
+
+  @override
+  String get passwordFlow11 => 'ബാക്കപ്പ് സ്ഥലം';
+
+  @override
+  String get passwordFlow12 => 'തിരഞ്ഞെടുത്ത ബാക്കപ്പ് സ്ഥലം';
+
+  @override
+  String get passwordFlow13 => 'ബാക്കപ്പ് സ്ഥലത്തെക്കുറിച്ച്';
+
+  @override
+  String get passwordFlow14 =>
+      'ഈ സ്ഥലം Android നൽകുന്നു. ചില ദാതാക്കൾ മുഴുവൻ ഫോൾഡർ പാതയ്ക്ക് പകരം സ്റ്റോറേജ് തിരിച്ചറിയൽ കാണിക്കുന്നു.';
+
+  @override
+  String get passwordFlow15 =>
+      'ഈ എൻക്രിപ്റ്റ് ചെയ്ത ഫയൽ മറ്റൊരു സുരക്ഷിത സ്ഥലത്തേക്ക് പകർത്തുക. പകർപ്പ് പരിശോധിക്കുന്നതുവരെ യഥാർത്ഥ ഫയൽ സൂക്ഷിക്കുക.';
+
+  @override
+  String get msgClose => 'അടയ്ക്കുക';
 }

@@ -6,7 +6,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
@@ -240,16 +239,6 @@ class _UiReviewHostState extends State<UiReviewHost> {
     await authResult;
   }
 
-  Future<bool> _account(ExperimentalAccountProvider provider) async =>
-      await _dialog(
-        'Preview ${provider.name} account',
-        const DocSafeText(
-          'This opens a fictional profile. No Google or Apple account is contacted or signed in.',
-        ),
-        'Use preview account',
-        (_, _) {},
-      ) ??
-      false;
   Future<ExperimentalIntakeSource?> _pick(ExperimentalIntakeRoute route) async {
     final captured = route == ExperimentalIntakeRoute.capture;
     final selected = await _dialog(
@@ -351,10 +340,6 @@ class _UiReviewHostState extends State<UiReviewHost> {
       controller: wallet!,
       authenticationOwnsFocus: () => port.authenticating,
       privateViewFactory: UiReviewPrivateView.new,
-      accountAdapters: {
-        for (final provider in ExperimentalAccountProvider.values)
-          provider: UiReviewAccountAdapter(provider, _account),
-      },
       pickSource: _pick,
       cancelSourceSelection: _cancelSource,
       waitForSourceForeground: _foreground,

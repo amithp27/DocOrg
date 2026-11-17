@@ -21,7 +21,7 @@ void main() {
     }
   });
 
-  for (final code in ['en', 'hi', 'ml']) {
+  for (final code in ['en', 'hi', 'ml', 'ta', 'kn', 'as', 'bn', 'gu', 'ur']) {
     testWidgets(
       '$code type labels and queries preserve custom-name collisions',
       (tester) async {

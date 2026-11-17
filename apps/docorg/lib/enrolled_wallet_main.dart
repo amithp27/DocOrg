@@ -16,6 +16,13 @@ import 'package:vault_crypto/experimental_user_backup.dart';
 import 'package:vault_crypto/experimental_user_restore.dart';
 import 'package:vault_crypto/experimental_local_repair_input.dart';
 import 'package:vault_crypto/experimental_storage_compatibility.dart';
+import 'package:vault_crypto/experimental_password_backup_header.dart';
+import 'package:vault_crypto/experimental_password_backup_input.dart';
+import 'package:vault_crypto/experimental_password_backup_target.dart';
+
+import 'dev/password_backup_key_source.dart';
+import 'dev/password_backup_setup.dart';
+
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_document_media.dart';
 
@@ -31,7 +38,6 @@ import 'dev/recovery_page.dart';
 import 'dev/wallet_creation_page.dart';
 
 import 'dev/enrolled_wallet_page.dart';
-import 'dev/google_account_adapter.dart';
 import 'dev/experimental_android_root_custody.dart';
 import 'dev/experimental_android_ciphertext_store.dart';
 import 'main.dart' show DocSafeApp, DocSafeIconAction, muted;
@@ -57,7 +63,6 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   ExperimentalAndroidRootCustody? _custody;
   ExperimentalAndroidRootCustody? _restoreCustody;
   Completer<void>? _foregroundReady;
-  final _accountAdapters = configuredGoogleAdapters();
   @override
   void initState() {
     super.initState();
@@ -234,11 +239,38 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     return (enrollment: controller.locator, store: store);
   }
 
+  DocSafePasswordBackupSetup? _passwordSetup;
+
+  Future<bool> _setBackupPassword(
+    ExperimentalWalletController controller,
+    VoidCallback changed,
+  ) {
+    if (_passwordSetup?.isBusy ?? false) {
+      throw StateError('Finish password setup cleanup first');
+    }
+    final setup = _passwordSetup = DocSafePasswordBackupSetup(
+      wallet: controller,
+      context: () => context,
+      isCurrent: () => mounted && identical(_controller, controller),
+      changed: changed,
+    );
+    return setup.start();
+  }
+
   ExperimentalUserBackup _createBackup(
     ExperimentalWalletController controller,
     void Function() changed,
   ) {
     ExperimentalAndroidArchiveDestination? prepared;
+    DocSafePasswordBackupKeySource? passwordSource;
+    final protectedHeader = controller
+        .reviewedListing
+        ?.recovery
+        ?.activePasswordRegistration
+        ?.passwordBackupHeader;
+    if (protectedHeader == null) {
+      throw StateError('Set a backup password first');
+    }
     ExperimentalRecoveryFileScope scope() =>
         _recoveryScope(controller) ??
         (throw StateError('No authenticated backup store'));
@@ -249,15 +281,33 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       chooseTarget: () async {
         final target = await ExperimentalAndroidArchiveTarget.choose(
           isCurrent: current,
+          passwordFile: true,
         );
-        return target == null ? null : _AndroidUserBackupTarget(target, scope);
+        return target == null
+            ? null
+            : ExperimentalPasswordBackupTarget(
+                target: _AndroidUserBackupTarget(target, scope),
+                header: protectedHeader,
+              );
       },
-      chooseKey: () => ExperimentalAndroidRecoveryFile.chooseSource(
+      chooseKey: () async => passwordSource = DocSafePasswordBackupKeySource(
+        context: () => context,
         isCurrent: current,
-        scope: () => _recoveryScope(controller),
+        readHint: () async =>
+            ExperimentalPasswordBackupHeader.inspect(protectedHeader).text,
+        unlock: (password) async {
+          final codec = await ExperimentalPasswordBackupHeader.create();
+          return codec.open(
+            encoded: protectedHeader,
+            password: password,
+            checkActive: () {
+              if (!current()) throw StateError('Backup revoked');
+            },
+          );
+        },
       ),
       cancelTargetSelection: ExperimentalAndroidArchiveTarget.cancelSelection,
-      cancelKeySelection: ExperimentalAndroidRecoveryFile.cancelSelection,
+      cancelKeySelection: () => passwordSource?.interrupt() ?? Future.value(),
       waitForForeground: _foreground,
       createPrivateDestination: ({required isCurrent, required registerOwner}) {
         final binding = scope();
@@ -291,6 +341,54 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   }
 
   ExperimentalUserRestore _createRestore(
+    ExperimentalWalletController? controller,
+    VoidCallback changed,
+  ) {
+    bool current() => mounted && identical(_controller, controller);
+    final inputs = ExperimentalAndroidRestoreFiles(
+      isCurrent: current,
+      archiveOnly: true,
+    );
+    ExperimentalPasswordBackupInput? input;
+    DocSafePasswordBackupKeySource? key;
+    return ExperimentalUserRestore(
+      archiveFirst: true,
+      lockExistingWallet: () => controller?.lock() ?? Future.value(),
+      chooseArchive: () async {
+        final selected = await inputs.chooseArchive();
+        if (selected == null) return null;
+        if (!current()) throw StateError('Restore selection revoked');
+        return input = await ExperimentalPasswordBackupInput.create(
+          source: selected,
+          checkActive: () {
+            if (!current()) throw StateError('Restore revoked');
+          },
+        );
+      },
+      chooseKey: () async {
+        final selected = input ?? (throw StateError('Select backup first'));
+        return key = DocSafePasswordBackupKeySource(
+          context: () => context,
+          isCurrent: current,
+          readHint: () async => (await selected.inspect()).text,
+          unlock: selected.unlock,
+          interruptInput: selected.interrupt,
+        );
+      },
+      cancelKeySelection: () => key?.interrupt() ?? Future.value(),
+      cancelArchiveSelection: () =>
+          input?.close() ?? inputs.cancelArchiveSelection(),
+      waitForForeground: _foreground,
+      isCurrent: current,
+      createFreshPort: () => _restoreCustody = ExperimentalAndroidRootCustody(
+        createEnrollment: true,
+        waitForForeground: _foreground,
+      ),
+      onChanged: changed,
+    );
+  }
+
+  ExperimentalUserRestore _createLegacyRestore(
     ExperimentalWalletController? controller,
     void Function() changed,
   ) {
@@ -413,6 +511,9 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
           authenticationOwnsFocus: () =>
               _restoreCustody?.awaitingAuthentication == true,
           services: ExperimentalRecoveryServices(
+            passwordBackups: true,
+            createLegacyRestore: (changed) =>
+                _createLegacyRestore(null, changed),
             createRestore: (changed) => _createRestore(null, changed),
             openRestoredWallet: _openRestored,
           ),
@@ -487,6 +588,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
 
   @override
   void dispose() {
+    unawaited(_passwordSetup?.cancel().catchError((Object _) {}));
     ExperimentalWalletCreationPage.creationChanges.removeListener(
       _creationChanged,
     );
@@ -504,11 +606,21 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       return ExperimentalEnrolledWalletPage(
         key: ObjectKey(controller),
         controller: controller,
-        accountAdapters: _accountAdapters,
         authenticationOwnsFocus: () =>
             _custody?.awaitingAuthentication == true ||
             _restoreCustody?.awaitingAuthentication == true,
         recoveryServices: ExperimentalRecoveryServices(
+          passwordBackups: true,
+          setBackupPassword: () => _setBackupPassword(controller, () {
+            if (mounted) setState(() {});
+          }),
+          actionProgress: () =>
+              (_passwordSetup?.isBusy ?? false) ? 'Protect your backup' : null,
+          actionBusy: () => _passwordSetup?.isBusy ?? false,
+          actionCleanupRequired: () => _passwordSetup?.cleanupRequired ?? false,
+          cancelAction: () => _passwordSetup?.cancel() ?? Future.value(),
+          createLegacyRestore: (changed) =>
+              _createLegacyRestore(controller, changed),
           createRestore: (changed) => _createRestore(controller, changed),
           createRepair: (changed) => _createRepair(controller, changed),
           openRestoredWallet: _openRestored,
@@ -716,10 +828,14 @@ final class _AndroidIntakeSource implements ExperimentalIntakeMediaSource {
   Future<void> close() => source.close();
 }
 
-final class _AndroidUserBackupTarget implements ExperimentalUserBackupTarget {
+final class _AndroidUserBackupTarget
+    implements ExperimentalUserBackupTarget, ExperimentalBackupTargetLocation {
   _AndroidUserBackupTarget(this.target, this.scope);
   final ExperimentalAndroidArchiveTarget target;
   final ExperimentalRecoveryFileScope Function() scope;
+  @override
+  ExperimentalBackupDestinationInfo? get destinationInfo =>
+      target.destinationInfo;
   @override
   Future<void> authorize() {
     final binding = scope();

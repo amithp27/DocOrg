@@ -93,6 +93,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Sample Kerala trip'));
         await save('trip-${size.width.toInt()}');
+        await tester.tap(find.byKey(const ValueKey('trip-start-date')));
+        await save('trip-range-calendar-${size.width.toInt()}');
+        await tester.tap(find.byType(CloseButton));
+        await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey('open-trip-tasks')),
           100,

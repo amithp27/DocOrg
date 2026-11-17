@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="docsafe_vault_protect" formatted="false">പരീക്ഷണ വാലറ്റ് സംരക്ഷിക്കുക</string>
+    <string name="docsafe_vault_unlock" formatted="false">പരീക്ഷണ വാലറ്റ് അൺലോക്ക് ചെയ്യുക</string>
+    <string name="docsafe_vault_subtitle" formatted="false">DocSafe · സൃഷ്ടിച്ച മാതൃകാ ഡാറ്റ മാത്രം</string>
+    <string name="docsafe_reminder_channel" formatted="false">സ്വകാര്യ ഓർമ്മപ്പെടുത്തലുകൾ</string>
+    <string name="docsafe_reminder_message" formatted="false">നിങ്ങൾക്ക് ഒരു സ്വകാര്യ ഓർമ്മപ്പെടുത്തലുണ്ട്. കാണാൻ DocSafe തുറക്കുക.</string>
+</resources>

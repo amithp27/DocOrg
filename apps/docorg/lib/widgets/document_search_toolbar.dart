@@ -71,13 +71,20 @@ class DocSafeDocumentSearch extends StatelessWidget {
         key: searchKey,
         controller: controller,
         enabled: enabled,
+        style: Theme.of(context).textTheme.bodyMedium,
         maxLength: 256,
         textInputAction: TextInputAction.search,
         onChanged: onChanged,
         decoration: InputDecoration(
           hintText: interfaceMessage(context, hint),
+          hintStyle: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
           counterText: '',
-          prefixIcon: const Icon(Icons.search_rounded),
+          prefixIcon: const Icon(Icons.search_rounded, size: 20),
           filled: true,
           border: const OutlineInputBorder(
             borderSide: BorderSide.none,

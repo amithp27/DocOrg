@@ -4,6 +4,7 @@ import 'package:docorg/dev/experimental_android_restore_files.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_crypto/experimental_archive_export.dart';
+import 'package:vault_crypto/experimental_password_backup_header.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +33,14 @@ void main() {
   Future<Object?> native(MethodCall call) async {
     calls.add(call.method);
     final args = call.arguments as Map;
+    if (call.method == 'bindArchive') {
+      expect(args.keys, ['archive']);
+      expect(roles[args['archive']], 'archive');
+      if (!binding.isCompleted) binding.complete();
+      await bindWait?.future;
+      if (failBind) throw PlatformException(code: 'scope_unavailable');
+      return {'archive': malformed ? 'wrong' : args['archive']};
+    }
     if (call.method == 'bindKey') {
       expect(args.keys, ['key']);
       expect(roles[args['key']], 'key');
@@ -148,9 +157,13 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     messenger.setMockMethodCallHandler(channel, null);
   });
-  ExperimentalAndroidRestoreFiles make({bool keyOnly = false}) {
+  ExperimentalAndroidRestoreFiles make({
+    bool keyOnly = false,
+    bool archiveOnly = false,
+  }) {
     final pair = ExperimentalAndroidRestoreFiles(
       keyOnly: keyOnly,
+      archiveOnly: archiveOnly,
       channel: channel,
       isCurrent: () => current,
     );
@@ -183,6 +196,54 @@ void main() {
     );
     await done.future;
   }
+
+  test('password archive mode selects and binds one file without any key capability', () async {
+    final pair = make(archiveOnly: true);
+    await expectLater(pair.chooseKey(), throwsStateError);
+    final archive = (await pair.chooseArchive())!;
+    final chunks = await archive.read().toList();
+    expect(chunks.expand((c) => c).toList(), archiveBytes);
+    expect(calls.where((c) => c == 'chooseArchive'), hasLength(1));
+    expect(calls.where((c) => c == 'bindArchive'), hasLength(1));
+    expect(calls, isNot(contains('chooseKey')));
+    expect(calls, isNot(contains('bindInputs')));
+    expect(keyToken, isNull);
+  });
+
+  test(
+    'password archive mode refuses a foreign bind reply before reading',
+    () async {
+      final pair = make(archiveOnly: true);
+      final archive = (await pair.chooseArchive())!;
+      malformed = true;
+      await expectLater(archive.read().toList(), throwsFormatException);
+      expect(calls, isNot(contains('openArchive')));
+    },
+  );
+
+  test('password archive mode rejects an over-budget file before allocating its bytes', () async {
+    final pair = make(archiveOnly: true);
+    final archive = (await pair.chooseArchive())!;
+    badLength =
+        ExperimentalArchiveExport.maxBytes +
+        ExperimentalPasswordBackupHeader.maxEncodedBytes +
+        1;
+    await expectLater(archive.read().toList(), throwsFormatException);
+    expect(calls, isNot(contains('readArchive')));
+  });
+
+  test('key-only and password archive-only modes cannot be mixed', () {
+    expect(
+      () => ExperimentalAndroidRestoreFiles(
+        keyOnly: true,
+        archiveOnly: true,
+        channel: channel,
+        isCurrent: () => true,
+      ),
+      throwsArgumentError,
+    );
+    expect(calls, isEmpty);
+  });
 
   test('pair selects before binding and returns owned key plus bounded exact archive', () async {
     final (pair, key, archive) = await prepare();

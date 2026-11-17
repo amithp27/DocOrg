@@ -81,6 +81,14 @@ void main() {
           if (!creating.isCompleted) creating.complete();
           await createWait?.future;
           return {'capability': malformed ? 'wrong' : token};
+        case 'describeTarget':
+          expect(args.keys, ['capability']);
+          expect(kinds[token], 'target');
+          return {
+            'provider': 'Downloads',
+            'identifier': malformed ? false : 'opaque:42',
+            'name': 'Language {count}.dsafe',
+          };
         case 'bindTarget':
           receivedStore = Uint8List.fromList(args['store'] as Uint8List);
           if (failBind) throw PlatformException(code: 'presence_expired');
@@ -134,11 +142,13 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     messenger.setMockMethodCallHandler(channel, null);
   });
-  Future<ExperimentalAndroidArchiveTarget?> choose() async =>
-      target = await ExperimentalAndroidArchiveTarget.choose(
-        isCurrent: () => current,
-        channel: channel,
-      );
+  Future<ExperimentalAndroidArchiveTarget?> choose({
+    bool passwordFile = false,
+  }) async => target = await ExperimentalAndroidArchiveTarget.choose(
+    isCurrent: () => current,
+    channel: channel,
+    passwordFile: passwordFile,
+  );
   Future<ExperimentalAndroidPublishedArchiveSource> create({
     int length = 3,
     Uint8List? selectedStore,
@@ -172,6 +182,35 @@ void main() {
 
   Future<void> thisChoosing() => choosing.future;
   Future<void> thisCreating() => creating.future;
+
+  test(
+    'password backup location is display-only and queried after exact binding',
+    () async {
+      final file = (await choose(passwordFile: true))!;
+      expect(file.destinationInfo, isNull);
+      await file.authorize(enrollment: enrollment, storeId: store);
+      expect(file.destinationInfo!.provider, 'Downloads');
+      expect(file.destinationInfo!.identifier, 'opaque:42');
+      expect(file.destinationInfo!.name, 'Language {count}.dsafe');
+      expect(calls, ['chooseTarget', 'bindTarget', 'describeTarget']);
+      expect(parts, isEmpty);
+    },
+  );
+
+  test(
+    'malformed native location metadata is refused before any file write',
+    () async {
+      final file = (await choose(passwordFile: true))!;
+      malformed = true;
+      await expectLater(
+        file.authorize(enrollment: enrollment, storeId: store),
+        throwsFormatException,
+      );
+      expect(file.destinationInfo, isNull);
+      expect(parts, isEmpty);
+      expect(calls, isNot(contains('beginWrite')));
+    },
+  );
 
   test(
     'source and target coexist, exact EOF/readback and joined closes',

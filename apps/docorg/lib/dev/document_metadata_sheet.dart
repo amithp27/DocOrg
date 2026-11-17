@@ -283,7 +283,7 @@ class _MetadataState extends State<ExperimentalDocumentMetadataSheet> {
                               : 'Add document',
                           style: const TextStyle(
                             fontSize: 20,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         if (widget.generated)

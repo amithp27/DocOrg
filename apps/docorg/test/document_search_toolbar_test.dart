@@ -32,6 +32,10 @@ void main() {
         ),
       ),
     );
+    final search = tester.widget<TextField>(find.byType(TextField));
+    expect(search.style!.fontSize, 14);
+    expect(search.decoration!.hintStyle!.fontSize, 14);
+    expect(search.style!.fontFamily, search.decoration!.hintStyle!.fontFamily);
     await tester.enterText(find.byType(TextField), 'policy');
     expect(query, 'policy');
     await tester.tap(find.byTooltip('Filter by family member'));

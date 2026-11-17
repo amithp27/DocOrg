@@ -140,7 +140,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('tripTravelers')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byTooltip('Manage trip members'));
+      await tester.scrollUntilVisible(
+        find.byTooltip('Manage trip members').hitTestable(),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byTooltip('Manage trip members'));
       await tester.pumpAndSettle();
       await tester.tap(

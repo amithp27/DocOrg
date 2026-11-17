@@ -10,8 +10,6 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  google_sign_in_android: 7.2.18
-  google_sign_in_platform_interface: 3.1.0
   vault_core:
     path: ../../packages/vault_core
   vault_crypto:
@@ -25,6 +23,7 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
+    - assets/licenses/Unicode-LICENSE.txt
     - assets/fonts/manifest.json
     - assets/fonts/NotoSansDevanagari-OFL.txt
     - assets/fonts/NotoSansMalayalam-OFL.txt

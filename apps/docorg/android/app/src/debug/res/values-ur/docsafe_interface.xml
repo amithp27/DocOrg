@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="docsafe_vault_protect" formatted="false">آزمائشی والیٹ محفوظ کریں</string>
+    <string name="docsafe_vault_unlock" formatted="false">آزمائشی والیٹ کھولیں</string>
+    <string name="docsafe_vault_subtitle" formatted="false">DocSafe · صرف تیار کردہ نمونہ معلومات</string>
+    <string name="docsafe_reminder_channel" formatted="false">نجی یاددہانیاں</string>
+    <string name="docsafe_reminder_message" formatted="false">آپ کے لیے نجی یاددہانی ہے۔ دیکھنے کے لیے DocSafe کھولیں۔</string>
+</resources>

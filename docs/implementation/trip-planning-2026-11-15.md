@@ -2,6 +2,8 @@
 
 User-authorized scope; root sole writer. The user subsequently required product lead, product engineering, senior UX and senior UI assessment before material changes, generally as well as for trip dates. The table below is one implementer's assessment through those perspectives, not independent review or participant research.
 
+**Latest date interaction supersession:** user subsequently requested a single start/end range calendar with highlighted intervening dates. New source follows that request; see [shared UI refinement](ui-consistency-2026-11-15.md). Original separate-calendar rationale below is historical.
+
 ## Decision before implementation
 
 | Perspective | Assessment | Decision |

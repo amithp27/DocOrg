@@ -3,6 +3,7 @@ import 'package:docorg/widgets/trip_planning_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_core/experimental_private_trips.dart';
+import 'package:vault_core/experimental_reminder_values.dart';
 
 void main() {
   late ValueNotifier<int> revision;
@@ -118,41 +119,55 @@ void main() {
   });
 
   testWidgets(
-    'dates are optional calendar dialogs; cancellation and clearing preserve tasks',
+    'one range calendar selects start then end; Cancel and Clear preserve tasks',
     (tester) async {
+      final today = DateTime.now();
+      tasks = [ExperimentalTripTask(id: '1' * 32, title: 'Keep this task')];
       await show(tester);
       await tester.tap(find.byKey(const ValueKey('trip-start-date')));
       await tester.pumpAndSettle();
-      expect(find.byType(CalendarDatePicker), findsOneWidget);
+      expect(find.byType(DateRangePickerDialog), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.byType(CloseButton));
       await tester.pumpAndSettle();
       expect(schedule, isNull);
       expect(writes, 0);
-      await tester.tap(find.byKey(const ValueKey('trip-start-date')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      expect(schedule!.end, isNull);
-      expect(schedule!.reminderDay, isNull);
       await tester.tap(find.byKey(const ValueKey('trip-return-date')));
       await tester.pumpAndSettle();
-      final calendar = tester.widget<CalendarDatePicker>(
-        find.byType(CalendarDatePicker),
-      );
-      expect(calendar.firstDate.year, schedule!.start.year);
-      expect(calendar.firstDate.month, schedule!.start.month);
-      expect(calendar.firstDate.day, schedule!.start.day);
-      await tester.tap(find.text('OK'));
+      final save = find.widgetWithText(TextButton, 'Save');
+      expect(tester.widget<TextButton>(save).onPressed, isNull);
+      await tester.tap(find.text('10').hitTestable().first);
       await tester.pumpAndSettle();
-      expect(schedule!.end, schedule!.start);
+      expect(tester.widget<TextButton>(save).onPressed, isNull);
+      await tester.tap(find.text('15').hitTestable().first);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(save).onPressed, isNotNull);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(schedule!.start, ReminderDay(today.year, today.month, 10));
+      expect(schedule!.end, ReminderDay(today.year, today.month, 15));
+      expect(writes, 1);
+      final saved = schedule;
+      await tester.tap(find.byKey(const ValueKey('trip-start-date')));
+      await tester.pumpAndSettle();
+      final range = tester
+          .widget<DateRangePickerDialog>(find.byType(DateRangePickerDialog))
+          .initialDateRange!;
+      expect(ReminderDay.fromDate(range.start), saved!.start);
+      expect(ReminderDay.fromDate(range.end), saved.end);
+      await tester.tap(find.text('20').hitTestable().first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(identical(schedule, saved), isTrue);
+      expect(writes, 1);
       await tester.tap(find.byKey(const ValueKey('trip-reminder-toggle')));
       await tester.pumpAndSettle();
       expect(schedule!.reminderDay, schedule!.start.addDays(-1));
-      await tester.tap(find.byTooltip('Clear dates'));
+      await tester.tap(find.byKey(const ValueKey('trip-clear-dates')));
       await tester.pumpAndSettle();
       expect(schedule, isNull);
-      expect(tasks, isEmpty);
+      expect(tasks.single.title, 'Keep this task');
       expect(tester.takeException(), isNull);
     },
   );
@@ -202,4 +217,71 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  for (final width in [320.0, 390.0]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('date clear and reminder timing align at $width / $scale', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        schedule = ExperimentalTripSchedule(
+          start: ReminderDay(2027, 3, 12),
+          end: ReminderDay(2027, 3, 15),
+        );
+        await show(tester);
+        final row = find.byKey(const ValueKey('trip-date-controls'));
+        expect(
+          find.descendant(of: row, matching: find.byTooltip('Clear dates')),
+          findsOneWidget,
+        );
+        final clear = tester.widget<IconButton>(
+          find.byKey(const ValueKey('trip-clear-dates')),
+        );
+        expect((clear.icon as Icon).icon, Icons.event_busy_outlined);
+        final timing = find.byKey(const ValueKey('trip-reminder-timing'));
+        expect(tester.widget<PopupMenuButton<int>>(timing).enabled, isFalse);
+        await tester.ensureVisible(timing);
+        await tester.tap(timing);
+        await tester.pumpAndSettle();
+        expect(find.byType(PopupMenuItem<int>), findsNothing);
+        final toggle = find.byKey(const ValueKey('trip-reminder-toggle'));
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        expect(schedule!.remindBeforeDays, 1);
+        expect(tester.widget<PopupMenuButton<int>>(timing).enabled, isTrue);
+        expect(
+          tester.getCenter(toggle).dy,
+          closeTo(tester.getCenter(timing).dy, 1),
+        );
+        await tester.tap(timing);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(PopupMenuItem<int>, '90 days before'),
+        );
+        await tester.pumpAndSettle();
+        expect(schedule!.remindBeforeDays, 90);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        expect(tester.widget<PopupMenuButton<int>>(timing).enabled, isFalse);
+        expect(schedule!.reminderDay, isNull);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('trip-start-date')),
+        );
+        await tester.tap(find.byKey(const ValueKey('trip-start-date')));
+        await tester.pumpAndSettle();
+        expect(find.byType(DateRangePickerDialog), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        current = false;
+        revision.value++;
+        await tester.pumpAndSettle();
+        expect(find.byType(DateRangePickerDialog), findsNothing);
+        expect(find.text('Wallet locked'), findsWidgets);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }

@@ -5,6 +5,9 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:vault_crypto/experimental_archive_export.dart';
 import 'package:vault_crypto/experimental_archive_handoff.dart';
+import 'package:vault_crypto/experimental_password_backup_header.dart';
+import 'package:vault_crypto/experimental_user_backup.dart'
+    show ExperimentalBackupDestinationInfo;
 
 enum _Role { source, target }
 
@@ -267,6 +270,9 @@ final class ExperimentalAndroidArchiveTarget
     implements ExperimentalEncryptedArchiveTarget {
   ExperimentalAndroidArchiveTarget._(super.broker, super.role, super.isCurrent)
     : super._();
+  bool _passwordFile = false;
+  ExperimentalBackupDestinationInfo? _destinationInfo;
+  ExperimentalBackupDestinationInfo? get destinationInfo => _destinationInfo;
   bool _selected = false,
       _bindingAttempted = false,
       _bound = false,
@@ -278,6 +284,7 @@ final class ExperimentalAndroidArchiveTarget
       _readStarted = false;
   static Future<ExperimentalAndroidArchiveTarget?> choose({
     required bool Function() isCurrent,
+    bool passwordFile = false,
     MethodChannel channel = const MethodChannel(
       ExperimentalAndroidHandoffOwner.channelName,
     ),
@@ -287,6 +294,7 @@ final class ExperimentalAndroidArchiveTarget
       _Role.target,
       isCurrent,
     );
+    owner._passwordFile = passwordFile;
     Object? failure;
     try {
       owner._fresh(allocated: false);
@@ -331,7 +339,8 @@ final class ExperimentalAndroidArchiveTarget
   }
 
   /// Call immediately after fresh unlock, BEFORE long private export. No file
-  /// IO yet; native captures actual generation/presence. Never rebind/retry.
+  /// content IO yet; native captures actual generation/presence and optionally
+  /// queries display-only location metadata on its joined IO queue. Never rebind/retry.
   Future<void> authorize({
     required String enrollment,
     required Uint8List storeId,
@@ -350,6 +359,30 @@ final class ExperimentalAndroidArchiveTarget
       });
       _fresh();
       _bound = true;
+      if (_passwordFile) {
+        final reply = await _channel.invokeMapMethod<String, dynamic>(
+          'describeTarget',
+          _args,
+        );
+        _fresh();
+        if (reply == null ||
+            reply.length != 3 ||
+            !reply.keys.toSet().containsAll({
+              'provider',
+              'identifier',
+              'name',
+            }) ||
+            reply['provider'] is! String ||
+            reply['identifier'] is! String ||
+            (reply['name'] != null && reply['name'] is! String)) {
+          throw const FormatException('Invalid backup location metadata');
+        }
+        _destinationInfo = ExperimentalBackupDestinationInfo(
+          provider: reply['provider'] as String,
+          identifier: reply['identifier'] as String,
+          name: reply['name'] as String?,
+        );
+      }
     });
   }
 
@@ -411,7 +444,11 @@ final class ExperimentalAndroidArchiveTarget
         if (frame == null) break;
         if (frame.isEmpty ||
             frame.length > 65536 ||
-            total + frame.length > ExperimentalArchiveExport.maxBytes) {
+            total + frame.length >
+                ExperimentalArchiveExport.maxBytes +
+                    (_passwordFile
+                        ? ExperimentalPasswordBackupHeader.maxEncodedBytes
+                        : 0)) {
           throw const FormatException('External backup chunk bounds');
         }
         total += frame.length;

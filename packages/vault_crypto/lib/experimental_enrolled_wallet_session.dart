@@ -706,12 +706,39 @@ final class ExperimentalEnrolledWalletSession {
 
   /// Store/read back the immutable public envelope. A retry only reads the same
   /// attempted identity; it never repeats an uncertain create or overwrites it.
+  Future<void> protectRecoveryKitCandidate({
+    required ExperimentalRecoveryKitCandidate candidate,
+    required Uint8List password,
+    String hint = '',
+  }) {
+    _check();
+    if (!_recoveryCandidates.contains(candidate))
+      throw StateError('Foreign password backup setup');
+    return _run(() async {
+      Future<void> review() async {
+        _check();
+        final current = await _store.readHead();
+        _check();
+        if (current == null || !_sodium.memcmp(current, candidate.reviewedHead))
+          throw StateError('Password backup setup revision changed');
+      }
+
+      await review();
+      await candidate.protectWithPassword(
+        password: password,
+        hint: hint,
+        checkActive: _check,
+      );
+      await review();
+    });
+  }
+
   Future<void> stageRecoveryKitCandidate(
     ExperimentalRecoveryKitCandidate candidate,
   ) {
     _check();
     if (!_recoveryCandidates.contains(candidate) ||
-        !candidate.savedCopyChecked) {
+        !candidate.mayStageEnvelope) {
       throw StateError('Verify the saved recovery kit first');
     }
     final head = candidate.reviewedHead;
@@ -732,6 +759,7 @@ final class ExperimentalEnrolledWalletSession {
           envelopeId: candidate.envelopeId,
           recoveryEnvelope: candidate.recoveryEnvelope,
           createdAtUtc: DateTime.now().toUtc(),
+          passwordBackupHeader: candidate.passwordBackupHeader,
         ),
       );
       final readback = await materializeExperimentalRecoveryEnvelope(
@@ -758,7 +786,7 @@ final class ExperimentalEnrolledWalletSession {
   ) {
     _check();
     if (!_recoveryCandidates.contains(candidate) ||
-        !candidate.savedCopyChecked) {
+        !candidate.mayStageEnvelope) {
       throw StateError('Verify this recovery setup before registration');
     }
     return stageRecoveryKitCandidate(candidate)

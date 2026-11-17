@@ -25,6 +25,13 @@ class _Inventory extends RecursiveAstVisitor<void> {
   _Inventory(this.path, this.rows);
   final String path;
   final List<Map<String, Object?>> rows;
+  // These are app-owned presentation messages, never saved names/content.
+  static const messageFields = {
+    'error',
+    '_message',
+    'progress',
+    '_creationGuidance',
+  };
   void record(String role, Expression expression) {
     final visitor = _Literals();
     expression.accept(visitor);
@@ -44,6 +51,11 @@ class _Inventory extends RecursiveAstVisitor<void> {
     if (name == 'Text') record('text-review', arguments.arguments.first);
     if (name == 'interfaceMessage' && arguments.arguments.length > 1)
       record('explicit', arguments.arguments[1]);
+    if (name == '_action' &&
+        arguments.arguments.length > 1 &&
+        path.endsWith('/recovery_page.dart')) {
+      record('explicit', arguments.arguments[1]);
+    }
     for (final argument in arguments.arguments.whereType<NamedExpression>()) {
       final label = argument.name.label.name;
       if ((name == 'DocSafeIconAction' &&
@@ -60,6 +72,22 @@ class _Inventory extends RecursiveAstVisitor<void> {
         record('interface-review', argument.expression);
       }
     }
+  }
+
+  @override
+  void visitAssignmentExpression(AssignmentExpression node) {
+    if (messageFields.contains(node.leftHandSide.toSource())) {
+      record('explicit', node.rightHandSide);
+    }
+    super.visitAssignmentExpression(node);
+  }
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    if (messageFields.contains(node.name.lexeme) && node.initializer != null) {
+      record('explicit', node.initializer!);
+    }
+    super.visitVariableDeclaration(node);
   }
 
   @override

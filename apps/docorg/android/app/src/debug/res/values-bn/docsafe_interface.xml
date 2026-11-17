@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="docsafe_vault_protect" formatted="false">পরীক্ষামূলক ওয়ালেট সুরক্ষিত করুন</string>
+    <string name="docsafe_vault_unlock" formatted="false">পরীক্ষামূলক ওয়ালেট আনলক করুন</string>
+    <string name="docsafe_vault_subtitle" formatted="false">DocSafe · শুধু তৈরি করা নমুনা তথ্য</string>
+    <string name="docsafe_reminder_channel" formatted="false">ব্যক্তিগত অনুস্মারক</string>
+    <string name="docsafe_reminder_message" formatted="false">আপনার একটি ব্যক্তিগত অনুস্মারক আছে। দেখতে DocSafe খুলুন।</string>
+</resources>

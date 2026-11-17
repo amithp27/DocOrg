@@ -468,7 +468,7 @@ class _PortraitPreviewState extends State<DocSafePortraitPreview> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Close photo preview',
+                      tooltip: interfaceMessage(context, 'Close photo preview'),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close_rounded),
                     ),

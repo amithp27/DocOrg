@@ -114,6 +114,13 @@ class ExperimentalRestoreFileBridge(private val activity:FlutterActivity,
     private fun handle(call:MethodCall,delegate:MethodChannel.Result) {
         val reply=Reply(delegate)
         try {
+            if(call.method=="bindArchive") {
+                check(admitted&&!destroyed&&foreground&&Build.VERSION.SDK_INT>=30)
+                val archive=jobs[token(call,"archive")]
+                check(archive!=null&&archive.kind==Kind.ARCHIVE&&jobs.values.none{it.kind==Kind.KEY})
+                active(archive,false);check(archive.selected&&archive.generation==null)
+                archive.generation=epoch;reply.success(mapOf("archive" to archive.token));return
+            }
             if(call.method=="bindKey") {
                 check(admitted&&!destroyed&&foreground&&Build.VERSION.SDK_INT>=30)
                 val key=jobs[token(call,"key")]

@@ -1,6 +1,16 @@
 import 'package:flutter/widgets.dart';
 
-/// Generated catalogs may contain translation drafts. A locale reaches users
-/// only after complete interface/native coverage, data-preservation and layout
-/// checks. Adding an ARB file must never silently publish a partial language.
-const docSafeReadyLocales = <Locale>[Locale('en')];
+/// Explicitly admitted catalogs. Generated files alone cannot add a language.
+/// The first nine share app/native coverage, bundled fonts and responsive checks.
+/// Translation quality still needs native-speaker review before public release.
+const docSafeReadyLocales = <Locale>[
+  Locale('en'),
+  Locale('hi'),
+  Locale('ml'),
+  Locale('ta'),
+  Locale('kn'),
+  Locale('as'),
+  Locale('bn'),
+  Locale('gu'),
+  Locale('ur'),
+];

@@ -174,17 +174,20 @@ class _TripTasksState extends State<DocSafeTripTasksSheet> {
         controller: widget.scrollController,
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: DocSafeText(
-                  'Tasks',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
-                ),
-              ),
-              if (tasks.isNotEmpty) Text('${done.length} / ${tasks.length}'),
-              const SizedBox(width: 16),
-              DocSafeIconAction(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final largeText = MediaQuery.textScalerOf(context).scale(24) > 32;
+              final ratio = Text(
+                '${done.length} / ${tasks.length}',
+                key: const ValueKey('trip-task-progress'),
+                textDirection: TextDirection.ltr,
+                style: Theme.of(context).textTheme.bodySmall,
+              );
+              const title = DocSafeText(
+                'Tasks',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+              );
+              final add = DocSafeIconAction(
                 key: const ValueKey('add-trip-task'),
                 icon: Icons.add_rounded,
                 label: 'Task',
@@ -193,8 +196,30 @@ class _TripTasksState extends State<DocSafeTripTasksSheet> {
                     busy || tasks.length >= ExperimentalPrivateTrip.maxTasks
                     ? null
                     : () => edit(),
-              ),
-            ],
+              );
+              return largeText
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        title,
+                        Row(
+                          children: [
+                            if (tasks.isNotEmpty) ratio,
+                            const Spacer(),
+                            add,
+                          ],
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        const Expanded(child: title),
+                        if (tasks.isNotEmpty) ratio,
+                        const SizedBox(width: 16),
+                        add,
+                      ],
+                    );
+            },
           ),
           if (error != null)
             Padding(
@@ -220,7 +245,7 @@ class _TripTasksState extends State<DocSafeTripTasksSheet> {
                   SizedBox(height: 20),
                   DocSafeText(
                     'No tasks yet',
-                    style: TextStyle(fontSize: 18),
+                    style: TextStyle(fontSize: 16),
                     textAlign: TextAlign.center,
                   ),
                 ],

@@ -1,8 +1,7 @@
 import '../l10n/interface_text.dart';
 import '../l10n/locale_admission.dart';
 
-// Encrypted profile UI over the generated wallet. Provider adapters must be
-// configured and authenticated externally; no sample/fabricated login fallback.
+// Encrypted local profile UI; independent of any online identity provider.
 import 'dart:math';
 import 'dart:async';
 import 'dart:typed_data';
@@ -12,7 +11,6 @@ import 'package:vault_crypto/experimental_wallet_intake.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:vault_core/experimental_account_session.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_language_options.dart';
@@ -21,7 +19,6 @@ import 'package:vault_crypto/experimental_wallet_controller.dart';
 import '../main.dart' show DocSafeIconAction, muted;
 import 'recovery_page.dart';
 import 'profile_photos.dart';
-import '../widgets/action_card.dart';
 import '../widgets/preferences_section.dart';
 import '../widgets/language_picker.dart';
 import 'device_preferences.dart';
@@ -32,8 +29,6 @@ class ExperimentalEnrolledAccountPage extends StatefulWidget {
     super.key,
     required this.wallet,
     required this.revision,
-    required this.account,
-    this.adapters = const {},
     this.recoveryServices,
     this.authenticationOwnsFocus,
     this.uploadPhoto,
@@ -51,8 +46,6 @@ class ExperimentalEnrolledAccountPage extends StatefulWidget {
   final Future<void> Function(String personId, Uint8List bytes)? storePortrait;
   final ExperimentalWalletController wallet;
   final ValueNotifier<int> revision;
-  final ExperimentalAccountSession account;
-  final Map<ExperimentalAccountProvider, ExperimentalAccountAdapter> adapters;
   final ExperimentalRecoveryServices? recoveryServices;
   final bool Function()? authenticationOwnsFocus;
   final Future<void> Function(String personId)? uploadPhoto;
@@ -62,22 +55,6 @@ class ExperimentalEnrolledAccountPage extends StatefulWidget {
 
 class _AccountState extends State<ExperimentalEnrolledAccountPage>
     with WidgetsBindingObserver {
-  bool _returnToLocalAfterSignIn = false;
-
-  void returnToProfile() {
-    if (widget.account.isPending) {
-      _returnToLocalAfterSignIn = true;
-      widget.account.clearLocalSession();
-      setState(() => error = 'Returning to your profile…');
-      return;
-    }
-    if (widget.account.needsProviderSignOut) {
-      Navigator.pop(context);
-      return;
-    }
-    skipLogin();
-  }
-
   bool? _phonePermission;
   bool _changingNotifications = false;
   Future<void> refreshPhonePermission() async {
@@ -167,30 +144,11 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
     WidgetsBinding.instance.addObserver(this);
     unawaited(refreshPhonePermission());
     widget.revision.addListener(changed);
-    widget.account.addListener(accountChanged);
-    final managed = widget.adapters.values
-        .whereType<ExperimentalManagedAccountAdapter>()
-        .toList();
-
-    if (!widget.account.canAccessProfile &&
-        !widget.account.needsProviderSignOut &&
-        !widget.account.isPending &&
-        managed.isEmpty) {
-      widget.account.skipLogin();
-    }
-    if (widget.account.canAccessProfile) _load();
-    if (!widget.account.canAccessProfile &&
-        !widget.account.needsProviderSignOut &&
-        managed.length == 1) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(restore(managed.single));
-      });
-    }
+    _load();
   }
 
   void _load() {
-    if (!widget.account.canAccessProfile ||
-        widget.wallet.phase != ExperimentalWalletPhase.ready) {
+    if (widget.wallet.phase != ExperimentalWalletPhase.ready) {
       return;
     }
     scope = widget.wallet.beginAction();
@@ -231,125 +189,13 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
     setState(() {});
   }
 
-  void accountChanged() {
-    if (!mounted) return;
-    if (!widget.account.canAccessProfile) {
-      final hadPrivateScope = scope != null || household != null;
-      scope = null;
-      official.clear();
-      household = null;
-      reviewedHead = null;
-      dirty = false;
-      if (hadPrivateScope) {
-        /* Provider logout does not relock the biometric session. */
-      }
-    }
-    setState(() {});
-  }
-
   @override
   void dispose() {
     _nameTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     widget.revision.removeListener(changed);
-    widget.account.removeListener(accountChanged);
-    // Leaving this route revokes its pending consent. A late SDK result may
-    // not grant account access after Back, even though SDK I/O must still join.
-    if (widget.account.isPending) widget.account.clearLocalSession();
     official.dispose();
     super.dispose();
-  }
-
-  Future<void> signIn(ExperimentalAccountAdapter adapter) async {
-    setState(() {
-      pending = true;
-      error = null;
-    });
-    try {
-      final outcome = await widget.account.signIn(adapter);
-      if (mounted) {
-        if (outcome == ExperimentalSignInOutcome.signedIn) {
-          _load();
-        } else if (outcome == ExperimentalSignInOutcome.cancelled) {
-          error = 'Sign-in cancelled. Try again or return to your profile.';
-        }
-      }
-    } catch (_) {
-      if (mounted) error = 'Sign-in could not be completed. Try again.';
-    } finally {
-      if (mounted) {
-        setState(() => pending = false);
-        if (_returnToLocalAfterSignIn && !widget.account.isPending) {
-          _returnToLocalAfterSignIn = false;
-          returnToProfile();
-        }
-      }
-    }
-  }
-
-  void skipLogin() {
-    if (pending ||
-        widget.account.isPending ||
-        widget.account.needsProviderSignOut) {
-      return;
-    }
-    widget.account.skipLogin();
-    _load();
-    setState(() => error = null);
-  }
-
-  Future<void> restore(ExperimentalManagedAccountAdapter adapter) async {
-    if (widget.account.isPending || widget.account.canAccessProfile) return;
-    setState(() {
-      pending = true;
-      error = null;
-    });
-    try {
-      await widget.account.restore(adapter);
-      if (mounted) _load();
-    } catch (_) {
-      if (mounted) {
-        error = 'Session could not be restored. Try signing in again.';
-      }
-    } finally {
-      if (mounted) setState(() => pending = false);
-    }
-  }
-
-  Future<void> signOut() async {
-    if (pending || widget.account.isPending) return;
-    if (dirty && current) {
-      final discard = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const DocSafeText('Discard unsaved changes and sign out?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const DocSafeText('Keep editing'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const DocSafeText('Sign out'),
-            ),
-          ],
-        ),
-      );
-      if (!mounted || discard != true) return;
-    }
-    setState(() {
-      pending = true;
-      error = null;
-    });
-    try {
-      await widget.account.signOut();
-    } catch (_) {
-      if (mounted) {
-        error = 'Local profile locked. Provider sign-out needs another try.';
-      }
-    } finally {
-      if (mounted) setState(() => pending = false);
-    }
   }
 
   Future<void> unlock() async {
@@ -905,7 +751,9 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
         focusedBorder: InputBorder.none,
-        errorText: label == 'Full name' && nameError ? error : null,
+        errorText: label == 'Full name' && nameError && error != null
+            ? interfaceMessage(context, error!)
+            : null,
         errorMaxLines: 3,
       ),
       onChanged: (_) => nameChanged(),
@@ -948,16 +796,11 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
 
   @override
   Widget build(BuildContext context) {
-    final signedIn = widget.account.canAccessProfile;
     return PopScope(
-      canPop: signedIn && ((!dirty && !pending) || !current),
+      canPop: (!dirty && !pending) || !current,
       onPopInvokedWithResult: (didPop, result) async {
         if (!didPop) {
-          if (!signedIn) {
-            returnToProfile();
-          } else {
-            await confirmLeave();
-          }
+          await confirmLeave();
         }
       },
       child: Scaffold(
@@ -981,8 +824,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
             : null,
         appBar: AppBar(
           automaticallyImplyLeading: !widget.initialSetup,
-          leading: signedIn ? null : BackButton(onPressed: returnToProfile),
-          title: DocSafeText(signedIn ? 'Profile' : 'Sign in'),
+          title: const DocSafeText('Profile'),
         ),
         body: Center(
           child: ConstrainedBox(
@@ -994,58 +836,12 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                   if (error != null && !nameError)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 20),
-                      child: Text(error!, style: const TextStyle(color: muted)),
-                    ),
-                  if (!signedIn) ...[
-                    DocSafeText(
-                      'Your wallet, your choice',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 12),
-                    const DocSafeText(
-                      'Use an account or continue on this device. Your documents stay local.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: muted),
-                    ),
-                    const SizedBox(height: 24),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        for (final provider
-                            in ExperimentalAccountProvider.values)
-                          DocSafeActionCard(
-                            icon: provider == ExperimentalAccountProvider.google
-                                ? Icons.g_mobiledata_rounded
-                                : Icons.apple,
-                            label:
-                                provider == ExperimentalAccountProvider.google
-                                ? 'Google'
-                                : 'Apple',
-                            tooltip:
-                                provider == ExperimentalAccountProvider.google
-                                ? 'Continue with Google'
-                                : 'Continue with Apple',
-                            onPressed:
-                                pending ||
-                                    widget.account.isPending ||
-                                    widget.account.needsProviderSignOut ||
-                                    widget.adapters[provider] == null
-                                ? null
-                                : () => signIn(widget.adapters[provider]!),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    if (widget.adapters.isEmpty)
-                      const DocSafeText(
-                        'Account sign-in is awaiting provider configuration.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: muted),
+                      child: DocSafeText(
+                        error!,
+                        style: const TextStyle(color: muted),
                       ),
-                  ] else if (!current || household == null) ...[
+                    ),
+                  if (!current || household == null) ...[
                     const DocSafeText(
                       'Unlock your wallet to open your private profile.',
                     ),
@@ -1073,7 +869,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                       ],
                     ),
                   ] else ...[
-                    if (widget.account.isLocalOnly) ...[
+                    ...[
                       const Row(
                         children: [
                           Icon(
@@ -1165,7 +961,7 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                             child: DocSafeText(
                               'Family',
                               style: TextStyle(
-                                fontSize: 20,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1393,41 +1189,12 @@ class _AccountState extends State<ExperimentalEnrolledAccountPage>
                           ),
                           title: const DocSafeText('Backup & recovery'),
                           trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: pending || widget.account.isPending
-                              ? null
-                              : openRecovery,
-                        ),
-                        const SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: DocSafeText('Save to cloud'),
-                          value: false,
-                          onChanged: null,
+                          onTap: pending ? null : openRecovery,
                         ),
                       ],
                     ),
                   ],
                   const SizedBox(height: 20),
-                  if (signedIn || widget.account.needsProviderSignOut) ...[
-                    const SizedBox(height: 24),
-                    Center(
-                      child: DocSafeIconAction(
-                        icon: widget.account.isLocalOnly
-                            ? Icons.login_rounded
-                            : Icons.logout_rounded,
-                        label: widget.account.needsProviderSignOut
-                            ? 'Retry'
-                            : widget.account.isLocalOnly
-                            ? 'Sign in'
-                            : 'Logout',
-                        tooltip: widget.account.isLocalOnly
-                            ? 'Open sign-in options'
-                            : 'Sign out of account',
-                        onPressed: pending || widget.account.isPending
-                            ? null
-                            : signOut,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

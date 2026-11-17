@@ -209,8 +209,8 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
             return
         }
         val signal = CancellationSignal(); p.signal = signal
-        BiometricPrompt.Builder(activity).setTitle(if (p.creating) "Protect test vault" else "Unlock test vault")
-            .setSubtitle("DocSafe · generated data only").setAllowedAuthenticators(allowed).build()
+        BiometricPrompt.Builder(activity).setTitle(docSafeInterfaceText(activity, if (p.creating) R.string.docsafe_vault_protect else R.string.docsafe_vault_unlock))
+            .setSubtitle(docSafeInterfaceText(activity, R.string.docsafe_vault_subtitle)).setAllowedAuthenticators(allowed).build()
             .authenticate(BiometricPrompt.CryptoObject(cipher), signal, activity.mainExecutor,
                 object: BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {

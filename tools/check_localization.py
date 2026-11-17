@@ -27,11 +27,12 @@ jobs = [
  ('inventory', r, [str(r/'tools/dartw'), config, 'tools/localization_inventory.dart', str(out/'inventory.json')]),
  ('catalog', r, ['python3', 'tools/sync_localization_catalog.py', str(out/'inventory.json'), '--apply']),
  ('catalog-validation', r, ['python3', '-B', 'tools/validate_localization_catalogs.py']),
+ ('native-strings', r, ['python3', 'tools/generate_native_localizations.py']),
  ('generate', r/'apps/docorg', [str(r/'tools/flutterw'), 'gen-l10n']),
  ('format', r, [str(r/'tools/dartw'), 'format', 'apps/docorg/lib/l10n', 'apps/docorg/lib/widgets/document_kind_label.dart', 'apps/docorg/lib/dev/enrolled_wallet_page.dart', 'apps/docorg/lib/widgets/action_card.dart', 'apps/docorg/lib/widgets/compact_timestamp.dart', 'apps/docorg/lib/widgets/document_search_toolbar.dart', 'apps/docorg/lib/widgets/wallet_add_menu.dart', 'apps/docorg/lib/dev/private_document_page.dart', 'apps/docorg/lib/dev/document_metadata_sheet.dart', 'apps/docorg/lib/dev/document_rename_sheet.dart', 'apps/docorg/lib/dev/enrolled_account_page.dart', 'apps/docorg/lib/dev/enrolled_trip_page.dart', 'apps/docorg/lib/dev/trip_document_picker.dart', 'apps/docorg/test/localization_foundation_test.dart', 'apps/docorg/test/localized_messages_test.dart', 'apps/docorg/test/document_kind_localization_test.dart', 'apps/docorg/test/document_metadata_sheet_test.dart']),
- ('generator-tests', r, ['python3', '-B', '-m', 'unittest', 'tools.tests.test_localization_catalog', 'tools.tests.test_localization_validation']),
+ ('generator-tests', r, ['python3', '-B', '-m', 'unittest', 'tools.tests.test_localization_catalog', 'tools.tests.test_localization_validation', 'tools.tests.test_native_localization']),
  ('analyze', r/'apps/docorg', [str(r/'tools/flutterw'), 'analyze', '--no-pub']),
- ('locale-regression', r/'apps/docorg', [str(r/'tools/flutterw'), 'test', '--no-pub', '--concurrency=1', 'test/localization_foundation_test.dart', 'test/localized_messages_test.dart', 'test/document_kind_localization_test.dart', 'test/offline_fonts_test.dart', 'test/enrolled_account_page_test.dart', 'test/preferences_workflow_test.dart', 'test/document_search_toolbar_test.dart', 'test/document_metadata_sheet_test.dart', 'test/enrolled_trip_page_test.dart', 'test/reminder_end_user_journeys_test.dart']),
+ ('locale-regression', r/'apps/docorg', [str(r/'tools/flutterw'), 'test', '--no-pub', '--concurrency=1', 'test/localization_foundation_test.dart', 'test/localized_messages_test.dart', 'test/document_kind_localization_test.dart', 'test/offline_fonts_test.dart', 'test/enrolled_account_page_test.dart', 'test/preferences_workflow_test.dart', 'test/document_search_toolbar_test.dart', 'test/document_metadata_sheet_test.dart', 'test/enrolled_trip_page_test.dart', 'test/reminder_end_user_journeys_test.dart', 'test/nine_language_ui_test.dart', 'test/language_preferences_workflow_test.dart']),
 ]
 if args.search:
  format_command=next(command for name,cwd,command in jobs if name=='format')
@@ -71,7 +72,7 @@ if args.web:
  ])
 env = os.environ.copy()
 if args.full:
- env.update(DOCSAFE_UI_STRESS='1', DOCSAFE_UI_STRESS_REPORT=str(out/'ui-stress.json'), DOCSAFE_LAYOUT_CAPTURE='1', DOCSAFE_LAYOUT_OUTPUT=str(out/'renders'), DOCSAFE_FONT_CAPTURE=str(out/'offline-fonts.png'))
+ env.update(DOCSAFE_LANGUAGE_RENDERS=str(out/'language-renders'), DOCSAFE_UI_STRESS='1', DOCSAFE_UI_STRESS_REPORT=str(out/'ui-stress.json'), DOCSAFE_LAYOUT_CAPTURE='1', DOCSAFE_LAYOUT_OUTPUT=str(out/'renders'), DOCSAFE_FONT_CAPTURE=str(out/'offline-fonts.png'))
 # Bind observed checks to actual inputs, including draft/generated files.
 import hashlib
 source_files = []
@@ -79,6 +80,8 @@ for folder in ('apps/docorg/lib', 'apps/docorg/test', 'packages/vault_core/lib',
  source_files.extend((r/folder).rglob('*.dart'))
 source_files.extend((r/'apps/docorg/lib/l10n/catalogs').glob('*.arb'))
 source_files.extend((r/'apps/docorg/android/app/src/debug').rglob('*.kt'))
+source_files.extend((r/'apps/docorg/android/app/src/debug/res').rglob('*.xml'))
+source_files.extend(r/name for name in ('tools/generate_native_localizations.py', 'tools/localization_inventory.dart', 'tools/sync_localization_catalog.py'))
 source_files.append(r/'tools/fixtures/ExperimentalReminderScheduleTest.java')
 source_files.extend([r/'apps/docorg/l10n.yaml', r/'apps/docorg/pubspec.yaml', r/'apps/docorg/pubspec.lock', r/'apps/docorg/assets/fonts/manifest.json'])
 def source_receipt(name):

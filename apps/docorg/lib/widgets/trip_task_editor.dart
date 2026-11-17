@@ -58,7 +58,9 @@ class _TaskDialogState extends State<_TaskDialog> {
               autofocus: false,
               decoration: InputDecoration(
                 label: const DocSafeText('Task name'),
-                errorText: error,
+                errorText: error == null
+                    ? null
+                    : interfaceMessage(context, error!),
               ),
             ),
             const SizedBox(height: 12),

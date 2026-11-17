@@ -104,7 +104,7 @@ void main() {
     await t.tap(find.text('OK'));
     await t.pumpAndSettle();
     if (!enabled) {
-      await t.tap(find.byType(SwitchListTile));
+      await t.tap(find.byKey(const ValueKey('expiry-reminder-toggle')));
       await t.pumpAndSettle();
     }
     await t.tap(

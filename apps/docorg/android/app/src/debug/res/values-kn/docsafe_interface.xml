@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="docsafe_vault_protect" formatted="false">ಪರೀಕ್ಷಾ ವಾಲೆಟ್ ರಕ್ಷಿಸಿ</string>
+    <string name="docsafe_vault_unlock" formatted="false">ಪರೀಕ್ಷಾ ವಾಲೆಟ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ</string>
+    <string name="docsafe_vault_subtitle" formatted="false">DocSafe · ರಚಿಸಿದ ಮಾದರಿ ಮಾಹಿತಿ ಮಾತ್ರ</string>
+    <string name="docsafe_reminder_channel" formatted="false">ಖಾಸಗಿ ಜ್ಞಾಪನೆಗಳು</string>
+    <string name="docsafe_reminder_message" formatted="false">ನಿಮಗೆ ಖಾಸಗಿ ಜ್ಞಾಪನೆ ಇದೆ. ನೋಡಲು DocSafe ತೆರೆಯಿರಿ.</string>
+</resources>

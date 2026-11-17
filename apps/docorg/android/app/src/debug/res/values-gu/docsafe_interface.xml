@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="docsafe_vault_protect" formatted="false">પરીક્ષણ વૉલેટ સુરક્ષિત કરો</string>
+    <string name="docsafe_vault_unlock" formatted="false">પરીક્ષણ વૉલેટ અનલૉક કરો</string>
+    <string name="docsafe_vault_subtitle" formatted="false">DocSafe · માત્ર બનાવેલી નમૂનાની માહિતી</string>
+    <string name="docsafe_reminder_channel" formatted="false">ખાનગી યાદ અપાવવી</string>
+    <string name="docsafe_reminder_message" formatted="false">તમારા માટે ખાનગી યાદ છે. જોવા DocSafe ખોલો.</string>
+</resources>

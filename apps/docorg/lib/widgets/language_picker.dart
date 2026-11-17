@@ -51,7 +51,7 @@ class _LanguagePickerState extends State<DocSafeLanguagePicker> {
                 const Expanded(
                   child: DocSafeText(
                     'Language',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                   ),
                 ),
                 IconButton(

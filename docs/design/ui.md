@@ -62,3 +62,11 @@ Primary references accessed2026-10-15/16: [WCAG2.2](https://www.w3.org/TR/WCAG22
 
 
 Latest 10 November refinement: user requested more vivid light/dark champagne contrast and native minimized-app branding. `assets/brand/brand.json` now owns colors and existing Material glyph composition. Swift development-only export creates SVG/native adaptive/legacy/round/iOS/web icons and generated Dart colors with the same document/shield/white-lock shape; no bitmap generator or new runtime library. Native launcher icon padding respects a conservative central safe radius; no themed monochrome icon recolors the white lock. Existing source color references remain untouched. Branded APK/browser build ready; phone color/icon visual confirmation remains pending after disconnection. S24 pre-brand functional UI checks pass; no universal capture/privacy or release acceptance implied.
+
+
+## 15 November shared type and inline controls
+
+The active Flutter theme uses one body/form/search role14, secondary12, section16semibold, dialog/appbar20semibold and content/sheet title24semibold, preserving existing icon captions/brand and platform calendar hierarchy. All text remains scalable. Shared reminder controls show label, binary switch and timing selector on one horizontal row; Off disables timing (and recurrence in document/task forms). Date clear is an outlined calendar-clear action alongside date chips, never in the heading. Narrow/large-text wrapping must preserve controls/touch targets. [Implementation and actual verification](../implementation/ui-consistency-2026-11-15.md). This supersedes ad-hoc section sizes; no blanket modal-height or font-family change.
+
+
+Latest15November user refinement: Trip dates use one calendar range (start tap, end tap, intervening-day highlight), replacing the earlier separate dialogs. Date selection is optional as a whole; explicit Save confirms the range, Cancel preserves it. Use the platform calendar range interaction; do not force it into the Tasks60% sheet.

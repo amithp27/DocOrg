@@ -18,7 +18,7 @@ class DocSafePreferencesSection extends StatelessWidget {
     leading: const Icon(Icons.tune_rounded),
     title: const DocSafeText(
       'Preferences',
-      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
     ),
     children: children,
   );

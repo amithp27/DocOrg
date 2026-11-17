@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="docsafe_vault_protect" formatted="false">சோதனை ஆவணப் பையைப் பாதுகா</string>
+    <string name="docsafe_vault_unlock" formatted="false">சோதனை ஆவணப் பையைத் திற</string>
+    <string name="docsafe_vault_subtitle" formatted="false">DocSafe · உருவாக்கப்பட்ட மாதிரித் தரவு மட்டும்</string>
+    <string name="docsafe_reminder_channel" formatted="false">தனிப்பட்ட நினைவூட்டல்கள்</string>
+    <string name="docsafe_reminder_message" formatted="false">உங்களுக்குத் தனிப்பட்ட நினைவூட்டல் உள்ளது. பார்க்க DocSafe-ஐத் திறக்கவும்.</string>
+</resources>

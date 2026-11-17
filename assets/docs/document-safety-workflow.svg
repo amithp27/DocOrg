@@ -43,6 +43,6 @@
 <text x="555.0" y="1046" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Outside wallet protection.</text>
 <rect x="50" y="1100" width="660" height="95" rx="16" fill="#252A36" stroke="#495060" stroke-width="2"/>
 <text x="380.0" y="1132" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F6F3ED">Moving to a new phone?</text>
-<text x="380.0" y="1161" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Keep an encrypted backup and its separate recovery key.</text>
+<text x="380.0" y="1161" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#B8BAC4">Keep an encrypted backup and remember its backup password.</text>
 <text x="380" y="1220" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#B8BAC4">Experimental Android implementation; device export validation remains pending.</text>
 </svg>
