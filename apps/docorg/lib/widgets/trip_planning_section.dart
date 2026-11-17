@@ -48,7 +48,23 @@ class DocSafeTripPlanning extends StatelessWidget {
       initialEntryMode: DatePickerEntryMode.calendarOnly,
       helpText: interfaceMessage(context, 'Trip dates'),
       saveText: interfaceMessage(context, 'Save'),
-      builder: (_, child) => guard(child!),
+      builder: (_, child) => guard(
+        SafeArea(
+          child: LayoutBuilder(
+            builder: (_, bounds) => Center(
+              child: SizedBox(
+                key: const ValueKey('trip-range-popup'),
+                width: (bounds.maxWidth - 32).clamp(0.0, 560.0),
+                height: (bounds.maxHeight * .82).clamp(0.0, 620.0),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: child!,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
     if (picked == null || !context.mounted || !isCurrent()) return;
     await onSchedule(

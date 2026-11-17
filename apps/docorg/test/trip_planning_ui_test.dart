@@ -270,6 +270,14 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('trip-start-date')));
         await tester.pumpAndSettle();
         expect(find.byType(DateRangePickerDialog), findsOneWidget);
+        final popup = tester.getRect(
+          find.byKey(const ValueKey('trip-range-popup')),
+        );
+        expect(popup.left, greaterThanOrEqualTo(16));
+        expect(popup.right, lessThanOrEqualTo(width - 16));
+        expect(popup.top, greaterThan(0));
+        expect(popup.bottom, lessThan(844));
+        expect(popup.height, lessThanOrEqualTo(620));
         expect(tester.takeException(), isNull);
         current = false;
         revision.value++;

@@ -1671,3 +1671,8 @@ Phone follow-up buildPASS: isolated34eaaa0candidate73,528,657bytes/SHAf60bb99e�
 macOSUSB inventory originally showed controllers only; no ADBrestart or unrelatedprocessstop. After user reconnected, S24RZCXA0ZBSNL/API36authorized. Savedawake0→7, installed-r isolated34eaaa0sourcepilot/testauth APK, installedSHAf60bb99e…ddc8everified, launcheropen. IndependentQA ownsphoneUI exclusively, confirms knownpriorfictional wallet38d7a4ef, nativepickerCancelretainsunlockedPASS. Remainingnewrestore/trip/reminder/CRUD checks inprogress; no acceptanceclaimyet. Rootownsawake0restoration.
 
 Latestuser asks slightlylarger Backup&recoverycardtext. Sharedactioncardnow optionalcaptionfontsize default10.5, only3Recoverycardspass11.5. Existing23RecoverytestsPASS includingnarrow200%layout. This captionchange is not in pinnedQA APK; build/update afterphoneQA release. Otheractioncaptionsunchanged.
+
+
+### 17 November — compact trip range calendar
+
+User flags full-screen trip calendar. Kept Material one-calendar start/end selection but bounded route to centered rounded popup: max560pxwide/620pxhigh,32pxhorizontalmargin and82%availableheight. Underlying trip context stays visible. Seven planning testsPASS coveringselection/cancel/clear/revocation and320/390px at100/200%text; expanded75capturesPASS. Root visuallyinspected390px popup, rangehighlight andSave/Close visible. Caption11.5 andpopupfix notyetinstalled in normalapp. NativeQA on pinned34eaaa0 confirms actualpickerCancel/wrongpasswordCancel/unlockedoldwallet andpositivenativerestorePASS, triprange/timingpersistPASS; otherchecksrunning.
