@@ -1692,3 +1692,8 @@ The unwired head2 candidate adds a distinct `DSPHED01` key, live-session root/pr
 Applied the replacement AGENTS instructions and shared completion lifecycle. Completed UI/phone/head-candidate results are saved at `c1041e8`; the overall application is not complete. Architecture's next bounded handoff is fixed synthetic V1–V10 legacy byte fixtures before private record-codec extraction, then actual129-record publication/reopen with full authenticated closure. No extraction was started or claimed complete in this batch.
 
 Verified all child assignments completed and no owned build/test/emulator/phone automation process remains. Original phone stay-awake0 restored; test-auth package disabled with data retained. The explicitly requested localhost review server remains running (root-owned observed process16274, port8765); its lifetime/shutdown path is documented in RESUME. No idle polling or further review/learning cycle. No new reusable skill lesson was promoted. Working source and results preserved; local commits are not off-device backups.
+
+
+### 17 November — requested Downloads APK replacement
+
+Replaced only `/sdcard/Download/DocSafe-android-debug.apk` on authorized S24 RZCXA0ZBSNL with the existing normal-auth source5adcf93 artifact. Local and phone SHA256 match `ff1f9030ecaf80eef9bc73ba906871a28a730b4baeca970a3a5e41b8dba40c11` (73,529,141 bytes). No rebuild, reinstall, app-data change or unrelated file deletion. Receipt retained under `.local/verification/apk-download-replacement-*`. Current remaining-work list checked against the implementation checklist; no broader completion claimed.
