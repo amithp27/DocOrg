@@ -2,7 +2,7 @@
 
 ## Authority and resources
 
-Continue the user's pending Android implementation and validation work across checkpoints. Local-only; no Google/Apple accounts, cloud uploads, spending or publication. Root is the sole product writer. No quota tracking, periodic security audits or background daemon. Use fictional data. Preserve user data, existing enrollments and unrelated edits. Heavy jobs use `python3 tools/resource_job.py -- ...`, one test worker, no overlapping TripMate/build/emulator/browser workloads. Never bypass memory deferrals or stop another project's processes.
+Use bounded authorized implementation/validation assignments and finite closeout under the updated shared workflow policy. This completed batch is saved; project completion is not claimed. Local-only; no Google/Apple accounts, cloud uploads, spending or publication. Root is the sole product writer. No quota tracking, periodic security audits or background daemon. Use fictional data. Preserve user data, existing enrollments and unrelated edits. Heavy jobs use `python3 tools/resource_job.py -- ...`, one test worker, no overlapping TripMate/build/emulator/browser workloads. Never bypass memory deferrals or stop another project's processes.
 
 ## Current delivery
 
@@ -26,7 +26,7 @@ Canonical root/branch manifests plus isolated encryption were saved at34eaaa0. L
 
 `.local/verification/paged-cipher-20261117T155426Z`: analyzerPASS,34VMPASS/34ChromePASS, source hashes stable. Fixed Python BLAKE2b vectors interoperate with both runtimes; tests cover tampering with recomputed digest, branch/foreign-proof refusal, snapshot disagreement, revocation and disposal/derivation failures. Bounded read-only review found no confirmed defects. Review hash53dd8bed… differs from final1d5a3fac… only by removing an analyzer-redundant nonnull assertion; root reconstructed the exact hash. Reviewer ran no tests. See [paging contract](implementation/authoritative-paged-storage.md).
 
-**Next exact implementation action:** complete bounded record/metadata page ownership and authenticated descendant/ancestry closure, then generated129-record reopen/edit/publication proof. Preserve existing128-record/64KiB/history guards until complete versioned backup/restore, preservation migration and required independent gates pass. Do not trim history or delete source bytes.
+**Next exact implementation action:** capture fixed synthetic legacy plaintext fixtures V1–V10 before extracting the existing private record codec; follow the record-codec handoff in the paging contract, then implement bounded record/metadata pages and authenticated closure for a generated129-record reopen/edit/publication proof. Preserve existing128-record/64KiB/history guards until complete versioned backup/restore, preservation migration and required independent gates pass. Do not trim history or delete source bytes.
 
 ## Still pending
 
@@ -39,3 +39,9 @@ Canonical root/branch manifests plus isolated encryption were saved at34eaaa0. L
 Final Swift icon-regeneration repeat is BLOCKED by installed Swift/SDK incompatibility with both available15.2/14.5 SDK interfaces. Failed before execution, leaving tested assets unchanged. Do not keep retrying without new toolchain evidence. Android/web builds and analyzers pass independently. Native-speaker language review and release signing/owner store prerequisites remain open.
 
 Check [implementation checklist](implementation/checklist.md), [project log](project-log.md), [user tests](implementation/amiths_tests.md) and [policy gaps](research/2026-11-13/store-compliance-gap-review.md). Local commits are not off-device backups.
+
+## Finite closeout
+
+Source checkpoint `c1041e8` contains the tested head candidate, phone results and current documentation. All child assignments returned completed; no active owned build/test/emulator/phone job remains. Phone timeout is restored and the test app disabled, preserving data. No new skill-learning cycle was started; remaining design/acceptance work is explicitly pending.
+
+The requested fictional localhost preview remains running for user review on127.0.0.1:8765, owned by this Codex root session. Observed process16274 runs `tools/serve_preview.py` for `apps/docorg/build/web-ui-review`. Lifetime: the current review until the user stops it or asks for shutdown. Shutdown: Ctrl+C in its server terminal; otherwise reverify the listener/process identity before stopping that exact server. No other persistent service is authorized or running for this task.
