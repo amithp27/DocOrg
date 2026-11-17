@@ -23,6 +23,8 @@ import 'experimental_stream_decryption.dart';
 import 'experimental_stream_pipeline.dart';
 import 'experimental_stream_framing.dart';
 
+part 'src/experimental_catalog_records.dart';
+
 String _hex(Uint8List value) =>
     value.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
 bool _validText(String value, int maximum) {
@@ -627,8 +629,6 @@ final class ExperimentalWalletCatalogSession {
     final planning =
         (tripMetadata?.trips.any((trip) => trip.hasPlanning) ?? false) ||
         contextualReminders;
-    final datedLayout =
-        updatedDates || privatePreferences || planning || passwordBackups;
     final extended =
         passwordBackups ||
         planning ||
@@ -639,6 +639,18 @@ final class ExperimentalWalletCatalogSession {
               doc.customTypeName != null ||
               doc.assets.any((asset) => asset.fileMetadata != null),
         );
+    final version = passwordBackups
+        ? 10
+        : planning
+        ? 9
+        : privatePreferences
+        ? 8
+        : updatedDates
+        ? 7
+        : extended
+        ? 6
+        : baseVersion;
+    final recordLayout = _CatalogRecordLayout.legacy(version, baseVersion);
     final output = _Writer();
     try {
       if (extended) output.u8(baseVersion);
@@ -671,38 +683,7 @@ final class ExperimentalWalletCatalogSession {
       }
       output.u16(documents.length);
       for (final doc in documents) {
-        output.bytes(doc._id);
-        output.u64(doc.createdAtUtc.millisecondsSinceEpoch);
-        if (datedLayout) {
-          output.u8(doc.updatedAtUtc == null ? 0 : 1);
-          if (doc.updatedAtUtc != null) {
-            output.u64(doc.updatedAtUtc!.millisecondsSinceEpoch);
-          }
-        }
-        output.u8(_kinds.indexOf(doc.kind) + 1);
-        output.text(doc.name);
-        if (extended) output.text(doc.customTypeName ?? '');
-        final people = doc.personIds.toList()..sort();
-        output.u8(people.length);
-        for (final person in people) {
-          output.text(person);
-        }
-        output.u8(doc.assets.length);
-        for (final asset in doc.assets) {
-          output.bytes(asset._id);
-          output.u32(asset.ciphertextBytes);
-          output.bytes(asset._digest);
-          asset._key.runUnlockedSync(output.bytes);
-          if (extended) {
-            final metadata = asset.fileMetadata?.encode() ?? Uint8List(0);
-            try {
-              output.u32(metadata.length);
-              output.bytes(metadata);
-            } finally {
-              metadata.fillRange(0, metadata.length, 0);
-            }
-          }
-        }
+        _writeCatalogDocument(output, doc, recordLayout);
       }
       final plain = output.take();
       try {
@@ -712,17 +693,7 @@ final class ExperimentalWalletCatalogSession {
           0x53,
           0x57,
           0x43,
-          passwordBackups
-              ? 10
-              : planning
-              ? 9
-              : privatePreferences
-              ? 8
-              : updatedDates
-              ? 7
-              : extended
-              ? 6
-              : baseVersion,
+          version,
           ..._vault,
           ...snapshot,
           ...objectId,
@@ -993,97 +964,23 @@ final class ExperimentalWalletCatalogSession {
       if (count > maxDocuments)
         throw const FormatException('Catalog document limit');
       final documents = <ExperimentalCatalogDocument>[];
+      final recordLayout = _CatalogRecordLayout.legacy(version, baseVersion);
       for (var i = 0; i < count; i++) {
-        final docId = reader.bytes(16), time = reader.u64();
-        DateTime? updated;
-        if (version >= 7) {
-          final marker = reader.u8();
-          if (marker != 0 && marker != 1) {
-            throw const FormatException('Document update marker');
-          }
-          if (marker == 1) {
-            final value = reader.u64();
-            if (value < time || value > 253402300799999) {
-              throw const FormatException('Document update bounds');
-            }
-            updated = DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
-          }
-        }
-        final kind = reader.u8();
-        if (kind < 1 || kind > _kinds.length)
-          throw const FormatException('Unknown document kind');
-        if (baseVersion < 3 && kind > 12)
-          throw const FormatException('Travel type requires new schema');
-        final name = reader.text(480);
-        final customTypeName = version >= 6 ? reader.optionalText(320) : '';
-        if (customTypeName.isNotEmpty &&
-            customTypeName != experimentalDocumentTypeName(customTypeName))
-          throw const FormatException('Noncanonical custom type');
-        final peopleCount = reader.u8();
-        if (peopleCount < 1 || peopleCount > 32)
-          throw const FormatException('Person limit');
-        final people = <String>{};
-        for (var p = 0; p < peopleCount; p++) {
-          if (!people.add(reader.text(128)))
-            throw const FormatException('Duplicate person');
-        }
-        final assetCount = reader.u8();
-        if (assetCount < 1 || assetCount > 8)
-          throw const FormatException('Asset limit');
-        final assets = <ExperimentalCatalogAsset>[];
-        for (var a = 0; a < assetCount; a++) {
-          if (keys.length >= maxAssets ||
-              _openedKeys.length + keys.length >= maxAssets * 2) {
-            throw const FormatException('Catalog key-handle limit');
-          }
-          final id = reader.bytes(16),
-              size = reader.u32(),
-              digest = reader.bytes(32),
-              secret = reader.bytes(32);
-          late SecureKey key;
-          try {
-            key = _sodium.secureCopy(secret);
-            keys.add(key);
-          } finally {
-            secret.fillRange(0, secret.length, 0);
-          }
-          ExperimentalDocumentFileMetadata? fileMetadata;
-          if (version >= 6) {
-            final length = reader.u32();
-            if (length > ExperimentalDocumentFileMetadata.maxEncodedBytes)
-              throw const FormatException('File metadata bounds');
-            if (length > 0) {
-              final bytes = reader.bytes(length);
-              try {
-                fileMetadata = ExperimentalDocumentFileMetadata.decode(bytes);
-              } finally {
-                bytes.fillRange(0, bytes.length, 0);
-              }
-            }
-          }
-          assets.add(
-            ExperimentalCatalogAsset(
-              payloadId: id,
-              ciphertextBytes: size,
-              digest: digest,
-              contentKey: key,
-              fileMetadata: fileMetadata,
-            ),
-          );
-        }
         documents.add(
-          ExperimentalCatalogDocument(
-            documentId: docId,
-            name: name,
-            customTypeName: customTypeName.isEmpty ? null : customTypeName,
-            kind: _kinds[kind - 1],
-            createdAtUtc: DateTime.fromMillisecondsSinceEpoch(
-              time,
-              isUtc: true,
-            ),
-            updatedAtUtc: updated,
-            personIds: people,
-            assets: assets,
+          _readCatalogDocument(
+            reader,
+            recordLayout,
+            checkAssetBudget: () {
+              if (keys.length >= maxAssets ||
+                  _openedKeys.length + keys.length >= maxAssets * 2) {
+                throw const FormatException('Catalog key-handle limit');
+              }
+            },
+            allocateKey: (secret) {
+              final key = _sodium.secureCopy(secret);
+              keys.add(key);
+              return key;
+            },
           ),
         );
       }

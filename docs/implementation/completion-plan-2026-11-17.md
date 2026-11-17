@@ -11,7 +11,7 @@ User explicitly resumed these four workstreams on 17 November 2026. Root owns in
 
 ## Ordered implementation checklist
 
-- [ ] A1. Capture fixed synthetic V1–V10 plaintext fixtures; extract shared private record codec without changing legacy bytes or limits.
+- [x] A1. Capture fixed synthetic V1–V10 plaintext fixtures; extract shared private record codec without changing legacy bytes or limits.
 - [ ] A2. Typed bounded record/metadata pages; authenticated complete closure and actual129-record publication/reopen/edit fixture.
 - [ ] A3. Complete history/archive/restore format and preservation migration; failed/uncertain destinations retained, no source deletion.
 - [ ] A4. Adopt storage in the wallet controller/native adapter; persistent paged query projection, rebuild/recovery and measurable scale behavior.
@@ -20,3 +20,5 @@ User explicitly resumed these four workstreams on 17 November 2026. Root owns in
 - [ ] D. Execute the full agreed stress/performance/security/accessibility matrix; resolve material defects and obtain independent acceptance gates.
 
 Current committed basis: `c1041e8` contains tested root/branch/head groundwork; the user-facing APK remains source `5adcf93`. This plan does not increase any active guard. First action is A1. Existing architecture handoff is in [authoritative paging](authoritative-paged-storage.md); actual results and source changes go in [project log](../project-log.md).
+
+A1 evidence: `record-extraction-20261117T163021Z` — analyzer, ten frozen byte fixtures on VM/Chrome,834cryptoPASS/10opt-inSKIP and511appPASS/2intentionalSKIP. Read-only review found no confirmed equivalence/key-ownership finding in the two production files. Active limits remain unchanged. A2 is next.

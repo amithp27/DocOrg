@@ -1,5 +1,13 @@
 # Resume DocSafe — 17 November 2026
 
+## Active resumed assignment
+
+User explicitly resumed all four completion workstreams; proceed through their dependency plan without treating a checkpoint as project completion. [Plan](implementation/completion-plan-2026-11-17.md). Root is sole writer.
+
+A1 legacy fixtures captured at4d75ba3 before production edits. Private shared record-codec extraction now passes analyzer,10byte-fixturesVM/Chrome,834crypto/10opt-inSKIP and511app/2intentionalSKIP; source hashes stable. Read-only review found no confirmed issue. Evidence `record-extraction-20261117T163021Z`. Next is A2 typed record/metadata pages and actual129-record authenticated publication/reopen/edit; no live-wallet guard increase/adoption yet.
+
+User steering also fixes duplicate Save actions: calendar uses Done; trip footer Save hidden with space reserved while popup route is current. README now includes explicit password/hint/change/backup/restore instructions and technical key diagram. These latest source changes are not yet in the installed source5adcf93APK. Preview refresh is next after this gate.
+
 ## Authority and resources
 
 Use bounded authorized implementation/validation assignments and finite closeout under the updated shared workflow policy. This completed batch is saved; project completion is not claimed. Local-only; no Google/Apple accounts, cloud uploads, spending or publication. Root is the sole product writer. No quota tracking, periodic security audits or background daemon. Use fictional data. Preserve user data, existing enrollments and unrelated edits. Heavy jobs use `python3 tools/resource_job.py -- ...`, one test worker, no overlapping TripMate/build/emulator/browser workloads. Never bypass memory deferrals or stop another project's processes.
