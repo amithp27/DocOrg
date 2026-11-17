@@ -17,13 +17,50 @@ Uint8List _id(Uint8List bytes) {
 
 /// Owns immutable ciphertext and its digest. This is not a commit capability.
 final class ExperimentalSealedPagedManifest {
-  ExperimentalSealedPagedManifest._(this._bytes, this._digest);
+  ExperimentalSealedPagedManifest._(
+    this._owner,
+    this._bytes,
+    this._digest,
+    this._snapshot,
+  );
+  final Object _owner;
   final Uint8List _bytes, _digest;
+  final Uint8List? _snapshot;
   Uint8List get ciphertext => Uint8List.fromList(_bytes);
   Uint8List get digest => Uint8List.fromList(_digest);
 }
 
-/// Borrows a root only for derivation and owns one purpose-separated key.
+/// Authentication of a head establishes its root reference, not closure or
+/// permission to publish. Proofs are scoped to the exact live key session.
+final class ExperimentalAuthenticatedPagedHead {
+  ExperimentalAuthenticatedPagedHead._(
+    this._owner,
+    this._encoded,
+    this._snapshot,
+    this._object,
+    this.ciphertextBytes,
+    this._digest,
+  );
+  final Object _owner;
+  final Uint8List _encoded, _snapshot, _object, _digest;
+  final int ciphertextBytes;
+  Uint8List get encoded => Uint8List.fromList(_encoded);
+  Uint8List get snapshotId => Uint8List.fromList(_snapshot);
+  Uint8List get objectId => Uint8List.fromList(_object);
+  Uint8List get digest => Uint8List.fromList(_digest);
+}
+
+/// Retains the exact partial session if derivation fails and key disposal also
+/// fails. The caller must finish retryClose before retrying setup.
+final class ExperimentalPagedOpeningCleanupRequired implements Exception {
+  ExperimentalPagedOpeningCleanupRequired._(this._session);
+  final ExperimentalPagedManifestCipher _session;
+  void retryClose() => _session.close();
+  @override
+  String toString() => 'Paged key setup requires cleanup';
+}
+
+/// Borrows a root only for derivation and owns purpose-separated keys.
 /// The caller must close the session when its owning wallet is revoked.
 final class ExperimentalPagedManifestCipher {
   ExperimentalPagedManifestCipher._(this._sodium, this._vault, this._key);
@@ -32,10 +69,14 @@ final class ExperimentalPagedManifestCipher {
   static const maxPlaintextBytes = 65536;
   static const maxCiphertextBytes = maxPlaintextBytes + headerBytes + 16;
   static const kdfContext = 'DSPAGE01';
+  static const headKdfContext = 'DSPHED01';
+  static const headBytes = 129;
   final SodiumSumo _sodium;
   final Uint8List _vault;
   final SecureKey _key;
-  bool _closed = false, _disposed = false;
+  final Object _owner = Object();
+  SecureKey? _headKey;
+  bool _closed = false, _disposed = false, _headDisposed = false;
 
   static ExperimentalPagedManifestCipher open({
     required SodiumSumo sodium,
@@ -50,7 +91,23 @@ final class ExperimentalPagedManifestCipher {
       subkeyId: BigInt.zero,
       subkeyLen: 32,
     );
-    return ExperimentalPagedManifestCipher._(sodium, vault, key);
+    final session = ExperimentalPagedManifestCipher._(sodium, vault, key);
+    try {
+      session._headKey = sodium.crypto.kdf.deriveFromKey(
+        masterKey: rootKey,
+        context: headKdfContext,
+        subkeyId: BigInt.zero,
+        subkeyLen: 32,
+      );
+      return session;
+    } catch (error, stack) {
+      try {
+        session.close();
+      } catch (_) {
+        throw ExperimentalPagedOpeningCleanupRequired._(session);
+      }
+      Error.throwWithStackTrace(error, stack);
+    }
   }
 
   void _checkActive() {
@@ -60,10 +117,27 @@ final class ExperimentalPagedManifestCipher {
   /// Revokes access immediately; a failed disposal can be retried by its owner.
   void close() {
     _closed = true;
+    Object? failure;
+    StackTrace? trace;
     if (!_disposed) {
-      _key.dispose();
-      _disposed = true;
+      try {
+        _key.dispose();
+        _disposed = true;
+      } catch (error, stack) {
+        failure = error;
+        trace = stack;
+      }
     }
+    if (!_headDisposed) {
+      try {
+        _headKey?.dispose();
+        _headDisposed = true;
+      } catch (error, stack) {
+        failure ??= error;
+        trace ??= stack;
+      }
+    }
+    if (failure != null) Error.throwWithStackTrace(failure, trace!);
   }
 
   ExperimentalSealedPagedManifest seal({
@@ -93,12 +167,107 @@ final class ExperimentalPagedManifestCipher {
       );
       final bytes = Uint8List.fromList([...header, ...cipher]);
       return ExperimentalSealedPagedManifest._(
+        _owner,
         bytes,
         _sodium.crypto.genericHash.call(message: bytes, outLen: 32),
+        manifest.snapshotId,
       );
     } finally {
       plain.fillRange(0, plain.length, 0);
     }
+  }
+
+  /// Only a root freshly sealed by this session can create a candidate head.
+  /// Descendant verification/publication remain separate, unimplemented gates.
+  Uint8List sealHead(ExperimentalSealedPagedManifest root) {
+    _checkActive();
+    if (!identical(root._owner, _owner) || root._snapshot == null) {
+      throw ArgumentError('Expected this session’s sealed root');
+    }
+    final plain = Uint8List(68)
+      ..setRange(0, 16, root._snapshot)
+      ..setRange(16, 32, root._bytes.sublist(22, 38))
+      ..setRange(36, 68, root._digest);
+    ByteData.sublistView(plain).setUint32(32, root._bytes.length, Endian.big);
+    try {
+      final nonce = _sodium.randombytes.buf(24);
+      final header = Uint8List.fromList([
+        0x44,
+        0x53,
+        0x57,
+        0x48,
+        2,
+        ..._vault,
+        ...nonce,
+      ]);
+      return Uint8List.fromList([
+        ...header,
+        ..._sodium.crypto.aeadXChaCha20Poly1305IETF.encrypt(
+          message: plain,
+          nonce: nonce,
+          key: _headKey!,
+          additionalData: header,
+        ),
+      ]);
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+  }
+
+  ExperimentalAuthenticatedPagedHead openHead(Uint8List encoded) {
+    _checkActive();
+    if (encoded.length != headBytes)
+      throw const FormatException('Paged head bounds');
+    final bytes = Uint8List.fromList(encoded);
+    final expected = [0x44, 0x53, 0x57, 0x48, 2, ..._vault];
+    for (var at = 0; at < expected.length; at++) {
+      if (bytes[at] != expected[at])
+        throw const FormatException('Paged head context');
+    }
+    final header = Uint8List.sublistView(bytes, 0, 45);
+    final plain = _sodium.crypto.aeadXChaCha20Poly1305IETF.decrypt(
+      cipherText: Uint8List.sublistView(bytes, 45),
+      nonce: Uint8List.sublistView(bytes, 21, 45),
+      key: _headKey!,
+      additionalData: header,
+    );
+    try {
+      if (plain.length != 68) throw const FormatException('Paged head body');
+      final length = ByteData.sublistView(plain).getUint32(32, Endian.big);
+      if (length < 37 + headerBytes + 16 || length > maxCiphertextBytes) {
+        throw const FormatException('Paged root bounds');
+      }
+      return ExperimentalAuthenticatedPagedHead._(
+        _owner,
+        bytes,
+        _id(Uint8List.sublistView(plain, 0, 16)),
+        _id(Uint8List.sublistView(plain, 16, 32)),
+        length,
+        Uint8List.fromList(plain.sublist(36)),
+      );
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+  }
+
+  ExperimentalPagedManifest openRoot({
+    required ExperimentalAuthenticatedPagedHead head,
+    required Uint8List ciphertext,
+  }) {
+    _checkActive();
+    if (!identical(head._owner, _owner))
+      throw ArgumentError('Foreign paged head proof');
+    final root = openManifest(
+      objectId: head._object,
+      isRoot: true,
+      ciphertextBytes: head.ciphertextBytes,
+      digest: head._digest,
+      ciphertext: ciphertext,
+    );
+    if (!_sodium.memcmp(root.snapshotId!, head._snapshot)) {
+      throw const FormatException('Paged snapshot mismatch');
+    }
+    return root;
   }
 
   /// Expected identity, kind, length and digest must come from an authenticated
