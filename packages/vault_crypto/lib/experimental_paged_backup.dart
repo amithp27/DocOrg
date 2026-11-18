@@ -412,12 +412,17 @@ Future<ExperimentalPagedRestoreResult> restoreExperimentalPagedBackup({
           !sodium.memcmp(entry.digest, object.digest))
         throw const FormatException('Paged archive dependency differs');
     }
-    attempted = true;
-    await owner.session!.publishRestoredSnapshot(
-      proof,
-      store: store!,
-      checkCurrent: owner.check,
-    );
+    try {
+      await owner.session!.publishRestoredSnapshot(
+        proof,
+        store: store!,
+        checkCurrent: owner.check,
+      );
+      attempted = true;
+    } on ExperimentalCommitOutcomeUnknown {
+      attempted = true;
+      rethrow;
+    }
     owner.check();
     result = ExperimentalPagedRestoreResult(store!.fixtureId, head!);
   } catch (error, stack) {

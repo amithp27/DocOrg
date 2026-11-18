@@ -277,12 +277,17 @@ Future<ExperimentalPagedMigrationResult> migrateExperimentalLegacyToPaged({
     );
     check();
     await pin();
-    attempted = true;
-    await paged.publishRestoredSnapshot(
-      proof,
-      store: target,
-      checkCurrent: check,
-    );
+    try {
+      await paged.publishRestoredSnapshot(
+        proof,
+        store: target,
+        checkCurrent: check,
+      );
+      attempted = true;
+    } on ExperimentalCommitOutcomeUnknown {
+      attempted = true;
+      rethrow;
+    }
     check();
     await pin();
     return ExperimentalPagedMigrationResult._(

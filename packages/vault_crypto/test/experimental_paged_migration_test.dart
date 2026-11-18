@@ -539,6 +539,61 @@ void main() {
     },
   );
   test(
+    'ordinary publication cannot bypass isolated migration for a legacy source',
+    () async {
+      await prepare();
+      final old = Uint8List.fromList(source.inner.head!),
+          s = session(),
+          legacy = ExperimentalWalletCatalogSession.open(
+            sodium: sodium,
+            rootKey: fixture.root,
+            vaultId: pagedId(1),
+          );
+      try {
+        final anchor = await s.verifyLegacyAnchor(
+              rootKey: fixture.root,
+              head: old,
+              source: source,
+              checkCurrent: () {},
+            ),
+            opened = legacy.openCatalog(
+              legacy.openHead(old),
+              source.inner.objects[pagedHex(pagedId(9002))]!,
+            );
+        final candidate = s.buildSnapshot(
+          documents: legacy.documents(opened),
+          household: legacy.household(opened),
+          trips: legacy.trips(opened),
+          recovery: legacy.recovery(opened),
+          parentHead: old,
+          legacyAnchor: anchor,
+          createdAtUtc: DateTime.utc(2026, 11, 18),
+          nextObjectId: fixture.nextId,
+        );
+        await fixture.install(source, candidate);
+        final snapshot = await s.openSnapshot(
+          head: candidate.head,
+          source: source,
+        );
+        final proof = await s.verifySnapshot(snapshot, legacyAnchor: anchor);
+        await expectLater(
+          s.publishSnapshot(
+            proof,
+            store: source,
+            expectedHead: old,
+            checkCurrent: () {},
+          ),
+          throwsStateError,
+        );
+        expect(source.inner.head, old);
+        expect(source.inner.commits, 0);
+        snapshot.close();
+      } finally {
+        legacy.close();
+      }
+    },
+  );
+  test(
     'cancelled preservation leaves source intact and destination unpublished',
     () async {
       await prepare();

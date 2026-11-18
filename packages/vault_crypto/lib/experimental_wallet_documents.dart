@@ -15,6 +15,7 @@ import 'experimental_recovery_registry.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_catalog.dart';
 import 'experimental_history_budget.dart';
+import 'experimental_storage_compatibility.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -93,6 +94,23 @@ final class _Discard implements ExperimentalPlaintextQuarantine {
   Future<void> discard() async {}
 }
 
+/// Borrowed authenticated records, valid only while their owning read session
+/// is live. This is metadata projection, never a publication/asset proof.
+final class _ReadSnapshot {
+  _ReadSnapshot(
+    this.head,
+    this.documents,
+    this.household,
+    this.trips,
+    this.recovery,
+  );
+  final Uint8List head;
+  final List<ExperimentalCatalogDocument> documents;
+  final ExperimentalPrivateHousehold? household;
+  final ExperimentalPrivateTrips? trips;
+  final ExperimentalRecoveryRegistry? recovery;
+}
+
 final class _Session {
   _Session(this.store, void Function(void Function()? revoke) register)
     : _register = register,
@@ -101,6 +119,8 @@ final class _Session {
   final void Function(void Function()? revoke) _register;
   final void Function()? previous;
   ExperimentalWalletCatalogSession? keys, candidate;
+  ExperimentalPagedWalletSession? paged;
+  ExperimentalOpenedPagedSnapshot? pagedSnapshot;
   bool active = true;
   void Function()? budgetRevocation;
   late final void Function() _handler = () {
@@ -136,6 +156,8 @@ final class _Session {
       budgetRevocation?.call();
       budgetRevocation = null;
     });
+    attempt(() => pagedSnapshot?.close());
+    attempt(() => paged?.close());
     attempt(() => keys?.close());
     attempt(() => candidate?.close());
     if (failure != null) Error.throwWithStackTrace(failure!, trace!);
@@ -155,6 +177,78 @@ final class _Session {
         }
       }
     }
+  }
+
+  Future<_ReadSnapshot> readCurrent({
+    required SodiumSumo sodium,
+    required SecureKey rootKey,
+    required Uint8List vaultId,
+  }) async {
+    check();
+    final observed = await store.readHead();
+    check();
+    if (observed == null)
+      throw StateError('Missing committed wallet; recovery required');
+    rejectExperimentalFutureStorageHeader(
+      bytes: observed,
+      magic: const [0x44, 0x53, 0x57, 0x48],
+      maximumVersion: 2,
+      component: ExperimentalStorageComponent.head,
+    );
+    if (observed.length != 129)
+      throw const FormatException('Wallet head bounds');
+    final head = Uint8List.fromList(observed);
+    if (head[4] == 2) {
+      paged = ExperimentalPagedWalletSession.open(
+        sodium: sodium,
+        rootKey: rootKey,
+        vaultId: vaultId,
+      );
+      check();
+      pagedSnapshot = await paged!.openSnapshot(head: head, source: store);
+      check();
+      final snapshot = pagedSnapshot!;
+      return _ReadSnapshot(
+        head,
+        snapshot.documents,
+        snapshot.household,
+        snapshot.trips,
+        snapshot.recovery,
+      );
+    }
+    keys = ExperimentalWalletCatalogSession.open(
+      sodium: sodium,
+      rootKey: rootKey,
+      vaultId: vaultId,
+    );
+    check();
+    final authenticated = keys!.openHead(head);
+    final snapshot = keys!.openCatalog(
+      authenticated,
+      await catalog(authenticated.catalogId),
+    );
+    check();
+    return _ReadSnapshot(
+      head,
+      keys!.documents(snapshot),
+      keys!.household(snapshot),
+      keys!.trips(snapshot),
+      keys!.recovery(snapshot),
+    );
+  }
+
+  Future<void> requireHead(Uint8List expected) async {
+    final actual = await store.readHead();
+    check();
+    if (actual == null ||
+        actual.length != expected.length ||
+        !_sameBytes(actual, expected))
+      throw StateError('Wallet changed during metadata read');
+  }
+
+  bool _sameBytes(Uint8List a, Uint8List b) {
+    for (var i = 0; i < a.length; i++) if (a[i] != b[i]) return false;
+    return true;
   }
 
   Future<Uint8List> catalog(Uint8List id) async {
@@ -200,21 +294,12 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
   final session = _Session(store, registerKeyRevocation);
   try {
     session.begin();
-    session.keys = ExperimentalWalletCatalogSession.open(
+    final snapshot = await session.readCurrent(
       sodium: sodium,
       rootKey: rootKey,
       vaultId: vaultId,
     );
-    final head = await store.readHead();
-    session.check();
-    if (head == null)
-      throw StateError('Missing committed wallet; recovery required');
-    final openedHead = session.keys!.openHead(head);
-    final opened = session.keys!.openCatalog(
-      openedHead,
-      await session.catalog(openedHead.catalogId),
-    );
-    final household = session.keys!.household(opened);
+    final household = snapshot.household;
     if (household != null) {
       labels
         ..clear()
@@ -222,8 +307,7 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
       if (personId != null && !labels.containsKey(personId))
         throw StateError('Unknown family member');
     }
-    final selected = session.keys!
-        .documents(opened)
+    final selected = snapshot.documents
         .where(
           (doc) =>
               (personId == null || doc.personIds.contains(personId)) &&
@@ -243,12 +327,13 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
       return newestFirst ? -order : order;
     });
     session.check();
+    await session.requireHead(snapshot.head);
     return ExperimentalDocumentList._(
-      head,
+      snapshot.head,
       selected,
       household,
-      session.keys!.trips(opened),
-      session.keys!.recovery(opened),
+      snapshot.trips,
+      snapshot.recovery,
     );
   } finally {
     session.close();
@@ -551,15 +636,28 @@ Future<void> _rewriteExperimentalWallet({
   var publicationAttempted = false;
   try {
     session.begin();
+    final current = await store.readHead();
+    session.check();
+    if (current == null || !sodium.memcmp(current, expected))
+      throw StateError('Wallet changed; refresh before change');
+    if (current.length == 129 && current[4] == 2) {
+      await _rewritePagedWallet(
+        sodium: sodium,
+        rootKey: rootKey,
+        vaultId: vaultId,
+        session: session,
+        expected: expected,
+        rewrite: rewrite,
+        rewriteRecovery: rewriteRecovery,
+        beforePublication: () => publicationAttempted = true,
+      );
+      return;
+    }
     session.keys = ExperimentalWalletCatalogSession.open(
       sodium: sodium,
       rootKey: rootKey,
       vaultId: vaultId,
     );
-    final current = await store.readHead();
-    session.check();
-    if (current == null || !sodium.memcmp(current, expected))
-      throw StateError('Wallet changed; refresh before change');
     final budget = await requireExperimentalHistoryCapacity(
       sodium: sodium,
       rootKey: rootKey,
@@ -658,3 +756,104 @@ Future<void> _rewriteExperimentalWallet({
     }
   }
 }
+
+Future<void> _rewritePagedWallet({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required _Session session,
+  required Uint8List expected,
+  required _CatalogRewrite rewrite,
+  ExperimentalRecoveryRegistry Function(ExperimentalRecoveryRegistry?)?
+  rewriteRecovery,
+  required void Function() beforePublication,
+}) async {
+  final opened = await session.readCurrent(
+    sodium: sodium,
+    rootKey: rootKey,
+    vaultId: vaultId,
+  );
+  session.check();
+  if (!_sameHead(opened.head, expected))
+    throw StateError('Wallet changed; refresh before change');
+  final keys = session.paged!, snapshot = session.pagedSnapshot!;
+  void register(void Function()? callback) {
+    session.budgetRevocation = callback;
+    if (!session.active) callback?.call();
+  }
+
+  final previous = await keys.verifySnapshot(
+    snapshot,
+    legacyRootKey: rootKey,
+    registerKeyRevocation: register,
+  );
+  session.check();
+  if (previous.historySnapshots >= 128)
+    throw const ExperimentalHistoryCapacityReached();
+  final replacement = rewrite(opened.documents, opened.household, opened.trips);
+  final registry = rewriteRecovery == null
+      ? opened.recovery
+      : rewriteRecovery(opened.recovery);
+  final occupied = {
+    for (final object in previous.objects) _hex(object.objectId),
+  };
+  Uint8List next() {
+    session.check();
+    final id = sodium.randombytes.buf(16);
+    if (!occupied.add(_hex(id)))
+      throw StateError('New metadata identity collision');
+    return id;
+  }
+
+  final candidate = keys.mutateSnapshot(
+    snapshot: snapshot,
+    documents: replacement.documents,
+    household: replacement.household,
+    replaceHousehold: true,
+    trips: replacement.trips,
+    replaceTrips: true,
+    recovery: registry,
+    replaceRecovery: true,
+    updatedAtUtc: DateTime.now().toUtc(),
+    nextObjectId: next,
+  );
+  for (final object in candidate.objects) {
+    await session.store.installObject(
+      object.objectId,
+      Stream.value(object.ciphertext),
+    );
+    session.check();
+  }
+  final installed = await keys.openSnapshot(
+    head: candidate.head,
+    source: session.store,
+  );
+  session.check();
+  try {
+    final proof = await keys.verifySnapshot(
+      installed,
+      legacyRootKey: rootKey,
+      registerKeyRevocation: register,
+    );
+    session.check();
+    await session.requireHead(expected);
+    try {
+      await keys.publishSnapshot(
+        proof,
+        store: session.store,
+        expectedHead: expected,
+        checkCurrent: session.check,
+      );
+      beforePublication();
+    } on ExperimentalCommitOutcomeUnknown {
+      beforePublication();
+      rethrow;
+    }
+    session.check();
+  } finally {
+    installed.close();
+  }
+}
+
+bool _sameHead(Uint8List a, Uint8List b) =>
+    a.length == b.length && _hex(a) == _hex(b);

@@ -126,6 +126,17 @@ final class ExperimentalOpenedPagedSnapshot {
     _closed = true;
     Object? failure;
     StackTrace? trace;
+    for (final entry in _session._replaySnapshots.entries.toList()) {
+      if (!identical(entry.value, this)) continue;
+      try {
+        entry.key();
+        _session._replayReleases.remove(entry.key);
+        _session._replaySnapshots.remove(entry.key);
+      } catch (error, stack) {
+        failure ??= error;
+        trace ??= stack;
+      }
+    }
     for (final leaf in _leaves) {
       try {
         leaf.opened.close();
@@ -876,6 +887,10 @@ extension ExperimentalPagedSnapshotOperations
     final expected = expectedHead == null
         ? null
         : Uint8List.fromList(expectedHead);
+    if (!restoring && expected != null && expected[4] != 2)
+      throw StateError(
+        'Legacy source requires isolated preservation migration',
+      );
     final next = headForCommit(proof),
         parent = proof._snapshot._root.parentHead;
     if (!restoring &&

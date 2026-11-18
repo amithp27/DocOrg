@@ -137,6 +137,9 @@ final class ExperimentalPagedWalletSession {
   final ExperimentalPagedManifestCipher _cipher;
   final int _keyBudget;
   final _owners = <_RecordKeyOwner>{};
+  final _replayReleases = <void Function()>{};
+  final _replaySnapshots = <void Function(), ExperimentalOpenedPagedSnapshot>{};
+  bool _preparingReplay = false;
   int _openKeyCount = 0;
   bool _closed = false;
 
@@ -161,6 +164,8 @@ final class ExperimentalPagedWalletSession {
     );
   }
 
+  void checkActive() => _checkActive();
+
   void _checkActive() {
     if (_closed) throw StateError('Paged wallet session closed');
   }
@@ -169,6 +174,16 @@ final class ExperimentalPagedWalletSession {
     _closed = true;
     Object? failure;
     StackTrace? trace;
+    for (final release in _replayReleases.toList()) {
+      try {
+        release();
+        _replayReleases.remove(release);
+        _replaySnapshots.remove(release);
+      } catch (error, stack) {
+        failure ??= error;
+        trace ??= stack;
+      }
+    }
     for (final owner in _owners.toList()) {
       try {
         owner.close();

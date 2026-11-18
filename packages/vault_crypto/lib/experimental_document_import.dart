@@ -18,6 +18,9 @@ import 'experimental_stream_encryption.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_catalog.dart';
 import 'experimental_history_budget.dart';
+import 'experimental_paged_archive.dart';
+
+part 'src/experimental_paged_document_import.dart';
 
 final class ExperimentalImportedDocument {
   ExperimentalImportedDocument._(
@@ -190,6 +193,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
   SecureKey? content;
   var active = true, publicationAttempted = false;
   void Function()? revokeBudget;
+  void Function()? revokePaged;
   final previousRevocation = store.onRevoked;
   void revoke() {
     active = false;
@@ -207,6 +211,10 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
     attempt(() {
       revokeBudget?.call();
       revokeBudget = null;
+    });
+    attempt(() {
+      revokePaged?.call();
+      revokePaged = null;
     });
     attempt(() => oldKeys?.close());
     attempt(() => candidateKeys?.close());
@@ -248,17 +256,51 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
     registerKeyRevocation(revoke);
     store.onRevoked = nativeRevocation;
     check();
-    oldKeys = ExperimentalWalletCatalogSession.open(
-      sodium: sodium,
-      rootKey: rootKey,
-      vaultId: vault,
-    );
     final previous = await store.readHead();
     check();
     if (previous == null)
       throw StateError('Missing committed wallet; recovery required');
     if (expected != null && !sodium.memcmp(expected, previous))
       throw StateError('Wallet changed; review before importing');
+    if (previous.length == 129 && previous[4] == 2) {
+      try {
+        final result = await _writePagedDocument(
+          sodium: sodium,
+          rootKey: rootKey,
+          vault: vault,
+          store: store,
+          plaintext: plaintext,
+          newMetadata: newMetadata,
+          previous: previous,
+          fileMetadata: fileMetadata,
+          reminder: reminder,
+          replacementDocument: replacementDocument,
+          replacementPayload: replacementPayload,
+          now: now,
+          registerKeyRevocation: (callback) {
+            revokePaged = callback;
+            if (!active) callback?.call();
+          },
+          checkCurrent: check,
+        );
+        publicationAttempted = true;
+        return result;
+      } on ExperimentalPagedImportCleanupRequired catch (error) {
+        if (error.publicationMayHaveOccurred) {
+          publicationAttempted = true;
+          throw ExperimentalCommitOutcomeUnknown(error);
+        }
+        rethrow;
+      } on ExperimentalCommitOutcomeUnknown {
+        publicationAttempted = true;
+        rethrow;
+      }
+    }
+    oldKeys = ExperimentalWalletCatalogSession.open(
+      sodium: sodium,
+      rootKey: rootKey,
+      vaultId: vault,
+    );
     final budget = await requireExperimentalHistoryCapacity(
       sodium: sodium,
       rootKey: rootKey,

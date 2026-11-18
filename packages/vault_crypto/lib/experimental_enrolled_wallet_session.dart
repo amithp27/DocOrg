@@ -30,6 +30,7 @@ import 'experimental_document_view.dart';
 import 'experimental_wallet_catalog.dart';
 import 'experimental_original_document_copy.dart';
 import 'experimental_catalog_original_source.dart';
+import 'experimental_paged_original_source.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -1015,6 +1016,7 @@ final class ExperimentalEnrolledWalletSession {
     ExperimentalOriginalDocumentCopy? operation;
     return _run(() async {
       ExperimentalWalletCatalogSession? keys;
+      ExperimentalPagedWalletSession? paged;
       ExperimentalOriginalCopyReceipt? receipt;
       Object? failure;
       StackTrace? trace;
@@ -1044,54 +1046,109 @@ final class ExperimentalEnrolledWalletSession {
       }
 
       void revoke() {
-        keys?.close();
+        Object? error;
+        StackTrace? trace;
+        try {
+          keys?.close();
+        } catch (e, s) {
+          error = e;
+          trace = s;
+        }
+        try {
+          paged?.close();
+        } catch (e, s) {
+          error ??= e;
+          trace ??= s;
+        }
+        if (error != null) Error.throwWithStackTrace(error, trace!);
       }
 
       _childRegistration(revoke);
       try {
         await headMatches();
-        keys = ExperimentalWalletCatalogSession.open(
-          sodium: _sodium,
-          rootKey: _root,
-          vaultId: _vault,
-        );
-        final openedHead = keys.openHead(expected), builder = BytesBuilder();
-        await for (final part in read(openedHead.catalogId)) {
+        late final ExperimentalOriginalDocumentSource source;
+        if (expected[4] == 2) {
+          paged = ExperimentalPagedWalletSession.open(
+            sodium: _sodium,
+            rootKey: _root,
+            vaultId: _vault,
+          );
           check();
-          if (part.isEmpty ||
-              part.length > 65536 ||
-              builder.length + part.length >
-                  ExperimentalWalletCatalogSession.maxPlaintextBytes + 93)
-            throw const FormatException('Catalog bounds');
-          builder.add(part);
+          final snapshot = await paged.openSnapshot(
+            head: expected,
+            source: _store,
+          );
+          check();
+          final prepared = await paged.prepareAssetReplay(
+            snapshot,
+            documentId: document,
+            payloadId: payload,
+            readCiphertext: read,
+            checkCurrent: check,
+          );
+          await headMatches();
+          source = ExperimentalPagedOriginalSource(
+            session: paged,
+            snapshot: snapshot,
+            prepared: prepared,
+            documentId: document,
+            payloadId: payload,
+            readCiphertext: read,
+            checkCurrent: check,
+            interruptReads: () async {
+              // Only cancellation of an active read needs the store-wide native
+              // barrier. Normal exhausted readers already joined closeRead.
+              if (readers != 0) await _store.cancel();
+            },
+            closeReads: () async {
+              if (readers != 0)
+                throw StateError('Original input reader not joined');
+            },
+          );
+        } else {
+          keys = ExperimentalWalletCatalogSession.open(
+            sodium: _sodium,
+            rootKey: _root,
+            vaultId: _vault,
+          );
+          final openedHead = keys.openHead(expected), builder = BytesBuilder();
+          await for (final part in read(openedHead.catalogId)) {
+            check();
+            if (part.isEmpty ||
+                part.length > 65536 ||
+                builder.length + part.length >
+                    ExperimentalWalletCatalogSession.maxPlaintextBytes + 93)
+              throw const FormatException('Catalog bounds');
+            builder.add(part);
+          }
+          final catalog = keys.openCatalog(openedHead, builder.takeBytes());
+          final prepared = await keys.prepareAssetReplay(
+            catalog,
+            documentId: document,
+            payloadId: payload,
+            readCiphertext: read,
+            checkCurrent: check,
+          );
+          await headMatches();
+          source = ExperimentalCatalogOriginalSource(
+            session: keys,
+            catalog: catalog,
+            prepared: prepared,
+            documentId: document,
+            payloadId: payload,
+            readCiphertext: read,
+            checkCurrent: check,
+            interruptReads: () async {
+              // Only cancellation of an active read needs the store-wide native
+              // barrier. Normal exhausted readers already joined closeRead.
+              if (readers != 0) await _store.cancel();
+            },
+            closeReads: () async {
+              if (readers != 0)
+                throw StateError('Original input reader not joined');
+            },
+          );
         }
-        final catalog = keys.openCatalog(openedHead, builder.takeBytes());
-        final prepared = await keys.prepareAssetReplay(
-          catalog,
-          documentId: document,
-          payloadId: payload,
-          readCiphertext: read,
-          checkCurrent: check,
-        );
-        await headMatches();
-        final source = ExperimentalCatalogOriginalSource(
-          session: keys,
-          catalog: catalog,
-          prepared: prepared,
-          documentId: document,
-          payloadId: payload,
-          readCiphertext: read,
-          checkCurrent: check,
-          interruptReads: () async {
-            // Only cancellation of an active read needs the store-wide native
-            // barrier. Normal exhausted readers already joined closeRead.
-            if (readers != 0) await _store.cancel();
-          },
-          closeReads: () async {
-            if (readers != 0)
-              throw StateError('Original input reader not joined');
-          },
-        );
         final created = ExperimentalOriginalDocumentCopy(
           sodium: _sodium,
           source: source,
@@ -1110,7 +1167,7 @@ final class ExperimentalEnrolledWalletSession {
         trace = stack;
       }
       try {
-        keys?.close();
+        revoke();
         _childRegistration(null); // Only after key cleanup acknowledges.
       } catch (error, stack) {
         failure = ExperimentalOriginalCopyFailure(
@@ -1188,10 +1245,44 @@ final class ExperimentalEnrolledWalletSession {
       if (_views.length >= 2)
         throw StateError('Close an existing document view');
       ExperimentalWalletCatalogSession? keys;
+      ExperimentalPagedWalletSession? paged;
       ExperimentalDocumentViewLease? view;
+      void closeKeys() {
+        Object? error;
+        StackTrace? trace;
+        try {
+          keys?.close();
+        } catch (e, s) {
+          error = e;
+          trace = s;
+        }
+        try {
+          paged?.close();
+        } catch (e, s) {
+          error ??= e;
+          trace ??= s;
+        }
+        if (error != null) Error.throwWithStackTrace(error, trace!);
+      }
+
       void revoke() {
-        keys?.close();
-        view?.revoke();
+        try {
+          closeKeys();
+        } finally {
+          view?.revoke();
+        }
+      }
+
+      ExperimentalPrivateDocumentQuarantine staging() {
+        final sink = createQuarantine();
+        late final ExperimentalDocumentViewLease lease;
+        lease = ExperimentalDocumentViewLease._(
+          sink,
+          onClosed: () => _views.remove(lease),
+        );
+        view = lease;
+        _views.add(lease);
+        return sink;
       }
 
       _childRegistration(revoke);
@@ -1202,50 +1293,67 @@ final class ExperimentalEnrolledWalletSession {
           throw StateError('Missing committed wallet; recovery required');
         if (!_sodium.memcmp(head, expected))
           throw StateError('Wallet changed; reopen this document');
-        keys = ExperimentalWalletCatalogSession.open(
-          sodium: _sodium,
-          rootKey: _root,
-          vaultId: _vault,
-        );
-        final openedHead = keys.openHead(head), builder = BytesBuilder();
-        await for (final part in _store.readObject(openedHead.catalogId)) {
+        if (head.length == 129 && head[4] == 2) {
+          paged = ExperimentalPagedWalletSession.open(
+            sodium: _sodium,
+            rootKey: _root,
+            vaultId: _vault,
+          );
           _check();
-          if (part.isEmpty ||
-              part.length > 65536 ||
-              builder.length + part.length >
-                  ExperimentalWalletCatalogSession.maxPlaintextBytes + 93)
-            throw const FormatException('Catalog bounds');
-          builder.add(part);
+          final snapshot = await paged.openSnapshot(head: head, source: _store);
+          _check();
+          final proof = await paged.verifyAsset(
+            snapshot,
+            documentId: selectedDocument,
+            payloadId: selectedPayload,
+            readCiphertext: _store.readObject,
+            createQuarantine: staging,
+          );
+          _check();
+          paged.requireVerifiedAsset(
+            proof,
+            snapshot,
+            documentId: selectedDocument,
+            payloadId: selectedPayload,
+            quarantine: view!._quarantine,
+          );
+        } else {
+          keys = ExperimentalWalletCatalogSession.open(
+            sodium: _sodium,
+            rootKey: _root,
+            vaultId: _vault,
+          );
+          final openedHead = keys.openHead(head), builder = BytesBuilder();
+          await for (final part in _store.readObject(openedHead.catalogId)) {
+            _check();
+            if (part.isEmpty ||
+                part.length > 65536 ||
+                builder.length + part.length >
+                    ExperimentalWalletCatalogSession.maxPlaintextBytes + 93)
+              throw const FormatException('Catalog bounds');
+            builder.add(part);
+          }
+          final catalog = keys.openCatalog(openedHead, builder.takeBytes());
+          final proof = await keys.verifyAsset(
+            catalog,
+            documentId: selectedDocument,
+            payloadId: selectedPayload,
+            readCiphertext: _store.readObject,
+            createQuarantine: staging,
+          );
+          _check();
+          keys.requireVerifiedAsset(
+            proof,
+            catalog,
+            documentId: selectedDocument,
+            payloadId: selectedPayload,
+            quarantine: view!._quarantine,
+          );
         }
-        final catalog = keys.openCatalog(openedHead, builder.takeBytes());
-        final proof = await keys.verifyAsset(
-          catalog,
-          documentId: selectedDocument,
-          payloadId: selectedPayload,
-          readCiphertext: _store.readObject,
-          createQuarantine: () {
-            final sink = createQuarantine();
-            late final ExperimentalDocumentViewLease lease;
-            lease = ExperimentalDocumentViewLease._(
-              sink,
-              onClosed: () => _views.remove(lease),
-            );
-            view = lease;
-            _views.add(lease);
-            return sink;
-          },
-        );
-        _check();
-        keys.requireVerifiedAsset(
-          proof,
-          catalog,
-          documentId: selectedDocument,
-          payloadId: selectedPayload,
-          quarantine: view!._quarantine,
-        );
         await view!._quarantine.seal();
         _check();
-        keys.checkActive();
+        keys?.checkActive();
+        paged?.checkActive();
         final latest = await _store.readHead();
         _check();
         if (latest == null || !_sodium.memcmp(latest, expected))
@@ -1256,7 +1364,7 @@ final class ExperimentalEnrolledWalletSession {
         await view?.close();
         rethrow;
       } finally {
-        keys?.close();
+        closeKeys();
         _childRegistration(null);
       }
     });
