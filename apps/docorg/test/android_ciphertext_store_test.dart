@@ -17,6 +17,176 @@ void main() {
     messenger.setMockMethodCallHandler(_channel, null);
     _channel.setMethodCallHandler(null);
   });
+  test(
+    'preservation source pins exact head and retains scope through enumeration',
+    () async {
+      final calls = <String>[];
+      final head = Uint8List(129)..[0] = 7;
+      messenger.setMockMethodCallHandler(_channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'create')
+          return {'fixture': _fixture, 'token': _token};
+        expect((call.arguments as Map)['token'], _token);
+        if (call.method == 'pinPreservationSource')
+          expect((call.arguments as Map)['expected'], head);
+        if (call.method == 'enumeratePreservation')
+          return [
+            {'id': '00000000000000000000000000000003', 'length': 0},
+          ];
+        if (call.method == 'head') return head;
+        return null;
+      });
+      final store = await ExperimentalAndroidCiphertextStore.open();
+      final source = await store.openPreservationSource(head);
+      expect(identical(source.storageScope, store.storageScope), isTrue);
+      expect((await source.enumerateObjects().toList()).single.length, 0);
+      await source.readObject(_id()).drain<void>();
+      await expectLater(
+        store.installObject(_id(), const Stream.empty()),
+        throwsStateError,
+      );
+      expect(
+        calls,
+        containsAllInOrder([
+          'pinPreservationSource',
+          'enumeratePreservation',
+          'openPreservationSourceRead',
+          'read',
+          'closeRead',
+        ]),
+      );
+      await source.close();
+      await source.close();
+      await expectLater(source.readHead(), throwsStateError);
+      await store.installObject(_id(), Stream.value(Uint8List(1)));
+      await store.close();
+    },
+  );
+  test(
+    'fresh target owns zero-byte copy/readback until retryable finish',
+    () async {
+      final calls = <String>[];
+      var finishes = 0;
+      messenger.setMockMethodCallHandler(_channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'create')
+          return {'fixture': _fixture, 'token': _token};
+        if (call.method == 'enumerateNamespace') return [];
+        if (call.method == 'finishPreservation' && ++finishes == 1)
+          throw PlatformException(code: 'uncertain_close');
+        return null;
+      });
+      final store = await ExperimentalAndroidCiphertextStore.open();
+      expect(await store.enumerateObjects().toList(), isEmpty);
+      final target = await store.beginPreservation();
+      expect(identical(target.storageScope, store.storageScope), isTrue);
+      await target.installObject(_id(), const Stream.empty());
+      await target.readObject(_id()).drain<void>();
+      await expectLater(store.commitHead(null, Uint8List(1)), throwsStateError);
+      await expectLater(
+        store.finishPreservation(),
+        throwsA(isA<PlatformException>()),
+      );
+      await expectLater(
+        store.installObject(_id(), const Stream.empty()),
+        throwsStateError,
+      );
+      await store.finishPreservation();
+      await store.finishPreservation();
+      await expectLater(
+        target.installObject(_id(), const Stream.empty()),
+        throwsStateError,
+      );
+      await store.installObject(_id(), Stream.value(Uint8List(1)));
+      await store.commitHead(null, Uint8List(1));
+      expect(calls.where((c) => c == 'write').length, 1);
+      expect(
+        calls,
+        containsAllInOrder([
+          'beginPreservation',
+          'beginPreservationWrite',
+          'finishWrite',
+          'openPreservationTargetRead',
+          'read',
+          'closeRead',
+          'finishPreservation',
+          'finishPreservation',
+          'beginWrite',
+          'write',
+          'finishWrite',
+          'commit',
+        ]),
+      );
+      await store.close();
+    },
+  );
+  for (final rows in [
+    List.generate(
+      4097,
+      (_) => {'id': '00000000000000000000000000000003', 'length': 1},
+    ),
+    [
+      {'id': '../escape', 'length': 1},
+    ],
+    [
+      {'id': '00000000000000000000000000000003', 'length': 1},
+      {'id': '00000000000000000000000000000003', 'length': 0},
+    ],
+    [
+      {'id': '00000000000000000000000000000003', 'length': 262228107},
+    ],
+  ]) {
+    test(
+      'enumeration refuses malformed/over-budget native inventory ${rows.length}',
+      () async {
+        messenger.setMockMethodCallHandler(_channel, (call) async {
+          if (call.method == 'create')
+            return {'fixture': _fixture, 'token': _token};
+          if (call.method == 'enumerateNamespace') return rows;
+          return null;
+        });
+        final store = await ExperimentalAndroidCiphertextStore.open();
+        await expectLater(
+          store.enumerateObjects().drain<void>(),
+          throwsA(anyOf(isA<FormatException>(), isA<ArgumentError>())),
+        );
+        await store.close();
+      },
+    );
+  }
+  for (final method in ['pinPreservationSource', 'beginPreservation']) {
+    test(
+      'revoked late $method reply retains cleanup and rejects capability',
+      () async {
+        final entered = Completer<void>(), release = Completer<void>();
+        var closes = 0;
+        messenger.setMockMethodCallHandler(_channel, (call) async {
+          if (call.method == 'create')
+            return {'fixture': _fixture, 'token': _token};
+          if (call.method == method) {
+            entered.complete();
+            await release.future;
+          }
+          if (call.method == 'close' && ++closes == 1)
+            throw PlatformException(code: 'close_retry');
+          return null;
+        });
+        final store = await ExperimentalAndroidCiphertextStore.open();
+        final opening = method == 'beginPreservation'
+            ? store.beginPreservation()
+            : store.openPreservationSource(Uint8List(129));
+        final rejected = expectLater(opening, throwsStateError);
+        await entered.future;
+        await store.cancel();
+        release.complete();
+        await rejected;
+        await expectLater(store.readHead(), throwsStateError);
+        await expectLater(store.close(), throwsA(isA<PlatformException>()));
+        await store.close();
+        expect(closes, 2);
+      },
+    );
+  }
   test('object selection freezes before deferred stream listening', () async {
     String? selected;
     messenger.setMockMethodCallHandler(_channel, (call) async {

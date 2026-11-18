@@ -4,9 +4,11 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:vault_crypto/experimental_backup_inventory.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
+import 'package:vault_crypto/experimental_wallet_catalog.dart';
+import 'package:vault_crypto/experimental_preservation_copy.dart';
 
 final class ExperimentalAndroidCiphertextStore
-    implements ExperimentalSyntheticCiphertextStore {
+    implements ExperimentalPagedMigrationStore {
   ExperimentalAndroidCiphertextStore._(
     this._channel,
     this.fixtureId,
@@ -33,6 +35,101 @@ final class ExperimentalAndroidCiphertextStore
     'plain_bytes': plainBytes,
   });
   final MethodChannel _channel;
+  @override
+  final Object storageScope = Object();
+  ExperimentalAndroidPreservationSource? _source;
+  _AndroidPreservationTarget? _target;
+  bool _sourcePending = false, _targetPending = false;
+
+  void _ordinary() {
+    _check();
+    if (_sourcePending || _targetPending) {
+      throw StateError('Preservation capability still owned');
+    }
+  }
+
+  /// Pins this exact native lease until the returned source or store is closed.
+  Future<ExperimentalAndroidPreservationSource> openPreservationSource(
+    Uint8List expectedHead,
+  ) async {
+    _ordinary();
+    if (_streaming || _readClosePending || expectedHead.length != 129) {
+      throw StateError('Invalid preservation source admission');
+    }
+    final head = Uint8List.fromList(expectedHead);
+    _sourcePending = true; // Own even an uncertain or stale native reply.
+    await _call<void>('pinPreservationSource', {'expected': head});
+    return _source = ExperimentalAndroidPreservationSource._(this);
+  }
+
+  Future<void> _finishSource() async {
+    if (!_sourcePending) return;
+    if (_streaming || _readClosePending) throw StateError('Source IO active');
+    await _call<void>('finishPreservationSource', {}, true);
+    _sourcePending = false;
+    _source = null;
+  }
+
+  @override
+  Future<ExperimentalPreservationTarget> beginPreservation() async {
+    _ordinary();
+    if (_streaming || _readClosePending) throw StateError('Store IO active');
+    _targetPending = true;
+    await _call<void>('beginPreservation');
+    return _target = _AndroidPreservationTarget(this);
+  }
+
+  @override
+  Future<void> finishPreservation() async {
+    if (!_targetPending) return;
+    if (_streaming || _readClosePending) throw StateError('Target IO active');
+    await _call<void>('finishPreservation', {}, true);
+    _targetPending = false;
+    _target = null;
+  }
+
+  Stream<ExperimentalPreservationObject> _enumerate(String method) async* {
+    _beginStream();
+    try {
+      final rows = await _call<List<dynamic>>(method);
+      if (rows == null || rows.length > 4096) {
+        throw const FormatException('Native enumeration bounds');
+      }
+      var total = 0;
+      final ids = <String>{};
+      for (final row in rows) {
+        _check();
+        if (row is! Map || row['id'] is! String || row['length'] is! int) {
+          throw const FormatException('Native enumeration schema');
+        }
+        final id = row['id'] as String, length = row['length'] as int;
+        if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(id) || !ids.add(id)) {
+          throw const FormatException('Native enumeration identity');
+        }
+        final entry = ExperimentalPreservationObject(
+          id: Uint8List.fromList([
+            for (var i = 0; i < 32; i += 2)
+              int.parse(id.substring(i, i + 2), radix: 16),
+          ]),
+          length: length,
+        );
+        total += length;
+        if (total > 8 * 1024 * 1024 * 1024) {
+          throw const FormatException('Native enumeration byte budget');
+        }
+        yield entry;
+      }
+    } finally {
+      _streaming = false;
+    }
+  }
+
+  @override
+  Stream<ExperimentalPreservationObject> enumerateObjects() async* {
+    _ordinary();
+    yield* _enumerate('enumerateNamespace');
+  }
+
   @override
   final String fixtureId;
   final String _token;
@@ -196,12 +293,23 @@ final class ExperimentalAndroidCiphertextStore
 
   @override
   Future<void> installObject(Uint8List id, Stream<Uint8List> ciphertext) async {
-    final objectId = _id(id);
+    _ordinary();
+    await _installObject(_id(id), ciphertext, false);
+  }
+
+  Future<void> _installObject(
+    String objectId,
+    Stream<Uint8List> ciphertext,
+    bool preservation,
+  ) async {
     _beginStream();
     var began = false, finished = false;
     try {
-      await _call<void>('beginWrite', {'id': objectId});
-      began = true;
+      began = true; // Native create may succeed before a failed reply.
+      await _call<void>(
+        preservation ? 'beginPreservationWrite' : 'beginWrite',
+        {'id': objectId},
+      );
       await for (final message in _ciphertextMessages(ciphertext)) {
         await _call<void>('write', {'bytes': message});
       }
@@ -218,17 +326,22 @@ final class ExperimentalAndroidCiphertextStore
 
   @override
   Stream<Uint8List> readObject(Uint8List id) {
+    _ordinary();
     final objectId = _id(id);
     return _readObject(objectId); // Freeze selection before deferred listening.
   }
 
-  Stream<Uint8List> _readObject(String objectId) async* {
+  Stream<Uint8List> _readObject(
+    String objectId, [
+    String method = 'openRead',
+  ]) async* {
+    if (method == 'openRead') _ordinary();
     _beginStream();
     try {
       // Native open can succeed even when its reply fails or becomes stale.
       // This token/serial queue owns cleanup before issuing that open.
       _readClosePending = true;
-      await _call<void>('openRead', {'id': objectId});
+      await _call<void>(method, {'id': objectId});
       while (true) {
         final bytes = await _call<Uint8List>('read');
         if (bytes == null) break;
@@ -248,7 +361,9 @@ final class ExperimentalAndroidCiphertextStore
   }
 
   @override
-  Future<Uint8List?> readHead() async {
+  Future<Uint8List?> readHead() => _head();
+
+  Future<Uint8List?> _head() async {
     _check();
     if (_streaming || _readClosePending) {
       throw StateError('A stream or unresolved reader cleanup is active');
@@ -262,7 +377,7 @@ final class ExperimentalAndroidCiphertextStore
 
   @override
   Future<void> commitHead(Uint8List? expected, Uint8List next) async {
-    _check();
+    _ordinary();
     if (_streaming || _readClosePending) {
       throw StateError('A stream or unresolved reader cleanup is active');
     }
@@ -328,10 +443,89 @@ final class ExperimentalAndroidCiphertextStore
       await cancel();
       await _call<void>('close', {}, true);
       _readClosePending = false; // Full native-session close acknowledged.
+      _sourcePending = _targetPending = false;
+      _source = null;
+      _target = null;
       _released = true;
       onRevoked = null;
     } finally {
       _closing = null;
     }
+  }
+}
+
+/// Read-only exact-head capability; closing releases its pin, never source bytes.
+final class ExperimentalAndroidPreservationSource
+    implements ExperimentalPagedMigrationSource {
+  ExperimentalAndroidPreservationSource._(this._store);
+  final ExperimentalAndroidCiphertextStore _store;
+  void _check() {
+    _store._check();
+    if (!identical(_store._source, this)) throw StateError('Source pin closed');
+  }
+
+  @override
+  Object get storageScope => _store.storageScope;
+  @override
+  void Function()? get onRevoked => _store.onRevoked;
+  @override
+  set onRevoked(void Function()? callback) => _store.onRevoked = callback;
+  @override
+  Future<Uint8List?> readHead() async {
+    _check();
+    return _store._head();
+  }
+
+  @override
+  Stream<ExperimentalPreservationObject> enumerateObjects() async* {
+    _check();
+    yield* _store._enumerate('enumeratePreservation');
+  }
+
+  @override
+  Stream<Uint8List> readObject(Uint8List id) {
+    _check();
+    final objectId = _store._id(id);
+    return _read(objectId);
+  }
+
+  Stream<Uint8List> _read(String id) async* {
+    _check();
+    yield* _store._readObject(id, 'openPreservationSourceRead');
+  }
+
+  Future<void> close() async {
+    if (identical(_store._source, this)) await _store._finishSource();
+  }
+}
+
+final class _AndroidPreservationTarget
+    implements ExperimentalPreservationTarget {
+  _AndroidPreservationTarget(this._store);
+  final ExperimentalAndroidCiphertextStore _store;
+  void _check() {
+    _store._check();
+    if (!identical(_store._target, this))
+      throw StateError('Target phase closed');
+  }
+
+  @override
+  Object get storageScope => _store.storageScope;
+  @override
+  Future<void> installObject(Uint8List id, Stream<Uint8List> bytes) async {
+    _check();
+    return _store._installObject(_store._id(id), bytes, true);
+  }
+
+  @override
+  Stream<Uint8List> readObject(Uint8List id) {
+    _check();
+    final objectId = _store._id(id);
+    return _read(objectId);
+  }
+
+  Stream<Uint8List> _read(String id) async* {
+    _check();
+    yield* _store._readObject(id, 'openPreservationTargetRead');
   }
 }

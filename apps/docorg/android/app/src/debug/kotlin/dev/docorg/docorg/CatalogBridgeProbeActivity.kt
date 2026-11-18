@@ -21,6 +21,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicLong
+import dev.docorg.docorg.storage.ExperimentalPreservationBridgeOwner
 import dev.docorg.docorg.storage.ExperimentalStorageCoordinator
 import dev.docorg.docorg.storage.ExperimentalJoinedInvalidation
 import io.flutter.embedding.android.FlutterActivity
@@ -38,6 +39,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         val cancelled = AtomicBoolean(false)
         var writer: ExperimentalStorageCoordinator.Lease.ObjectWrite? = null
         var reader: InputStream? = null
+        var preservation: ExperimentalPreservationBridgeOwner? = null
         var readBytes = 0L
     }
     private val current = AtomicReference<Session?>()
@@ -100,6 +102,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     // Confined to io; these paths were created by this exact probe instance.
     private val fixtures = linkedMapOf<String, Path>()
     private val retainedFixtures = linkedSetOf<String>()
+    private val preservationFixtures = linkedSetOf<String>()
     private val closedTokens = linkedSetOf<String>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -263,6 +266,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         check(foreground.get() && epoch == foregroundEpoch.get() && current.get() == null)
         val root = fixtures[id] ?: throw IOException("Unknown synthetic fixture")
         val session = Session(UUID.randomUUID().toString().replace("-", ""), id, epoch, StorageProofIo.acquire(root), enrollment,storeId,rootGeneration)
+        session.preservation = ExperimentalPreservationBridgeOwner(session.lease, root) { validateSession(session) }
         current.set(session)
         // Backgrounding may have raced slow acquire. Never return a usable lease.
         if (!foreground.get() || epoch != foregroundEpoch.get() ||
@@ -276,6 +280,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         var failure: Exception? = null
         try { session.writer?.close(); session.writer = null } catch (error: Exception) { failure = error }
         try { session.reader?.close(); session.reader = null } catch (error: Exception) { if (failure == null) failure = error }
+        try { session.preservation?.close() } catch (error: Exception) { if (failure == null) failure = error }
         failure?.let { throw it }
     }
     private fun closeSession(session: Session) {
@@ -286,7 +291,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         while (closedTokens.size > 16) closedTokens.remove(closedTokens.first())
     }
     private fun cleanupFixture(id: String) {
-        check(!retainedFixtures.contains(id)) { "Retained store cannot be fixture-cleaned" }
+        check(!retainedFixtures.contains(id) && !preservationFixtures.contains(id)) { "Retained store cannot be fixture-cleaned" }
         check(current.get()?.fixture != id)
         val root = fixtures[id] ?: throw IOException("Unknown synthetic fixture")
         check(root == root.toRealPath())
@@ -347,17 +352,41 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
         if (call.method == "cleanup") { cleanupFixture(call.argument<String>("fixture") ?: throw IOException("Fixture required")); return null }
         val token = token(call)
-        if (call.method in setOf("close", "closeRead", "abortWrite") && closedTokens.contains(token)) return null
-        val session = requireSession(call, call.method in setOf("close", "closeRead", "abortWrite"))
+        if (call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation") && closedTokens.contains(token)) return null
+        val session = requireSession(call, call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation"))
+        val preservation = session.preservation ?: throw IOException("Missing preservation owner")
         when (call.method) {
-            "beginWrite" -> {
+            "pinPreservationSource" -> {
                 check(session.writer == null && session.reader == null)
+                preservationFixtures.add(session.fixture) // Never teardown/delete source evidence.
+                preservation.pin(bytes(call, "expected")!!)
+            }
+            "finishPreservationSource" -> { check(session.reader == null && session.writer == null); preservation.finishSource() }
+            "enumeratePreservation" -> { check(session.reader == null && session.writer == null); return preservation.enumerateSource() }
+            "enumerateNamespace" -> { check(session.reader == null && session.writer == null); return preservation.enumerateNamespace() }
+            "beginPreservation" -> {
+                check(session.reader == null && session.writer == null)
+                preservationFixtures.add(session.fixture) // Failed/partial destination also survives.
+                preservation.beginTarget()
+            }
+            "finishPreservation" -> { check(session.reader == null && session.writer == null); preservation.finishTarget() }
+            "beginPreservationWrite" -> {
+                check(session.writer == null && session.reader == null)
+                session.writer = preservation.beginWrite(objectId(call))
+            }
+            "openPreservationSourceRead", "openPreservationTargetRead" -> {
+                check(session.reader == null && session.writer == null)
+                session.reader = if(call.method == "openPreservationSourceRead") preservation.readSource(objectId(call)) else preservation.readTarget(objectId(call))
+                session.readBytes = 0
+            }
+            "beginWrite" -> {
+                check(session.writer == null && session.reader == null && !preservation.hasCapability())
                 session.writer = session.lease.beginObject(objectId(call), { validateSession(session) }, {})
             }
             "write" -> (session.writer ?: throw IOException("No owned writer")).write(bytes(call, "bytes")!!)
             "finishWrite" -> { val writer = session.writer ?: throw IOException("No owned writer"); writer.finish(); session.writer = null }
             "abortWrite" -> { session.writer?.close(); session.writer = null }
-            "openRead" -> { check(session.reader == null && session.writer == null); session.reader = session.lease.readObject(objectId(call)); session.readBytes = 0 }
+            "openRead" -> { check(session.reader == null && session.writer == null && !preservation.hasCapability()); session.reader = session.lease.readObject(objectId(call)); session.readBytes = 0 }
             "read" -> {
                 val input = session.reader ?: throw IOException("No owned reader")
                 val buffer = ByteArray(65536)
@@ -412,7 +441,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         val session = current.get()
         val deviceUnlocked = (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isDeviceLocked == false
         val idle = session != null && !session.cancelled.get() && !pending.get() &&
-            !cancellationPending.get() && session.reader == null && session.writer == null &&
+            !cancellationPending.get() && session.reader == null && session.writer == null && session.preservation?.hasCapability() != true &&
             !sensitiveView && (!::privateViews.isInitialized || !privateViews.hasOwnedView())
         foreground.set(false) // Deny EVERY read/write while the app is away.
         if(idle && deviceUnlocked && rootBridge.pauseIdleSession()) {
@@ -452,7 +481,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         if (::io.isInitialized) io.post {
             try {
                 current.get()?.let { it.lease.requestCancellation(); it.lease.invalidateAndAwait(); closeSession(it) }
-                for (id in fixtures.keys.toList()) if(!retainedFixtures.contains(id)) cleanupFixture(id)
+                for (id in fixtures.keys.toList()) if(!retainedFixtures.contains(id) && !preservationFixtures.contains(id)) cleanupFixture(id)
             } catch (_: Exception) { /* Preserve uncertain synthetic evidence. */ }
             finally { thread.quitSafely() }
         }
