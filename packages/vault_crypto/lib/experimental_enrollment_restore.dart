@@ -9,6 +9,8 @@ import 'package:sodium/sodium_sumo.dart';
 
 import 'experimental_device_enrollment.dart';
 import 'experimental_isolated_restore.dart';
+import 'experimental_paged_backup.dart';
+import 'experimental_synthetic_store_probe.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 
 /// Caller must provide a NEW enrollment-creation port, never the existing wallet
@@ -20,7 +22,8 @@ Future<String> restoreExperimentalDeviceEnrollment({
   required ExperimentalEnrollmentRootPort port,
   required SecureKey recoveryKey,
   required Uint8List expectedVaultId,
-  required Uint8List expectedSnapshotId,
+  required Uint8List? expectedSnapshotId,
+  int archiveVersion = 1,
   required Uint8List expectedEnvelopeId,
   required Stream<Uint8List> archive,
   void Function()? onRecoveryKeyConsumed,
@@ -30,6 +33,10 @@ Future<String> restoreExperimentalDeviceEnrollment({
   void Function()? onEnrollmentCreationAttempted,
   required void Function(void Function()? revoke) registerKeyRevocation,
 }) async {
+  if ((archiveVersion != 1 && archiveVersion != 2) ||
+      (archiveVersion == 1 && expectedSnapshotId == null) ||
+      (archiveVersion == 2 && expectedSnapshotId != null))
+    throw ArgumentError('Restore archive version context');
   var active = true;
   void Function()? child;
   Future<void>? cancelling;
@@ -46,6 +53,7 @@ Future<String> restoreExperimentalDeviceEnrollment({
     pendingTransfer?.fillRange(0, pendingTransfer!.length, 0);
     try {
       child?.call();
+      child = null;
     } finally {
       cancelling ??= () async {
         try {
@@ -57,104 +65,151 @@ Future<String> restoreExperimentalDeviceEnrollment({
     }
   }
 
+  Future<ExperimentalSyntheticCiphertextStore> create(
+    SecureKey root,
+    Uint8List vault,
+  ) async {
+    check();
+    final transfer = root.runUnlockedSync(Uint8List.fromList);
+    pendingTransfer = transfer;
+    late Uint8List wrapper;
+    try {
+      onEnrollmentCreationAttempted?.call();
+      check();
+      wrapper = await port.wrap(transfer, vault);
+    } finally {
+      transfer.fillRange(0, transfer.length, 0);
+      if (identical(pendingTransfer, transfer)) pendingTransfer = null;
+    }
+    check();
+    locator = port.enrollmentId;
+    final store = port.storeId;
+    if (locator == null ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(locator!) ||
+        store == null ||
+        store.length != 16 ||
+        wrapper.length != 100)
+      throw const FormatException('Incomplete restored enrollment reservation');
+    final enrollment = Uint8List.fromList([
+      for (var n = 0; n < 32; n += 2)
+        int.parse(locator!.substring(n, n + 2), radix: 16),
+    ]);
+    final key = Uint8List.fromList(wrapper.sublist(24, 40));
+    record = ExperimentalDeviceEnrollment.seal(
+      sodium: sodium,
+      rootKey: root,
+      vaultId: vault,
+      enrollmentId: enrollment,
+      keyId: key,
+      storeId: store,
+      wrappedRoot: wrapper,
+      createdAtUtc: DateTime.now().toUtc(),
+    );
+    ExperimentalDeviceEnrollment.open(
+      sodium: sodium,
+      rootKey: root,
+      encoded: record!,
+      expectedVaultId: vault,
+      expectedEnrollmentId: enrollment,
+      expectedKeyId: key,
+      expectedStoreId: store,
+    );
+    check();
+    return port.openStore(create: true);
+  }
+
+  Future<void> publish() async {
+    check();
+    final candidate = record;
+    if (candidate == null) throw StateError('Missing restored enrollment');
+    await port.publishEnrollment(candidate);
+    check();
+  }
+
   try {
     registerKeyRevocation(revoke);
     check();
-    await restoreExperimentalCatalogArchive(
-      sodium: sodium,
-      recoveryKey: recoveryKey,
-      expectedVaultId: expectedVaultId,
-      expectedSnapshotId: expectedSnapshotId,
-      expectedEnvelopeId: expectedEnvelopeId,
-      archive: archive,
-      onRecoveryKeyConsumed: onRecoveryKeyConsumed,
-      requireRetainedHistory: true,
-      registerKeyRevocation: (callback) => child = callback,
-      checkActive: check,
-      createFromRecoveredRoot: (root, vault) async {
-        check();
-        final transfer = root.runUnlockedSync(Uint8List.fromList);
-        pendingTransfer = transfer;
-        late Uint8List wrapper;
-        try {
-          onEnrollmentCreationAttempted?.call();
-          check();
-          wrapper = await port.wrap(transfer, vault);
-        } finally {
-          transfer.fillRange(0, transfer.length, 0);
-          if (identical(pendingTransfer, transfer)) pendingTransfer = null;
-        }
-        check();
-        locator = port.enrollmentId;
-        final store = port.storeId;
-        if (locator == null ||
-            !RegExp(r'^[0-9a-f]{32}$').hasMatch(locator!) ||
-            store == null ||
-            store.length != 16 ||
-            wrapper.length != 100)
-          throw const FormatException(
-            'Incomplete restored enrollment reservation',
+    if (archiveVersion == 1) {
+      await restoreExperimentalCatalogArchive(
+        sodium: sodium,
+        recoveryKey: recoveryKey,
+        expectedVaultId: expectedVaultId,
+        expectedSnapshotId: expectedSnapshotId!,
+        expectedEnvelopeId: expectedEnvelopeId,
+        archive: archive,
+        onRecoveryKeyConsumed: onRecoveryKeyConsumed,
+        requireRetainedHistory: true,
+        registerKeyRevocation: (callback) => child = callback,
+        checkActive: check,
+        createFromRecoveredRoot: create,
+        publishRestoredEnrollment: publish,
+        cleanupIncomplete: (_) async {
+          // No generic recursive deletion or enrolled-key orphan repair. The new
+          // native ownership journal must be reconciled by its exact owner.
+          throw StateError(
+            'Incomplete enrolled destination retained for repair',
           );
-        final enrollment = Uint8List.fromList([
-          for (var n = 0; n < 32; n += 2)
-            int.parse(locator!.substring(n, n + 2), radix: 16),
-        ]);
-        final key = Uint8List.fromList(wrapper.sublist(24, 40));
-        record = ExperimentalDeviceEnrollment.seal(
-          sodium: sodium,
-          rootKey: root,
-          vaultId: vault,
-          enrollmentId: enrollment,
-          keyId: key,
-          storeId: store,
-          wrappedRoot: wrapper,
-          createdAtUtc: DateTime.now().toUtc(),
+        },
+      );
+    } else {
+      final restored = await restoreExperimentalPagedBackup(
+        sodium: sodium,
+        recoveryKey: recoveryKey,
+        expectedVaultId: expectedVaultId,
+        expectedEnvelopeId: expectedEnvelopeId,
+        archive: archive,
+        onRecoveryKeyConsumed: onRecoveryKeyConsumed,
+        createIsolated: create,
+        checkActive: check,
+        registerKeyRevocation: (callback) => child = callback,
+      );
+      try {
+        check();
+        await publish();
+        check();
+      } catch (error) {
+        throw ExperimentalRestoreNeedsReconciliation(
+          locator ?? restored.fixtureId,
+          error,
         );
-        ExperimentalDeviceEnrollment.open(
-          sodium: sodium,
-          rootKey: root,
-          encoded: record!,
-          expectedVaultId: vault,
-          expectedEnrollmentId: enrollment,
-          expectedKeyId: key,
-          expectedStoreId: store,
-        );
-        check();
-        return port.openStore(create: true);
-      },
-      publishRestoredEnrollment: () async {
-        check();
-        final candidate = record;
-        if (candidate == null) throw StateError('Missing restored enrollment');
-        await port.publishEnrollment(candidate);
-        check();
-      },
-      cleanupIncomplete: (_) async {
-        // No generic recursive deletion or enrolled-key orphan repair. The new
-        // native ownership journal must be reconciled by its exact owner.
-        throw StateError('Incomplete enrolled destination retained for repair');
-      },
-    );
+      }
+    }
     check();
     return locator!;
   } catch (error) {
     primary = error;
     rethrow;
   } finally {
+    Object? cleanupFailure;
     try {
-      registerKeyRevocation(null);
-    } finally {
       revoke();
-      try {
-        await cancelling;
-        await port.close();
-        if (cancelError != null) throw cancelError!;
-      } catch (cleanup) {
-        throw ExperimentalRestoreNeedsReconciliation(locator ?? 'unpublished', (
-          operation: primary,
-          cleanup: cleanup,
-        ));
-      }
+    } catch (error) {
+      cleanupFailure = error;
+    }
+    // Revocation failure must not bypass the native cancellation/close barrier.
+    try {
+      await cancelling;
+      if (cancelError != null) throw cancelError!;
+    } catch (error) {
+      cleanupFailure ??= error;
+    }
+    try {
+      await port.close();
+    } catch (error) {
+      cleanupFailure ??= error;
+    }
+    if (cleanupFailure == null) {
+      registerKeyRevocation(null);
+    } else {
+      // Preserve the exact asynchronous store/key retry owner as well as the
+      // registered synchronous key revoker. Never hide it inside a plain cause.
+      if (primary is ExperimentalPagedBackupCleanupRequired) throw primary;
+      if (cleanupFailure is ExperimentalPagedBackupCleanupRequired)
+        throw cleanupFailure;
+      throw ExperimentalRestoreNeedsReconciliation(locator ?? 'unpublished', (
+        operation: primary,
+        cleanup: cleanupFailure,
+      ));
     }
   }
 }

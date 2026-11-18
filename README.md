@@ -272,6 +272,12 @@ Private viewer/capture candidate budgets are separate from document storage: sel
 
 ## Performance over months and years
 
+**Acceptance status:** fast persistent search and five-/ten-year full-wallet retrieval are
+not yet accepted. P24/P25 require 10,000 actual generated encrypted files and original-hash
+verification after reopen, edits, supported migration and backup/restore. Existing
+metadata-only timings below are component measurements; they do not promise mobile
+search latency or supported wallet capacity. [Historical test gates](docs/implementation/amiths_tests.md).
+
 Latest 15 November host checks: 500 UI searches had **10.4 ms p95** (6.8 ms median, 39.2 ms maximum); 100 rapid name edits coalesced and 15 portrait updates left one current portrait with all 40 ordinary documents preserved. Peak Flutter test-process RSS was **574.6 MiB** during the full regression/stress run, below the 768 MiB host budget. These are test-host measurements, not Android app RAM/FPS, an equal-workload comparison with older runs, or production capacity promises.
 
 The separate 100-file/10-person encrypted-session run completed 500 mixed cycles in 52.8 seconds, with 3.4 ms query-cycle p95 and exact head/name preservation. Seven supported Amith host workloads passed; 150-document and larger encrypted-capacity targets remain blocked by prototype limits. Five/ten-year 10k metadata-only queries also passed. [Full measurements and missing metrics](docs/implementation/workflow-validation-2026-11-13.md).

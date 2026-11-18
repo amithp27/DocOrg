@@ -2,6 +2,17 @@
 
 ## Active resumed assignment
 
+Latest checkpoint: native migration pair integrated as `5e9f1ec`; source/target
+capabilities and cancellation passed scoped independent review. Portable paged
+CRUD/import/view/download plus archive-first recovery routing now pass analyzer and
+164 VM /164 Chrome focused checks (`paged-read-20261118T155755Z`). Review-discovered
+key/store cleanup ownership loss through enrollment/user restore was corrected;
+wrapper fault tests retain the exact owner and never allocate a second destination.
+Native candidate checks passed in isolation; main-checkout channel regression43PASS
+(`integrated-migration-pair-20261118T155929Z`). No current phone job. Persistent lazy reads/index/controller paging and
+P23/P24/P25 actual-file scale remain pending;128-record app guard unchanged. Read the
+current delivery ledger rather than older historical incomplete entries below.
+
 User explicitly resumed all four completion workstreams; proceed through their dependency plan without treating a checkpoint as project completion. [Plan](implementation/completion-plan-2026-11-17.md). Root is sole writer.
 
 A1 legacy fixtures and private codec extraction complete. A2 source-bound snapshot/ancestry/payload verification, three-page rename and129actual-file publication/reopen now pass analyzer,68VM/68Chrome,1native coordinator restart and859full-crypto/10opt-inSKIP (`paged-records-20261118T004310Z`). Current128-record app guards remain; this is not app adoption or phone capacity acceptance. Two bounded-review findings were fixed and remediation rechecked; reviewer completed. Latest metadata/history additions have developer test evidence, with independent integration QA still required.

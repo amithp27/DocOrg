@@ -9,13 +9,17 @@ import 'package:vault_crypto/experimental_recovery_registry.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 
+import 'package:vault_crypto/experimental_enrollment_restore.dart';
+
+import 'experimental_user_restore_test.dart' show FreshPort;
+
 import 'experimental_paged_records_test.dart' show CopyFaultSodium;
 
 import 'support/paged_snapshot_fixture.dart';
 
 final class FaultStore implements ExperimentalSyntheticCiphertextStore {
   FaultStore(this.inner);
-  final PagedMemoryStore inner;
+  final ExperimentalSyntheticCiphertextStore inner;
   bool failClose = false, failInstall = false;
   int closeAttempts = 0;
   void Function()? afterInstall;
@@ -376,6 +380,52 @@ void main() {
       key.dispose();
     }
   });
+  test(
+    'enrollment wrapper retains failed key cleanup and joins port close',
+    () async {
+      await prepare(history: false);
+      final wire = await collect(backup()),
+          fault = CopyFaultSodium(sodium)..failClose = true,
+          fresh = FreshPort();
+      void Function()? parent;
+      ExperimentalPagedBackupCleanupRequired? held;
+      try {
+        await restoreExperimentalDeviceEnrollment(
+          sodium: fault,
+          port: fresh,
+          recoveryKey: recovery,
+          expectedVaultId: pagedId(1),
+          expectedSnapshotId: null,
+          expectedEnvelopeId: pagedId(500),
+          archiveVersion: 2,
+          archive: chunks(wire),
+          registerKeyRevocation: (value) => parent = value,
+        );
+        fail('Expected retained key cleanup');
+      } on ExperimentalPagedBackupCleanupRequired catch (error) {
+        held = error;
+      }
+      try {
+        expect(held, isNotNull);
+        expect(parent, isNotNull);
+        expect(fresh.memory.closes, greaterThan(0));
+        expect(fresh.memory.wraps, 1);
+        expect(
+          () => parent!(),
+          throwsA(isA<ExperimentalPagedBackupCleanupRequired>()),
+        );
+        for (final key in fault.keys) key.failClose = false;
+        await held.retryClose();
+        parent!();
+        expect(fresh.memory.wraps, 1);
+        expect(fault.keys.every((key) => key.closes > 0), isTrue);
+      } finally {
+        for (final key in fault.keys) key.failClose = false;
+        await held.retryClose();
+        fresh.memory.dispose();
+      }
+    },
+  );
   test('failed destination close retains a supported retry owner', () async {
     await prepare();
     final wire = await collect(backup()),
@@ -415,9 +465,11 @@ void main() {
           fault = CopyFaultSodium(sodium)..failClose = true,
           target = PagedMemoryStore()..failAfterCommit = true;
       ExperimentalPagedBackupCleanupRequired? held;
+      void Function()? parentRevoke;
       try {
         await restoreExperimentalPagedBackup(
           sodium: fault,
+          registerKeyRevocation: (value) => parentRevoke = value,
           recoveryKey: recovery,
           expectedVaultId: pagedId(1),
           expectedEnvelopeId: pagedId(500),
@@ -429,6 +481,12 @@ void main() {
       } on ExperimentalPagedBackupCleanupRequired catch (error) {
         held = error;
       }
+      expect(parentRevoke, isNotNull);
+      expect(
+        () => parentRevoke!(),
+        throwsA(isA<ExperimentalPagedBackupCleanupRequired>()),
+      );
+      expect(parentRevoke, isNotNull);
       expect(fault.keys, isNotEmpty);
       expect(held.cleanupErrors, isNotEmpty);
       expect(held.publicationMayHaveOccurred, isTrue);
@@ -437,6 +495,7 @@ void main() {
       expect(target.head, source.head);
       for (final key in fault.keys) key.failClose = false;
       await held.retryClose();
+      expect(parentRevoke, isNull);
       expect(fault.keys.every((key) => key.closes > 0), isTrue);
     },
   );
@@ -493,7 +552,7 @@ void main() {
         throwsA(isA<ExperimentalPagedRestoreIncomplete>()),
       );
       expect(inner.head, isNull);
-      expect(target.inner.head, isNull);
+      expect((target.inner as PagedMemoryStore).head, isNull);
       expect(revoke, isNull);
     }
   });

@@ -99,6 +99,7 @@ final class _Operation {
   ExperimentalOpenedPagedSnapshot? snapshot;
   void Function()? childRevoke;
   bool active = true;
+  void Function()? onClosed;
   void check() {
     if (!active) throw StateError('Paged backup operation revoked');
     externalCheck();
@@ -139,6 +140,9 @@ final class _Operation {
       root = null;
     });
     if (error != null) Error.throwWithStackTrace(error!, trace!);
+    // A failed disposal must retain the parent revocation/retry handle.
+    onClosed?.call();
+    onClosed = null;
   }
 }
 
@@ -202,6 +206,10 @@ Stream<Uint8List> _writeBackup(
   }
 
   source.onRevoked = revoke;
+  owner.onClosed = () {
+    if (identical(source.onRevoked, revoke)) source.onRevoked = previous;
+    register?.call(null);
+  };
   try {
     register?.call(revoke);
     owner.check();
@@ -281,9 +289,6 @@ Stream<Uint8List> _writeBackup(
       owner.close();
     } catch (error) {
       throw ExperimentalPagedBackupCleanupRequired._(owner, error, null);
-    } finally {
-      if (identical(source.onRevoked, revoke)) source.onRevoked = previous;
-      register?.call(null);
     }
   }
 }
@@ -303,6 +308,7 @@ Future<ExperimentalPagedRestoreResult> restoreExperimentalPagedBackup({
   )
   createIsolated,
   required void Function() checkActive,
+  void Function()? onRecoveryKeyConsumed,
   void Function(void Function()? revoke)? registerKeyRevocation,
 }) async {
   if (expectedVaultId.length != 16 ||
@@ -331,6 +337,7 @@ Future<ExperimentalPagedRestoreResult> restoreExperimentalPagedBackup({
     }
   }
 
+  owner.onClosed = () => registerKeyRevocation?.call(null);
   try {
     registerKeyRevocation?.call(revoke);
     owner.check();
@@ -352,6 +359,8 @@ Future<ExperimentalPagedRestoreResult> restoreExperimentalPagedBackup({
           expectedEnvelopeId: envelopeId,
           encoded: envelope!,
         );
+        onRecoveryKeyConsumed?.call();
+        owner.check();
         owner.inventory = sodium.crypto.kdf.deriveFromKey(
           masterKey: owner.root!,
           context: 'DSPINV02',
@@ -441,8 +450,6 @@ Future<ExperimentalPagedRestoreResult> restoreExperimentalPagedBackup({
     owner.close();
   } catch (error) {
     cleanup.add(error);
-  } finally {
-    registerKeyRevocation?.call(null);
   }
   if (cleanup.isNotEmpty) {
     throw ExperimentalPagedBackupCleanupRequired._(

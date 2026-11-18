@@ -31,6 +31,7 @@ import 'experimental_wallet_catalog.dart';
 import 'experimental_original_document_copy.dart';
 import 'experimental_catalog_original_source.dart';
 import 'experimental_paged_original_source.dart';
+import 'experimental_paged_backup.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -557,18 +558,68 @@ final class ExperimentalEnrolledWalletSession {
       if (current == null || !_sodium.memcmp(current, head)) {
         throw StateError('Wallet changed before recovery setup');
       }
-      final budget = await requireExperimentalHistoryCapacity(
-        sodium: _sodium,
-        rootKey: _root,
-        vaultId: _vault,
-        head: current,
-        readObject: _store.readObject,
-        checkActive: _check,
-        registerKeyRevocation: _childRegistration,
-      );
-      budget.remainingCiphertextBytes(
-        catalogBytes: ExperimentalWalletCatalogSession.maxPlaintextBytes + 93,
-      );
+      late Set<String> unavailable;
+      if (current[4] == 2) {
+        ExperimentalPagedWalletSession? paged;
+        void Function()? child;
+        _childRegistration(() {
+          try {
+            child?.call();
+          } finally {
+            paged?.close();
+          }
+        });
+        try {
+          paged = ExperimentalPagedWalletSession.open(
+            sodium: _sodium,
+            rootKey: _root,
+            vaultId: _vault,
+          );
+          _check();
+          final snapshot = await paged.openSnapshot(
+            head: current,
+            source: _store,
+          );
+          _check();
+          final verified = await paged.verifySnapshot(
+            snapshot,
+            legacyRootKey: _root,
+            registerKeyRevocation: (callback) {
+              child = callback;
+              if (_closed) callback?.call();
+            },
+          );
+          _check();
+          if (verified.historySnapshots >= 128 ||
+              verified.objects.length + 8 >= 16384)
+            throw const ExperimentalHistoryCapacityReached();
+          unavailable = {
+            for (final o in verified.objects)
+              o.objectId.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
+            for (final d in snapshot.documents)
+              d.documentId
+                  .map((b) => b.toRadixString(16).padLeft(2, '0'))
+                  .join(),
+          };
+        } finally {
+          paged?.close();
+          _childRegistration(null);
+        }
+      } else {
+        final budget = await requireExperimentalHistoryCapacity(
+          sodium: _sodium,
+          rootKey: _root,
+          vaultId: _vault,
+          head: current,
+          readObject: _store.readObject,
+          checkActive: _check,
+          registerKeyRevocation: _childRegistration,
+        );
+        budget.remainingCiphertextBytes(
+          catalogBytes: ExperimentalWalletCatalogSession.maxPlaintextBytes + 93,
+        );
+        unavailable = budget.occupiedIdentities;
+      }
       _check();
       _recoveryCandidates.removeWhere((candidate) => candidate.isDisposed);
       _preparedRecovery.removeWhere((candidate, _) => candidate.isDisposed);
@@ -580,7 +631,7 @@ final class ExperimentalEnrolledWalletSession {
         rootKey: _root,
         vaultId: _vault,
         reviewedHead: head,
-        unavailableIdentities: budget.occupiedIdentities,
+        unavailableIdentities: unavailable,
       );
       _recoveryCandidates.add(candidate);
       return candidate;
@@ -606,6 +657,7 @@ final class ExperimentalEnrolledWalletSession {
       ExperimentalRecoveryKitMaterial? material;
       SecureKey? secret, recovered;
       ExperimentalWalletCatalogSession? keys, proof;
+      ExperimentalPagedWalletSession? paged, pagedProof;
       void revoke() {
         wipe();
         try {
@@ -620,7 +672,15 @@ final class ExperimentalEnrolledWalletSession {
               try {
                 keys?.close();
               } finally {
-                proof?.close();
+                try {
+                  proof?.close();
+                } finally {
+                  try {
+                    paged?.close();
+                  } finally {
+                    pagedProof?.close();
+                  }
+                }
               }
             }
           }
@@ -647,26 +707,39 @@ final class ExperimentalEnrolledWalletSession {
         if (current == null || !_sodium.memcmp(current, head)) {
           throw StateError('Wallet changed before recovery check');
         }
-        keys = ExperimentalWalletCatalogSession.open(
-          sodium: _sodium,
-          rootKey: _root,
-          vaultId: _vault,
-        );
-        final selected = keys.openHead(head), bytes = BytesBuilder();
-        await for (final part in _store.readObject(selected.catalogId)) {
+        ExperimentalRecoveryRegistry? registry;
+        if (head[4] == 2) {
+          paged = ExperimentalPagedWalletSession.open(
+            sodium: _sodium,
+            rootKey: _root,
+            vaultId: _vault,
+          );
           _check();
-          if (part.isEmpty ||
-              part.length > 65536 ||
-              bytes.length + part.length >
-                  ExperimentalWalletCatalogSession.maxPlaintextBytes + 93) {
-            throw const FormatException('Recovery check catalog bounds');
+          final snapshot = await paged.openSnapshot(head: head, source: _store);
+          _check();
+          registry = snapshot.recovery;
+        } else {
+          keys = ExperimentalWalletCatalogSession.open(
+            sodium: _sodium,
+            rootKey: _root,
+            vaultId: _vault,
+          );
+          final selected = keys.openHead(head), bytes = BytesBuilder();
+          await for (final part in _store.readObject(selected.catalogId)) {
+            _check();
+            if (part.isEmpty ||
+                part.length > 65536 ||
+                bytes.length + part.length >
+                    ExperimentalWalletCatalogSession.maxPlaintextBytes + 93) {
+              throw const FormatException('Recovery check catalog bounds');
+            }
+            bytes.add(part);
           }
-          bytes.add(part);
+          _check();
+          registry = keys.recovery(
+            keys.openCatalog(selected, bytes.takeBytes()),
+          );
         }
-        _check();
-        final registry = keys.recovery(
-          keys.openCatalog(selected, bytes.takeBytes()),
-        );
         final matches = registry?.entries
             .where((entry) => _sodium.memcmp(entry.envelopeId, identity))
             .toList();
@@ -688,12 +761,21 @@ final class ExperimentalEnrolledWalletSession {
           expectedEnvelopeId: identity,
           encoded: wrapper,
         );
-        proof = ExperimentalWalletCatalogSession.open(
-          sodium: _sodium,
-          rootKey: recovered,
-          vaultId: _vault,
-        );
-        proof.openHead(head); // Recovered root proves the actual wallet MAC.
+        if (head[4] == 2) {
+          pagedProof = ExperimentalPagedWalletSession.open(
+            sodium: _sodium,
+            rootKey: recovered,
+            vaultId: _vault,
+          );
+          pagedProof.openHead(head);
+        } else {
+          proof = ExperimentalWalletCatalogSession.open(
+            sodium: _sodium,
+            rootKey: recovered,
+            vaultId: _vault,
+          );
+          proof.openHead(head); // Recovered root proves the actual wallet MAC.
+        }
         final latest = await _store.readHead();
         _check();
         if (latest == null || !_sodium.memcmp(latest, head)) {
@@ -852,6 +934,7 @@ final class ExperimentalEnrolledWalletSession {
       var released = false;
       void Function()? revokeWriter;
       ExperimentalWalletCatalogSession? preflightKeys;
+      ExperimentalPagedWalletSession? preflightPaged;
       ExperimentalArchiveExport? job;
       try {
         _childRegistration(() {
@@ -859,7 +942,11 @@ final class ExperimentalEnrolledWalletSession {
             revokeWriter?.call();
           } finally {
             try {
-              preflightKeys?.close();
+              try {
+                preflightKeys?.close();
+              } finally {
+                preflightPaged?.close();
+              }
             } finally {
               try {
                 // Cleanup pins retain IO ownership, never an unlocking secret.
@@ -877,28 +964,46 @@ final class ExperimentalEnrolledWalletSession {
           throw StateError('Wallet changed before archive acquisition');
         }
         if (requireRegisteredEnvelope) {
-          preflightKeys = ExperimentalWalletCatalogSession.open(
-            sodium: _sodium,
-            rootKey: _root,
-            vaultId: _vault,
-          );
-          final selected = preflightKeys.openHead(current),
-              bytes = BytesBuilder();
+          ExperimentalRecoveryRegistry? registry;
           try {
-            await for (final part in _store.readObject(selected.catalogId)) {
+            if (head[4] == 2) {
+              preflightPaged = ExperimentalPagedWalletSession.open(
+                sodium: _sodium,
+                rootKey: _root,
+                vaultId: _vault,
+              );
               _check();
-              if (part.isEmpty ||
-                  part.length > 65536 ||
-                  bytes.length + part.length >
-                      ExperimentalWalletCatalogSession.maxPlaintextBytes + 93) {
-                throw const FormatException('Recovery catalog bounds');
+              final snapshot = await preflightPaged.openSnapshot(
+                head: head,
+                source: _store,
+              );
+              _check();
+              registry = snapshot.recovery;
+            } else {
+              preflightKeys = ExperimentalWalletCatalogSession.open(
+                sodium: _sodium,
+                rootKey: _root,
+                vaultId: _vault,
+              );
+              final selected = preflightKeys.openHead(current),
+                  bytes = BytesBuilder();
+
+              await for (final part in _store.readObject(selected.catalogId)) {
+                _check();
+                if (part.isEmpty ||
+                    part.length > 65536 ||
+                    bytes.length + part.length >
+                        ExperimentalWalletCatalogSession.maxPlaintextBytes +
+                            93) {
+                  throw const FormatException('Recovery catalog bounds');
+                }
+                bytes.add(part);
               }
-              bytes.add(part);
+              _check();
+              registry = preflightKeys.recovery(
+                preflightKeys.openCatalog(selected, bytes.takeBytes()),
+              );
             }
-            _check();
-            final registry = preflightKeys.recovery(
-              preflightKeys.openCatalog(selected, bytes.takeBytes()),
-            );
             if (!(registry?.entries.any(
                   (entry) =>
                       _sodium.memcmp(entry.envelopeId, identity) &&
@@ -910,8 +1015,13 @@ final class ExperimentalEnrolledWalletSession {
               );
             }
           } finally {
-            preflightKeys.close();
-            preflightKeys = null;
+            try {
+              preflightKeys?.close();
+              preflightKeys = null;
+            } finally {
+              preflightPaged?.close();
+              preflightPaged = null;
+            }
           }
         }
         final destination = ExperimentalAcquiredArchiveDestination(
@@ -924,20 +1034,38 @@ final class ExperimentalEnrolledWalletSession {
           openArchive: () async* {
             await destination.acquire();
             _check();
-            yield* writeExperimentalRetainedArchive(
-              sodium: _sodium,
-              rootKey: _root,
-              vaultId: _vault,
-              store: _store,
-              reviewedHead: head,
-              recoveryKey: recovery,
-              envelopeId: identity,
-              recoveryEnvelope: envelope,
-              registerKeyRevocation: (callback) {
-                revokeWriter = callback;
-                if (_closed) callback?.call();
-              },
-            );
+            if (head[4] == 2) {
+              yield* writeExperimentalPagedBackup(
+                sodium: _sodium,
+                rootKey: _root,
+                recoveryKey: recovery,
+                vaultId: _vault,
+                envelopeId: identity,
+                recoveryEnvelope: envelope,
+                reviewedHead: head,
+                source: _store,
+                checkActive: _check,
+                registerKeyRevocation: (callback) {
+                  revokeWriter = callback;
+                  if (_closed) callback?.call();
+                },
+              );
+            } else {
+              yield* writeExperimentalRetainedArchive(
+                sodium: _sodium,
+                rootKey: _root,
+                vaultId: _vault,
+                store: _store,
+                reviewedHead: head,
+                recoveryKey: recovery,
+                envelopeId: identity,
+                recoveryEnvelope: envelope,
+                registerKeyRevocation: (callback) {
+                  revokeWriter = callback;
+                  if (_closed) callback?.call();
+                },
+              );
+            }
           },
           cancelSource: () async {
             try {
@@ -965,7 +1093,11 @@ final class ExperimentalEnrolledWalletSession {
         rethrow;
       } finally {
         try {
-          preflightKeys?.close();
+          try {
+            preflightKeys?.close();
+          } finally {
+            preflightPaged?.close();
+          }
         } finally {
           if (job == null) {
             recovery.dispose();

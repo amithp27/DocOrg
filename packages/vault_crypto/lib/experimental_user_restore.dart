@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 
 import 'experimental_enrollment_restore.dart';
+import 'experimental_paged_backup.dart';
 import 'experimental_isolated_restore.dart';
 import 'experimental_recovery_check.dart';
 import 'experimental_recovery_kit.dart';
@@ -113,6 +114,7 @@ final class ExperimentalUserRestore {
   Uint8List? _bytes;
   void Function()? _child;
   Object? _wipeFailure, _childFailure;
+  final _pagedCleanup = <ExperimentalPagedBackupCleanupRequired>{};
   final _revoked = Completer<void>();
   Future<String?>? _running;
   Future<String>? _restoring;
@@ -150,6 +152,11 @@ final class ExperimentalUserRestore {
   }
 
   void _record(Object error) {
+    if (error is ExperimentalPagedBackupCleanupRequired) {
+      _pagedCleanup.add(error);
+      _uncertain |= error.publicationMayHaveOccurred;
+    }
+    if (error is ExperimentalPagedRestoreNeedsReconciliation) _uncertain = true;
     if (error is ExperimentalLegacyHistoryUnavailable)
       _sourceNeedsUpgrade = true;
     if (error is ExperimentalRestoreNeedsReconciliation ||
@@ -257,6 +264,10 @@ final class ExperimentalUserRestore {
     if (interrupt || _wipeFailure != null || _childFailure != null)
       await _interruptAll();
     await _settleRestore();
+    for (final owner in _pagedCleanup.toList()) {
+      await owner.retryClose();
+      _pagedCleanup.remove(owner);
+    }
     await _closeKey();
     if (_archive != null) {
       await _archive!.close();
@@ -383,7 +394,10 @@ final class ExperimentalUserRestore {
               port: _port!,
               recoveryKey: _secret!,
               expectedVaultId: vault,
-              expectedSnapshotId: header.snapshotId,
+              expectedSnapshotId: header.formatVersion == 1
+                  ? header.snapshotId
+                  : null,
+              archiveVersion: header.formatVersion,
               expectedEnvelopeId: envelope,
               archive: _archive!.stream(),
               onRecoveryKeyConsumed: () {
@@ -447,7 +461,11 @@ final class ExperimentalUserRestore {
   }
 
   Future<void> cancel() {
-    if (!_busy && _key == null && _archive == null && _port == null)
+    if (!_busy &&
+        _key == null &&
+        _archive == null &&
+        _port == null &&
+        _pagedCleanup.isEmpty)
       return Future.value();
     if (_cancelling != null) return _cancelling!;
     final result = Completer<void>();

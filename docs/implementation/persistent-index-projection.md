@@ -68,3 +68,39 @@ Generated application-owned Binder simulation now passes three API35 groups/56 a
 ## Actual session integration — 12 November
 
 The wallet controller now builds the existing portable reference index once per authenticated listing, searches it without re-sorting document IDs on each keystroke, includes standard/custom type labels and rebuilds after metadata mutations. Lock invalidates the epoch and clears the index/map synchronously. It remains an unlocked RAM projection of the authenticated bounded catalog, with no plaintext or encrypted persistent database file. Reopening rebuilds it. This closes application integration of session search only; SQLCipher/JNI paging, authoritative storage/history scaling and production migrations remain open. Do not raise the128-record/history guards on the strength of100k metadata-only benchmarks. New friendly-name edits reuse the existing exact-head catalog rewrite and refresh the projection; their new tests are under validation.
+
+
+## 18 November — bounded integration decision and acceptance gates
+
+Product: fast universal search and retrieving years-old originals are required; a
+metadata benchmark is not wallet acceptance. Engineering: retain SQLCipher 4.20.0
+as the candidate encrypted, disposable projection; it never authorizes decryption
+or replaces the authenticated wallet. UX: preserve literal document/type/member/trip
+search and finite result pages. UI: load results progressively without blocking input.
+This accepts implementation direction under the existing local-only scope; no new
+platform capacity or release claim follows.
+
+Implementation order:
+
+1. Add an authenticated read directory and one record-page key lease. Keep complete
+   snapshot/publication/backup proofs separate; partial reads cannot prove completeness.
+2. Introduce a versioned projection/query contract: exact source head, session epoch,
+   normalization/type-label revision and query-bound keyset cursors. Default page 50,
+   maximum 200; no OFFSET and no synchronously draining all pages in the controller.
+3. Measure encrypted persistent indexed substring search (candidate gram postings
+   plus exact normalized field matching), including one/two-character queries. Keep
+   member/trip/type aliases relational to avoid duplicating them per document.
+   Index files contain no content keys, OCR or document bytes. Rebuild after source
+   publication or schema mismatch; failed cache updates must not misreport a saved
+   document as unsaved. Native packaging, lifecycle and keyed worker admission remain open.
+4. Run P23 mixed operations and P24/P25 actual generated encrypted originals, including
+   oldest/random/boundary hash retrieval after reopen, edits, supported upgrades and
+   verified backup/restore. Capture cold/warm latency, memory, projection size and
+   correctness against a reference oracle; retain failures and unsupported cases.
+
+Proposed measurement targets, **not measured results**: warm first-page p95 <=200 ms,
+matching-index cold first page <=1 s; 10k metadata projection rebuild <=30 s and
+<=128 MiB incremental memory. Bound initial experiments to 1k then 10k records,
+one worker, two iterations, <=60 s / 256 MiB incremental-memory abort thresholds.
+Do not run with competing heavy jobs. The app's 128-record guard and 4096 eager-key
+budget remain until integration and acceptance justify a supported capacity.

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'experimental_backup_archive.dart';
+import 'experimental_paged_archive.dart';
 
 /// Caller reserves this exact owner before native open/selection. Interrupt must
 /// unblock and join reads; close failures retain the capability for exact retry.
@@ -12,6 +13,25 @@ abstract interface class ExperimentalRestoreArchiveSource {
   Stream<Uint8List> read();
   Future<void> interrupt();
   Future<void> close();
+}
+
+/// Public routing only. A paged snapshot ID remains encrypted inside its head;
+/// callers must dispatch by version and never infer authentication from hints.
+final class ExperimentalRestoreArchiveHeader {
+  ExperimentalRestoreArchiveHeader.legacy(this.legacy) : paged = null;
+  ExperimentalRestoreArchiveHeader.paged(this.paged) : legacy = null;
+  final ExperimentalArchiveHeader? legacy;
+  final ExperimentalPagedArchiveHeader? paged;
+  int get formatVersion => paged == null ? 1 : 2;
+  Uint8List get vaultId => paged?.vaultId ?? legacy!.vaultId;
+  Uint8List get envelopeId => paged?.envelopeId ?? legacy!.envelopeId;
+  Uint8List get snapshotId {
+    if (legacy == null)
+      throw StateError(
+        'Paged snapshot identity requires recovery authentication',
+      );
+    return legacy!.snapshotId;
+  }
 }
 
 /// Reads only a bounded prefix for public routing hints, then replays those
@@ -27,7 +47,7 @@ final class ExperimentalRestoreArchiveInput {
   final bool Function() isCurrent;
   final _prefix = <Uint8List>[];
   StreamIterator<Uint8List>? _iterator;
-  Future<ExperimentalArchiveHeader>? _inspection;
+  Future<ExperimentalRestoreArchiveHeader>? _inspection;
   Future<void>? _closing;
   bool _revoked = false, _closed = false, _claimed = false;
   bool get isClosed => _closed;
@@ -42,30 +62,52 @@ final class ExperimentalRestoreArchiveInput {
     return Uint8List.fromList(bytes);
   }
 
-  Future<ExperimentalArchiveHeader> inspect() {
+  Future<ExperimentalRestoreArchiveHeader> inspect() {
     _check();
     if (_inspection != null)
       throw StateError('Archive inspection already used');
-    final result = Completer<ExperimentalArchiveHeader>();
+    final result = Completer<ExperimentalRestoreArchiveHeader>();
     _inspection = result.future;
     result.future.ignore();
     () async {
       try {
         final input = _iterator = StreamIterator(source.read());
-        final header = Uint8List(ExperimentalBackupArchive.headerBytes);
-        var received = 0;
-        while (received < header.length) {
+        final header = Uint8List(ExperimentalPagedArchive.headerBytes);
+        var received = 0, required = 5;
+        while (received < required) {
           _check();
           if (!await input.moveNext())
             throw const FormatException('Truncated archive header');
           _check();
           final copy = _copy(input.current);
           _prefix.add(copy);
-          final count = (header.length - received).clamp(0, copy.length);
-          header.setRange(received, received + count, copy);
-          received += count;
+          var offset = 0;
+          while (offset < copy.length && received < required) {
+            final count = (required - received).clamp(0, copy.length - offset);
+            header.setRange(received, received + count, copy, offset);
+            received += count;
+            offset += count;
+            if (received == 5 && required == 5) {
+              if (header[0] != 0x44 ||
+                  header[1] != 0x53 ||
+                  header[2] != 0x42 ||
+                  header[3] != 0x41 ||
+                  (header[4] != 1 && header[4] != 2))
+                throw const FormatException('Unsupported archive routing');
+              required = header[4] == 2
+                  ? ExperimentalPagedArchive.headerBytes
+                  : ExperimentalBackupArchive.headerBytes;
+            }
+          }
         }
-        final value = ExperimentalBackupArchive.inspectHeader(header);
+        final wire = Uint8List.fromList(header.sublist(0, required));
+        final value = header[4] == 2
+            ? ExperimentalRestoreArchiveHeader.paged(
+                ExperimentalPagedArchive.inspectHeader(wire),
+              )
+            : ExperimentalRestoreArchiveHeader.legacy(
+                ExperimentalBackupArchive.inspectHeader(wire),
+              );
         _check();
         result.complete(value);
       } catch (error, trace) {

@@ -1,0 +1,19 @@
+# A4 Android migration pair — v2
+
+18November2026. Authorized existing completion scope; no managed worker, quota tracking, real documents, phone changes or publication. Base83865aa. Parent contract android-preservation-adapter-v1 C1–C5 remains unchanged; this separate task fills the documented simultaneous-port prerequisite. Product/engineering/UX/UI combined decision: allow one explicit internal source+fresh-target migration pair, keeping ordinary single-current behavior and existing UI; no automatic adoption or source removal.
+
+## Owner and scope
+
+Owner senior_platform_integration in root-assigned NEW isolated worktree/branch; verify base/common-dir/branch. Root owns portable core/main checkout and no conflicting native edits. Owned Activity debug store bridge, ExperimentalAndroidCiphertextStore Dart adapter, narrowly related native helper/tests. May add a narrow `openMigrationStore(source)` method to existing Dart root-custody adapter solely to bind a fresh reserved enrollment/store to target; native root authorization must reuse existing RootCustodyBridge.authorizeStore/acceptsStore and exact reserved store paths. Do not change Keystore policy, root authentication/alias generation, enrollment registry bytes/publication, portable interfaces, UI, manifests or dependencies.
+
+## Ready interfaces and acceptance
+
+C1. Exactly one pair per Activity, at most2leases: existing exact source Session/token/root generation remains current, plus one fresh target with independent unguessable pair/member tokens. Source must remain authorized/foreground; stale/foreign/changed generation refuses. No caller paths, replacement root source or relaxed ordinary-session checks.
+C2. Target allocation uses existing fresh synthetic fixture authority for test mode, or an existing newly reserved root-authorized enrollment/store in bound mode. Validate target authority through existing native root bridge; no creation/overwrite of arbitrary or preexisting data. Ordinary second-open remains refused. Both scopes stay distinct.
+C3. Shared Dart channel dispatcher routes events to exact source/target token owners; target construction/close must never replace/remove source handler. Bound queued reply/cancellation joins to pair/member and generation. Retain existing global bounded message gate.
+C4. Pair routes source only through pinned preservation reads/list, destination through fresh preservation then ordinary candidate writes/read/CAS. Finish closes secondary lease only after all readers/writers/preservation owners join. Cancellation immediately revokes both, joins them independently and retains each failed owner/partial byte. No delete/reset of original/partial target. No enrollment adoption/default-wallet switch.
+C5. Add focused tests: pair max/count, foreign/stale/member messages, source listener survives target create/close, independent revocation, fresh target refusal, source pinned+zero-byte copy, preservation finish before page writes/CAS, late replies/cancel/failed-close retry and ordinary session invariants. Use actual coordinator/helper tests and mocked Dart channel tests; compile Activity using existing classpaths/-Xfriend-paths. No emulator/Gradle/APK/phone or new dependencies.
+
+## Resources and exit
+
+Use PRIMARY resource_job.py for entire heavy batch, one worker and limitedcompilerheap; coordinate root before heavy run. Pinned wrappers and isolated package configs; primary external caches read only. Correct friend paths from prior root gate native-preservation-candidate-20261118T153640Z. Preserve failure logs and do not repeat successful unchanged checks. After coherent source/tests, one validation batch plus necessary diagnosed remediation, commit only owned paths and return C1–C5 evidence, hashes, limitations and exact integration needs; then stop. Return scope/authority conflict before edits rather than silently widening policy. Root obtains independent review before integration.

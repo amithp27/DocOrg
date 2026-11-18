@@ -23,6 +23,10 @@ final class FreshPort implements ExperimentalEnrollmentRootPort {
   final memory = MemoryPort();
   bool reserved = false, failClose = false, failCancel = false;
   bool hideReservation = false;
+  ExperimentalSyntheticCiphertextStore Function(
+    ExperimentalSyntheticCiphertextStore,
+  )?
+  decorateStore;
   Completer<void>? wrapEntered;
   Completer<Uint8List>? wrapReply;
   Uint8List? received;
@@ -54,7 +58,11 @@ final class FreshPort implements ExperimentalEnrollmentRootPort {
   @override
   Future<ExperimentalSyntheticCiphertextStore> openStore({
     required bool create,
-  }) => memory.openStore(create: create);
+  }) async {
+    final store = await memory.openStore(create: create);
+    return decorateStore?.call(store) ?? store;
+  }
+
   @override
   Future<void> cancel() async {
     onCancel?.call();
@@ -261,7 +269,31 @@ void main() {
     } finally {
       password.fillRange(0, password.length, 0);
     }
-  });
+  }, testOn: 'vm');
+
+  test('browser password derivation refuses before any restore destination is allocated', () async {
+    // The browser UI preview has no admitted KDF worker/persistent vault.
+    // Primitive format compatibility is tested separately; never fall back to
+    // blocking the UI thread or creating a destination without authentication.
+    final password = ExperimentalPasswordBackupHeader.passwordBytes(
+      'synthetic backup password',
+    );
+    try {
+      await expectLater(
+        ExperimentalPasswordBackupHeader(sodium).seal(
+          kit: saved,
+          password: password,
+          hint: 'A fictional place',
+          checkActive: () {},
+        ),
+        throwsUnsupportedError,
+      );
+      expect(creates, 0);
+      expect(fresh.reserved, isFalse);
+    } finally {
+      password.fillRange(0, password.length, 0);
+    }
+  }, testOn: 'browser');
 
   test('archive-first password cancellation closes the selected input without allocating', () async {
     final result = await create(

@@ -1761,3 +1761,31 @@ Paged streaming import/re-upload reuses the original250MiB bounded pipeline and 
 Latest root gate `paged-read-20261118T153450Z`: analyzerPASS,76VM/76ChromePASS. Includes production cleanup coordinator pre/post-commit fault blocking/retry; enrolled disposal-failure path itself is not directly injected. Pure enrolled import→view→verified download and view revocation pass. Five-year correctness uses explicit2020generated record timestamps; no scale/performance claim. Persistent indexing/lazy ownership, backup/password routing and native adoption remain pendingA4.
 
 Platform writer completed e4aa0135fb1c5e722c4f97d98f4f805921cadc9f in isolated worktree `.local/worktrees/docsafe-preservation-8e3dae0c`. Independent five-file review found no confirmed defect. Root corrected validation prerequisites: `native-preservation-candidate-20261118T153640Z`22Flutter channel testsPASS and direct Kotlin Activity compilationPASS; worker native capability proof20PASS. Current single-current bridge still cannot run source and target simultaneously: bounded migration pair plus shared Dart channel dispatcher is the next native contract, no enrollment adoption implied. Worker stopped, no owned processes.
+
+
+### 18 November — historical-scale clarification and A4 continuation
+
+User requires five-year historical original retrieval, stress and fast indexed search.
+P23/P24/P25 remain open; amended `amiths_tests.md` to require original-byte hash
+oracles after reopen/edit/migration/backup-restore, ordered pagination correctness and
+cold/warm latency/memory/index-size evidence. Recorded bounded persistent projection
+implementation direction in `persistent-index-projection.md`. No capacity guard raised.
+
+Native paired preservation adapter integrated as 5e9f1ec after source-hash-verified
+independent review of f202e1b; isolated author gate 43 Flutter / 20 preservation / 18 pair-owner /
+30 compiled-Activity-host checks, Kotlin compilePASS. Host shims are not device custody
+or power-loss proof. Runners 4749/68799 observed terminal; lock released.
+
+Portable v1/v2 archive/enrollment routing gate `paged-read-20261118T155440Z` passed
+analyzer/VM/Chrome. Subsequent scoped review found enrollment finalization dropped a
+failed paged cleanup owner; fixing it and adding full wrapper key/store fault-retry
+checks before acceptance. Root owns primary modifications. Other completed reviews
+are stopped, no repeated password review or quota monitoring.
+
+
+A4 routing remediation gate `paged-read-20261118T155755Z`: analyzerPASS,
+164VM/164ChromePASS, including persistent-key disposal through enrollment wrapper
+and failed-store-close through full UserRestore, retrying exact owner with one wrap.
+Independent remediation source review resolved the one P2. Integrated native-channel
+regression `integrated-migration-pair-20261118T155929Z`:43FlutterPASS. All root runners
+observed terminal and shared lock released. No new phone/APK/preview claim.
