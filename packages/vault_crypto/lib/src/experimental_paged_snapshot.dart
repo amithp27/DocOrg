@@ -758,11 +758,39 @@ extension ExperimentalPagedSnapshotOperations
     return proof._snapshot._head.encoded;
   }
 
+  /// Isolated restore only: caller must first accept its archive terminal/EOF
+  /// and exact descriptor-set equality. This proof still authenticates all files.
+  Future<void> publishRestoredSnapshot(
+    ExperimentalVerifiedPagedSnapshot proof, {
+    required ExperimentalSyntheticCiphertextStore store,
+    required void Function() checkCurrent,
+  }) => _publishSnapshot(
+    proof,
+    store: store,
+    expectedHead: null,
+    checkCurrent: checkCurrent,
+    restoring: true,
+  );
+
   Future<void> publishSnapshot(
     ExperimentalVerifiedPagedSnapshot proof, {
     required ExperimentalSyntheticCiphertextStore store,
     required Uint8List? expectedHead,
     required void Function() checkCurrent,
+  }) => _publishSnapshot(
+    proof,
+    store: store,
+    expectedHead: expectedHead,
+    checkCurrent: checkCurrent,
+    restoring: false,
+  );
+
+  Future<void> _publishSnapshot(
+    ExperimentalVerifiedPagedSnapshot proof, {
+    required ExperimentalSyntheticCiphertextStore store,
+    required Uint8List? expectedHead,
+    required void Function() checkCurrent,
+    required bool restoring,
   }) async {
     void check() {
       _checkActive();
@@ -783,8 +811,9 @@ extension ExperimentalPagedSnapshotOperations
         : Uint8List.fromList(expectedHead);
     final next = headForCommit(proof),
         parent = proof._snapshot._root.parentHead;
-    if ((parent == null) != (expected == null) ||
-        (parent != null && !_sodium.memcmp(parent, expected!))) {
+    if (!restoring &&
+        ((parent == null) != (expected == null) ||
+            (parent != null && !_sodium.memcmp(parent, expected!)))) {
       throw StateError('Publication does not extend the expected head');
     }
     final current = await store.readHead();

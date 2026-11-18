@@ -18,11 +18,11 @@ A personal document wallet for keeping identity and travel documents close at ha
 
 Files and personal metadata are encrypted at rest. Search uses unlocked metadata in memory. Keys are never hardcoded or uploaded to a service. See the [technical diagrams](#technical-deep-dive-keys-chunks-and-storage) for the exact key and streaming format.
 
-## Current status — 17 November 2026
+## Current status — 18 November 2026
 
 **Active source update:** local-only profile and single-file password backup/restore are implemented and undergoing focused validation. Localhost has been rebuilt for this change; the latest regular APK now includes it. Full end-to-end acceptance follows the remaining implementation; see [current scope and evidence](docs/implementation/local-only-password-backup.md).
 
-**Latest work:** nine-language interface and shared responsive typography/calendar controls implemented. Full app/layout/stress/web integration passes; the regular Android APK includes this work. [Language evidence](docs/implementation/languages-2026-11-17.md).
+**Latest work:** paged storage now verifies129actual generated files beyond64KiB aggregate metadata, native coordinator restart, retained history and a three-page rename. Gate:859cryptoPASS,68VM/68Chrome focusedPASS and1native restartPASS. The app still uses its128-document prototype guard. Grouped archivev2 transport passes VM/Chrome boundary tests; complete restore integration is implemented but its tests are currently memory-deferred. [Completion plan](docs/implementation/completion-plan-2026-11-17.md).
 
 **Development only: use fictional files and identities. The browser is a RAM-only UI review; Android has a separate encrypted-wallet developer target. This is not a production-ready document wallet.**
 
@@ -396,6 +396,9 @@ Current executable coverage and scenario gaps are in the [Amith execution ledger
 | Verified Share handoff | Verify complete original/readback before publishing; preserve entry session; native chooser/recipient acceptance is separate. |
 | Shared UI review and responsive layouts | Exercise fictional account/profile, document View/Download, family filter plus search, compact account cards and trip title/date alignment at narrow widths and large text. |
 | Review-entry boundaries | Reject fictional adapter imports from normal/Android developer entry points and require debug builds for the sample entry/root. |
+| Paged snapshot publication and reopen | Verify129encrypted generated files, >64KiB aggregate metadata, retained history, minimal path-copy edits, source-bound proofs and native coordinator restart. |
+| Grouped archive transport | Verify511/512/513and1,025object boundaries; reject group replay, malformed/truncated/corrupted input, trailing bytes and cancellation. |
+| Isolated paged restore — pending execution | Require complete archive EOF, exact dependency set and every historical payload before CAS; retain cleanup/reconciliation ownership on faults. |
 | Encryption, framing and vectors | Check interoperability, bounded streaming, authentication and rejection of altered or incomplete data. |
 | Original download filename and type hints | Bind suggestions to the exact reviewed revision/file; strip paths and hidden controls, bound Unicode names and refuse stale requests or unsafe native hints. |
 | Android Download composition | Verify exact wallet/store binding, pending-target ownership and consent-to-channel copy/readback/relock with a simulated destination. |

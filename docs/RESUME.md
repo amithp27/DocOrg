@@ -34,7 +34,7 @@ Canonical root/branch manifests plus isolated encryption were saved at34eaaa0. L
 
 `.local/verification/paged-cipher-20261117T155426Z`: analyzerPASS,34VMPASS/34ChromePASS, source hashes stable. Fixed Python BLAKE2b vectors interoperate with both runtimes; tests cover tampering with recomputed digest, branch/foreign-proof refusal, snapshot disagreement, revocation and disposal/derivation failures. Bounded read-only review found no confirmed defects. Review hash53dd8bed… differs from final1d5a3fac… only by removing an analyzer-redundant nonnull assertion; root reconstructed the exact hash. Reviewer ran no tests. See [paging contract](implementation/authoritative-paged-storage.md).
 
-**Next exact implementation action:** implement grouped paged archivev2 and isolated restore per [contract](implementation/paged-archive-v2.md), then mixed legacy ancestry/preservation migration. Do not recapture legacy fixtures, raise active guards or delete source/history. Existing source-bound proof prevents cross-store publication; restore requires a separate CAS-null operation because edit publication requires parent==expectedHead.
+**Next exact implementation action:** run `python3 tools/resource_job.py -- python3 .local/verification/check_paged_archive.py` after pressure returns to normal. Grouped codec passed16VM/16Chrome checks; complete restore candidate/fault tests are NOT_RUN because macOS pressurelevel2 blocked execution. Two reviewed cleanup issues are fixed in source, and the reviewer's combined-fault fixture correction is applied; no runtime claim yet. See [current evidence](implementation/evidence/2026-11-18-paged-storage.md). Then implement mixed legacy ancestry/preservation migration before active adoption. Preserve all source/history and current app guards.
 
 ## Still pending
 
@@ -48,8 +48,6 @@ Final Swift icon-regeneration repeat is BLOCKED by installed Swift/SDK incompati
 
 Check [implementation checklist](implementation/checklist.md), [project log](project-log.md), [user tests](implementation/amiths_tests.md) and [policy gaps](research/2026-11-13/store-compliance-gap-review.md). Local commits are not off-device backups.
 
-## Finite closeout
+## Finite closeout — 18 November
 
-Source checkpoint `c1041e8` contains the tested head candidate, phone results and current documentation. All child assignments returned completed; no active owned build/test/emulator/phone job remains. Phone timeout is restored and the test app disabled, preserving data. No new skill-learning cycle was started; remaining design/acceptance work is explicitly pending.
-
-The requested fictional localhost preview remains running for user review on127.0.0.1:8765, owned by this Codex root session. Observed process16274 runs `tools/serve_preview.py` for `apps/docorg/build/web-ui-review`. Lifetime: the current review until the user stops it or asks for shutdown. Shutdown: Ctrl+C in its server terminal; otherwise reverify the listener/process identity before stopping that exact server. No other persistent service is authorized or running for this task.
+A2 tested source is checkpointfd0e4ae. A3 archive/restore candidate and corrected fault tests are saved separately, explicitly NOT_RUN at integration because the shared guard observed elevated macOS pressurelevel2. No test/build loop is running. All bounded specialist jobs completed; no emulator/phone process or owned lock remains. Previously owned localhost PID16274 no longer exists and no8765listener was observed; no service restarted. User requested continuing to completion, but this dependency's execution is resource-blocked; application completion is not claimed. No new reusable skill change. Exact next root command is above; preserve latest source and prior passing evidence.

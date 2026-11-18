@@ -1,15 +1,18 @@
 # DocSafe implementation checklist
 
-Last updated: 17 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
+Last updated: 18 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
 
 User-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Covers adversarial access, corruption/recovery, family/trip scale, multi-year history and user messages; per-case executed, partial, unsupported and pending outcomes are recorded in the [execution ledger](evidence/2026-11-10-amith-tests.md).
 
-## Current delivery ledger — 17 November
+## Current delivery ledger — 18 November
 
 This ledger supersedes historical unchecked status below; dated evidence remains historical.
 
+- [x] A2 generated129-file snapshot/publication/reopen/edit proof, >64KiB record metadata and native coordinator restart. Runner `paged-records-20261118T004310Z`:68VM/68Chrome,1native and859cryptoPASS/10opt-inSKIP. Not active-app capacity acceptance.
+- [x] Grouped archivev2 codec boundaries/corruption/replay/EOF/cancellation on VM/Chrome: `paged-archive-20261118T004857Z`. Transport proof only.
+- [ ] A3 paged restore integration and fault tests: source implemented; execution deferred by macOS pressure level2. Mixed legacy ancestry/migration, app adoption and full acceptance still pending. [Contract](paged-archive-v2.md).
 - [x] Trip dates/Tasks/contextual reminders persisted and integrated;168core/749crypto/449app checks passed15November. Native29calendar/namespace checks and actual debug Kotlin/resources nowPASS17November.
-- [x] Normal-auth source `5adcf93` APK installed and copied to S24 Downloads on 17 November; SHA256 `ff1f9030…40c11`, 73,529,141 bytes. Includes latest UI, compact calendar and larger recovery labels. USB stay-awake restored to 0; test-auth app disabled with all data retained.
+- [x] Normal-auth source `5adcf93` APK installed and copied to S24 Downloads on 17 November; SHA256 `ff1f9030…40c11`, 73,529,141 bytes. Includes compact calendar and larger recovery labels; newer calendar Done/hidden-parent-Save source fix is not in this APK. USB stay-awake restored to 0; test-auth app disabled with all data retained.
 - [x] Nine catalogs now contain 506 interface messages; generated Dart/native labels and Kotlin resources compile. Native-speaker review remains open.
 - [x] Bounded physical test-auth checks: password setup/backup/location/hint/wrong-password/cancel/fresh restore, family portrait and document Select/Edit/View/Download hash/Share chooser. [Physical report](physical-workflows-2026-11-17.md) names omissions.
 - [x] Focused UI refinement checks: date-driven document reminders, trip timing dropdown, locally blocked autosave, quieter recovery cancellation and neutral disabled colors. 102 focused app checks plus 34 restore checks passed; final full-app 510 PASS/2 intentional SKIP, 54 layout/18 language captures and final analyzer PASS. [UI review](ui-ux-review-2026-11-17.md).
