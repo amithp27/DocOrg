@@ -347,6 +347,8 @@ void main() {
       throwsFormatException,
     );
     expect(calls, ['openEnrolledStore', 'openEnrolledStore']);
+    messenger.setMockMethodCallHandler(_channel, (_) async => null);
+    await opened.close();
   });
   test('native stale-session probe bypasses local guard but requires an explicit native rejection', () async {
     var result = 'session_revoked';

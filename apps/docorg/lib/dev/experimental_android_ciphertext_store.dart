@@ -13,14 +13,68 @@ final class ExperimentalAndroidCiphertextStore
     this._channel,
     this.fixtureId,
     this._token,
-  ) {
-    _channel.setMethodCallHandler((call) async {
-      if (call.method == 'revoked' && call.arguments == _token) {
-        _revoke();
-        onRevoked?.call();
-      }
-    });
+  ) : _dispatcher = _CiphertextDispatcher.forChannel(_channel) {
+    _dispatcher.register(this);
   }
+  final _CiphertextDispatcher _dispatcher;
+  _MigrationPair? _pair;
+  bool _pairOpening = false;
+
+  void _receiveRevocation() {
+    if (_revoked || _released) return;
+    _revoke();
+    onRevoked?.call();
+  }
+
+  /// One secondary fresh namespace; ordinary second-open remains unavailable.
+  /// Bound allocation accepts only a root bridge's existing fresh reservation.
+  Future<ExperimentalAndroidCiphertextStore> openMigrationTarget({
+    String? enrollment,
+    Uint8List? storeId,
+  }) async {
+    _check();
+    if (_pair != null ||
+        _pairOpening ||
+        _streaming ||
+        _readClosePending ||
+        _targetPending) {
+      throw StateError('Migration pair unavailable');
+    }
+    if ((enrollment == null) != (storeId == null) ||
+        enrollment != null && !RegExp(r'^[0-9a-f]{32}$').hasMatch(enrollment)) {
+      throw ArgumentError('Invalid migration reservation');
+    }
+    final expected = storeId == null ? null : _id(storeId);
+    _pairOpening = true; // Keep uncertainty owned until source close/cancel.
+    final reply = await _call<Map<dynamic, dynamic>>('openMigrationPair', {
+      if (enrollment != null) 'enrollment': enrollment,
+      if (storeId != null) 'store': Uint8List.fromList(storeId),
+    });
+    final fixture = reply?['fixture'],
+        token = reply?['token'],
+        pair = reply?['pair'];
+    if (fixture is! String ||
+        token is! String ||
+        pair is! String ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(fixture) ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(token) ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(pair) ||
+        token == _token ||
+        fixture == fixtureId ||
+        expected != null && fixture != expected) {
+      throw const FormatException('Invalid migration pair reply');
+    }
+    final target = ExperimentalAndroidCiphertextStore._(
+      _channel,
+      fixture,
+      token,
+    );
+    final context = _MigrationPair(pair, this, target);
+    _pair = target._pair = context;
+    _pairOpening = false;
+    return target;
+  }
+
   static const channelName = 'docsafe.synthetic.catalog_store';
   static Future<Map<String, dynamic>?> probeOptions() =>
       const MethodChannel(channelName)
@@ -41,10 +95,18 @@ final class ExperimentalAndroidCiphertextStore
   _AndroidPreservationTarget? _target;
   bool _sourcePending = false, _targetPending = false;
 
-  void _ordinary() {
+  void _ordinary({bool allowUnpreserved = false}) {
     _check();
-    if (_sourcePending || _targetPending) {
+    if (_sourcePending ||
+        _targetPending ||
+        _pairOpening ||
+        identical(_pair?.source, this)) {
       throw StateError('Preservation capability still owned');
+    }
+    if (!allowUnpreserved &&
+        identical(_pair?.target, this) &&
+        !_pair!.preservationFinished) {
+      throw StateError('Migration preservation must finish first');
     }
   }
 
@@ -52,8 +114,13 @@ final class ExperimentalAndroidCiphertextStore
   Future<ExperimentalAndroidPreservationSource> openPreservationSource(
     Uint8List expectedHead,
   ) async {
-    _ordinary();
-    if (_streaming || _readClosePending || expectedHead.length != 129) {
+    _check();
+    if (_sourcePending ||
+        _targetPending ||
+        _pairOpening ||
+        _streaming ||
+        _readClosePending ||
+        expectedHead.length != 129) {
       throw StateError('Invalid preservation source admission');
     }
     final head = Uint8List.fromList(expectedHead);
@@ -72,7 +139,7 @@ final class ExperimentalAndroidCiphertextStore
 
   @override
   Future<ExperimentalPreservationTarget> beginPreservation() async {
-    _ordinary();
+    _ordinary(allowUnpreserved: true);
     if (_streaming || _readClosePending) throw StateError('Store IO active');
     _targetPending = true;
     await _call<void>('beginPreservation');
@@ -86,6 +153,7 @@ final class ExperimentalAndroidCiphertextStore
     await _call<void>('finishPreservation', {}, true);
     _targetPending = false;
     _target = null;
+    if (identical(_pair?.target, this)) _pair!.preservationFinished = true;
   }
 
   Stream<ExperimentalPreservationObject> _enumerate(String method) async* {
@@ -126,7 +194,7 @@ final class ExperimentalAndroidCiphertextStore
 
   @override
   Stream<ExperimentalPreservationObject> enumerateObjects() async* {
-    _ordinary();
+    _ordinary(allowUnpreserved: true);
     yield* _enumerate('enumerateNamespace');
   }
 
@@ -135,7 +203,6 @@ final class ExperimentalAndroidCiphertextStore
   final String _token;
   @override
   void Function()? onRevoked;
-  Future<void> _tail = Future.value();
   Future<void>? _cancellation, _closing;
   bool _revoked = false, _released = false, _streaming = false;
   bool _readClosePending = false;
@@ -148,7 +215,11 @@ final class ExperimentalAndroidCiphertextStore
   }
 
   void _check() {
-    if (_revoked || _released) throw StateError('Native store session closed');
+    if (_revoked ||
+        _released ||
+        identical(_pair?.target, this) && _pair!.source._revoked) {
+      throw StateError('Native store session closed');
+    }
   }
 
   static Future<ExperimentalAndroidCiphertextStore> open({
@@ -219,7 +290,7 @@ final class ExperimentalAndroidCiphertextStore
   ]) {
     final result = Completer<T?>(), generation = _generation;
     // Internal calls are serial; stream methods await each <=64 KiB message.
-    _tail = _tail.then((_) async {
+    _dispatcher.enqueue(() async {
       try {
         if (cleanup && _released) {
           result.complete(null);
@@ -233,6 +304,7 @@ final class ExperimentalAndroidCiphertextStore
         }
         final value = await _channel.invokeMethod<T>(method, {
           'token': _token,
+          if (_pair != null) 'pair': _pair!.token,
           ...arguments,
         });
         if (!cleanup) {
@@ -398,9 +470,33 @@ final class ExperimentalAndroidCiphertextStore
 
   @override
   Future<void> cancel() {
-    _revoke();
-    // Out-of-band signal bypasses queued writes, then waits for native barrier.
-    return _cancellation ??= _cancelNative();
+    final pair = _pair;
+    if (pair == null) {
+      _revoke();
+      return _cancellation ??= _cancelNative();
+    }
+    final notify = [
+      if (!pair.source._revoked && !pair.source._released) pair.source,
+      if (!pair.target._revoked && !pair.target._released) pair.target,
+    ];
+    // Revoke EVERY member and launch the barrier before invoking callbacks.
+    pair.source._revoke();
+    pair.target._revoke();
+    final joined = pair.cancellation ??= _cancelNative();
+    Object? notificationError;
+    StackTrace? notificationTrace;
+    for (final member in notify) {
+      try {
+        member.onRevoked?.call();
+      } catch (error, trace) {
+        notificationError ??= error;
+        notificationTrace ??= trace;
+      }
+    }
+    if (notificationError == null) return joined;
+    return joined.then((_) {
+      Error.throwWithStackTrace(notificationError!, notificationTrace!);
+    });
   }
 
   /// Negative test only: deliberately bypass the Dart guard to test native
@@ -423,10 +519,15 @@ final class ExperimentalAndroidCiphertextStore
   }
 
   Future<void> _cancelNative() async {
+    final pair = _pair;
     try {
-      await _channel.invokeMethod<void>('cancel', {'token': _token});
+      await _channel.invokeMethod<void>('cancel', {
+        'token': _token,
+        if (_pair != null) 'pair': _pair!.token,
+      });
     } catch (_) {
       _cancellation = null;
+      if (pair != null) pair.cancellation = null;
       rethrow;
     }
   }
@@ -440,17 +541,40 @@ final class ExperimentalAndroidCiphertextStore
 
   Future<void> _close() async {
     try {
-      await cancel();
-      await _call<void>('close', {}, true);
+      final pair = _pair;
+      if (pair != null && identical(pair.target, this)) {
+        // Normal target finish preserves the current source's authorization.
+        await _call<void>('finishMigrationPair', {}, true);
+        pair.source._generation++; // Reject any reply from the completed pin.
+        pair.source._sourcePending = false;
+        pair.source._source = null;
+        pair.source._pairOpening = false;
+        pair.source._pair = null;
+        _pair = null;
+      } else {
+        await cancel();
+        await _call<void>('close', {}, true);
+        if (pair != null) {
+          pair.target._releaseLocally();
+          pair.target._pair = null;
+          _pair = null;
+        }
+      }
       _readClosePending = false; // Full native-session close acknowledged.
       _sourcePending = _targetPending = false;
       _source = null;
       _target = null;
-      _released = true;
-      onRevoked = null;
+      _pairOpening = false;
+      _releaseLocally();
     } finally {
       _closing = null;
     }
+  }
+
+  void _releaseLocally() {
+    _released = true;
+    onRevoked = null;
+    _dispatcher.remove(this);
   }
 }
 
@@ -461,7 +585,8 @@ final class ExperimentalAndroidPreservationSource
   final ExperimentalAndroidCiphertextStore _store;
   void _check() {
     _store._check();
-    if (!identical(_store._source, this)) throw StateError('Source pin closed');
+    if (!identical(_store._source, this) || _store._pairOpening)
+      throw StateError('Source pin closed or pair opening');
   }
 
   @override
@@ -527,5 +652,51 @@ final class _AndroidPreservationTarget
   Stream<Uint8List> _read(String id) async* {
     _check();
     yield* _store._readObject(id, 'openPreservationTargetRead');
+  }
+}
+
+final class _MigrationPair {
+  _MigrationPair(this.token, this.source, this.target);
+  final String token;
+  final ExperimentalAndroidCiphertextStore source, target;
+  bool preservationFinished = false;
+  Future<void>? cancellation;
+}
+
+/// One listener and message queue per actual channel/messenger, never per member.
+final class _CiphertextDispatcher {
+  _CiphertextDispatcher(this.channel);
+  final MethodChannel channel;
+  final Map<String, ExperimentalAndroidCiphertextStore> _owners = {};
+  Future<void> _tail = Future.value();
+  static final _channels = <(BinaryMessenger, String), _CiphertextDispatcher>{};
+  static _CiphertextDispatcher forChannel(MethodChannel channel) =>
+      _channels.putIfAbsent((
+        channel.binaryMessenger,
+        channel.name,
+      ), () => _CiphertextDispatcher(channel));
+  void register(ExperimentalAndroidCiphertextStore owner) {
+    if (_owners.containsKey(owner._token))
+      throw StateError('Duplicate native session token');
+    if (_owners.isEmpty) {
+      channel.setMethodCallHandler((call) async {
+        if (call.method == 'revoked' && call.arguments is String) {
+          _owners[call.arguments]?._receiveRevocation();
+        }
+      });
+    }
+    _owners[owner._token] = owner;
+  }
+
+  void remove(ExperimentalAndroidCiphertextStore owner) {
+    if (identical(_owners[owner._token], owner)) _owners.remove(owner._token);
+    if (_owners.isEmpty) {
+      channel.setMethodCallHandler(null);
+      _channels.remove((channel.binaryMessenger, channel.name));
+    }
+  }
+
+  void enqueue(Future<void> Function() operation) {
+    _tail = _tail.then((_) => operation());
   }
 }

@@ -1,0 +1,120 @@
+import dev.docorg.docorg.CatalogBridgeProbeActivity;
+import io.flutter.embedding.android.FlutterActivity;
+import io.flutter.plugin.common.MethodCall;
+import android.os.Looper;
+import android.os.Handler;
+import java.io.*;
+import java.lang.reflect.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.atomic.*;
+
+/** Actual compiled Activity routing; Android/lifecycle/codec/sync are host shims. */
+public final class CatalogMigrationPairProof {
+    private static int cases;
+    private static Method execute;
+    private static void check(boolean value) { if (!value) throw new AssertionError(); cases++; }
+    private interface Attempt { void run() throws Exception; }
+    private static void refuse(Attempt attempt) throws Exception {
+        try { attempt.run(); } catch (Exception expected) { cases++; return; }
+        throw new AssertionError("Expected refusal");
+    }
+    private static Object run(CatalogBridgeProbeActivity activity, String method, Map<String,Object> args) throws Exception {
+        try { return execute.invoke(activity, new MethodCall(method,args), 0L); }
+        catch(InvocationTargetException failure) { throw (Exception) failure.getCause(); }
+    }
+    private static Object field(Object owner, String name) throws Exception {
+        Field field = owner.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(owner);
+    }
+    @SuppressWarnings("unchecked")
+    public static void main(String[] ignored) throws Exception {
+        Path root=Files.createTempDirectory("catalog-pair-").toRealPath();
+        FlutterActivity.testRoot=root.toFile();
+        CatalogBridgeProbeActivity activity=new CatalogBridgeProbeActivity();
+        ((AtomicBoolean)field(activity,"foreground")).set(true);
+        execute=CatalogBridgeProbeActivity.class.getDeclaredMethod("execute",MethodCall.class,long.class);
+        execute.setAccessible(true);
+        String object="00000000000000000000000000000001";
+        byte[] head=new byte[129]; head[0]=1;
+        try {
+            Map<String,String> source=(Map<String,String>)run(activity,"create",Map.of());
+            String sourceToken=source.get("token");
+            Map<String,Object> sourceArgs=new HashMap<>(Map.of("token",sourceToken));
+            sourceArgs.put("next",head);
+            run(activity,"commit",sourceArgs);
+            Path sourceRoot=root.resolve("docsafe-catalog-proof-"+source.get("fixture"));
+            Files.write(sourceRoot.resolve(object+".enc"),new byte[0]);
+            Object current=((AtomicReference<?>)field(activity,"current")).get();
+            Map<String,String> target=(Map<String,String>)run(activity,"openMigrationPair",Map.of("token",sourceToken));
+            Map<String,Object> src=Map.of("token",sourceToken,"pair",target.get("pair"));
+            Map<String,Object> dst=Map.of("token",target.get("token"),"pair",target.get("pair"));
+            check(((AtomicReference<?>)field(activity,"current")).get()==current);
+            check(!source.get("fixture").equals(target.get("fixture")));
+            check(!sourceToken.equals(target.get("token")));
+            refuse(()->run(activity,"create",Map.of()));
+            refuse(()->run(activity,"reopen",Map.of("fixture",source.get("fixture"))));
+            refuse(()->run(activity,"openMigrationPair",src));
+            refuse(()->run(activity,"head",Map.of("token",sourceToken)));
+            refuse(()->run(activity,"head",Map.of("token",sourceToken,"pair","00000000000000000000000000000009")));
+            refuse(()->run(activity,"head",Map.of("token","00000000000000000000000000000009","pair",target.get("pair"))));
+            refuse(()->run(activity,"commit",src));
+            refuse(()->run(activity,"beginWrite",new HashMap<>(dst){{put("id",object);}}));
+            run(activity,"pinPreservationSource",new HashMap<>(src){{put("expected",head);}});
+            List<Map<String,Object>> listed=(List<Map<String,Object>>)run(activity,"enumeratePreservation",src);
+            check(listed.size()==1 && ((Long)listed.get(0).get("length"))==0);
+            run(activity,"openPreservationSourceRead",new HashMap<>(src){{put("id",object);}});
+            check(run(activity,"read",src)==null);
+            run(activity,"closeRead",src);
+            run(activity,"beginPreservation",dst);
+            run(activity,"beginPreservationWrite",new HashMap<>(dst){{put("id",object);}});
+            run(activity,"finishWrite",dst);
+            run(activity,"openPreservationTargetRead",new HashMap<>(dst){{put("id",object);}});
+            check(run(activity,"read",dst)==null);
+            run(activity,"closeRead",dst);
+            refuse(()->run(activity,"pinPreservationSource",new HashMap<>(dst){{put("expected",head);}}));
+            run(activity,"finishPreservation",dst);
+            String page="00000000000000000000000000000002";
+            run(activity,"beginWrite",new HashMap<>(dst){{put("id",page);}});
+            run(activity,"write",new HashMap<>(dst){{put("bytes",new byte[]{1});}});
+            run(activity,"finishWrite",dst);
+            run(activity,"commit",new HashMap<>(dst){{put("next",new byte[]{2});}});
+            Object sourceSession=((AtomicReference<?>)field(activity,"current")).get();
+            Field readerField=sourceSession.getClass().getDeclaredField("reader"); readerField.setAccessible(true);
+            AtomicInteger closeAttempts=new AtomicInteger();
+            readerField.set(sourceSession,new InputStream() {
+                public int read(){return -1;}
+                public void close() throws IOException {if(closeAttempts.incrementAndGet()==1)throw new IOException("close retry");}
+            });
+            refuse(()->run(activity,"finishMigrationPair",dst));
+            check(((AtomicReference<?>)field(activity,"migration")).get()!=null);
+            check(((AtomicReference<?>)field(activity,"current")).get()==current);
+            run(activity,"finishMigrationPair",dst); // Target already closed; still retry source owner.
+            check(closeAttempts.get()==2);
+            check(((AtomicReference<?>)field(activity,"migration")).get()==null);
+            check(Arrays.equals((byte[])run(activity,"head",Map.of("token",sourceToken)),head));
+            refuse(()->run(activity,"head",dst));
+            run(activity,"finishMigrationPair",dst); // Lost finish reply retries idempotently.
+            check(Files.size(root.resolve("docsafe-catalog-proof-"+target.get("fixture")).resolve(object+".enc"))==0);
+            Map<String,String> second=(Map<String,String>)run(activity,"openMigrationPair",Map.of("token",sourceToken));
+            Map<String,Object> secondTarget=Map.of("token",second.get("token"),"pair",second.get("pair"));
+            run(activity,"beginPreservation",secondTarget);
+            run(activity,"beginPreservationWrite",new HashMap<>(secondTarget){{put("id",object);}});
+            Field io=CatalogBridgeProbeActivity.class.getDeclaredField("io");io.setAccessible(true);io.set(activity,new Handler(Looper.getMainLooper()));
+            Method revoke=CatalogBridgeProbeActivity.class.getDeclaredMethod("revokeSession");revoke.setAccessible(true);revoke.invoke(activity);
+            refuse(()->run(activity,"head",Map.of("token",sourceToken,"pair",second.get("pair"))));
+            Looper.MAIN.submit(()->{}).get();
+            check(((AtomicReference<?>)field(activity,"current")).get()==null);
+            check(((AtomicReference<?>)field(activity,"migration")).get()==null);
+            check(Files.size(sourceRoot.resolve(object+".enc"))==0);
+            check(Files.exists(root.resolve("docsafe-catalog-proof-"+second.get("fixture")).resolve(object+".enc")));
+            refuse(()->run(activity,"cleanup",Map.of("fixture",source.get("fixture"))));
+            refuse(()->run(activity,"cleanup",Map.of("fixture",second.get("fixture"))));
+        } finally {
+            Looper.MAIN.shutdownNow();
+            try(java.util.stream.Stream<Path> paths=Files.walk(root)) {
+                for(Path path:paths.sorted(Comparator.reverseOrder()).toList())Files.delete(path);
+            }
+        }
+        System.out.println("PASS_CATALOG_MIGRATION_PAIR cases="+cases);
+    }
+}

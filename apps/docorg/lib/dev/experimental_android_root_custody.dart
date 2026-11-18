@@ -232,6 +232,18 @@ final class ExperimentalAndroidRootCustody
     );
   }
 
+  /// Uses this already-created root reservation only; never publishes/adopts it.
+  Future<ExperimentalAndroidCiphertextStore> openMigrationStore(
+    ExperimentalAndroidCiphertextStore source,
+  ) {
+    _check();
+    final enrollment = _enrollmentId, store = _storeId;
+    if (_busy || !createEnrollment || enrollment == null || store == null) {
+      throw StateError('No fresh enrolled migration reservation');
+    }
+    return source.openMigrationTarget(enrollment: enrollment, storeId: store);
+  }
+
   @override
   Future<void> cancel() {
     _generation++;

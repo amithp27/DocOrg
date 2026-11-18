@@ -21,6 +21,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicLong
+import dev.docorg.docorg.storage.ExperimentalMigrationPair
 import dev.docorg.docorg.storage.ExperimentalPreservationBridgeOwner
 import dev.docorg.docorg.storage.ExperimentalStorageCoordinator
 import dev.docorg.docorg.storage.ExperimentalJoinedInvalidation
@@ -43,6 +44,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         var readBytes = 0L
     }
     private val current = AtomicReference<Session?>()
+    private val migration = AtomicReference<ExperimentalMigrationPair<Session>?>()
     private val pending = AtomicBoolean(false)
     private val cancellationPending = AtomicBoolean(false)
     private val foreground = AtomicBoolean(false)
@@ -60,11 +62,14 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         clearIdleGrace()
         if(::documentSources.isInitialized)documentSources.revokeAllSources{}
         foregroundEpoch.incrementAndGet()
-        current.get()?.let { session ->
-            session.cancelled.set(true)
-            session.lease.requestCancellation()
-            if (::channel.isInitialized) channel.invokeMethod("revoked", session.token)
-            io.post { try { session.lease.invalidateAndAwait(); closeSession(session) } catch (_: Exception) { /* Retain exact failed owner. */ } }
+        val pair = migration.get()
+        val sessions = pair?.let { listOf(it.source(), it.target()) } ?: listOfNotNull(current.get())
+        sessions.forEach { revokeMember(it) }
+        io.post {
+            try {
+                if (pair != null) closePair(pair, closeSource = true)
+                else sessions.forEach { it.lease.invalidateAndAwait(); closeSession(it) }
+            } catch (_: Exception) { /* Exact failed owners remain retained. */ }
         }
         if (::rootBridge.isInitialized) rootBridge.pause()
     }
@@ -103,7 +108,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private val fixtures = linkedMapOf<String, Path>()
     private val retainedFixtures = linkedSetOf<String>()
     private val preservationFixtures = linkedSetOf<String>()
-    private val closedTokens = linkedSetOf<String>()
+    private val closedTokens = java.util.Collections.synchronizedSet(linkedSetOf<String>())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -165,21 +170,28 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
                     result.error("storage_failure", error.javaClass.simpleName, null)
                     return@setMethodCallHandler
                 }
-                val session = current.get()
-                if (session != null && suppliedToken == session.token) {
-                    session.cancelled.set(true)
-                    session.lease.requestCancellation() // Before the worker queue, even during a write.
-                }
+                val pair = migration.get()
+                var admissionFailure: Exception? = null
+                var sessions = emptyList<Session>()
+                try {
+                    if (pair != null || !closedTokens.contains(suppliedToken)) {
+                        val selected = requireSession(call, allowCancelled = true)
+                        sessions = pair?.let { listOf(it.source(), it.target()) } ?: listOf(selected)
+                        sessions.forEach { revokeMember(it) } // Both before queue/barrier.
+                    }
+                } catch (error: Exception) { admissionFailure = error }
+                val admitted = sessions
+                val rejected = admissionFailure
                 io.post {
-                    var failure: Exception? = null
-                    try {
-                        if (!closedTokens.contains(suppliedToken)) {
-                            val active = requireSession(call, allowCancelled = true)
-                            active.lease.invalidateAndAwait()
-                            closeHandles(active)
-                        }
-                    } catch (error: Exception) { failure = error }
-                    // Release admission BEFORE a reply can trigger the next call.
+                    var failure: Exception? = rejected
+                    if (failure == null) {
+                        try {
+                            if (admitted.size == 2) ExperimentalMigrationPair.join(
+                                { admitted[0].lease.invalidateAndAwait(); closeHandles(admitted[0]) },
+                                { admitted[1].lease.invalidateAndAwait(); closeHandles(admitted[1]) })
+                            else admitted.forEach { it.lease.invalidateAndAwait(); closeHandles(it) }
+                        } catch (error: Exception) { failure = error }
+                    }
                     cancellationPending.set(false)
                     val error = failure
                     main.post { if (error == null) result.success(null) else result.error("storage_failure", error.javaClass.simpleName, null) }
@@ -225,16 +237,24 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }}
     }
     private fun invalidateStorageAfterViews(complete: (Exception?) -> Unit) {
-        val session=current.get()
-        if(session?.enrollment==null) { complete(null);return }
-        session.cancelled.set(true);session.lease.requestCancellation()
+        val session = current.get()
+        val pair = migration.get()
+        if(session?.enrollment == null && pair?.target()?.enrollment == null) { complete(null); return }
+        val sessions = pair?.let { listOf(it.source(), it.target()) } ?: listOfNotNull(session)
+        sessions.forEach { revokeMember(it) }
         io.post {
-            var failure:Exception?=null
+            var failure: Exception? = null
             try {
-                if(current.get()===session) { session.lease.invalidateAndAwait();closeSession(session) }
-            } catch(error:Exception) { failure=error }
+                if(pair != null) closePair(pair, closeSource = true)
+                else sessions.forEach { it.lease.invalidateAndAwait(); closeSession(it) }
+            } catch(error: Exception) { failure = error }
             main.post { complete(failure) }
         }
+    }
+    private fun revokeMember(session: Session) {
+        val newlyRevoked = session.cancelled.compareAndSet(false, true)
+        session.lease.requestCancellation()
+        if(newlyRevoked && ::channel.isInitialized) main.post { channel.invokeMethod("revoked", session.token) }
     }
     private fun token(call: MethodCall): String {
         val value = call.argument<String>("token") ?: throw IOException("Session token required")
@@ -242,12 +262,30 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         return value
     }
     private fun requireSession(call: MethodCall, allowCancelled: Boolean = false): Session {
-        val active = current.get() ?: throw SessionRevoked()
-        if (active.token != token(call)) throw SessionRevoked()
+        val supplied = token(call)
+        val pair = migration.get()
+        val active = if(pair == null) {
+            if(call.argument<String>("pair") != null) throw SessionRevoked()
+            val selected = current.get() ?: throw SessionRevoked()
+            if(selected.token != supplied) throw SessionRevoked()
+            selected
+        } else {
+            if(current.get() !== pair.source()) throw SessionRevoked()
+            val selected = if(allowCancelled) pair.cleanupMember(call.argument<String>("pair"), supplied)
+                else pair.member(call.argument<String>("pair"), supplied)
+            pair.checkMethod(selected, call.method)
+            selected
+        }
         if (!allowCancelled) validateSession(active)
         return active
     }
     private fun validateSession(session: Session) {
+        migration.get()?.let { pair ->
+            if(session === pair.target()) {
+                if(current.get() !== pair.source()) throw SessionRevoked()
+                validateSession(pair.source())
+            }
+        }
         if(session.cancelled.get() || !foreground.get() || session.epoch!=foregroundEpoch.get())throw SessionRevoked()
         if(session.enrollment!=null && !rootBridge.acceptsStore(session.enrollment,session.storeId!!,session.rootGeneration!!)) throw SessionRevoked()
     }
@@ -283,12 +321,66 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         try { session.preservation?.close() } catch (error: Exception) { if (failure == null) failure = error }
         failure?.let { throw it }
     }
-    private fun closeSession(session: Session) {
+    private fun closeSession(session: Session, clearCurrent: Boolean = true) {
         closeHandles(session)
         session.lease.close()
-        current.compareAndSet(session, null)
+        if(clearCurrent) current.compareAndSet(session, null)
         closedTokens.add(session.token)
         while (closedTokens.size > 16) closedTokens.remove(closedTokens.first())
+    }
+    private fun closePair(pair: ExperimentalMigrationPair<Session>, closeSource: Boolean) {
+        check(migration.get() === pair)
+        ExperimentalMigrationPair.join(
+            {
+                if(closeSource) { pair.source().lease.invalidateAndAwait(); closeSession(pair.source(), clearCurrent = false) }
+                else closeHandles(pair.source())
+            },
+            { closeSession(pair.target()) })
+        migration.compareAndSet(pair, null)
+        if(closeSource) current.compareAndSet(pair.source(), null)
+    }
+    private fun openMigrationPair(call: MethodCall, epoch: Long): Map<String, String> {
+        check(migration.get() == null)
+        val source = requireSession(call)
+        check(source === current.get() && source.writer == null && source.reader == null)
+        val sourceHead = source.lease.readHead()
+        check(sourceHead != null && sourceHead.size == 129)
+        val enrollment = call.argument<String>("enrollment")
+        val suppliedStore = call.argument<ByteArray>("store")
+        check((enrollment == null) == (suppliedStore == null))
+        val store: ByteArray?
+        val generation: Long?
+        val id: String
+        val root: Path
+        if(enrollment == null) {
+            check(source.enrollment == null && fixtures.size < 4)
+            store = null; generation = null
+            id = UUID.randomUUID().toString().replace("-", "")
+            root = noBackupFilesDir.canonicalFile.toPath().resolve("docsafe-catalog-proof-$id")
+        } else {
+            check(source.enrollment != null && enrollment.matches(Regex("[0-9a-f]{32}")))
+            store = suppliedStore!!.copyOf()
+            check(store.size == 16 && store.any { it.toInt() != 0 })
+            generation = rootBridge.authorizeStore(enrollment, store, true)
+            id = store.joinToString("") { "%02x".format(it.toInt() and 255) }
+            root = noBackupFilesDir.canonicalFile.toPath().resolve("docsafe-enrolled-store-$id")
+            check(fixtures.size < 16)
+        }
+        check(id != source.fixture && !fixtures.containsKey(id))
+        validateSession(source)
+        Files.createDirectory(root) // Fresh-only, never overwrite/reuse even headless data.
+        fixtures[id] = root
+        preservationFixtures.add(source.fixture); preservationFixtures.add(id)
+        if(enrollment != null) retainedFixtures.add(id)
+        StorageProofIo.sync(root.parent)
+        val target = Session(UUID.randomUUID().toString().replace("-", ""), id, epoch,
+            StorageProofIo.acquire(root), enrollment, store, generation)
+        target.preservation = ExperimentalPreservationBridgeOwner(target.lease, root) { validateSession(target) }
+        val pair = ExperimentalMigrationPair(source.token, source, target.token, target)
+        check(migration.compareAndSet(null, pair))
+        // Retain both owners if foreground/root authority changes during allocation.
+        validateSession(source); validateSession(target)
+        return mapOf("fixture" to id, "token" to target.token, "pair" to pair.token())
     }
     private fun cleanupFixture(id: String) {
         check(!retainedFixtures.contains(id) && !preservationFixtures.contains(id)) { "Retained store cannot be fixture-cleaned" }
@@ -351,11 +443,17 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             return openFixture(id,epoch)
         }
         if (call.method == "cleanup") { cleanupFixture(call.argument<String>("fixture") ?: throw IOException("Fixture required")); return null }
+        if(call.method == "openMigrationPair") return openMigrationPair(call, epoch)
         val token = token(call)
-        if (call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation") && closedTokens.contains(token)) return null
-        val session = requireSession(call, call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation"))
+        if (call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation", "finishMigrationPair") && migration.get() == null && closedTokens.contains(token)) return null
+        val session = requireSession(call, call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation", "finishMigrationPair"))
         val preservation = session.preservation ?: throw IOException("Missing preservation owner")
         when (call.method) {
+            "finishMigrationPair" -> {
+                val pair = migration.get() ?: throw SessionRevoked()
+                check(session === pair.target())
+                closePair(pair, closeSource = false)
+            }
             "pinPreservationSource" -> {
                 check(session.writer == null && session.reader == null)
                 preservationFixtures.add(session.fixture) // Never teardown/delete source evidence.
@@ -368,8 +466,13 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
                 check(session.reader == null && session.writer == null)
                 preservationFixtures.add(session.fixture) // Failed/partial destination also survives.
                 preservation.beginTarget()
+                migration.get()?.let { if(session === it.target()) it.preservationBegan() }
             }
-            "finishPreservation" -> { check(session.reader == null && session.writer == null); preservation.finishTarget() }
+            "finishPreservation" -> {
+                check(session.reader == null && session.writer == null)
+                preservation.finishTarget()
+                migration.get()?.let { if(session === it.target()) it.preservationFinished() }
+            }
             "beginPreservationWrite" -> {
                 check(session.writer == null && session.reader == null)
                 session.writer = preservation.beginWrite(objectId(call))
@@ -400,7 +503,12 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             "closeRead" -> { session.reader?.close(); session.reader = null }
             "head" -> return session.lease.readHead()
             "commit" -> session.lease.commitHead(bytes(call, "expected", true), bytes(call, "next")!!, { validateSession(session) }, { validateSession(session) }, {})
-            "close" -> closeSession(session)
+            "close" -> {
+                val pair = migration.get()
+                if(pair == null) closeSession(session)
+                else if(session === pair.source()) closePair(pair, closeSource = true)
+                else throw IOException("Use exact pair finish")
+            }
             else -> throw IOException("Unknown storage method")
         }
         return null
@@ -441,7 +549,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         val session = current.get()
         val deviceUnlocked = (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isDeviceLocked == false
         val idle = session != null && !session.cancelled.get() && !pending.get() &&
-            !cancellationPending.get() && session.reader == null && session.writer == null && session.preservation?.hasCapability() != true &&
+            !cancellationPending.get() && migration.get() == null && session.reader == null && session.writer == null && session.preservation?.hasCapability() != true &&
             !sensitiveView && (!::privateViews.isInitialized || !privateViews.hasOwnedView())
         foreground.set(false) // Deny EVERY read/write while the app is away.
         if(idle && deviceUnlocked && rootBridge.pauseIdleSession()) {
@@ -480,7 +588,9 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         if (::channel.isInitialized) channel.setMethodCallHandler(null)
         if (::io.isInitialized) io.post {
             try {
-                current.get()?.let { it.lease.requestCancellation(); it.lease.invalidateAndAwait(); closeSession(it) }
+                val pair = migration.get()
+                if(pair != null) { revokeMember(pair.source()); revokeMember(pair.target()); closePair(pair, closeSource = true) }
+                else current.get()?.let { it.lease.requestCancellation(); it.lease.invalidateAndAwait(); closeSession(it) }
                 for (id in fixtures.keys.toList()) if(!retainedFixtures.contains(id) && !preservationFixtures.contains(id)) cleanupFixture(id)
             } catch (_: Exception) { /* Preserve uncertain synthetic evidence. */ }
             finally { thread.quitSafely() }
