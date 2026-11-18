@@ -3,6 +3,10 @@ part of '../experimental_wallet_catalog.dart';
 /// Explicit legacy wire layout. Paged records will freeze their own version;
 /// changing legacy feature selection must never silently change page bytes.
 final class _CatalogRecordLayout {
+  const _CatalogRecordLayout.pagedV1()
+    : dated = true,
+      extended = true,
+      allowsTravel = true;
   _CatalogRecordLayout.legacy(int version, int baseVersion)
     : dated = version >= 7,
       extended = version >= 6,

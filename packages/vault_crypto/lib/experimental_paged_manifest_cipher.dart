@@ -30,6 +30,15 @@ final class ExperimentalSealedPagedManifest {
   Uint8List get digest => Uint8List.fromList(_digest);
 }
 
+/// Authenticated ciphertext candidate, never a completeness/commit capability.
+final class ExperimentalSealedPagedObject {
+  ExperimentalSealedPagedObject._(this._bytes, this._digest);
+  final Uint8List _bytes, _digest;
+  Uint8List get ciphertext => Uint8List.fromList(_bytes);
+  Uint8List get digest => Uint8List.fromList(_digest);
+  int get ciphertextBytes => _bytes.length;
+}
+
 /// Authentication of a head establishes its root reference, not closure or
 /// permission to publish. Proofs are scoped to the exact live key session.
 final class ExperimentalAuthenticatedPagedHead {
@@ -145,16 +154,54 @@ final class ExperimentalPagedManifestCipher {
     required ExperimentalPagedManifest manifest,
   }) {
     _checkActive();
-    final object = _id(objectId);
     final plain = manifest.encode();
     try {
-      if (plain.length > maxPlaintextBytes) {
-        throw ArgumentError('Paged manifest plaintext limit');
-      }
+      final sealed = _sealBytes(objectId, manifest.isRoot ? 1 : 2, plain);
+      return ExperimentalSealedPagedManifest._(
+        _owner,
+        sealed._bytes,
+        sealed._digest,
+        manifest.snapshotId,
+      );
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+  }
+
+  /// Typed record/metadata bytes. The caller still owns and must clear plaintext.
+  /// Root and branch manifests must use seal(), not this opaque-body API.
+  ExperimentalSealedPagedObject sealObject({
+    required Uint8List objectId,
+    required ExperimentalPagedObjectKind kind,
+    required Uint8List plaintext,
+  }) {
+    _checkActive();
+    if (kind == ExperimentalPagedObjectKind.branch) {
+      throw ArgumentError('Use manifest encoding for branches');
+    }
+    return _sealBytes(objectId, kind.wire, plaintext);
+  }
+
+  ExperimentalSealedPagedObject _sealBytes(
+    Uint8List objectId,
+    int kind,
+    Uint8List input,
+  ) {
+    _checkActive();
+    final object = _id(objectId);
+    if (input.isEmpty || input.length > maxPlaintextBytes) {
+      throw ArgumentError('Paged plaintext bounds');
+    }
+    final plain = Uint8List.fromList(input);
+    try {
       final nonce = _sodium.randombytes.buf(24);
       final header = Uint8List.fromList([
-        0x44, 0x53, 0x50, 0x47, 1, // DSPG candidate version 1
-        manifest.isRoot ? 1 : 2,
+        0x44,
+        0x53,
+        0x50,
+        0x47,
+        1,
+        kind,
         ..._vault,
         ...object,
         ...nonce,
@@ -166,11 +213,9 @@ final class ExperimentalPagedManifestCipher {
         additionalData: header,
       );
       final bytes = Uint8List.fromList([...header, ...cipher]);
-      return ExperimentalSealedPagedManifest._(
-        _owner,
+      return ExperimentalSealedPagedObject._(
         bytes,
         _sodium.crypto.genericHash.call(message: bytes, outLen: 32),
-        manifest.snapshotId,
       );
     } finally {
       plain.fillRange(0, plain.length, 0);
@@ -270,9 +315,7 @@ final class ExperimentalPagedManifestCipher {
     return root;
   }
 
-  /// Expected identity, kind, length and digest must come from an authenticated
-  /// parent/head, not an untrusted directory listing. This API does not establish
-  /// that provenance or validate any descendant objects, records or payloads.
+  /// Parent/head provenance and descendant completeness remain caller-owned.
   ExperimentalPagedManifest openManifest({
     required Uint8List objectId,
     required bool isRoot,
@@ -280,30 +323,65 @@ final class ExperimentalPagedManifestCipher {
     required Uint8List digest,
     required Uint8List ciphertext,
   }) {
+    final plain = _openBytes(
+      objectId: objectId,
+      kind: isRoot ? 1 : 2,
+      ciphertextBytes: ciphertextBytes,
+      digest: digest,
+      ciphertext: ciphertext,
+      minimumPlaintext: 11,
+    );
+    try {
+      final manifest = ExperimentalPagedManifest.decode(plain);
+      if (manifest.isRoot != isRoot)
+        throw const FormatException('Paged manifest kind');
+      return manifest;
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+  }
+
+  /// Returns owned plaintext; caller must wipe it after typed decoding. A public
+  /// reference is not proof that its parent was authenticated.
+  Uint8List openObject({
+    required ExperimentalPagedReference reference,
+    required Uint8List ciphertext,
+  }) {
+    _checkActive();
+    if (reference.kind == ExperimentalPagedObjectKind.branch) {
+      throw ArgumentError('Use manifest decoding for branches');
+    }
+    return _openBytes(
+      objectId: reference.objectId,
+      kind: reference.kind.wire,
+      ciphertextBytes: reference.ciphertextBytes,
+      digest: reference.digest,
+      ciphertext: ciphertext,
+      minimumPlaintext: 1,
+    );
+  }
+
+  Uint8List _openBytes({
+    required Uint8List objectId,
+    required int kind,
+    required int ciphertextBytes,
+    required Uint8List digest,
+    required Uint8List ciphertext,
+    required int minimumPlaintext,
+  }) {
     _checkActive();
     final object = _id(objectId);
     if (digest.length != 32 ||
-        ciphertext.length < headerBytes + 16 + 11 ||
+        ciphertext.length < headerBytes + 16 + minimumPlaintext ||
         ciphertext.length > maxCiphertextBytes ||
         ciphertext.length != ciphertextBytes) {
       throw const FormatException('Paged object bounds');
     }
-    // Copy only after the resource bound, before invoking cryptographic code.
     final encoded = Uint8List.fromList(ciphertext);
-    final expected = [
-      0x44,
-      0x53,
-      0x50,
-      0x47,
-      1,
-      isRoot ? 1 : 2,
-      ..._vault,
-      ...object,
-    ];
-    for (var i = 0; i < expected.length; i++) {
-      if (encoded[i] != expected[i]) {
+    final expected = [0x44, 0x53, 0x50, 0x47, 1, kind, ..._vault, ...object];
+    for (var at = 0; at < expected.length; at++) {
+      if (encoded[at] != expected[at])
         throw const FormatException('Paged object context');
-      }
     }
     if (!_sodium.memcmp(
       digest,
@@ -311,21 +389,11 @@ final class ExperimentalPagedManifestCipher {
     )) {
       throw const FormatException('Paged object digest');
     }
-    final header = Uint8List.sublistView(encoded, 0, headerBytes);
-    final plain = _sodium.crypto.aeadXChaCha20Poly1305IETF.decrypt(
+    return _sodium.crypto.aeadXChaCha20Poly1305IETF.decrypt(
       cipherText: Uint8List.sublistView(encoded, headerBytes),
-      nonce: Uint8List.sublistView(header, 38, headerBytes),
+      nonce: Uint8List.sublistView(encoded, 38, headerBytes),
       key: _key,
-      additionalData: header,
+      additionalData: Uint8List.sublistView(encoded, 0, headerBytes),
     );
-    try {
-      final manifest = ExperimentalPagedManifest.decode(plain);
-      if (manifest.isRoot != isRoot) {
-        throw const FormatException('Paged manifest kind');
-      }
-      return manifest;
-    } finally {
-      plain.fillRange(0, plain.length, 0);
-    }
   }
 }

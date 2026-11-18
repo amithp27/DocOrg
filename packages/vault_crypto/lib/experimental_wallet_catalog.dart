@@ -22,8 +22,18 @@ import 'experimental_context.dart';
 import 'experimental_stream_decryption.dart';
 import 'experimental_stream_pipeline.dart';
 import 'experimental_stream_framing.dart';
+import 'experimental_paged_manifest.dart';
+import 'experimental_paged_manifest_cipher.dart';
+import 'experimental_synthetic_store_probe.dart'
+    show
+        ExperimentalCiphertextSource,
+        ExperimentalSyntheticCiphertextStore,
+        ExperimentalCommitOutcomeUnknown;
 
 part 'src/experimental_catalog_records.dart';
+part 'src/experimental_catalog_payload_verification.dart';
+part 'src/experimental_paged_records.dart';
+part 'src/experimental_paged_snapshot.dart';
 
 String _hex(Uint8List value) =>
     value.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
@@ -1096,73 +1106,18 @@ final class ExperimentalWalletCatalogSession {
     required bool keepOnSuccess,
     void Function()? extraCheck,
     void Function(void Function()? revoke)? registerReplay,
-  }) async {
-    final hasher = _sodium.crypto.genericHash.createConsumer(outLen: 32);
-    var size = 0, closed = false, verified = false;
-    void check() {
-      checkActive();
-      extraCheck?.call();
-      checkActive();
-    }
-
-    Stream<Uint8List> checked() async* {
-      await for (final chunk in readCiphertext(asset.payloadId)) {
-        check();
-        if (chunk.isEmpty ||
-            chunk.length > ExperimentalBackupInventory.maxChunkBytes)
-          throw const FormatException('Payload chunk bounds');
-        size += chunk.length;
-        if (size > asset.ciphertextBytes)
-          throw const FormatException('Payload too long');
-        final copy = Uint8List.fromList(chunk);
-        hasher.add(copy);
-        yield copy;
-      }
-      check();
-    }
-
-    try {
-      ExperimentalVerifiedStreamReplay? replay;
-      final context = ExperimentalPayloadContext(
-        vaultId: _vault,
-        documentId: doc._id,
-        payloadId: asset._id,
-      );
-      if (registerReplay != null) {
-        replay = await ExperimentalStreamPipeline.prepareReplay(
-          sodium: _sodium,
-          key: asset._key,
-          context: context,
-          ciphertext: checked(),
-          checkActive: check,
-          registerKeyRevocation: registerReplay,
-        );
-      } else {
-        await ExperimentalStreamPipeline.decryptToQuarantine(
-          sodium: _sodium,
-          key: asset._key,
-          context: context,
-          ciphertext: checked(),
-          quarantine: quarantine,
-          checkActive: check,
-        );
-      }
-      final digest = await hasher.close();
-      closed = true;
-      check();
-      if (size != asset.ciphertextBytes ||
-          !_sodium.memcmp(digest, asset._digest))
-        throw const FormatException('Payload differs from catalog');
-      verified = true;
-      return replay;
-    } finally {
-      try {
-        if (!closed) await hasher.close();
-      } finally {
-        if (!verified || !keepOnSuccess) await quarantine.discard();
-      }
-    }
-  }
+  }) => _verifyCatalogAssetBytes(
+    sodium: _sodium,
+    vault: _vault,
+    checkActive: checkActive,
+    doc: doc,
+    asset: asset,
+    readCiphertext: readCiphertext,
+    quarantine: quarantine,
+    keepOnSuccess: keepOnSuccess,
+    extraCheck: extraCheck,
+    registerReplay: registerReplay,
+  );
 
   /// Complete crypto AND exact catalog length/digest before returning a source.
   /// Requires exclusive caller lifecycle/source scope; one retained preparation
