@@ -35,3 +35,9 @@ Current head2 verifier refuses legacy ancestry. Add explicit legacyCatalog9 and 
 ## Required gates
 
 511/512/513 group boundaries; >1,024actual objects; cross-vault/group replay; reordered/duplicate/extra/missing entries; ciphertext/footer/truncation/trailing data; complete historical-only payloads; legacy ancestry refusal/preservation; input chunk reuse/oversize; revocation at I/O boundaries; nonempty/stale destination; commit uncertainty; retryable cleanup; VM/Chrome interoperability and serialized native coordination. Applicable full-app/phone acceptance follows integration.
+
+## 18 November implementation assessment (not executed)
+
+Mixed legacy anchors now prove the borrowed root derives the current paged head key, verify the existing retained legacy chain and include exact catalog objects as kind9. Migration first checks a distinct empty target namespace, authenticates source history, copies and reads back every opaque object, re-verifies target legacy history, creates a paged root retaining the exact old head, verifies complete mixed closure and only then CAS-publishes in the isolated target. Source stays unchanged; no automatic adoption/deletion. Existing preservation4096-object/8GiB and legacy128-history bounds remain explicit refusals, not increased app capacity.
+
+Read-only assessment found legacy password-header omission, delayed nested-key revocation and missing headless-target emptiness checks. Source fixes compare every historical header, propagate immediate retryable nested key cleanup for both source and externally registered revocation, and require target enumeration. Remediation inspection reports scoped findings resolved. Prepared tests cover wrong root/source, missing ancestry, opaque/zero-byte preservation, mixed backup, uncertainty, headless target and stalled-I/O cancellation. Runtime validation remains NOT_RUN due memory pressure2. These candidates must not be adopted until tests and native adapter gates pass.

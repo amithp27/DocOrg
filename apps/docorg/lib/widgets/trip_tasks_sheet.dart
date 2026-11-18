@@ -99,51 +99,54 @@ class _TripTasksState extends State<DocSafeTripTasksSheet> {
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
       child: Row(
         children: [
-          Checkbox(
-            key: ValueKey('complete-task-${task.id}'),
-            value: task.completed,
-            onChanged: busy
-                ? null
-                : (value) => apply([
-                    for (final current in tasks)
-                      current.id == task.id
-                          ? current.copyWith(completed: value!)
-                          : current,
-                  ]),
-          ),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  task.title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    height: 1.4,
-                    decoration: task.completed
-                        ? TextDecoration.lineThrough
-                        : null,
-                  ),
-                ),
-                if (task.reminder != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.event_outlined, size: 13),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            MaterialLocalizations.of(
-                              context,
-                            ).formatMediumDate(task.reminder!.date.utcCalendar),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
+            child: CheckboxListTile(
+              key: ValueKey('complete-task-${task.id}'),
+              value: task.completed,
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              onChanged: busy
+                  ? null
+                  : (value) => apply([
+                      for (final current in tasks)
+                        current.id == task.id
+                            ? current.copyWith(completed: value!)
+                            : current,
+                    ]),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.4,
+                      decoration: task.completed
+                          ? TextDecoration.lineThrough
+                          : null,
                     ),
                   ),
-              ],
+                  if (task.reminder != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.event_outlined, size: 13),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              MaterialLocalizations.of(context)
+                                  .formatMediumDate(
+                                    task.reminder!.date.utcCalendar,
+                                  ),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           PopupMenuButton<String>(

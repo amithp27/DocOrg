@@ -18,6 +18,8 @@ import 'package:vault_core/experimental_private_trips.dart';
 
 import 'experimental_backup_inventory.dart';
 import 'experimental_recovery_registry.dart';
+import 'experimental_retained_history.dart';
+import 'experimental_preservation_copy.dart';
 import 'experimental_context.dart';
 import 'experimental_stream_decryption.dart';
 import 'experimental_stream_pipeline.dart';
@@ -34,6 +36,8 @@ part 'src/experimental_catalog_records.dart';
 part 'src/experimental_catalog_payload_verification.dart';
 part 'src/experimental_paged_records.dart';
 part 'src/experimental_paged_snapshot.dart';
+part 'src/experimental_paged_legacy_anchor.dart';
+part 'src/experimental_paged_migration.dart';
 
 String _hex(Uint8List value) =>
     value.map((x) => x.toRadixString(16).padLeft(2, '0')).join();

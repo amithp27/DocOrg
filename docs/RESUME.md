@@ -1,4 +1,4 @@
-# Resume DocSafe — 17 November 2026
+# Resume DocSafe — 18 November 2026
 
 ## Active resumed assignment
 
@@ -34,7 +34,9 @@ Canonical root/branch manifests plus isolated encryption were saved at34eaaa0. L
 
 `.local/verification/paged-cipher-20261117T155426Z`: analyzerPASS,34VMPASS/34ChromePASS, source hashes stable. Fixed Python BLAKE2b vectors interoperate with both runtimes; tests cover tampering with recomputed digest, branch/foreign-proof refusal, snapshot disagreement, revocation and disposal/derivation failures. Bounded read-only review found no confirmed defects. Review hash53dd8bed… differs from final1d5a3fac… only by removing an analyzer-redundant nonnull assertion; root reconstructed the exact hash. Reviewer ran no tests. See [paging contract](implementation/authoritative-paged-storage.md).
 
-**Next exact implementation action:** run `python3 tools/resource_job.py -- python3 .local/verification/check_paged_archive.py` after pressure returns to normal. Grouped codec passed16VM/16Chrome checks; complete restore candidate/fault tests are NOT_RUN because macOS pressurelevel2 blocked execution. Two reviewed cleanup issues are fixed in source, and the reviewer's combined-fault fixture correction is applied; no runtime claim yet. See [current evidence](implementation/evidence/2026-11-18-paged-storage.md). Then implement mixed legacy ancestry/preservation migration before active adoption. Preserve all source/history and current app guards.
+**Next exact implementation action:** run `python3 tools/resource_job.py -- python3 .local/verification/check_paged_archive.py` once the unmodified guard admits execution. It now includes the new legacy-anchor/migration tests as well as restore. Source candidates implement exact opaque preservation, same-root/session/source-bound legacy anchors, kind9 historical catalogs, mixed archive restore, immediate nested revocation and empty namespace checks. All this new integration remains NOT_RUN under macOS pressurelevel2; formatter/diff checks pass. Independent architecture remediation inspection reports the scoped findings resolved; it is not runtime acceptance. User was asked asynchronously to free memory, with no answer observed yet. Preserve current app guards and original stores.
+
+After the crypto gate, run app analyzer plus focused `test/trip_planning_ui_test.dart`/`test/enrolled_trip_page_test.dart` under the shared guard. OBS02 uses CheckboxListTile so label and completion bounds match; OBS03 is pinned Flutter semantics-only tap for a native drag handle, with semantic dismissal test prepared. Both new checks remain NOT_RUN. Then proceed to native store migration/adoption, persistent paged projection, compaction and the remaining acceptance matrix.
 
 ## Still pending
 
@@ -48,6 +50,6 @@ Final Swift icon-regeneration repeat is BLOCKED by installed Swift/SDK incompati
 
 Check [implementation checklist](implementation/checklist.md), [project log](project-log.md), [user tests](implementation/amiths_tests.md) and [policy gaps](research/2026-11-13/store-compliance-gap-review.md). Local commits are not off-device backups.
 
-## Finite closeout — 18 November
+## Resource-blocked handoff — 18 November
 
-A2 tested source is checkpointfd0e4ae. A3 archive/restore candidate and corrected fault tests are saved separately, explicitly NOT_RUN at integration because the shared guard observed elevated macOS pressurelevel2. No test/build loop is running. All bounded specialist jobs completed; no emulator/phone process or owned lock remains. Previously owned localhost PID16274 no longer exists and no8765listener was observed; no service restarted. User requested continuing to completion, but this dependency's execution is resource-blocked; application completion is not claimed. No new reusable skill change. Exact next root command is above; preserve latest source and prior passing evidence.
+A2 tested source isfd0e4ae; grouped restore checkpoint62d34ad and calendar fixc871ffd follow it. Current source adds mixed migration and task-observation candidates, explicitly untested. Tests were not admitted on three fresh guarded attempts; direct diagnostic still reports pressurelevel2 with47%free. No recognized build job was stopped or guard weakened. All bounded specialist jobs completed; no owned build/test/emulator/phone process or resource lease remains. No preview was restarted. User's request to continue to completion is active, but dependency execution requires safe memory. No application-completion or new skill-learning claim. Exact next root commands above; preserve source and all prior evidence. Local checkpoints are not off-device backups.

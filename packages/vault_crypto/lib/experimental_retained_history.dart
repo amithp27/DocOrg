@@ -132,7 +132,15 @@ Future<ExperimentalRetainedCut> verifyExperimentalRetainedHistory({
       if (child != null) {
         for (final entry in registrations) {
           final newer = child[_hex(entry.envelopeId)];
+          final oldHeader = entry.passwordBackupHeader,
+              newHeader = newer?.passwordBackupHeader;
+          final sameHeader = oldHeader == null
+              ? newHeader == null
+              : newHeader != null &&
+                    oldHeader.length == newHeader.length &&
+                    sodium.memcmp(oldHeader, newHeader);
           if (newer == null ||
+              !sameHeader ||
               newer.createdAtUtc != entry.createdAtUtc ||
               !sodium.memcmp(newer.recoveryEnvelope, entry.recoveryEnvelope) ||
               !sodium.memcmp(newer.digest, entry.digest)) {

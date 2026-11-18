@@ -8,7 +8,8 @@ enum ExperimentalPagedClosureKind {
   trips(5),
   recovery(6),
   payload(7),
-  envelope(8);
+  envelope(8),
+  legacyCatalog(9);
 
   const ExperimentalPagedClosureKind(this.wire);
   final int wire;
@@ -404,6 +405,9 @@ extension ExperimentalPagedSnapshotOperations
     ExperimentalOpenedPagedSnapshot snapshot, {
     int historyLimit = 128,
     int objectLimit = 16384,
+    ExperimentalVerifiedLegacyAnchor? legacyAnchor,
+    SecureKey? legacyRootKey,
+    void Function(void Function()? revoke)? registerKeyRevocation,
   }) async {
     _requireSnapshot(snapshot);
     final readObject = snapshot._source.readObject;
@@ -493,10 +497,66 @@ extension ExperimentalPagedSnapshotOperations
           _closeTemporarySnapshot(current);
         }
         if (parent == null) break;
+        if (parent[4] == 1) {
+          var anchor = legacyAnchor;
+          if (anchor == null) {
+            if (legacyRootKey == null)
+              throw const FormatException(
+                'Legacy ancestry requires preservation migration',
+              );
+            anchor = await verifyLegacyAnchor(
+              rootKey: legacyRootKey,
+              head: parent,
+              source: snapshot._source,
+              checkCurrent: () => _requireSnapshot(snapshot),
+              registerKeyRevocation: registerKeyRevocation,
+            );
+            _requireSnapshot(snapshot);
+          }
+          _requireLegacyAnchor(anchor, parent, source: snapshot._source);
+          if (count + anchor.snapshotCount > historyLimit)
+            throw const FormatException('Mixed history budget');
+          for (final id in anchor._snapshots) {
+            if (!snapshots.add(id))
+              throw const FormatException('Repeated mixed snapshot');
+          }
+          for (final entry in anchor._roles.entries)
+            reserveRole(entry.key, entry.value);
+          final child =
+              childRecovery ??
+              const <String, ExperimentalRecoveryRegistration>{};
+          for (final entry in anchor._latestRecovery) {
+            final newer = child[_hex(entry.envelopeId)];
+            if (newer == null ||
+                newer.createdAtUtc != entry.createdAtUtc ||
+                !sameBytes(newer.recoveryEnvelope, entry.recoveryEnvelope) ||
+                !sameBytes(
+                  newer.passwordBackupHeader,
+                  entry.passwordBackupHeader,
+                ) ||
+                !sameBytes(newer.digest, entry.digest))
+              throw const FormatException(
+                'Mixed recovery registration differs',
+              );
+          }
+          for (final object in anchor.objects) {
+            final id = _hex(object._id), old = objects[id];
+            if (old != null &&
+                (old.kind != object.kind ||
+                    old.ciphertextBytes != object.ciphertextBytes ||
+                    !sameBytes(old._digest, object._digest)))
+              throw const FormatException('Mixed retained object differs');
+            if (old == null) {
+              if (objects.length >= objectLimit)
+                throw const FormatException('Mixed closure budget');
+              objects[id] = object;
+            }
+          }
+          count += anchor.snapshotCount;
+          break;
+        }
         if (parent[4] != 2)
-          throw const FormatException(
-            'Legacy ancestry requires preservation migration',
-          );
+          throw const FormatException('Unsupported retained head');
         current = await openSnapshot(head: parent, source: snapshot._source);
         temporary = true;
       }
@@ -576,6 +636,7 @@ extension ExperimentalPagedSnapshotOperations
     ExperimentalPrivateTrips? trips,
     ExperimentalRecoveryRegistry? recovery,
     Uint8List? parentHead,
+    ExperimentalVerifiedLegacyAnchor? legacyAnchor,
   }) {
     _checkActive();
     if (documents.length > ExperimentalPagedManifest.maxRecords)
@@ -585,7 +646,15 @@ extension ExperimentalPagedSnapshotOperations
       throw ArgumentError('Parent paged head bounds');
     }
     final parent = parentHead == null ? null : Uint8List.fromList(parentHead);
-    if (parent != null) openHead(parent);
+    if (parent != null) {
+      if (parent[4] == 1) {
+        if (legacyAnchor == null)
+          throw const FormatException('Legacy parent requires verified anchor');
+        _requireLegacyAnchor(legacyAnchor, parent);
+      } else {
+        openHead(parent);
+      }
+    }
     final docs = List<ExperimentalCatalogDocument>.of(documents)
       ..sort((a, b) => _recordIdCompare(a._id, b._id));
     _validateMetadata(docs, household, trips, recovery);
@@ -758,8 +827,8 @@ extension ExperimentalPagedSnapshotOperations
     return proof._snapshot._head.encoded;
   }
 
-  /// Isolated restore only: caller must first accept its archive terminal/EOF
-  /// and exact descriptor-set equality. This proof still authenticates all files.
+  /// Isolated restore/migration only: caller must first accept archive EOF and
+  /// exact descriptors, or complete opaque preservation. Proof authenticates files.
   Future<void> publishRestoredSnapshot(
     ExperimentalVerifiedPagedSnapshot proof, {
     required ExperimentalSyntheticCiphertextStore store,

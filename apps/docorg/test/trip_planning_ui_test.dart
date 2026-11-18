@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:docorg/main.dart';
 import 'package:docorg/widgets/trip_planning_section.dart';
 import 'package:flutter/material.dart';
@@ -117,6 +119,65 @@ void main() {
     expect(find.text('Trip background'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('task label and checkbox share one completion hit target', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    tasks = [ExperimentalTripTask(id: '1' * 32, title: 'Generated task label')];
+    await show(tester);
+    await tester.tap(find.byKey(const ValueKey('open-trip-tasks')));
+    await tester.pumpAndSettle();
+    final tile = find.byKey(ValueKey('complete-task-${tasks.single.id}'));
+    expect(
+      tester.widget<CheckboxListTile>(tile).controlAffinity,
+      ListTileControlAffinity.leading,
+    );
+    await tester.tap(find.text('Generated task label'));
+    await tester.pumpAndSettle();
+    expect(tasks.single.completed, isTrue);
+    expect(writes, 1);
+    await tester.tap(find.text('Completed'));
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(tasks.single.completed, isFalse);
+    expect(writes, 2);
+    final options = find.byKey(ValueKey('task-options-${tasks.single.id}'));
+    expect(tester.getRect(options).width, greaterThanOrEqualTo(48));
+    await tester.tap(options);
+    await tester.pumpAndSettle();
+    expect(tasks.single.completed, isFalse);
+    expect(writes, 2);
+    expect(find.text('Edit'), findsOneWidget);
+  });
+  testWidgets(
+    'native drag handle accessibility action dismisses the task sheet',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      await show(tester);
+      await tester.tap(find.byKey(const ValueKey('open-trip-tasks')));
+      await tester.pumpAndSettle();
+      final handle = find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.button == true &&
+            widget.properties.label == 'Dismiss' &&
+            widget.properties.onTap != null,
+      );
+      expect(handle, findsOneWidget);
+      final node = tester.getSemantics(handle);
+      tester.binding.pipelineOwner.semanticsOwner!.performAction(
+        node.id,
+        SemanticsAction.tap,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('trip-tasks-sheet')), findsNothing);
+      expect(find.text('Trip background'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'one range calendar selects start then end; Cancel and Clear preserve tasks',

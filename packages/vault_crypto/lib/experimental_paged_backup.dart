@@ -97,6 +97,7 @@ final class _Operation {
   SecureKey? root, inventory;
   ExperimentalPagedWalletSession? session;
   ExperimentalOpenedPagedSnapshot? snapshot;
+  void Function()? childRevoke;
   bool active = true;
   void check() {
     if (!active) throw StateError('Paged backup operation revoked');
@@ -117,6 +118,10 @@ final class _Operation {
       }
     }
 
+    attempt(() {
+      childRevoke?.call();
+      childRevoke = null;
+    });
     attempt(() {
       snapshot?.close();
       snapshot = null;
@@ -237,7 +242,11 @@ Stream<Uint8List> _writeBackup(
         registration.length != 1 ||
         !sodium.memcmp(registration.single.recoveryEnvelope, envelope))
       throw const FormatException('Selected recovery registration missing');
-    final proof = await owner.session!.verifySnapshot(owner.snapshot!);
+    final proof = await owner.session!.verifySnapshot(
+      owner.snapshot!,
+      legacyRootKey: rootKey,
+      registerKeyRevocation: (callback) => owner.childRevoke = callback,
+    );
     owner.check();
     final actual = await source.readHead();
     owner.check();
@@ -387,7 +396,11 @@ Future<ExperimentalPagedRestoreResult> restoreExperimentalPagedBackup({
         registration.length != 1 ||
         !sodium.memcmp(registration.single.recoveryEnvelope, envelope!))
       throw const FormatException('Restored recovery registration differs');
-    final proof = await owner.session!.verifySnapshot(owner.snapshot!);
+    final proof = await owner.session!.verifySnapshot(
+      owner.snapshot!,
+      legacyRootKey: owner.root!,
+      registerKeyRevocation: (callback) => owner.childRevoke = callback,
+    );
     owner.check();
     if (proof.objects.length != transported.length)
       throw const FormatException('Paged archive dependency set differs');
