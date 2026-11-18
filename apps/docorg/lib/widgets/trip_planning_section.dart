@@ -47,7 +47,7 @@ class DocSafeTripPlanning extends StatelessWidget {
       lastDate: DateTime(9999, 12, 31),
       initialEntryMode: DatePickerEntryMode.calendarOnly,
       helpText: interfaceMessage(context, 'Trip dates'),
-      saveText: interfaceMessage(context, 'Save'),
+      saveText: interfaceMessage(context, 'Done'),
       builder: (_, child) => guard(
         SafeArea(
           child: LayoutBuilder(

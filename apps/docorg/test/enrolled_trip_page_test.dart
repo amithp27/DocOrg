@@ -75,6 +75,29 @@ void main() {
   }
 
   testWidgets(
+    'calendar has one Done action and hides the trip Save without reflow',
+    (tester) async {
+      await show(tester);
+      final footer = find.byKey(const ValueKey('trip-form-save-visibility'));
+      final before = tester.getRect(footer);
+      expect(tester.widget<Visibility>(footer).visible, isTrue);
+      await tester.ensureVisible(find.byKey(const ValueKey('trip-start-date')));
+      await tester.tap(find.byKey(const ValueKey('trip-start-date')));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextButton, 'Done'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Save'), findsNothing);
+      expect(tester.widget<Visibility>(footer).visible, isFalse);
+      expect(tester.getRect(footer), before);
+      expect(find.byTooltip('Save trip').hitTestable(), findsNothing);
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Visibility>(footer).visible, isTrue);
+      expect(tester.getRect(footer), before);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'reminder autosave keeps search enabled and query stable while commit is held',
     (tester) async {
       final trip = ExperimentalPrivateTrip(

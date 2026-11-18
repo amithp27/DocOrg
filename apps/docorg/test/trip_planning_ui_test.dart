@@ -134,7 +134,7 @@ void main() {
       expect(writes, 0);
       await tester.tap(find.byKey(const ValueKey('trip-return-date')));
       await tester.pumpAndSettle();
-      final save = find.widgetWithText(TextButton, 'Save');
+      final save = find.widgetWithText(TextButton, 'Done');
       expect(tester.widget<TextButton>(save).onPressed, isNull);
       await tester.tap(find.text('10').hitTestable().first);
       await tester.pumpAndSettle();

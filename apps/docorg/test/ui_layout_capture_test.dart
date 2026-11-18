@@ -92,6 +92,16 @@ void main() {
         await save('wallet-${size.width.toInt()}');
         await tester.tap(find.byTooltip('Add to wallet'));
         await save('wallet-add-${size.width.toInt()}');
+        await tester.tap(find.text('Trip'));
+        await tester.pumpAndSettle();
+        await save('new-trip-${size.width.toInt()}');
+        await tester.ensureVisible(find.byKey(const ValueKey('trip-start-date')));
+        await tester.tap(find.byKey(const ValueKey('trip-start-date')));
+        await save('new-trip-calendar-${size.width.toInt()}');
+        expect(find.widgetWithText(TextButton,'Done'),findsOneWidget);
+        expect(tester.widget<Visibility>(find.byKey(const ValueKey('trip-form-save-visibility'))).visible,isFalse);
+        await tester.tap(find.byType(CloseButton));
+        await tester.pumpAndSettle();
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('User'));

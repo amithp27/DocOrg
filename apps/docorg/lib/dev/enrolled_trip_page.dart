@@ -556,26 +556,33 @@ class _TripState extends State<ExperimentalEnrolledTripPage> {
       },
       child: Scaffold(
         bottomNavigationBar: visible && editing
-            ? SafeArea(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    0,
-                    12,
-                    0,
-                    12 + MediaQuery.viewInsetsOf(context).bottom,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      DocSafeIconAction(
-                        icon: Icons.save_outlined,
-                        label: 'Save',
-                        tooltip: isFolder ? 'Save folder' : 'Save trip',
-                        onPressed: pending || name.text.trim().isEmpty
-                            ? null
-                            : save,
-                      ),
-                    ],
+            ? Visibility(
+                key: const ValueKey('trip-form-save-visibility'),
+                visible: ModalRoute.of(context)?.isCurrent ?? true,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      0,
+                      12,
+                      0,
+                      12 + MediaQuery.viewInsetsOf(context).bottom,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        DocSafeIconAction(
+                          icon: Icons.save_outlined,
+                          label: 'Save',
+                          tooltip: isFolder ? 'Save folder' : 'Save trip',
+                          onPressed: pending || name.text.trim().isEmpty
+                              ? null
+                              : save,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )
