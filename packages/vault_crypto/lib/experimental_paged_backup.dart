@@ -67,7 +67,7 @@ final class ExperimentalPagedBackupCleanupRequired implements Exception {
   final List<Object> cleanupErrors;
   bool get publicationMayHaveOccurred => _expectedHead != null;
   Uint8List? get expectedHead =>
-      _expectedHead == null ? null : Uint8List.fromList(_expectedHead!);
+      _expectedHead == null ? null : Uint8List.fromList(_expectedHead);
   Future<void> retryClose() async {
     Object? failure;
     StackTrace? trace;

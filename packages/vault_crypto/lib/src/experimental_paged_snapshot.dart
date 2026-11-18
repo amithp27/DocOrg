@@ -522,9 +522,7 @@ extension ExperimentalPagedSnapshotOperations
           }
           for (final entry in anchor._roles.entries)
             reserveRole(entry.key, entry.value);
-          final child =
-              childRecovery ??
-              const <String, ExperimentalRecoveryRegistration>{};
+          final child = childRecovery;
           for (final entry in anchor._latestRecovery) {
             final newer = child[_hex(entry.envelopeId)];
             if (newer == null ||

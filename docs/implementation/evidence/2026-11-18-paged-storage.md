@@ -24,3 +24,13 @@ python3 tools/resource_job.py -- python3 .local/verification/check_paged_archive
 ```
 
 The local runner formats/analyzes then runs archive, legacy transport, full restore and snapshot tests on VM/Chrome with one worker. It remains a local development helper, not committed release tooling. Preserve failures and fix concrete defects before proceeding to mixed legacy ancestry/migration per [contract](../paged-archive-v2.md). Do not repeat successful full suites unchanged or restart completed reviewers without a concrete new finding/gate. No new general skill lesson promoted. Local Git checkpoints are not off-device backups.
+
+## Resumed execution after user freed memory
+
+`paged-archive-20261118T145809Z`: analyzerPASS;55VM/55Chrome focused archive/restore/snapshot/migration checksPASS;1native migration testPASS across normal/head_synced/head_renamed scenarios. Explicit native preservation phase accepts zero-byte orphan copies, joins before ordinary page installs/CAS, and retains failed closure ownership. Initial analyzer findings were redundant null assertions/known-nonnull expression, corrected without format changes.
+
+`compatibility-calendar-20261118T145431Z`: app/crypto analyzerPASS,21focused app testsPASS,10frozen legacy fixturesVM/ChromePASS. Test-only deprecation and semantics-handle cleanup failures were corrected; no production issue concealed.
+
+Independent QA executed11portable migration +1native test, observed exit0 in tool session57296. Root compared supplied critical source SHA256 values to actual current files: exact match. Full archive negative/cleanup cases were inspected against source/root logs, not independently rerun. No confirmed scoped defect; physical/native-channel/full-app acceptance is excluded. Receipt `.local/verification/independent-paged-recovery-20261118.json`.
+
+Broad crypto/app regression runner queued separately; current execution receipts supersede earlier memory-blocked status only for these named gates. Active app guards/adoption remain unchanged.

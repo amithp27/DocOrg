@@ -123,8 +123,6 @@ void main() {
   testWidgets('task label and checkbox share one completion hit target', (
     tester,
   ) async {
-    final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     tasks = [ExperimentalTripTask(id: '1' * 32, title: 'Generated task label')];
     await show(tester);
     await tester.tap(find.byKey(const ValueKey('open-trip-tasks')));
@@ -156,26 +154,29 @@ void main() {
     'native drag handle accessibility action dismisses the task sheet',
     (tester) async {
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
-      await show(tester);
-      await tester.tap(find.byKey(const ValueKey('open-trip-tasks')));
-      await tester.pumpAndSettle();
-      final handle = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics &&
-            widget.properties.button == true &&
-            widget.properties.label == 'Dismiss' &&
-            widget.properties.onTap != null,
-      );
-      expect(handle, findsOneWidget);
-      final node = tester.getSemantics(handle);
-      tester.binding.pipelineOwner.semanticsOwner!.performAction(
-        node.id,
-        SemanticsAction.tap,
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('trip-tasks-sheet')), findsNothing);
-      expect(find.text('Trip background'), findsOneWidget);
+      try {
+        await show(tester);
+        await tester.tap(find.byKey(const ValueKey('open-trip-tasks')));
+        await tester.pumpAndSettle();
+        final handle = find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.button == true &&
+              widget.properties.label == 'Dismiss' &&
+              widget.properties.onTap != null,
+        );
+        expect(handle, findsOneWidget);
+        final node = tester.getSemantics(handle);
+        tester.binding.renderViews.single.owner!.semanticsOwner!.performAction(
+          node.id,
+          SemanticsAction.tap,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('trip-tasks-sheet')), findsNothing);
+        expect(find.text('Trip background'), findsOneWidget);
+      } finally {
+        semantics.dispose();
+      }
     },
   );
 

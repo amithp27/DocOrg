@@ -10,6 +10,8 @@ abstract interface class ExperimentalPagedMigrationStore
         ExperimentalSyntheticCiphertextStore,
         ExperimentalPreservationTarget {
   Stream<ExperimentalPreservationObject> enumerateObjects();
+  Future<ExperimentalPreservationTarget> beginPreservation();
+  Future<void> finishPreservation();
 }
 
 final class ExperimentalPagedMigrationResult {
@@ -54,8 +56,27 @@ final class ExperimentalPagedMigrationCleanupRequired implements Exception {
   final Uint8List? _head;
   bool get publicationMayHaveOccurred => _head != null;
   Uint8List? get expectedHead =>
-      _head == null ? null : Uint8List.fromList(_head!);
-  void retryClose() => _owners.close();
+      _head == null ? null : Uint8List.fromList(_head);
+  Future<void> Function()? _finishPreservation;
+  Future<void> retryClose() async {
+    Object? failure;
+    StackTrace? trace;
+    try {
+      await _finishPreservation?.call();
+      _finishPreservation = null;
+    } catch (error, stack) {
+      failure = error;
+      trace = stack;
+    }
+    try {
+      _owners.close();
+    } catch (error, stack) {
+      failure ??= error;
+      trace ??= stack;
+    }
+    if (failure != null) Error.throwWithStackTrace(failure, trace!);
+  }
+
   @override
   String toString() => 'Migration requires retained key cleanup';
 }
@@ -84,7 +105,7 @@ Future<ExperimentalPagedMigrationResult> migrateExperimentalLegacyToPaged({
   final head = Uint8List.fromList(reviewedHead),
       vault = Uint8List.fromList(vaultId),
       owners = _LegacyOwners();
-  var active = true, attempted = false;
+  var active = true, attempted = false, preservationActive = false;
   Uint8List? candidateHead;
   Object? failure;
   final previousSource = source.onRevoked, previousTarget = target.onRevoked;
@@ -162,13 +183,21 @@ Future<ExperimentalPagedMigrationResult> migrateExperimentalLegacyToPaged({
       registerKeyRevocation: registerChild,
     );
     check();
+    final preservation = await target.beginPreservation();
+    preservationActive = true;
+    check();
+    if (!identical(preservation.storageScope, target.storageScope))
+      throw StateError('Foreign preservation destination');
     final copy = await copyExperimentalPreservationObjects(
       sodium: sodium,
       source: source,
-      target: target,
+      target: preservation,
       expectedHead: head,
       checkActive: check,
     );
+    check();
+    await target.finishPreservation();
+    preservationActive = false;
     check();
     await pin();
     if (await target.readHead() != null)
@@ -273,20 +302,34 @@ Future<ExperimentalPagedMigrationResult> migrateExperimentalLegacyToPaged({
     rethrow;
   } finally {
     active = false;
+    Object? cleanup;
+    try {
+      if (preservationActive) {
+        await target.finishPreservation();
+        preservationActive = false;
+      }
+    } catch (error) {
+      cleanup = error;
+    }
     try {
       owners.close();
     } catch (error) {
-      throw ExperimentalPagedMigrationCleanupRequired._(
+      cleanup ??= error;
+    }
+    if (identical(source.onRevoked, revokeSource))
+      source.onRevoked = previousSource;
+    if (identical(target.onRevoked, revokeTarget))
+      target.onRevoked = previousTarget;
+    if (cleanup != null) {
+      final held = ExperimentalPagedMigrationCleanupRequired._(
         owners,
-        failure ?? error,
+        failure ?? cleanup,
         target.fixtureId,
         attempted ? candidateHead : null,
       );
-    } finally {
-      if (identical(source.onRevoked, revokeSource))
-        source.onRevoked = previousSource;
-      if (identical(target.onRevoked, revokeTarget))
-        target.onRevoked = previousTarget;
+      if (preservationActive)
+        held._finishPreservation = target.finishPreservation;
+      throw held;
     }
   }
 }

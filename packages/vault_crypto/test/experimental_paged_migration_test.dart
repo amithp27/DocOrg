@@ -57,6 +57,10 @@ final class MigrationStore
   Future<void> commitHead(Uint8List? expected, Uint8List next) =>
       inner.commitHead(expected, next);
   @override
+  Future<ExperimentalPreservationTarget> beginPreservation() async => this;
+  @override
+  Future<void> finishPreservation() async {}
+  @override
   Future<void> cancel() => inner.cancel();
   @override
   Future<void> close() => inner.close();

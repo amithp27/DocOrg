@@ -396,7 +396,7 @@ void main() {
     } on ExperimentalPagedBackupCleanupRequired catch (error) {
       held = error;
     }
-    expect(held!.fixtureId, target.fixtureId);
+    expect(held.fixtureId, target.fixtureId);
     expect(held.publicationMayHaveOccurred, isTrue);
     expect(held.expectedHead, source.head);
     expect(held.cleanupErrors, hasLength(1));
@@ -430,8 +430,8 @@ void main() {
         held = error;
       }
       expect(fault.keys, isNotEmpty);
-      expect(held!.cleanupErrors, isNotEmpty);
-      expect(held!.publicationMayHaveOccurred, isTrue);
+      expect(held.cleanupErrors, isNotEmpty);
+      expect(held.publicationMayHaveOccurred, isTrue);
       expect(held.expectedHead, source.head);
       expect(held.cause, isA<ExperimentalCommitOutcomeUnknown>());
       expect(target.head, source.head);

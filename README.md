@@ -22,7 +22,7 @@ Files and personal metadata are encrypted at rest. Search uses unlocked metadata
 
 **Active source update:** local-only profile and single-file password backup/restore are implemented and undergoing focused validation. Localhost has been rebuilt for this change; the latest regular APK now includes it. Full end-to-end acceptance follows the remaining implementation; see [current scope and evidence](docs/implementation/local-only-password-backup.md).
 
-**Latest work:** paged storage now verifies129actual generated files beyond64KiB aggregate metadata, native coordinator restart, retained history and a three-page rename. Gate:859cryptoPASS,68VM/68Chrome focusedPASS and1native restartPASS. The app still uses its128-document prototype guard. Grouped archivev2 transport passes VM/Chrome boundary tests; complete restore and legacy-preserving migration candidates are prepared, with integration tests currently memory-deferred. [Completion plan](docs/implementation/completion-plan-2026-11-17.md).
+**Latest work:** paged storage, complete retained-history backup/restore and byte-preserving legacy migration pass portable and native-host tests. Full regression: **896crypto/513app tests passed**, with10/2documented opt-in skips. Independent migration QA passed12focused cases. The active app still uses the128-document guard; format routing, persistent indexing and native enrollment adoption are next. [Completion plan](docs/implementation/completion-plan-2026-11-17.md).
 
 **Development only: use fictional files and identities. The browser is a RAM-only UI review; Android has a separate encrypted-wallet developer target. This is not a production-ready document wallet.**
 
@@ -398,7 +398,7 @@ Current executable coverage and scenario gaps are in the [Amith execution ledger
 | Review-entry boundaries | Reject fictional adapter imports from normal/Android developer entry points and require debug builds for the sample entry/root. |
 | Paged snapshot publication and reopen | Verify129encrypted generated files, >64KiB aggregate metadata, retained history, minimal path-copy edits, source-bound proofs and native coordinator restart. |
 | Grouped archive transport | Verify511/512/513and1,025object boundaries; reject group replay, malformed/truncated/corrupted input, trailing bytes and cancellation. |
-| Isolated paged restore — pending execution | Require complete archive EOF, exact dependency set and every historical payload before CAS; retain cleanup/reconciliation ownership on faults. |
+| Isolated paged restore | Require complete archive EOF, exact dependency set and every historical payload before CAS; retain cleanup/reconciliation ownership on faults. |
 | Encryption, framing and vectors | Check interoperability, bounded streaming, authentication and rejection of altered or incomplete data. |
 | Original download filename and type hints | Bind suggestions to the exact reviewed revision/file; strip paths and hidden controls, bound Unicode names and refuse stale requests or unsafe native hints. |
 | Android Download composition | Verify exact wallet/store binding, pending-target ownership and consent-to-channel copy/readback/relock with a simulated destination. |
