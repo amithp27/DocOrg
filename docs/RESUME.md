@@ -2,16 +2,17 @@
 
 ## Active resumed assignment
 
-Latest checkpoint: native migration pair integrated as `5e9f1ec`; source/target
-capabilities and cancellation passed scoped independent review. Portable paged
-CRUD/import/view/download plus archive-first recovery routing now pass analyzer and
-164 VM /164 Chrome focused checks (`paged-read-20261118T155755Z`). Review-discovered
-key/store cleanup ownership loss through enrollment/user restore was corrected;
-wrapper fault tests retain the exact owner and never allocate a second destination.
-Native candidate checks passed in isolation; main-checkout channel regression43PASS
-(`integrated-migration-pair-20261118T155929Z`). No current phone job. Persistent lazy reads/index/controller paging and
-P23/P24/P25 actual-file scale remain pending;128-record app guard unchanged. Read the
-current delivery ledger rather than older historical incomplete entries below.
+Latest checkpoint: native pair `5e9f1ec`, paged recovery routing `988ec89`.
+Routing analyzer/164 VM/164 Chrome and main native-channel43 checks pass. Root has
+added a single-page read-directory candidate (dirty new part/tests): analyzer/nineVM
+PASS `paged-directory-20261118T160441Z`; corrected browser ninePASS
+`paged-directory-20261118T160645Z`. Scoped source review has no open findings; independent three-case VM QA passed
+with246 source/dependency inputs unchanged. No phone/build/preview changes.
+
+Next exact action: implement a key-free streamed metadata projection and
+versioned finite query/cursor contract before native persistent-index/controller
+paging. Do not increase128-record capacity, infer full closure from partial reads, or
+claim P23/P24/P25 actual-file scale from metadata timings.
 
 User explicitly resumed all four completion workstreams; proceed through their dependency plan without treating a checkpoint as project completion. [Plan](implementation/completion-plan-2026-11-17.md). Root is sole writer.
 

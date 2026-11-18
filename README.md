@@ -22,7 +22,7 @@ Files and personal metadata are encrypted at rest. Search uses unlocked metadata
 
 **Active source update:** local-only profile and single-file password backup/restore are implemented and undergoing focused validation. Localhost has been rebuilt for this change; the latest regular APK now includes it. Full end-to-end acceptance follows the remaining implementation; see [current scope and evidence](docs/implementation/local-only-password-backup.md).
 
-**Latest work:** paged storage, complete retained-history backup/restore and byte-preserving legacy migration pass portable and native-host tests. Full regression: **896crypto/513app tests passed**, with10/2documented opt-in skips. Independent migration QA passed12focused cases. The active app still uses the128-document guard; format routing, persistent indexing and native enrollment adoption are next. [Completion plan](docs/implementation/completion-plan-2026-11-17.md).
+**Latest work:** paged storage, complete retained-history backup/restore and byte-preserving legacy migration pass portable and native-host tests. Full regression: **896crypto/513app tests passed**, with10/2documented opt-in skips. Independent migration QA passed12focused cases. Paged document and recovery routing now pass focused portable checks, including retained cleanup retries. The active app still uses the128-document guard; persistent indexing and native enrollment adoption remain pending. [Completion plan](docs/implementation/completion-plan-2026-11-17.md).
 
 **Development only: use fictional files and identities. The browser is a RAM-only UI review; Android has a separate encrypted-wallet developer target. This is not a production-ready document wallet.**
 

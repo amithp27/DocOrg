@@ -104,3 +104,19 @@ matching-index cold first page <=1 s; 10k metadata projection rebuild <=30 s and
 one worker, two iterations, <=60 s / 256 MiB incremental-memory abort thresholds.
 Do not run with competing heavy jobs. The app's 128-record guard and 4096 eager-key
 budget remain until integration and acceptance justify a supported capacity.
+
+
+### First read-directory implementation
+
+`ExperimentalPagedReadDirectory` authenticates root/branches without loading record
+pages. A callback borrows one record page at a time; keys are disposed before another
+page, failed disposal retains the session owner, and exact-head/liveness checks reject
+stale results. Root/branch/record identities remain distinct. This capability explicitly
+cannot authorize publication, backup, complete global uniqueness or metadata-link
+validation. Source/session ownership remains with its caller.
+
+Nine VM/nine Chrome focused cases pass, including129 records under128 open-key budget,
+where eager snapshot opening refuses. Test-only fixtures do not establish app migration
+or capacity. The next step is a key-free projection stream and versioned finite-query
+contract, followed by the encrypted persistent adapter and controller paging. Current
+RAM search and128-record app guard are unchanged.

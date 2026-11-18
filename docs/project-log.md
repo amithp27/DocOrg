@@ -1789,3 +1789,26 @@ and failed-store-close through full UserRestore, retrying exact owner with one w
 Independent remediation source review resolved the one P2. Integrated native-channel
 regression `integrated-migration-pair-20261118T155929Z`:43FlutterPASS. All root runners
 observed terminal and shared lock released. No new phone/APK/preview claim.
+
+
+### 18 November — one-page read-directory increment
+
+Added `experimental_paged_read_directory.dart` under the existing catalog library:
+authenticated root/branch-only directory, one callback-borrowed record page,
+pre/post-load and post-callback exact-head checks, page key cleanup and retained retry.
+It intentionally provides no global closure/publication/backup authority. This removes
+one eager key-budget dependency for a future projection builder; active app capacity
+and persistent indexing remain unchanged.
+
+Source review found no P1/P2 product issue; fixture finding fixed. Preserved failed
+initial gate160238Z (fixture lacked synthetic head) and initial browser bootstrap
+failure160441Z (missing vendor/sodium.js). Corrected head fixture and reused local
+libsodium HTML bootstrap. Browser-only rerun avoids repeating passed VM work. Own
+stalled Dart PID69710 received SIGINT; parent69634/69639 and Chrome69744 were verified
+absent before rerun. Final analyzer/nineVM PASS160441Z and nineChrome PASS160645Z.
+Independent QA passed all three selected VM cases (callback failure, stale head during
+load, failed key disposal/retry), no skips,246 Dart/dependency inputs unchanged.
+Evidence: `.local/worktrees/s24-workflow-qa-20261117/.local/verification/paged-directory-independent-20261118/report.json`.
+QA session6002 terminal exit0; all heavy runners terminated and shared lock released.
+Learning candidate: new browser crypto tests must reuse the established local sodium
+HTML bootstrap before execution. No shared skill/policy changes or recurring review.

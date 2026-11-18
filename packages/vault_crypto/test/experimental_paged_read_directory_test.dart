@@ -1,0 +1,262 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:sodium/sodium_sumo.dart';
+import 'package:test/test.dart';
+import 'package:vault_crypto/experimental_wallet_catalog.dart';
+
+import 'experimental_paged_records_test.dart' show CopyFaultSodium;
+import 'experimental_paged_wallet_read_test.dart' show ReadStore;
+import 'support/paged_snapshot_fixture.dart';
+
+void main() {
+  late SodiumSumo sodium;
+  late PagedFixture fixture;
+  late ReadStore store;
+  late ExperimentalPagedWalletSession reader;
+  setUpAll(() async => sodium = await SodiumSumoInit.init());
+  setUp(() async {
+    fixture = PagedFixture(sodium);
+    store = ReadStore(PagedMemoryStore());
+    final docs = await fixture.documents(129), builder = fixture.session();
+    try {
+      final candidate = builder.buildSnapshot(
+        documents: docs,
+        createdAtUtc: DateTime.utc(2026),
+        nextObjectId: fixture.nextId,
+      );
+      await fixture.install(store, candidate);
+      // Test-only source fixture, not a publication/adoption proof.
+      await store.commitHead(null, candidate.head);
+    } finally {
+      builder.close();
+    }
+    reader = ExperimentalPagedWalletSession.open(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      keyBudget: 128,
+    );
+  });
+  tearDown(() {
+    reader.close();
+    fixture.close();
+  });
+  Future<ExperimentalPagedReadDirectory> open() => reader.openReadDirectory(
+    head: store.inner.head!,
+    source: store,
+    checkCurrent: () {},
+  );
+
+  test('directory reads no record pages or payloads, then leases all 129 records within 128-key budget', () async {
+    final directory = await open(), initialReads = store.readIds.toSet();
+    expect(directory.recordCount, 129);
+    expect(directory.pageCount, greaterThan(1));
+    expect(store.readIds.length, lessThan(directory.pageCount + 2));
+    final names = <String>[];
+    for (var i = 0; i < directory.pageCount; i++) {
+      names.addAll(
+        await directory.withRecordPage(
+          i,
+          (page) async => page.documents.map((d) => d.name).toList(),
+        ),
+      );
+    }
+    expect(names, List.generate(129, (i) => 'Generated $i'));
+    expect(
+      store.readIds.toSet().length,
+      initialReads.length + directory.pageCount,
+    );
+    expect(
+      store.readIds.toSet().intersection(fixture.payloads.keys.toSet()),
+      isEmpty,
+    );
+    directory.close();
+    expect(() => directory.recordCount, throwsStateError);
+  });
+  test(
+    'eager snapshot exceeds the same key budget and lazy reads do not',
+    () async {
+      await expectLater(
+        reader.openSnapshot(head: store.inner.head!, source: store),
+        throwsFormatException,
+      );
+      final directory = await open();
+      for (var i = 0; i < directory.pageCount; i++) {
+        expect(
+          await directory.withRecordPage(i, (p) async => p.documents.length),
+          greaterThan(0),
+        );
+      }
+      directory.close();
+    },
+  );
+  test(
+    'one lease only; callback objects are revoked before next page',
+    () async {
+      final directory = await open(),
+          entered = Completer<void>(),
+          release = Completer<void>();
+      late ExperimentalOpenedPagedRecords borrowed;
+      final pending = directory.withRecordPage(0, (p) async {
+        borrowed = p;
+        entered.complete();
+        await release.future;
+        return p.documents.length;
+      });
+      await entered.future;
+      await expectLater(
+        directory.withRecordPage(1, (_) async => 1),
+        throwsStateError,
+      );
+      release.complete();
+      await pending;
+      expect(() => borrowed.documents, throwsStateError);
+      expect(
+        await directory.withRecordPage(1, (p) async => p.documents.length),
+        greaterThan(0),
+      );
+      directory.close();
+    },
+  );
+  test(
+    'head change during callback prevents returning even copied DTO results',
+    () async {
+      final directory = await open(),
+          original = Uint8List.fromList(store.inner.head!);
+      await expectLater(
+        directory.withRecordPage(0, (p) async {
+          final result = p.documents.map((d) => d.name).toList();
+          store.inner.head = Uint8List.fromList(original)..[20] ^= 1;
+          return result;
+        }),
+        throwsStateError,
+      );
+      store.inner.head = original;
+      expect(
+        await directory.withRecordPage(0, (p) async => p.documents.length),
+        greaterThan(0),
+      );
+      directory.close();
+    },
+  );
+  test(
+    'close during pending read prevents acquiring keys or invoking callback',
+    () async {
+      final directory = await open(),
+          entered = Completer<void>(),
+          release = Completer<void>();
+      var invoked = false;
+      store.beforeRead = () async {
+        entered.complete();
+        await release.future;
+      };
+      final pending = directory.withRecordPage(0, (_) async {
+        invoked = true;
+        return 1;
+      });
+      final assertion = expectLater(pending, throwsStateError);
+      await entered.future;
+      directory.close();
+      release.complete();
+      await assertion;
+      expect(invoked, isFalse);
+    },
+  );
+  test(
+    'callback failure releases the lease and later reads remain usable',
+    () async {
+      final directory = await open();
+      ExperimentalOpenedPagedRecords? borrowed;
+      await expectLater(
+        directory.withRecordPage(0, (page) async {
+          borrowed = page;
+          throw StateError('Generated reader failure');
+        }),
+        throwsStateError,
+      );
+      expect(() => borrowed!.documents, throwsStateError);
+      expect(
+        await directory.withRecordPage(0, (p) async => p.documents.length),
+        greaterThan(0),
+      );
+      directory.close();
+    },
+  );
+  test('head replaced during page loading never reaches callback', () async {
+    var invoked = false;
+    final directory = await open(),
+        original = Uint8List.fromList(store.inner.head!);
+    store.beforeRead = () async {
+      store.inner.head = Uint8List.fromList(original)..[20] ^= 1;
+    };
+    await expectLater(
+      directory.withRecordPage(0, (_) async {
+        invoked = true;
+        return 1;
+      }),
+      throwsStateError,
+    );
+    expect(invoked, isFalse);
+    expect(store.inner.head, isNot(original));
+    store.inner.head = original;
+    store.beforeRead = null;
+    directory.close();
+  });
+  test(
+    'failed page key disposal closes directory and retains exact session retry',
+    () async {
+      final fault = CopyFaultSodium(sodium)..failClose = true;
+      final session = ExperimentalPagedWalletSession.open(
+        sodium: fault,
+        rootKey: fixture.root,
+        vaultId: pagedId(1),
+        keyBudget: 128,
+      );
+      final directory = await session.openReadDirectory(
+        head: store.inner.head!,
+        source: store,
+        checkCurrent: () {},
+      );
+      ExperimentalPagedRecordCleanupRequired? held;
+      try {
+        await directory.withRecordPage(0, (p) async => p.documents.length);
+        fail('Expected retained disposal owner');
+      } on ExperimentalPagedRecordCleanupRequired catch (error) {
+        held = error;
+      }
+      try {
+        expect(held, isNotNull);
+        expect(() => directory.pageCount, throwsStateError);
+        for (final key in fault.keys) key.failClose = false;
+        held.retryClose();
+        expect(fault.keys.every((k) => k.closes > 0), isTrue);
+      } finally {
+        for (final key in fault.keys) key.failClose = false;
+        session.close();
+        directory.close();
+      }
+    },
+  );
+  test(
+    'session lock rejects a directory and invalid page indices do no IO',
+    () async {
+      final directory = await open(), count = store.readIds.length;
+      await expectLater(
+        directory.withRecordPage(-1, (_) async => 1),
+        throwsRangeError,
+      );
+      await expectLater(
+        directory.withRecordPage(directory.pageCount, (_) async => 1),
+        throwsRangeError,
+      );
+      expect(store.readIds.length, count);
+      reader.close();
+      await expectLater(
+        directory.withRecordPage(0, (_) async => 1),
+        throwsStateError,
+      );
+      directory.close();
+    },
+  );
+}

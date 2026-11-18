@@ -36,6 +36,7 @@ part 'src/experimental_catalog_records.dart';
 part 'src/experimental_catalog_payload_verification.dart';
 part 'src/experimental_paged_records.dart';
 part 'src/experimental_paged_snapshot.dart';
+part 'src/experimental_paged_read_directory.dart';
 part 'src/experimental_paged_mutation.dart';
 part 'src/experimental_paged_assets.dart';
 part 'src/experimental_paged_legacy_anchor.dart';
