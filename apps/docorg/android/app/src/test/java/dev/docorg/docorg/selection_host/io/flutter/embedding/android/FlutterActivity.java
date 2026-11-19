@@ -5,7 +5,7 @@ import java.io.File;
 import java.util.concurrent.Executor;
 
 /** Host scheduling/directory shim only; no Android authentication claim. */
-public class FlutterActivity {
+public class FlutterActivity extends android.app.Activity {
     public static File testRoot;
     public File getNoBackupFilesDir() { return testRoot; }
     public String getPackageName() { return "dev.docorg.docorg.workflowtest"; }
