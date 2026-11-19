@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:vault_crypto/experimental_wallet_controller.dart';
+import 'package:vault_crypto/experimental_enrolled_wallet_session.dart';
 import 'package:vault_crypto/experimental_wallet_intake.dart';
 import 'package:vault_crypto/experimental_wallet_creation.dart';
 import 'package:vault_crypto/experimental_recovery_setup.dart';
@@ -63,7 +64,8 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   static const _pagedPilot = bool.fromEnvironment(
     'DOCSAFE_PAGED_STORAGE_PILOT',
   );
-  // Process-local explicit restore hold; no restart/durable-choice claim.
+  // Process-local completed intent, retained until preference publication is
+  // verified. Process death before first unlock still needs durable intent work.
   static String? _heldRestoredLocator;
   bool _failed = false, _discovering = false;
   int _discoveryGeneration = 0;
@@ -176,7 +178,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     }
   }
 
-  void _select(String locator) {
+  void _select(String locator, {ExperimentalWalletSelectionKind? preferenceKind}) {
     if (_controller != null || _discovering) return;
     if (_pagedPilot && _hintTarget != null && locator != _hintTarget) {
       setState(() {
@@ -185,14 +187,39 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       });
       return;
     }
-    final frozenSelection = _selection == null
-        ? null
-        : Uint8List.fromList(_selection!);
-    final controller = ExperimentalWalletController(
+    final frozenSelection = _selection == null ? null : Uint8List.fromList(_selection!);
+    Uint8List? knownPreference;
+    late final ExperimentalWalletController controller;
+    controller = ExperimentalWalletController(
       locator: locator,
-      createSelectionGuard: _pagedPilot && frozenSelection != null
-          ? () => experimentalAndroidSelectionGuard(frozenSelection)
-          : null,
+      createSelectionGuard: _pagedPilot ? () {
+        // A completed explicit restore establishes a new trust anchor. The old
+        // journal is only a predecessor hash, never this target's unlock guard.
+        final raw = knownPreference ?? (preferenceKind == null ? frozenSelection : null);
+        return raw == null ? null : experimentalAndroidSelectionGuard(raw);
+      } : null,
+      preferencePublication: !_pagedPilot || preferenceKind == null ? null
+          : ExperimentalWalletPreferencePublication(
+              kind: preferenceKind,
+              createPorts: () {
+                final custody = _custody;
+                if (!mounted || custody == null || !identical(_controller, controller) ||
+                    custody.enrollmentId != locator)
+                  throw StateError('Exact preference custody unavailable');
+                return experimentalAndroidPreferredWalletPorts(custody);
+              },
+              onPublished: (raw) {
+                knownPreference = Uint8List.fromList(raw);
+                if (!mounted || !identical(_controller, controller))
+                  throw StateError('Preference view replaced');
+                setState(() {
+                  _selection = Uint8List.fromList(raw);
+                  _hintTarget = locator;
+                  _heldRestoredLocator = null;
+                  _selectionGuidance = null;
+                });
+              },
+            ),
       enableAppend: const bool.fromEnvironment('DOCSAFE_PAGED_STORAGE_PILOT'),
       createPersistentIndex:
           const bool.fromEnvironment('DOCSAFE_PERSISTENT_INDEX_PILOT')
@@ -547,7 +574,9 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     );
   }
 
-  Future<void> _openRestored(String locator) async {
+  Future<void> _openRestored(String locator, {
+    ExperimentalWalletSelectionKind preferenceKind = ExperimentalWalletSelectionKind.restore,
+  }) async {
     if (_discovering) {
       throw StateError('Wallet discovery must join before restored selection');
     }
@@ -555,6 +584,12 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         locator == '00000000000000000000000000000000') {
       throw const FormatException('Invalid restored locator');
     }
+    if (_pagedPilot) _heldRestoredLocator = locator;
+    // Every old domain joins before any new target authentication can begin.
+    // Preserve exact owners on failure; do not hide a failed close by replacing.
+    await _controller?.dispose();
+    await _restoreCustody?.close();
+    if (!mounted) return;
     final entries = await ExperimentalAndroidRootCustody.listEnrollments();
     if (!mounted ||
         entries == null ||
@@ -568,58 +603,23 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         !entries.contains(locator)) {
       throw StateError('Restored enrollment unavailable');
     }
-    // Explicit restore never reuses another target's old selection as authority.
-    // Publication of a selection for the restored target remains a separate task.
-    final selection = _pagedPilot ? await _readPilotSelection() : null;
-    if (!mounted) return;
-    try {
-      experimentalSelectionHintLocator(
-        enrollments: entries,
-        requested: locator,
-        selection: selection,
-      );
-    } catch (_) {
-      if (_pagedPilot) _heldRestoredLocator = locator;
-      setState(() {
-        _failed = true;
-        _selectionGuidance = 'The restored wallet was kept separately. The saved selection still names another wallet.';
-      });
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Restored wallet kept'),
-          content: const Text(
-            'The saved wallet choice still names another wallet. Both wallets were kept. The restored wallet cannot be opened here yet.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-      throw StateError(
-        'Restored wallet selection conflict; preserve both wallets',
-      );
-    }
-    if (_pagedPilot) _heldRestoredLocator = null;
-    await _controller?.dispose();
+    // The completed journey verified/restored its exact target and joined all
+    // restore/create resources. Defer durable selection to its existing Unlock
+    // action, with the old raw journal used only as the RESTORE predecessor.
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() {
       _controller = null;
       _custody = null;
-      _selection = selection == null ? null : Uint8List.fromList(selection);
-      _hintTarget = selection == null ? null : locator;
+      _restoreCustody = null;
+      _hintTarget = null;
       _selectionGuidance = null;
       _enrollments = List.unmodifiable(entries);
       _failed = false;
       _unsupportedFormat = false;
     });
-    _select(
-      locator,
-    ); // Explicit user choice only; starts locked, no root fallback.
+    _select(locator, preferenceKind: _pagedPilot ? preferenceKind : null);
+    // Existing explicit Unlock remains; ready requires known durable publication.
   }
 
   Future<void> _restoreWithoutWallet() async {
@@ -690,7 +690,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       setState(() => _discoverAfterCreationCleanup = true);
     } else if (locator != null) {
       // An explicit completed creation selects its exact published wallet.
-      await _openRestored(locator);
+      await _openRestored(locator, preferenceKind: ExperimentalWalletSelectionKind.create);
     } else {
       await _discover();
     }
@@ -971,6 +971,64 @@ final class _AndroidIntakeSource implements ExperimentalIntakeMediaSource {
   Stream<Uint8List> read() => _read();
   @override
   Future<void> close() => source.close();
+}
+
+/// Metadata-only binding to the SAME authenticated target custody. Construction
+/// performs no IO. Neither callbacks nor cleanup close/cancel root/store domains.
+ExperimentalEnrolledPreferencePorts experimentalAndroidPreferredWalletPorts(
+  ExperimentalAndroidRootCustody custody,
+) {
+  final owner = _PreferredWalletMetadata(custody);
+  return ExperimentalEnrolledPreferencePorts(
+    readSelection: owner.read,
+    publishSelection: owner.publish,
+    closeMetadataCallbacks: owner.close,
+  );
+}
+
+final class _PreferredWalletMetadata {
+  _PreferredWalletMetadata(this.custody);
+  final ExperimentalAndroidRootCustody custody;
+  final _pending = <Future<void>>{};
+  bool _closed = false;
+  Future<void>? _closing;
+  Future<T> _call<T>(Future<T> Function() start) {
+    if (_closed) return Future<T>.error(StateError('Preference metadata closed'));
+    final settled = Completer<void>();
+    _pending.add(settled.future); // Before any callback/metadata IO.
+    return Future<T>.sync(start).then((value) {
+      if (_closed) throw StateError('Preference metadata result revoked');
+      return value;
+    }).whenComplete(() {
+      _pending.remove(settled.future);
+      settled.complete();
+    });
+  }
+  Future<Uint8List?> read() => _call(() async {
+    await custody.retryWalletSelectionCleanup();
+    if (_closed) throw StateError('Preference metadata closed');
+    return custody.readWalletSelection();
+  });
+  Future<void> publish(Uint8List? before, Uint8List next) => _call(
+    () => custody.publishWalletSelection(expected: before, next: next),
+  );
+  Future<void> close() {
+    _closed = true;
+    final existing = _closing;
+    if (existing != null) return existing;
+    final done = Completer<void>();
+    _closing = done.future;
+    Future.wait<void>([
+      custody.retryWalletSelectionCleanup(), ..._pending.toList(),
+    ], eagerError: true).timeout(const Duration(seconds: 6)).then(
+      (_) => done.complete(),
+      onError: (Object error, StackTrace trace) {
+        _closing = null;
+        done.completeError(error, trace);
+      },
+    );
+    return done.future;
+  }
 }
 
 final class _AndroidUserBackupTarget

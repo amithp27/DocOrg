@@ -20,6 +20,8 @@ import 'package:vault_core/experimental_persistent_index.dart';
 import 'package:vault_core/vault_core.dart' show OperationEpoch;
 
 import 'experimental_enrolled_wallet_session.dart';
+import 'experimental_wallet_preference.dart';
+import 'experimental_wallet_selection.dart';
 import 'experimental_document_import.dart';
 import 'experimental_synthetic_store_probe.dart' show ExperimentalCommitOutcomeUnknown;
 import 'experimental_archive_acquisition.dart';
@@ -59,6 +61,23 @@ final class ExperimentalWalletAction {
   final int _generation;
 }
 
+/// Key-free configuration for an explicit completed CREATE/RESTORE intent.
+/// The controller alone invokes the private-root Session operation. Ordinary
+/// startup and old unique legacy wallets must not receive this configuration.
+final class ExperimentalWalletPreferencePublication {
+  ExperimentalWalletPreferencePublication({
+    required ExperimentalWalletSelectionKind kind,
+    required ExperimentalEnrolledPreferencePorts Function() createPorts,
+    required void Function(Uint8List selection) onPublished,
+  }) : _kind = kind, _createPorts = createPorts, _onPublished = onPublished {
+    if (kind == ExperimentalWalletSelectionKind.migrate)
+      throw ArgumentError('Migration requires adoption');
+  }
+  final ExperimentalWalletSelectionKind _kind;
+  final ExperimentalEnrolledPreferencePorts Function() _createPorts;
+  final void Function(Uint8List) _onPublished;
+}
+
 final class ExperimentalWalletController {
   ExperimentalWalletController({
     required this.locator,
@@ -66,7 +85,8 @@ final class ExperimentalWalletController {
     this.createPersistentIndex,
     this.createSelectionGuard,
     this.enableAppend = false,
-  }) {
+    ExperimentalWalletPreferencePublication? preferencePublication,
+  }) : _preferencePublication = preferencePublication {
     if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator)) {
       throw ArgumentError('Exact enrollment locator required');
     }
@@ -75,7 +95,9 @@ final class ExperimentalWalletController {
   final bool enableAppend;
   final ExperimentalEnrollmentRootPort Function() createPort;
   final ExperimentalPersistentIndexPort Function()? createPersistentIndex;
-  final ExperimentalEnrolledSelectionGuard Function()? createSelectionGuard;
+  final ExperimentalEnrolledSelectionGuard? Function()? createSelectionGuard;
+  final ExperimentalWalletPreferencePublication? _preferencePublication;
+  bool _preferenceAttempted = false, _preferencePublished = false;
   _PersistentController? _persistent;
   bool get usingPersistentIndex => _persistent?.using == true;
   void Function()? onChanged;
@@ -381,6 +403,8 @@ final class ExperimentalWalletController {
     if (_phase == ExperimentalWalletPhase.ready) return;
     if (_phase != ExperimentalWalletPhase.locked)
       throw StateError('Wallet ownership not released');
+    if (_preferenceAttempted && !_preferencePublished)
+      throw StateError('Preferred wallet outcome requires reconciliation');
     final generation = ++_generation, settled = Completer<void>();
     var sessionLockedWhileOpening = false;
     _openingSettled = settled;
@@ -424,6 +448,24 @@ final class ExperimentalWalletController {
           : _PersistentController(this, opened, generation);
       final listing = await opened.documents();
       _check(generation);
+      final preference = _preferencePublication;
+      if (preference != null && !_preferencePublished) {
+        _preferenceAttempted = true; // Never repeat a write after uncertainty.
+        ExperimentalWalletPreferenceResult result;
+        try {
+          result = await opened.publishPreferredWallet(
+            kind: preference._kind, ports: preference._createPorts(),
+          );
+        } on ExperimentalWalletPreferenceNeedsReconciliation {
+          // One bounded read-only reconciliation of this exact retained owner.
+          // No new record, publication attempt or target allocation is made.
+          result = await opened.reconcilePreferredWallet();
+        }
+        _check(generation);
+        _preferencePublished = true;
+        preference._onPublished(result.selection);
+        _check(generation);
+      }
       _listing = listing;
       _indexListing();
       _filter();
