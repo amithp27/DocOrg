@@ -76,6 +76,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private fun revokeSession() {
         clearIdleGrace()
         if(::indexBridge.isInitialized)indexBridge.revokeAll{}
+        if(::packedStoreBridge.isInitialized)packedStoreBridge.revokeAll{}
         if(::documentSources.isInitialized)documentSources.revokeAllSources{}
         foregroundEpoch.incrementAndGet()
         val pair = migration.get()
@@ -109,6 +110,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private lateinit var io: Handler
     private lateinit var indexBridge: ExperimentalIndexBridge
     private lateinit var rootBridge: ExperimentalRootKeyBridge
+    private lateinit var packedStoreBridge: ExperimentalPackedStoreBridge
     private lateinit var documentSources: ExperimentalDocumentSourceBridge
     private lateinit var privateViews: ExperimentalPrivateViewBridge
     private lateinit var archives: ExperimentalArchiveDestinationBridge
@@ -143,6 +145,9 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             }.start()
         }
         rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage).also { it.entryOnlySession = entryOnlySession }
+        packedStoreBridge=ExperimentalPackedStoreBridge(this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.packed_store"),rootBridge,
+            admitted=false) // Prerequisite transport ONLY. Explicit future pilot/Session activation required.
         if (BuildConfig.DOCSAFE_PERSISTENT_INDEX_PILOT) {
             indexBridge = ExperimentalIndexBridge(this,
                 MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.index"),
@@ -284,6 +289,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private fun invalidateEnrolledStorage(complete: (Exception?) -> Unit) {
         val groups=mutableListOf<ExperimentalJoinedInvalidation.Group>()
         if(::indexBridge.isInitialized)groups.add { done ->indexBridge.revokeAll{done.complete(it)} }
+        if(::packedStoreBridge.isInitialized)groups.add { done ->packedStoreBridge.revokeAll{done.complete(it)} }
         // Each starter revokes synchronously, then joins independently. Never
         // delay another reader's wipe/interrupt behind a stalled archive close.
         if(::documentSources.isInitialized)groups.add { done ->documentSources.revokeReaders{done.complete(it)} }
@@ -663,6 +669,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         clearIdleGrace()
         foreground.set(true)
         if (::rootBridge.isInitialized) rootBridge.resume()
+        if(::packedStoreBridge.isInitialized)packedStoreBridge.resume()
         if(::recoveryFiles.isInitialized)recoveryFiles.resume()
         if(::archiveHandoff.isInitialized)archiveHandoff.resume()
         if(::restoreFiles.isInitialized)restoreFiles.resume()
@@ -678,6 +685,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         super.onActivityResult(requestCode,resultCode,data)
     }
     override fun onPause() {
+        if(::packedStoreBridge.isInitialized)packedStoreBridge.pause()
         if(entryOnlySession) { super.onPause(); return }
         val sensitiveView = ::privateViews.isInitialized && privateViews.hasOwnedView()
         if(::originalTargets.isInitialized)originalTargets.pause()
@@ -718,6 +726,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         screenReceiver?.let { try { unregisterReceiver(it) } catch (_: IllegalArgumentException) {} }
         screenReceiver = null
         if(::indexBridge.isInitialized)indexBridge.destroy{}
+        if(::packedStoreBridge.isInitialized)packedStoreBridge.destroy()
         if(::originalTargets.isInitialized)originalTargets.destroy()
         if(::shareTargets.isInitialized)shareTargets.destroy()
         if(::localRepair.isInitialized)localRepair.destroy()

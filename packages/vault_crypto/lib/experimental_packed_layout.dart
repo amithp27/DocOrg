@@ -69,8 +69,17 @@ final class ExperimentalPackedLayoutRecord {
 /// AEAD-authenticated metadata only. Not proof that any pack exists, its SHA256
 /// matches, closure is complete, base is ancestral, or publication/retirement ran.
 final class ExperimentalAuthenticatedPackedLayout {
-  ExperimentalAuthenticatedPackedLayout._(this.record);
+  ExperimentalAuthenticatedPackedLayout._(this.record,Uint8List encoded)
+      : _encoded=Uint8List.fromList(encoded);
   final ExperimentalPackedLayoutRecord record;
+  final Uint8List _encoded;
+  /// Exact opaque-byte binding, produced ONLY after codec.open authenticated
+  /// these bytes. Does not verify pack existence, ancestry or wallet closure.
+  bool bindsEncoded(Uint8List encoded) {
+    if(encoded.length!=_encoded.length)return false;
+    var different=0;for(var i=0;i<encoded.length;i++){different|=encoded[i]^_encoded[i];}
+    return different==0;
+  }
 }
 final class ExperimentalUnsupportedPackedLayout extends FormatException {
   const ExperimentalUnsupportedPackedLayout():super('Unsupported packed layout; preserve all representations');
@@ -154,7 +163,7 @@ final class ExperimentalPackedLayout {
           generation:Uint8List.sublistView(b,at+16,at+32),length:_read64(b,at+32,maximumPackBytes),sha256:Uint8List.sublistView(b,at+40,at+72)));}
         final record=ExperimentalPackedLayoutRecord(vaultId:vault,storeId:store,generation:generation,
             baseLogicalHead:Uint8List.sublistView(b,0,129),predecessorSha256:Uint8List.sublistView(b,129,161),packs:packs);
-        checkActive();return ExperimentalAuthenticatedPackedLayout._(record);
+        checkActive();return ExperimentalAuthenticatedPackedLayout._(record,bytes);
       }on ArgumentError{throw const FormatException('Packed authenticated body invalid');}
     } finally {plain?.fillRange(0,plain!.length,0);bytes.fillRange(0,bytes.length,0);}
   }

@@ -68,6 +68,13 @@ void main(){
   Uint8List seal(ExperimentalPackedLayoutRecord r,{SodiumSumo? sdk,void Function()? active})=>ExperimentalPackedLayout.seal(sodium:sdk??sodium,rootKey:root,record:r,checkActive:active??(){});
   ExperimentalAuthenticatedPackedLayout open(Uint8List b,{SodiumSumo? sdk,int vault=1,int store=2,int generation=3,SecureKey? key})=>ExperimentalPackedLayout.open(
       sodium:sdk??sodium,rootKey:key??root,encoded:b,expectedVaultId:packedId(vault),expectedStoreId:packedId(store),expectedGeneration:packedId(generation),checkActive:(){});
+  test('authenticated receipt binds copied exact encoded bytes only',(){
+    final encoded=seal(record()),saved=Uint8List.fromList(encoded),receipt=open(encoded);
+    expect(receipt.bindsEncoded(saved),isTrue);
+    encoded[encoded.length-1]^=1;expect(receipt.bindsEncoded(encoded),isFalse);
+    expect(receipt.bindsEncoded(saved),isTrue);expect(receipt.bindsEncoded(Uint8List.sublistView(saved,1)),isFalse);
+    final foreign=seal(record(count:2));expect(open(foreign).bindsEncoded(saved),isFalse);
+  });
   test('deterministic independent framing vector and immutable authenticated metadata',(){
     final sdk=PackedTestSodium(sodium),encoded=seal(record(),sdk:sdk),expected=referenceEnvelope(sodium,root,vectorPlain());
     expect(encoded,expected);expect(encoded.length,334);expect(encoded.sublist(0,8),[68,83,80,76,1,1,1,0]);
