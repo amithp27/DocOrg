@@ -13,9 +13,19 @@ Future<ExperimentalVerifiedStreamReplay?> _verifyCatalogAssetBytes({
   required bool keepOnSuccess,
   void Function()? extraCheck,
   void Function(void Function()? revoke)? registerReplay,
+  void Function(Future<void> Function() close, bool retain)? registerVerificationCleanup,
 }) async {
   final hasher = sodium.crypto.genericHash.createConsumer(outLen: 32);
   var size = 0, closed = false, verified = false;
+  Future<void> closeHash() async {
+    if (closed) return;
+    await hasher.close();
+    closed = true;
+    registerVerificationCleanup?.call(closeHash, false);
+  }
+  // Register the exact consumer close capability before any source IO. A failed
+  // SDK close may be irrecoverable; retain it and refuse release, never fake ACK.
+  registerVerificationCleanup?.call(closeHash, true);
   void check() {
     checkActive();
     extraCheck?.call();
@@ -66,6 +76,7 @@ Future<ExperimentalVerifiedStreamReplay?> _verifyCatalogAssetBytes({
     }
     final digest = await hasher.close();
     closed = true;
+    registerVerificationCleanup?.call(closeHash, false);
     check();
     if (size != asset.ciphertextBytes || !sodium.memcmp(digest, asset._digest))
       throw const FormatException('Payload differs from catalog');
@@ -73,7 +84,7 @@ Future<ExperimentalVerifiedStreamReplay?> _verifyCatalogAssetBytes({
     return replay;
   } finally {
     try {
-      if (!closed) await hasher.close();
+      if (!closed) await closeHash();
     } finally {
       if (!verified || !keepOnSuccess) await quarantine.discard();
     }

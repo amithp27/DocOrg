@@ -40,6 +40,8 @@ import 'experimental_paged_manifest_cipher.dart'
 import 'experimental_persistent_index_session.dart';
 import 'experimental_wallet_adoption.dart';
 import 'experimental_wallet_selection.dart';
+import 'experimental_wallet_preference.dart';
+import 'experimental_retained_history.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -194,6 +196,164 @@ final class ExperimentalEnrolledAdoptionCleanupRequired implements Exception {
   String toString() => 'Enrolled adoption cleanup remains owned; retry close';
 }
 
+/// Metadata-only trusted adapter. Ordered reads and close ACK must satisfy the
+/// preference journal contract; they never close the session's store/root ports.
+final class ExperimentalEnrolledPreferencePorts {
+  ExperimentalEnrolledPreferencePorts({
+    required this.readSelection,
+    required this.publishSelection,
+    required this.closeMetadataCallbacks,
+    this.controlTimeout = const Duration(seconds: 6),
+    this.now,
+  });
+  final Future<Uint8List?> Function() readSelection;
+  final Future<void> Function(Uint8List?, Uint8List) publishSelection;
+  final Future<void> Function() closeMetadataCallbacks;
+  final Duration controlTimeout;
+  final DateTime Function()? now;
+}
+
+/// Cleanup capability only. The preference owner and borrowed root stay private.
+final class ExperimentalEnrolledPreferenceCleanupRequired implements Exception {
+  ExperimentalEnrolledPreferenceCleanupRequired._(this._session);
+  final ExperimentalEnrolledWalletSession _session;
+  ExperimentalWalletPreferenceCheckpoint? get checkpoint =>
+      _session.preferenceCheckpoint;
+  Future<void> retryClose() => _session.close();
+  @override
+  String toString() => 'Preferred wallet cleanup remains owned; retry close';
+}
+
+// Allocated before the preference owner's first IO. The exact verification
+// future and all app-owned key/retry capabilities survive revoke and late errors.
+final class _EnrolledPreferenceVerifier
+    implements ExperimentalWalletPreferenceVerifier {
+  _EnrolledPreferenceVerifier(this.session, this.kind);
+  final ExperimentalEnrolledWalletSession session;
+  final ExperimentalWalletSelectionKind kind;
+  ExperimentalPagedWalletSession? _paged;
+  ExperimentalWalletCatalogSession? _catalog;
+  final _children = <void Function()>{};
+  final _asyncChildren = <Future<void> Function()>{};
+  void _registerVerificationCleanup(Future<void> Function() close, bool retain) {
+    if (retain) { _asyncChildren.add(close); } else { _asyncChildren.remove(close); }
+  }
+  Future<void>? _verification;
+  bool _revoked = false;
+  void _check() {
+    if (_revoked) throw StateError('Preference verification revoked');
+    session._check();
+  }
+  void _register(void Function()? callback) {
+    // Unregistration acknowledges only this exact most-recent child.
+    if (callback == null) {
+      final previous = _currentChild;
+      if (previous != null) _children.remove(previous);
+      _currentChild = null;
+    } else {
+      _children.add(callback);
+      _currentChild = callback;
+      if (_revoked) callback();
+    }
+  }
+  void Function()? _currentChild;
+  @override
+  Future<void> verify(Uint8List expectedHead) {
+    if (_verification != null || _revoked)
+      throw StateError('Preference verifier is one-shot');
+    return _verification = Future<void>.sync(() => _verify(expectedHead));
+  }
+  Future<void> _verify(Uint8List head) async {
+    try {
+      _check();
+      final s = session;
+      if (head[4] == 2) {
+        _paged = ExperimentalPagedWalletSession.open(
+          sodium: s._sodium, rootKey: s._root, vaultId: s._vault);
+        _check();
+        final proof = await _paged!.verifyTraversal(
+          head: head, publishedHead: head, source: s._store,
+          checkCurrent: _check, legacyRootKey: s._root,
+          registerKeyRevocation: _register,
+          registerVerificationCleanup: _registerVerificationCleanup);
+        _check();
+        _paged!.requireTraversal(proof, source: s._store,
+          head: head, publishedHead: head);
+        if (kind == ExperimentalWalletSelectionKind.create &&
+            (proof.recordCount != 0 || proof.historySnapshots != 1 ||
+             proof.parentHead != null))
+          throw StateError('CREATE requires empty genesis');
+      } else {
+        final cut = await verifyExperimentalRetainedHistory(
+          sodium: s._sodium, rootKey: s._root, vaultId: s._vault,
+          head: head, readObject: s._store.readObject, checkActive: _check,
+          registerKeyRevocation: _register,
+          registerVerificationCleanup: _registerVerificationCleanup);
+        _check();
+        if (kind == ExperimentalWalletSelectionKind.create) {
+          _catalog = ExperimentalWalletCatalogSession.open(
+            sodium: s._sodium, rootKey: s._root, vaultId: s._vault);
+          final catalog = _catalog!.openCatalog(
+            _catalog!.openHead(head), cut.snapshots.first.catalog);
+          if (cut.snapshots.length != 1 ||
+              _catalog!.parentHead(catalog) != null ||
+              _catalog!.documents(catalog).isNotEmpty)
+            throw StateError('CREATE requires empty genesis');
+        }
+      }
+      _check();
+    } on ExperimentalPagedOpeningCleanupRequired catch (error) {
+      _children.add(error.retryClose);
+      rethrow;
+    } on ExperimentalCatalogOpeningCleanupRequired catch (error) {
+      _children.add(error.retryClose);
+      rethrow;
+    } on ExperimentalPagedLegacyCleanupRequired catch (error) {
+      _children.add(error.retryClose);
+      rethrow;
+    }
+  }
+  void _closeKeys() {
+    Object? failure;
+    StackTrace? trace;
+    void attempt(void Function() close) {
+      try { close(); } catch (error, stack) {
+        failure ??= error; trace ??= stack;
+      }
+    }
+    for (final child in _children.toList()) {
+      attempt(() { child(); _children.remove(child); });
+    }
+    attempt(() { _catalog?.close(); _catalog = null; });
+    attempt(() { _paged?.close(); _paged = null; });
+    if (failure != null) Error.throwWithStackTrace(failure!, trace!);
+  }
+  @override
+  void revoke() {
+    _revoked = true;
+    _closeKeys();
+  }
+  @override
+  Future<void> close() async {
+    _revoked = true;
+    // Actual store close, when cancellation needs it, precedes this join in
+    // Session.close. A successful metadata ACK cannot replace verify settlement.
+    final verification = _verification;
+    if (verification != null) {
+      try { await verification; } catch (_) { /* Outcome is reported by run. */ }
+    }
+    Object? failure;
+    StackTrace? trace;
+    for (final child in _asyncChildren.toList()) {
+      try { await child(); _asyncChildren.remove(child); }
+      catch (error, stack) { failure ??= error; trace ??= stack; }
+    }
+    try { _closeKeys(); }
+    catch (error, stack) { failure ??= error; trace ??= stack; }
+    if (failure != null) Error.throwWithStackTrace(failure!, trace!);
+  }
+}
+
 final class ExperimentalEnrolledWalletSession {
   ExperimentalEnrolledWalletSession._(
     this._sodium,
@@ -214,6 +374,8 @@ final class ExperimentalEnrolledWalletSession {
         // Persistent borrowed page sessions must join before root release, including
         // failed-close retries. Operation children never own this persistent pair.
         _requireAdoptionJoined();
+        if (_preference != null && !_preference!.isReleased)
+          throw const _DeferredSelectionRootRelease();
         _closeAppend();
         _closeSelectionKeys();
         if (!_selectionMetadataJoined)
@@ -309,6 +471,93 @@ final class ExperimentalEnrolledWalletSession {
       _closeAppend();
       rethrow;
     }
+  }
+
+  ExperimentalWalletPreference? _preference;
+  ExperimentalWalletPreferenceCheckpoint? _lastPreferenceCheckpoint;
+  ExperimentalWalletPreferenceCheckpoint? get preferenceCheckpoint =>
+      _preference?.checkpoint ?? _lastPreferenceCheckpoint;
+
+  /// Explicit CREATE/RESTORE only; never exports root or accepts caller target
+  /// hints. RESTORE's predecessor is opaque SHA-256, not old-root authentication.
+  /// Unknown publication remains owned for read-only reconcile or session close.
+  Future<ExperimentalWalletPreferenceResult> publishPreferredWallet({
+    required ExperimentalWalletSelectionKind kind,
+    required ExperimentalEnrolledPreferencePorts ports,
+  }) async {
+    _check();
+    if (kind == ExperimentalWalletSelectionKind.migrate)
+      throw ArgumentError('Use adoption for migration');
+    if (isBusy || _adoptionBarrier || _adoption != null)
+      throw StateError('Another wallet operation is active');
+    _busy = true;
+    try {
+      if (_selectionGuard != null) await _verifySelectionGuards();
+      _check();
+      final verifier = _EnrolledPreferenceVerifier(this, kind);
+      final owner = ExperimentalWalletPreference(
+        sodium: _sodium, rootKey: _root,
+        target: ExperimentalWalletSelectionTarget(
+          locator: _adoptionSource.locator, vaultId: _vault,
+          storeId: _adoptionSource.store,
+          enrollmentSha256: Uint8List.fromList(
+            crypto.sha256.convert(_adoptionSource.record).bytes)),
+        targetStore: _store, verifier: verifier,
+        readSelection: ports.readSelection,
+        publishSelection: ports.publishSelection,
+        closeMetadataCallbacks: ports.closeMetadataCallbacks,
+        checkCurrent: _check,
+        nextOperationId: () => _sodium.randombytes.buf(16),
+        kind: kind, controlTimeout: ports.controlTimeout, now: ports.now);
+      _preference = owner; // Sole owner, before first IO/reentrant callback.
+      try {
+        final result = await owner.run(registerOwner: (registered) {
+          if (!identical(registered, _preference))
+            throw StateError('Preference ownership changed');
+        });
+        await owner.close();
+        _lastPreferenceCheckpoint = owner.checkpoint;
+        _preference = null;
+        if (_closed)
+          throw ExperimentalWalletPreferenceNeedsReconciliation(owner.checkpoint);
+        _check();
+        return result;
+      } catch (error, stack) {
+        _lastPreferenceCheckpoint = owner.checkpoint;
+        if (error is ExperimentalWalletPreferenceNeedsReconciliation)
+          Error.throwWithStackTrace(error, stack);
+        // Cleanup errors never expose the service owner/ciphertext capabilities.
+        if (error is ExperimentalWalletPreferenceCleanupRequired)
+          throw ExperimentalEnrolledPreferenceCleanupRequired._(this);
+        try {
+          await owner.close();
+          _preference = null;
+        } catch (_) {
+          throw ExperimentalEnrolledPreferenceCleanupRequired._(this);
+        }
+        Error.throwWithStackTrace(error, stack);
+      }
+    } finally { _busy = false; }
+  }
+
+  /// Read-only reconciliation of the exact attempted CAS; never republish.
+  Future<ExperimentalWalletPreferenceResult> reconcilePreferredWallet() async {
+    _check();
+    final owner = _preference;
+    if (_busy || owner == null) throw StateError('No preference to reconcile');
+    _busy = true;
+    try {
+      final result = await owner.reconcile();
+      await owner.close();
+      _lastPreferenceCheckpoint = owner.checkpoint;
+      _preference = null;
+      if (_closed)
+        throw ExperimentalWalletPreferenceNeedsReconciliation(owner.checkpoint);
+      _check();
+      return result;
+    } on ExperimentalWalletPreferenceCleanupRequired {
+      throw ExperimentalEnrolledPreferenceCleanupRequired._(this);
+    } finally { _busy = false; }
   }
 
   final ExperimentalEnrolledSelectionGuard? _selectionGuard;
@@ -640,7 +889,7 @@ final class ExperimentalEnrolledWalletSession {
   Object? _revocationError;
   StackTrace? _revocationTrace;
   bool get isClosed => _closed;
-  bool get isBusy => _busy || _archive != null || _originalCopy != null;
+  bool get isBusy => _busy || _archive != null || _originalCopy != null || _preference != null;
   void _check() {
     if (_closed || _appendCleanupRequired)
       throw StateError('Vault session locked or append cleanup required');
@@ -654,6 +903,12 @@ final class ExperimentalEnrolledWalletSession {
       if (!waiter.isCompleted)
         waiter.completeError(StateError('Selection guard read revoked'));
     _selectionProof = null;
+    try {
+      _preference?.revoke();
+    } catch (error, trace) {
+      _revocationError ??= error;
+      _revocationTrace ??= trace;
+    }
     try {
       _closeSelectionKeys();
     } catch (error, trace) {
@@ -2220,6 +2475,30 @@ final class ExperimentalEnrolledWalletSession {
           completed.completeError(error, stack);
           return;
         }
+      final preference = _preference;
+      if (preference != null) {
+        try {
+          // Join actual reads first. Store close ACK is independent of the
+          // metadata close ACK, and neither can substitute for the other.
+          if (!_storeReleased) {
+            // A failed cancellation reply cannot skip the stronger store-close
+            // join. Only its actual ACK permits the verifier/borrowed-root release.
+            try { await _store.cancel(); } catch (_) {}
+            await _store.close();
+            _storeReleased = true;
+          }
+          await preference.close();
+          if (!preference.isReleased)
+            throw StateError('Preference release not acknowledged');
+          _lastPreferenceCheckpoint = preference.checkpoint;
+          _preference = null;
+        } catch (error, stack) {
+          _closing = null;
+          completed.completeError(
+            ExperimentalEnrolledPreferenceCleanupRequired._(this), stack);
+          return;
+        }
+      }
       if (!_adoptionBarrier && _selectionMetadataJoined)
         try {
           _keyCleanup.revoke();

@@ -88,6 +88,7 @@ extension ExperimentalPagedLegacyOperations on ExperimentalPagedWalletSession {
     required ExperimentalCiphertextSource source,
     required void Function() checkCurrent,
     void Function(void Function()? revoke)? registerKeyRevocation,
+    void Function(Future<void> Function() close, bool retain)? registerVerificationCleanup,
   }) async {
     _checkActive();
     if (rootKey.length != 32 || head.length != 129 || head[4] != 1)
@@ -161,6 +162,7 @@ extension ExperimentalPagedLegacyOperations on ExperimentalPagedWalletSession {
         head: frozen,
         readObject: source.readObject,
         checkActive: check,
+        registerVerificationCleanup: registerVerificationCleanup,
         registerKeyRevocation: (callback) {
           if (callback != null) {
             legacyRevoke = callback;
@@ -267,6 +269,12 @@ extension ExperimentalPagedLegacyOperations on ExperimentalPagedWalletSession {
         latest ?? const [],
       );
     } catch (error) {
+      // Partial open failures are independent owners, even when later cleanup
+      // replaces the operation error with a mixed-history cleanup exception.
+      if (error is ExperimentalPagedOpeningCleanupRequired)
+        owners._closers.add(error.retryClose);
+      if (error is ExperimentalCatalogOpeningCleanupRequired)
+        owners._closers.add(error.retryClose);
       failure = error;
       rethrow;
     } finally {

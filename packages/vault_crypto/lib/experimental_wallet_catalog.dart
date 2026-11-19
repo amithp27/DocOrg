@@ -270,6 +270,7 @@ final class ExperimentalRetainedPayloadVerifier {
     required Uint8List vaultId,
     required Stream<Uint8List> Function(Uint8List) readCiphertext,
     required void Function() checkActive,
+    this.registerVerificationCleanup,
   }) : _sodium = sodium,
        _vault = _copyCatalogId(vaultId),
        _read = readCiphertext,
@@ -282,6 +283,7 @@ final class ExperimentalRetainedPayloadVerifier {
   final Uint8List _vault, _salt;
   final Stream<Uint8List> Function(Uint8List) _read;
   final void Function() _checkScope;
+  final void Function(Future<void> Function() close, bool retain)? registerVerificationCleanup;
   final _verified = <String>{};
   SecureKey? _temporaryKey;
   bool _revoked = false, _busy = false;
@@ -380,6 +382,7 @@ final class ExperimentalRetainedPayloadVerifier {
             _VerificationSink(_RetainedDiscard()),
             keepOnSuccess: false,
             extraCheck: _check,
+            registerVerificationCleanup: registerVerificationCleanup,
           );
           _check();
           keys._own(catalog._owner);
@@ -417,6 +420,22 @@ final class _RetainedDiscard implements ExperimentalPlaintextQuarantine {
   Future<void> append(Uint8List bytes) async {}
   @override
   Future<void> discard() async {}
+}
+
+/// Exact partial key owner after failed catalog setup. Retry cleanup before
+/// releasing the borrowed root; this capability cannot authenticate or publish.
+final class ExperimentalCatalogOpeningCleanupRequired implements Exception {
+  ExperimentalCatalogOpeningCleanupRequired._(this._key, this.cause);
+  final SecureKey _key;
+  final Object cause;
+  bool _released = false;
+  void retryClose() {
+    if (_released) return;
+    _key.dispose();
+    _released = true;
+  }
+  @override
+  String toString() => 'Catalog key setup requires retained cleanup';
 }
 
 final class ExperimentalWalletCatalogSession {
@@ -461,9 +480,13 @@ final class ExperimentalWalletCatalogSession {
         subkeyLen: 32,
       );
       return ExperimentalWalletCatalogSession._(sodium, vault, catalog, head);
-    } catch (_) {
-      catalog.dispose();
-      rethrow;
+    } catch (error, stack) {
+      try {
+        catalog.dispose();
+      } catch (_) {
+        throw ExperimentalCatalogOpeningCleanupRequired._(catalog, error);
+      }
+      Error.throwWithStackTrace(error, stack);
     }
   }
 
@@ -1120,6 +1143,7 @@ final class ExperimentalWalletCatalogSession {
     required bool keepOnSuccess,
     void Function()? extraCheck,
     void Function(void Function()? revoke)? registerReplay,
+    void Function(Future<void> Function() close, bool retain)? registerVerificationCleanup,
   }) => _verifyCatalogAssetBytes(
     sodium: _sodium,
     vault: _vault,
@@ -1131,6 +1155,7 @@ final class ExperimentalWalletCatalogSession {
     keepOnSuccess: keepOnSuccess,
     extraCheck: extraCheck,
     registerReplay: registerReplay,
+    registerVerificationCleanup: registerVerificationCleanup,
   );
 
   /// Complete crypto AND exact catalog length/digest before returning a source.

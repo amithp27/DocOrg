@@ -86,6 +86,7 @@ extension ExperimentalPagedTraversalOperations
     // Registers only the extra borrowed-root legacy-anchor key owner. The paged
     // session remains caller-owned; checkCurrent runs at each payload boundary.
     void Function(void Function()? revoke)? registerKeyRevocation,
+    void Function(Future<void> Function() close, bool retain)? registerVerificationCleanup,
   }) async {
     final frozen = Uint8List.fromList(head),
         anchor = publishedHead == null
@@ -309,6 +310,7 @@ extension ExperimentalPagedTraversalOperations
                       readCiphertext: source.readObject,
                       quarantine: _VerificationSink(_RetainedDiscard()),
                       keepOnSuccess: false,
+                      registerVerificationCleanup: registerVerificationCleanup,
                     );
 
                     check();
@@ -362,6 +364,7 @@ extension ExperimentalPagedTraversalOperations
               source: source,
               checkCurrent: check,
               registerKeyRevocation: registerKeyRevocation,
+              registerVerificationCleanup: registerVerificationCleanup,
             );
             check();
             if (count + legacy.snapshotCount > historyLimit)
