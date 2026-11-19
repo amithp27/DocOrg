@@ -46,10 +46,44 @@ final class SodiumFault implements SodiumSumo {
   @override bool memcmp(Uint8List a,Uint8List b)=>inner.memcmp(a,b);
   @override dynamic noSuchMethod(Invocation i)=>throw StateError('Unexpected Sodium API');
 }
+final class Verifier implements ExperimentalWalletPreferenceVerifier {
+  Verifier(this.action,{this.onClose});
+  final Future<void> Function(Uint8List) action;
+  final Future<void> Function()? onClose;
+  Future<void>? actual;int revokes=0,closes=0;bool joinVerify=true;
+  @override Future<void> verify(Uint8List expected){actual=Future<void>.sync(()=>action(expected));return actual!;}
+  @override void revoke(){revokes++;}
+  @override Future<void> close() async {
+    closes++;if(onClose!=null)await onClose!();
+    if(joinVerify){try{await actual;}catch(_){} }
+  }
+}
+/// Actual Sodium derived keys, deliberately failing their real disposal through
+/// FaultKey. This verifier retains exact handles before any await and owns retry;
+/// its StateError type is NOT the service's key-ownership mechanism.
+final class DerivedVerifier implements ExperimentalWalletPreferenceVerifier {
+  DerivedVerifier(this.sodium,this.root,{this.gate});
+  final SodiumSumo sodium;final SecureKey root;final Future<void>? gate;
+  final keys=<FaultKey>[];final entered=Completer<void>();Future<void>? actual;int revokes=0,closes=0;
+  @override Future<void> verify(Uint8List expected){actual=_verify();return actual!;}
+  Future<void> _verify() async {
+    final key=FaultKey(sodium.crypto.kdf.deriveFromKey(masterKey:root,context:'DSPHED01',subkeyId:BigInt.zero,subkeyLen:32))..failClose=true;
+    keys.add(key);entered.complete(); // Own BEFORE async full verification/cleanup failure.
+    if(gate!=null)await gate;
+    key.dispose();keys.remove(key);
+  }
+  @override void revoke(){revokes++;}
+  @override Future<void> close() async {
+    closes++;try{await actual;}catch(_){} // Failed verification still leaves owned keys.
+    for(final key in keys.toList()){key.dispose();keys.remove(key);}
+  }
+}
 void main(){
   late SodiumSumo sodium;late SecureKey root;late Store store;
   late List<String> events;Uint8List? journal,proposed,expected;
   late List<ExperimentalWalletPreference> owners;
+  late List<DerivedVerifier> derivedOwners;
+  Future<void> Function()? verifierClose;
   Future<void> Function(Uint8List)? verify;
   Future<void> Function(Uint8List?,Uint8List)? publish;
   Future<Uint8List?> Function()? readJournal,readHead;
@@ -59,11 +93,12 @@ void main(){
   Completer<T> held<T>(T value){final g=Completer<T>();releases.add((){if(!g.isCompleted)g.complete(value);});return g;}
   setUpAll(()async{sodium=await SodiumSumoInit.init();});
   setUp((){root=sodium.secureCopy(Uint8List.fromList(List.generate(32,(i)=>i)));store=Store();events=[];owners=[];journal=null;proposed=null;expected=null;
-    verify=null;publish=null;readJournal=null;readHead=null;closeMetadata=null;current=true;ids=0;writes=0;releases.clear();});
-  tearDown(()async{for(final release in releases)release();closeMetadata=null;for(final owner in owners){await owner.close();}expect(store.closes,0);expect(store.cancels,0);expect(root.length,32);root.dispose();});
-  ExperimentalWalletPreference owner({ExperimentalWalletSelectionKind kind=ExperimentalWalletSelectionKind.restore,SodiumSumo? sdk}){
+    verify=null;publish=null;readJournal=null;readHead=null;closeMetadata=null;verifierClose=null;derivedOwners=[];current=true;ids=0;writes=0;releases.clear();});
+  tearDown(()async{for(final release in releases)release();closeMetadata=null;verifierClose=null;for(final v in derivedOwners){for(final key in v.keys)key.failClose=false;}for(final owner in owners){await owner.close();}expect(store.closes,0);expect(store.cancels,0);expect(root.length,32);root.dispose();});
+  ExperimentalWalletPreference owner({ExperimentalWalletSelectionKind kind=ExperimentalWalletSelectionKind.restore,SodiumSumo? sdk,ExperimentalWalletPreferenceVerifier? verifier}){
+    final exactVerifier=verifier??Verifier((b)async{events.add('verify');if(verify!=null)await verify!(b);},onClose:()async{events.add('verifierClose');if(verifierClose!=null)await verifierClose!();});
     final o=ExperimentalWalletPreference(sodium:sdk??sodium,rootKey:root,target:target(),targetStore:store,kind:kind,
-      verifyCompleteTarget:(b)async{events.add('verify');if(verify!=null)await verify!(b);},
+      verifier:exactVerifier,
       readCurrentHead:()async{events.add('head');return readHead!=null?await readHead!():await store.readHead();},
       readSelection:()async{events.add('read');return readJournal!=null?await readJournal!():journal==null?null:Uint8List.fromList(journal!);},
       publishSelection:(before,next)async{writes++;events.add('publish');expected=before==null?null:Uint8List.fromList(before);proposed=Uint8List.fromList(next);
@@ -139,11 +174,42 @@ void main(){
     await expectLater(o.close(),throwsA(isA<ExperimentalWalletPreferenceCleanupRequired>()));expect(o.isReleased,isFalse);
     closeMetadata=null;await o.close();expect(o.isReleased,isTrue);expect(writes,1);
   });
-  test('cancel held full verification joins real callback with no short total timeout',()async{
+  test('live full verification has no short timeout; cancelled cleanup attempt is bounded and retryable',()async{
     final gate=held<void>(null),entered=Completer<void>();verify=(b)async{entered.complete();await gate.future;};final o=owner();
-    final running=expectLater(run(o),throwsStateError);await entered.future;var closed=false;
-    final closing=o.cancel()..then((_)=>closed=true);await Future<void>.delayed(const Duration(milliseconds:60));expect(closed,isFalse);expect(o.isReleased,isFalse);
-    gate.complete();await running;await closing;expect(o.isReleased,isTrue);expect(writes,0);
+    final running=expectLater(run(o),throwsStateError);await entered.future;
+    await Future<void>.delayed(const Duration(milliseconds:60));expect(o.phase,ExperimentalWalletPreferencePhase.verifyingTarget);
+    await expectLater(o.cancel(),throwsA(isA<ExperimentalWalletPreferenceCleanupRequired>()));await running;expect(o.isReleased,isFalse);
+    gate.complete();await Future<void>.delayed(Duration.zero);await o.close();expect(o.isReleased,isTrue);expect(writes,0);
+  });
+  test('actual derived verifier key disposal failure is retained after ordinary verification error',()async{
+    final verifier=DerivedVerifier(sodium,root);derivedOwners.add(verifier);final o=owner(verifier:verifier);
+    await expectLater(run(o),throwsStateError);expect(verifier.keys.length,1);expect(writes,0);
+    await expectLater(o.close(),throwsA(isA<ExperimentalWalletPreferenceCleanupRequired>()));expect(o.isReleased,isFalse);
+    expect(events.where((e)=>e=='metadataClose'),isEmpty);expect(root.length,32);
+    verifier.keys.single.failClose=false;await o.close();expect(verifier.keys,isEmpty);expect(o.isReleased,isTrue);expect(verifier.revokes,1);
+  });
+  test('late actual verifier key disposal failure after cancel cannot be released by metadata ACK',()async{
+    final gate=held<void>(null),verifier=DerivedVerifier(sodium,root,gate:gate.future);derivedOwners.add(verifier);final o=owner(verifier:verifier);
+    final running=expectLater(run(o),throwsStateError);
+    await verifier.entered.future.timeout(const Duration(seconds:1));
+    await expectLater(o.cancel(),throwsA(isA<ExperimentalWalletPreferenceCleanupRequired>()));await running;
+    expect(o.isReleased,isFalse);expect(verifier.keys.length,1);gate.complete();await Future<void>.delayed(Duration.zero);
+    await expectLater(o.close(),throwsA(isA<ExperimentalWalletPreferenceCleanupRequired>()));expect(o.isReleased,isFalse);expect(verifier.keys.length,1);
+    expect(events.where((e)=>e=='metadataClose'),isEmpty);expect(root.length,32);
+    verifier.keys.single.failClose=false;await o.close();expect(o.isReleased,isTrue);expect(verifier.keys,isEmpty);
+  });
+  test('failed exact verifier close retries even when verify settled normally',()async{
+    var closes=0;verifierClose=()async{if(++closes==1)throw StateError('retained verifier IO');};final o=owner();await run(o);
+    await expectLater(o.close(),throwsA(isA<ExperimentalWalletPreferenceCleanupRequired>()));expect(o.isReleased,isFalse);
+    expect(events.where((e)=>e=='metadataClose'),isEmpty);await o.close();expect(o.isReleased,isTrue);expect(closes,2);
+  });
+  test('verifier close ACK alone cannot join a permanently lost original verify callback',()async{
+    final gate=held<void>(null),entered=Completer<void>();
+    final verifier=Verifier((b)async{entered.complete();await gate.future;})..joinVerify=false;
+    final o=owner(verifier:verifier);final running=expectLater(run(o),throwsStateError);await entered.future;
+    await expectLater(o.cancel(),throwsA(isA<ExperimentalWalletPreferenceCleanupRequired>()));await running;
+    expect(verifier.closes,1);expect(o.isReleased,isFalse);expect(events.where((e)=>e=='metadataClose'),isEmpty);
+    gate.complete();await Future<void>.delayed(Duration.zero);await o.close();expect(o.isReleased,isTrue);
   });
   test('metadata cleanup failure retains owner, retry exact ACK releases without borrowed root disposal',()async{
     var closes=0;closeMetadata=()async{if(++closes==1)throw StateError('retained descriptor');};final o=owner();await run(o);

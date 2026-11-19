@@ -49,18 +49,31 @@ final class ExperimentalWalletPreferenceCleanupRequired implements Exception {
   Future<void> retryClose()=>owner.close();
   @override String toString()=>'Preferred-wallet cleanup remains owned; borrowed root must stay retained';
 }
+/// Preallocated NO-IO owner of complete-target authentication. Implementations
+/// retain ALL crypto/IO/failed-close capabilities, including failures delivered
+/// after revoke. Neither callback settlement nor an error's type releases keys.
+/// verify authenticates the exact enrollment/store/head and full wallet/history;
+/// CREATE additionally requires empty genesis. revoke is synchronous; close ACK
+/// proves every owned key/IO resource joined. Never close borrowed R0/store/ports.
+abstract interface class ExperimentalWalletPreferenceVerifier {
+  Future<void> verify(Uint8List expectedHead);
+  void revoke();
+  Future<void> close();
+}
 final class _Attempt {
   _Attempt(this.name,this.domain);final String name,domain;
   bool settled=false,joined=false;
-  late Future<void> done;
+  final _done=Completer<void>();
+  Future<void> get done=>_done.future;
 }
 
 /// Register this exact owner BEFORE run's first IO. target MUST be captured by
 /// actual Session authentication of its frozen enrollment, never an inspect hint.
-/// verifyCompleteTarget MUST authenticate the COMPLETE wallet/history and exact
+/// verifier MUST authenticate the COMPLETE wallet/history and exact
 /// enrollment/store under this live borrowed R0 at expectedHead. CREATE additionally
 /// requires it prove a new EMPTY GENESIS. This owner does not re-open enrollment
-/// with an unowned derived key, and cannot detect a lying trusted callback.
+/// with an unowned derived key, and cannot detect a lying trusted verifier.
+/// The exact verifier owner is retained from construction, BEFORE any IO.
 ///
 /// RESTORE establishes an explicit new trust anchor/fork: previous selection may
 /// use an unrelated R0. Inspect its syntax only; NEVER MAC it under this R0 or carry
@@ -74,7 +87,7 @@ final class _Attempt {
 final class ExperimentalWalletPreference {
   ExperimentalWalletPreference({required SodiumSumo sodium,required SecureKey rootKey,
       required ExperimentalWalletSelectionTarget target,required this.targetStore,
-      required this.verifyCompleteTarget,required this.readSelection,required this.publishSelection,
+      required this.verifier,required this.readSelection,required this.publishSelection,
       required this.closeMetadataCallbacks,required this.checkCurrent,required this.nextOperationId,
       required this.kind,Future<Uint8List?> Function()? readCurrentHead,
       this.controlTimeout=const Duration(seconds:6),DateTime Function()? now})
@@ -86,7 +99,7 @@ final class ExperimentalWalletPreference {
   final SodiumSumo _sodium;final SecureKey _root;final ExperimentalWalletSelectionTarget _target;
   final ExperimentalSyntheticCiphertextStore targetStore;
   final Future<Uint8List?> Function() _readHead;
-  final Future<void> Function(Uint8List expectedHead) verifyCompleteTarget;
+  final ExperimentalWalletPreferenceVerifier verifier;
   final Future<Uint8List?> Function() readSelection;
   final Future<void> Function(Uint8List? expected,Uint8List proposed) publishSelection;
   final Future<void> Function() closeMetadataCallbacks;
@@ -115,10 +128,11 @@ final class ExperimentalWalletPreference {
     _attempts.removeWhere((a)=>a.settled||a.joined);
     final attempt=_Attempt(name,domain),result=Completer<T>();_attempts.add(attempt);Timer? timer;
     void fail(Object e,StackTrace s){timer?.cancel();if(!result.isCompleted)result.completeError(e,s);}
-    final observed=Future<T>.sync(start).then((value){attempt.settled=true;timer?.cancel();if(!result.isCompleted)result.complete(value);},onError:(Object e,StackTrace s){
-      attempt.settled=true;if(result.isCompleted && _lateErrors.length<16)_lateErrors.add(e.runtimeType.toString());fail(e,s);
+    // Actual settlement barrier exists BEFORE a reentrant callback can revoke.
+    final observed=Future<T>.sync(start).then<void>((value){attempt.settled=true;attempt._done.complete();timer?.cancel();if(!result.isCompleted)result.complete(value);},onError:(Object e,StackTrace s){
+      attempt.settled=true;attempt._done.complete();if(result.isCompleted && _lateErrors.length<16)_lateErrors.add(e.runtimeType.toString());fail(e,s);
     });
-    attempt.done=observed.then<void>((_){}); // Observe late success/error before any timer/cancel.
+    observed.ignore(); // Actual/late callback errors have the handler above.
     if(bounded)timer=Timer(controlTimeout,()=>fail(TimeoutException('Preferred-wallet callback outcome unknown'),StackTrace.current));
     if(cancellable)_revoked.future.then((_)=>fail(StateError('Preference cancelled'),StackTrace.current));
     return result.future;
@@ -148,7 +162,7 @@ final class ExperimentalWalletPreference {
       _before=await _journal('previousSelection');
       if(kind==ExperimentalWalletSelectionKind.create && _before!=null)throw StateError('CREATE requires no previous selection');
       _head=await _currentHead();_phase=ExperimentalWalletPreferencePhase.verifyingTarget;
-      await _call('completeTarget','verification',()=>verifyCompleteTarget(Uint8List.fromList(_head!)),bounded:false);_check();
+      await _call('completeTarget','verification',()=>verifier.verify(Uint8List.fromList(_head!)),bounded:false);_check();
       if(!_same(await _currentHead(),_head))throw StateError('Target head changed before publication');
       final operation=nextOperationId();
       if(_before!=null && _same(operation,Uint8List.sublistView(_before!,20,36)))throw StateError('Selection operation identity reused');
@@ -199,7 +213,10 @@ final class ExperimentalWalletPreference {
       rethrow;
     }finally{_reconciling=false;settled.complete();}
   }
-  void revoke(){if(_inactive||_released)return;_inactive=true;if(!_revoked.isCompleted)_revoked.complete();}
+  void revoke(){
+    if(_inactive||_released)return;_inactive=true;if(!_revoked.isCompleted)_revoked.complete();
+    try{verifier.revoke();}catch(e){_cause=e;} // Close still MUST join exact verifier after revoke failure.
+  }
   Future<void> cancel(){revoke();return close();}
   Future<void> close() {
     if(_released)return Future.value();revoke();
@@ -209,9 +226,14 @@ final class ExperimentalWalletPreference {
     return done.future;
   }
   Future<void> _close() async {
-    // Full closure verification has no short total timeout. Retain/join its
-    // actual callback, including when cancellation already settled run's result.
-    await Future.wait(_attempts.where((a)=>a.domain=='verification'&&!a.settled).map((a)=>a.done));
+    // Live full verification has no short total timeout. A CLOSE ATTEMPT is
+    // bounded/retryable: start exact verifier close before waiting so it can join
+    // interrupted IO. Both its ACK AND original verify settlement are mandatory;
+    // no metadata ACK/error classification may substitute for either proof.
+    final actualVerification=_attempts.where((a)=>a.domain=='verification').map((a)=>a.done).toList();
+    final verifierAck=_call('closeVerifier','verifierClose',verifier.close,cancellable:false);
+    await Future.wait<void>([verifierAck,...actualVerification],eagerError:true).timeout(controlTimeout);
+    for(final a in _attempts.where((a)=>a.domain=='verifierClose'))a.joined=true;
     if(_begun)await _settled.future;
     await _reconciliationDone?.future;
     for(final key in _keyFailures.toList()){key.close();_keyFailures.remove(key);}
