@@ -402,7 +402,11 @@ void main() {
           registerKeyRevocation: (_) {},
         );
         await seedPagedEnrollment(memory, 0);
-        await diagnostic.captureGeneratedFixture(evidence, memory.root!, memory.record!);
+        await diagnostic.captureGeneratedFixture(
+          evidence,
+          memory.root!,
+          memory.record!,
+        );
         final seedHead = Uint8List.fromList(memory.data!.head!);
         expect(seedHead[4], 2);
         await File('${evidence.path}/initial-head.cipher')
@@ -593,7 +597,9 @@ void main() {
             .writeAsString(jsonEncode(expectedImmutable), flush: true);
         report['phase'] = 'creation_complete_before_full_history';
         await File('${evidence.path}/progress.json').writeAsString(
-          const JsonEncoder.withIndent('  ').convert(report), flush: true);
+          const JsonEncoder.withIndent('  ').convert(report),
+          flush: true,
+        );
         await diagnostic.completeGeneratedFixture(evidence, 10000);
         final reopened = await open();
         expect(await reopened.readHead(), reviewed);

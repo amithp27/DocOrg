@@ -188,7 +188,8 @@ Future<String> restoreExperimentalCatalogArchive({
   )?
   createFromRecoveredRoot,
   Future<void> Function()? publishRestoredEnrollment,
-  Future<void> Function(Uint8List verifiedHead)? publishRestoredEnrollmentWithHead,
+  Future<void> Function(Uint8List verifiedHead)?
+  publishRestoredEnrollmentWithHead,
   void Function(void Function()? revoke)? registerKeyRevocation,
   bool requireRetainedHistory = false,
   required Future<void> Function(String fixture) cleanupIncomplete,
@@ -196,7 +197,8 @@ Future<String> restoreExperimentalCatalogArchive({
 }) async {
   if ((createIsolated == null) == (createFromRecoveredRoot == null))
     throw ArgumentError('Exactly one isolated destination factory is required');
-  if (publishRestoredEnrollment != null && publishRestoredEnrollmentWithHead != null)
+  if (publishRestoredEnrollment != null &&
+      publishRestoredEnrollmentWithHead != null)
     throw ArgumentError('One enrollment publication callback required');
   // Snapshot caller-owned identities before asynchronous parsing.
   Uint8List identity(Uint8List bytes) {
@@ -484,7 +486,7 @@ Future<String> restoreExperimentalCatalogArchive({
     check();
     final actualHead = await store!.readHead();
     check();
-    if (actualHead == null || !sodium.memcmp(actualHead,head))
+    if (actualHead == null || !sodium.memcmp(actualHead, head))
       throw StateError('Restored head needs reconciliation');
     await store!.close();
     check();

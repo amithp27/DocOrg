@@ -88,7 +88,10 @@ final class ExperimentalUserRestore {
   /// Synchronous, side-effect-free construction; no native IO before return.
   /// Returned port must reserve a NEW enrollment on wrap and refuse overwrite.
   final ExperimentalEnrollmentRootPort Function() createFreshPort;
-  final ExperimentalBeforeEnrollmentPublication Function(ExperimentalEnrollmentRootPort)? createPublicationHook;
+  final ExperimentalBeforeEnrollmentPublication Function(
+    ExperimentalEnrollmentRootPort,
+  )?
+  createPublicationHook;
   ExperimentalBeforeEnrollmentPublication? _publicationHook;
 
   /// Local source acquisition has no system picker lifecycle grace.
@@ -202,8 +205,11 @@ final class ExperimentalUserRestore {
 
   void _revoke() {
     _cancelled = true;
-    try { _publicationHook?.revoke(); }
-    catch (error) { _record(error); }
+    try {
+      _publicationHook?.revoke();
+    } catch (error) {
+      _record(error);
+    }
     if (!_revoked.isCompleted) _revoked.complete();
     final child = _child;
     try {
@@ -234,7 +240,9 @@ final class ExperimentalUserRestore {
 
       await stop(() => _publicationHook?.close() ?? Future.value());
       if (errors.isNotEmpty) {
-        _interrupting = null; result.completeError(_failure(true)); return;
+        _interrupting = null;
+        result.completeError(_failure(true));
+        return;
       }
       await Future.wait([
         stop(cancelKeySelection),

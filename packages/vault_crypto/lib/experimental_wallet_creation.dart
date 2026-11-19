@@ -126,9 +126,13 @@ final class ExperimentalWalletCreation {
     _cleaning = done.future;
     () async {
       final errors = _wipe();
-      try { await beforeEnrollmentPublication?.close(); }
-      catch (error) {
-        errors.add(error); _cleaning = null; done.complete(errors); return;
+      try {
+        await beforeEnrollmentPublication?.close();
+      } catch (error) {
+        errors.add(error);
+        _cleaning = null;
+        done.complete(errors);
+        return;
       }
       try {
         await _store?.close();
@@ -311,7 +315,7 @@ final class ExperimentalWalletCreation {
         _check();
         final actual = await _store!.readHead();
         _check();
-        if (actual == null || !sodium.memcmp(actual,verifiedHead))
+        if (actual == null || !sodium.memcmp(actual, verifiedHead))
           throw StateError('Created head needs reconciliation');
       }
       await _store!.close();
@@ -321,7 +325,10 @@ final class ExperimentalWalletCreation {
       _check();
       final hook = beforeEnrollmentPublication;
       if (hook != null) {
-        await hook.beforePublication(Uint8List.fromList(record),Uint8List.fromList(verifiedHead));
+        await hook.beforePublication(
+          Uint8List.fromList(record),
+          Uint8List.fromList(verifiedHead),
+        );
         _check();
         await hook.close();
         _check();
@@ -357,8 +364,11 @@ final class ExperimentalWalletCreation {
     if (pending != null) return pending;
     _cancelled = true;
     final revokeFailures = _wipe();
-    try { beforeEnrollmentPublication?.revoke(); }
-    catch (error) { revokeFailures.add(error); }
+    try {
+      beforeEnrollmentPublication?.revoke();
+    } catch (error) {
+      revokeFailures.add(error);
+    }
     final done = Completer<void>();
     _cancelling = done.future;
     () async {
@@ -373,7 +383,10 @@ final class ExperimentalWalletCreation {
         }
 
         var metadataJoined = false;
-        await attempt(() async { await beforeEnrollmentPublication?.close(); metadataJoined = true; });
+        await attempt(() async {
+          await beforeEnrollmentPublication?.close();
+          metadataJoined = true;
+        });
         if (!metadataJoined) throw _failure(true);
         await Future.wait([
           if (!_portClosed) attempt(port.cancel),

@@ -132,10 +132,12 @@ final class ExperimentalEnrolledSelectionGuard {
     required ExperimentalEnrolledSelectionGuard guard,
     required Future<void> Function() close,
   }) => ExperimentalEnrolledSelectionGuard(
-    selection: guard._raw, readGuard: guard.readGuard,
+    selection: guard._raw,
+    readGuard: guard.readGuard,
     beforeStoreRelease: close,
     closeMetadataCallbacks: () => Future.wait<void>([
-      Future<void>.sync(guard.closeMetadataCallbacks), Future<void>.sync(close),
+      Future<void>.sync(guard.closeMetadataCallbacks),
+      Future<void>.sync(close),
     ]).then<void>((_) {}),
   );
   final Future<void> Function()? beforeStoreRelease;
@@ -297,10 +299,14 @@ final class _EnrolledPreferenceVerifier
       _check();
       final s = session;
       final hint = pendingHint;
-      final requireGenesis = kind == ExperimentalWalletSelectionKind.create ||
+      final requireGenesis =
+          kind == ExperimentalWalletSelectionKind.create ||
           hint?.kind == ExperimentalPendingWalletSelectionKind.create;
-      if (hint != null && !s._sodium.memcmp(hint.verifiedHeadSha256,
-          Uint8List.fromList(crypto.sha256.convert(head).bytes)))
+      if (hint != null &&
+          !s._sodium.memcmp(
+            hint.verifiedHeadSha256,
+            Uint8List.fromList(crypto.sha256.convert(head).bytes),
+          ))
         throw StateError('Pending review head changed');
       if (head[4] == 2) {
         _paged = ExperimentalPagedWalletSession.open(
@@ -319,11 +325,16 @@ final class _EnrolledPreferenceVerifier
           registerVerificationCleanup: _registerVerificationCleanup,
         );
         _check();
-        _paged!.requireTraversal(proof, source: s._store,
-          head: head, publishedHead: head);
+        _paged!.requireTraversal(
+          proof,
+          source: s._store,
+          head: head,
+          publishedHead: head,
+        );
         if (requireGenesis &&
-            (proof.recordCount != 0 || proof.historySnapshots != 1 ||
-             proof.parentHead != null))
+            (proof.recordCount != 0 ||
+                proof.historySnapshots != 1 ||
+                proof.parentHead != null))
           throw StateError('CREATE requires empty genesis');
       } else {
         final cut = await verifyExperimentalRetainedHistory(
@@ -555,9 +566,14 @@ final class ExperimentalEnrolledWalletSession {
   }
 
   void _requirePendingHintTarget(ExperimentalPendingWalletSelection hint) {
-    if (!_sodium.memcmp(hint.locator,_adoptionSource.locator) ||
-        !_sodium.memcmp(hint.storeId,_adoptionSource.store) ||
-        !_sodium.memcmp(hint.enrollmentSha256,Uint8List.fromList(crypto.sha256.convert(_adoptionSource.record).bytes)))
+    if (!_sodium.memcmp(hint.locator, _adoptionSource.locator) ||
+        !_sodium.memcmp(hint.storeId, _adoptionSource.store) ||
+        !_sodium.memcmp(
+          hint.enrollmentSha256,
+          Uint8List.fromList(
+            crypto.sha256.convert(_adoptionSource.record).bytes,
+          ),
+        ))
       throw StateError('Pending review differs from authenticated enrollment');
   }
 
@@ -570,26 +586,38 @@ final class ExperimentalEnrolledWalletSession {
   }) => _run(() async {
     _requirePendingHintTarget(hint);
     final guard = _selectionGuard, proof = _selectionProof;
-    if (guard == null || proof == null || !_sodium.memcmp(actualSelection,guard._raw))
+    if (guard == null ||
+        proof == null ||
+        !_sodium.memcmp(actualSelection, guard._raw))
       throw StateError('No exact authenticated current selection');
     final target = proof.record.target;
-    if (!_sodium.memcmp(target.locator,hint.locator) || !_sodium.memcmp(target.storeId,hint.storeId) ||
-        !_sodium.memcmp(target.enrollmentSha256,hint.enrollmentSha256))
+    if (!_sodium.memcmp(target.locator, hint.locator) ||
+        !_sodium.memcmp(target.storeId, hint.storeId) ||
+        !_sodium.memcmp(target.enrollmentSha256, hint.enrollmentSha256))
       throw StateError('Selected wallet differs from pending review');
   });
 
-  Future<void> _clearKnownPendingHint(ExperimentalPendingWalletSelection hint,
-      ExperimentalEnrolledPreferencePorts ports) async {
+  Future<void> _clearKnownPendingHint(
+    ExperimentalPendingWalletSelection hint,
+    ExperimentalEnrolledPreferencePorts ports,
+  ) async {
     final read = ports.readPendingHint, clear = ports.clearPendingHint;
-    if (read == null || clear == null) throw StateError('Pending hint metadata owner unavailable');
+    if (read == null || clear == null)
+      throw StateError('Pending hint metadata owner unavailable');
     final expected = hint.encode();
-    final actual = await read(); _check();
-    if (actual == null) return; // Exact readback reconciles a lost prior clear ACK.
-    if (!_sodium.memcmp(actual,expected)) throw StateError('Pending hint changed; preserve it');
-    try { await clear(expected); }
-    catch (_) {
-      final after = await read(); _check();
-      if (after != null) throw StateError('Pending clear requires reconciliation');
+    final actual = await read();
+    _check();
+    if (actual == null)
+      return; // Exact readback reconciles a lost prior clear ACK.
+    if (!_sodium.memcmp(actual, expected))
+      throw StateError('Pending hint changed; preserve it');
+    try {
+      await clear(expected);
+    } catch (_) {
+      final after = await read();
+      _check();
+      if (after != null)
+        throw StateError('Pending clear requires reconciliation');
     }
     _check();
   }
@@ -615,9 +643,14 @@ final class ExperimentalEnrolledWalletSession {
     Uint8List? expectedPreviousSelectionSha256,
   }) async {
     _check();
-    final previousOverride = expectedPreviousSelectionSha256 == null ? null : Uint8List.fromList(expectedPreviousSelectionSha256);
-    if (previousOverride != null && (pendingHint == null || kind != ExperimentalWalletSelectionKind.restore ||
-        previousOverride.length != 32 || previousOverride.every((b) => b == 0)))
+    final previousOverride = expectedPreviousSelectionSha256 == null
+        ? null
+        : Uint8List.fromList(expectedPreviousSelectionSha256);
+    if (previousOverride != null &&
+        (pendingHint == null ||
+            kind != ExperimentalWalletSelectionKind.restore ||
+            previousOverride.length != 32 ||
+            previousOverride.every((b) => b == 0)))
       throw ArgumentError('Fresh explicit conflict confirmation bounds');
     if (kind == ExperimentalWalletSelectionKind.migrate)
       throw ArgumentError('Use adoption for migration');
@@ -628,7 +661,7 @@ final class ExperimentalEnrolledWalletSession {
       if (_selectionGuard != null) await _verifySelectionGuards();
       _check();
       if (pendingHint != null) _requirePendingHintTarget(pendingHint);
-      final verifier = _EnrolledPreferenceVerifier(this, kind,pendingHint);
+      final verifier = _EnrolledPreferenceVerifier(this, kind, pendingHint);
       var previousObserved = false;
       final owner = ExperimentalWalletPreference(
         sodium: _sodium,
@@ -638,18 +671,26 @@ final class ExperimentalEnrolledWalletSession {
           vaultId: _vault,
           storeId: _adoptionSource.store,
           enrollmentSha256: Uint8List.fromList(
-            crypto.sha256.convert(_adoptionSource.record).bytes)),
-        targetStore: _store, verifier: verifier,
+            crypto.sha256.convert(_adoptionSource.record).bytes,
+          ),
+        ),
+        targetStore: _store,
+        verifier: verifier,
         readSelection: () async {
           final raw = await ports.readSelection();
           if (pendingHint != null && !previousObserved) {
             previousObserved = true;
-            if (!_sodium.memcmp(previousOverride ?? pendingHint.observedSelectionSha256,
-                ExperimentalPendingWalletSelection.observedSelectionDigest(raw)))
-              throw StateError('Saved wallet choice changed; fresh review required');
+            if (!_sodium.memcmp(
+              previousOverride ?? pendingHint.observedSelectionSha256,
+              ExperimentalPendingWalletSelection.observedSelectionDigest(raw),
+            ))
+              throw StateError(
+                'Saved wallet choice changed; fresh review required',
+              );
             final actualHint = await ports.readPendingHint?.call();
             _check();
-            if (actualHint == null || !_sodium.memcmp(actualHint,pendingHint.encode()))
+            if (actualHint == null ||
+                !_sodium.memcmp(actualHint, pendingHint.encode()))
               throw StateError('Pending wallet review changed');
           }
           return raw;
@@ -658,21 +699,34 @@ final class ExperimentalEnrolledWalletSession {
         closeMetadataCallbacks: ports.closeMetadataCallbacks,
         checkCurrent: _check,
         nextOperationId: () => _sodium.randombytes.buf(16),
-        kind: kind, controlTimeout: ports.controlTimeout, now: ports.now);
-      _preferenceHint = pendingHint; _preferencePorts = ports;
+        kind: kind,
+        controlTimeout: ports.controlTimeout,
+        now: ports.now,
+      );
+      _preferenceHint = pendingHint;
+      _preferencePorts = ports;
       _preference = owner; // Sole owner, before first IO/reentrant callback.
       try {
-        final result = await owner.run(registerOwner: (registered) {
-          if (!identical(registered, _preference))
-            throw StateError('Preference ownership changed');
-        });
+        final result = await owner.run(
+          registerOwner: (registered) {
+            if (!identical(registered, _preference))
+              throw StateError('Preference ownership changed');
+          },
+        );
         if (pendingHint != null) {
-          try { await _clearKnownPendingHint(pendingHint,ports); }
-          catch (_) { throw ExperimentalWalletPreferenceNeedsReconciliation(owner.checkpoint); }
+          try {
+            await _clearKnownPendingHint(pendingHint, ports);
+          } catch (_) {
+            throw ExperimentalWalletPreferenceNeedsReconciliation(
+              owner.checkpoint,
+            );
+          }
         }
         await owner.close();
         _lastPreferenceCheckpoint = owner.checkpoint;
-        _preference = null; _preferenceHint = null; _preferencePorts = null;
+        _preference = null;
+        _preferenceHint = null;
+        _preferencePorts = null;
         if (_closed)
           throw ExperimentalWalletPreferenceNeedsReconciliation(
             owner.checkpoint,
@@ -688,7 +742,9 @@ final class ExperimentalEnrolledWalletSession {
           throw ExperimentalEnrolledPreferenceCleanupRequired._(this);
         try {
           await owner.close();
-          _preference = null; _preferenceHint = null; _preferencePorts = null;
+          _preference = null;
+          _preferenceHint = null;
+          _preferencePorts = null;
         } catch (_) {
           throw ExperimentalEnrolledPreferenceCleanupRequired._(this);
         }
@@ -708,13 +764,16 @@ final class ExperimentalEnrolledWalletSession {
     try {
       // A lost hint CLEAR may fence ordinary selection RPCs in custody. Resolve
       // only its actual metadata effect before the read-only preference check.
-      if (_preferenceHint != null) await _preferencePorts?.readPendingHint?.call();
+      if (_preferenceHint != null)
+        await _preferencePorts?.readPendingHint?.call();
       final result = await owner.reconcile();
       final hint = _preferenceHint;
-      if (hint != null) await _clearKnownPendingHint(hint,_preferencePorts!);
+      if (hint != null) await _clearKnownPendingHint(hint, _preferencePorts!);
       await owner.close();
       _lastPreferenceCheckpoint = owner.checkpoint;
-      _preference = null; _preferenceHint = null; _preferencePorts = null;
+      _preference = null;
+      _preferenceHint = null;
+      _preferencePorts = null;
       if (_closed)
         throw ExperimentalWalletPreferenceNeedsReconciliation(owner.checkpoint);
       _check();
@@ -2657,7 +2716,10 @@ final class ExperimentalEnrolledWalletSession {
         await _preferencePorts?.closeMetadataCallbacks();
       } catch (error, stack) {
         _closing = null;
-        completed.completeError(ExperimentalEnrolledPreferenceCleanupRequired._(this),stack);
+        completed.completeError(
+          ExperimentalEnrolledPreferenceCleanupRequired._(this),
+          stack,
+        );
         return;
       }
       final preference = _preference;

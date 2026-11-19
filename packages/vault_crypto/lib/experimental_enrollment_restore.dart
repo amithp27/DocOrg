@@ -52,8 +52,11 @@ Future<String> restoreExperimentalDeviceEnrollment({
 
   void revoke() {
     active = false;
-    try { beforeEnrollmentPublication?.revoke(); }
-    catch (error) { cancelError ??= error; }
+    try {
+      beforeEnrollmentPublication?.revoke();
+    } catch (error) {
+      cancelError ??= error;
+    }
     pendingTransfer?.fillRange(0, pendingTransfer!.length, 0);
     try {
       child?.call();
@@ -129,7 +132,10 @@ Future<String> restoreExperimentalDeviceEnrollment({
     if (candidate == null) throw StateError('Missing restored enrollment');
     final hook = beforeEnrollmentPublication;
     if (hook != null) {
-      await hook.beforePublication(Uint8List.fromList(candidate),Uint8List.fromList(verifiedHead));
+      await hook.beforePublication(
+        Uint8List.fromList(candidate),
+        Uint8List.fromList(verifiedHead),
+      );
       check();
       await hook.close();
       check();
