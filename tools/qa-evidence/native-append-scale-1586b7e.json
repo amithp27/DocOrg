@@ -1,0 +1,53 @@
+{
+  "base": "1586b7e",
+  "branch": "qa/native-append-scale-1586b7e",
+  "status": "NOT_RUN",
+  "objective": "Actual10000sequential publicEnrolledSession.importDocument calls over nativeJavaCoordinator/fsync,withTESTrootcustody/appendlease shim",
+  "sources_owned": [
+    "packages/vault_crypto/test/experimental_paged_native_append_test.dart",
+    "tools/check_native_append_scale.py"
+  ],
+  "workload": {
+    "imports": 10000,
+    "payload": "deterministicdistinct4KiB-ish mixed64/4096/65536 bytes",
+    "concurrency": 1,
+    "warmup": "none excluded",
+    "cold": "firstimportafterfreshJVM/session;OScacheuncontrolled",
+    "steady": "remaining9999imports",
+    "repetitions": 1,
+    "baseline": "emptygeneratedhead2;no comparativebaseline/speedup claim"
+  },
+  "criteria": {
+    "C1": "publicsessionunlockenableAppendtrue and eachimportobservedleaseadmission",
+    "C2": "10000serialimports,rawperimportlatency/heads/IDs/plaintextSHA/logicalIOcounters",
+    "C3": "128/129/1000/4096/10000milestonesSessionmetadatacount/uniqueIDs/search",
+    "C4": "actualsessionclose/nativeJVMreopen;10000finaldocuments/10001retainedhistorysnapshots/fullclosureunder128keyreaderbudget",
+    "C5": "allinstalledciphertextSHA/baselineimmutablefiles/initialheadreceiptpreserved",
+    "C6": "128selectedplaintextSHAagainstindependentgenerationmanifest",
+    "C7": "allimportsp95<=250ms;importloop<800s;wholegate900s/test850s;artifact<=1GiB/hostavailable>2GiB"
+  },
+  "evidence": "Root-runhelperfreshfolder:imports.jsonl,progress.json,rawtimingresult/manifest files,resourceRSSsamples/time-l,JVMstderr/sourcehashesbeforeafter/processgroupcloseout",
+  "coverage": {
+    "unit": "NOT_APPLICABLE:newnativeintegrationtest",
+    "UI": "NOT_APPLICABLE:Controller/widgetsnotinboundary",
+    "UX": "NOT_APPLICABLE:nouserjourneychanges",
+    "functional": "APPLICABLE:publicimport/headpublication/integrity",
+    "feature": "APPLICABLE:coreenrollednativebytes;app/indexadmissionNOT_RUN",
+    "stress": "NOT_APPLICABLE:nofault/overload/soakthisslice",
+    "performance": "APPLICABLE:predeclaredlatency/completionbudgets/rawcoldandsteadysamples/throughput/resources",
+    "interop": "APPLICABLE:Dartpublicsessioncrypto/nativeJavaCoordinatorfilesystem",
+    "scale": "APPLICABLE:10000actualsequentialimportswithcapacitymilestones"
+  },
+  "limitations": [
+    "TESTMemoryPortrootcustody;notKeystore/authentication",
+    "TESTlease shim;notproductionnativeappendadmission/immutableOSlease",
+    "noController/UI/index/fullappacceptance",
+    "oneworkloadrun;notstatisticalspeedup/phonepromise",
+    "selected128plaintextSHAdoesnotestablishall10000plaintextSHA",
+    "fullhistoryverificationmayexceeddeclareddeadline;reportFAIL/partialresultswithoutlooseninglimits"
+  ],
+  "checks": "Dartformatterparse/PythonAST/gitdiffcheck only; noanalyzer/compiler/runtimeexecution",
+  "next_owner": "Rootreview/integrateandrunPRIMARY python3 tools/resource_job.py -- python3 tools/check_native_append_scale.py",
+  "owned_resources": "none",
+  "learning_candidate": "none"
+}
