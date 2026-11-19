@@ -37,6 +37,8 @@ import 'experimental_paged_manifest.dart';
 import 'experimental_paged_manifest_cipher.dart'
     show ExperimentalPagedOpeningCleanupRequired;
 import 'experimental_persistent_index_session.dart';
+import 'experimental_wallet_adoption.dart';
+import 'experimental_wallet_selection.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -104,6 +106,42 @@ final class _OriginalReadSource implements ExperimentalCiphertextSource {
   Stream<Uint8List> readObject(Uint8List id) => read(id);
 }
 
+/// Trusted platform bundle. Constructor/factory perform no IO. The factory
+/// borrows opaque ciphertext capabilities only, never R0 or content keys. Ownership
+/// of the fresh target transfers after session preflight, before factory invocation.
+final class ExperimentalEnrolledAdoptionPorts {
+  ExperimentalEnrolledAdoptionPorts({required this.freshTargetPort,required this.prepareMigration,
+    required this.readSelection,required this.readGuard,required this.readTargetState,
+    required this.reconcileExpectedEnrollment,required this.publishSelection,
+    this.closeMetadataCallbacks,this.controlTimeout=const Duration(seconds:6),this.now});
+  final ExperimentalEnrollmentRootPort freshTargetPort;
+  final ExperimentalAdoptionMigrationPorts Function(ExperimentalSyntheticCiphertextStore source,
+      ExperimentalEnrollmentRootPort freshTarget) prepareMigration;
+  final Future<Uint8List?> Function() readSelection;
+  final Future<ExperimentalAdoptionRawState> Function(ExperimentalWalletSelectionGuard) readGuard;
+  final Future<ExperimentalAdoptionRawState> Function(String) readTargetState;
+  final Future<bool> Function(Uint8List) reconcileExpectedEnrollment;
+  final Future<void> Function(Uint8List?,Uint8List) publishSelection;
+  final Future<void> Function()? closeMetadataCallbacks;
+  final Duration controlTimeout;
+  final DateTime Function()? now;
+}
+final class _AdoptionSourceBinding {
+  _AdoptionSourceBinding(Uint8List record,Uint8List locator,Uint8List store)
+      : record=Uint8List.fromList(record),locator=Uint8List.fromList(locator),store=Uint8List.fromList(store);
+  final Uint8List record,locator,store;
+}
+/// Cleanup-only retry handle. Checkpoint and cause type are public; neither the
+/// private adoption owner nor the session's root/ciphertext capabilities escape.
+final class ExperimentalEnrolledAdoptionCleanupRequired implements Exception {
+  ExperimentalEnrolledAdoptionCleanupRequired._(this._session,this.causeType);
+  final ExperimentalEnrolledWalletSession _session;
+  final String causeType;
+  ExperimentalAdoptionCheckpoint? get checkpoint=>_session.adoptionCheckpoint;
+  Future<void> retryClose()=>_session.close();
+  @override String toString()=>'Enrolled adoption cleanup remains owned; retry close';
+}
+
 final class ExperimentalEnrolledWalletSession {
   ExperimentalEnrolledWalletSession._(
     this._sodium,
@@ -114,11 +152,13 @@ final class ExperimentalEnrolledWalletSession {
     this._register,
     this._onLocked,
     this._enableAppend,
+    this._adoptionSource,
   ) : _root = root {
     _keyCleanup = ExperimentalSessionCleanup(
       disposeRoot: () {
         // Persistent borrowed page sessions must join before root release, including
         // failed-close retries. Operation children never own this persistent pair.
+        _requireAdoptionJoined();
         _closeAppend();
         root.dispose();
       },
@@ -213,6 +253,115 @@ final class ExperimentalEnrolledWalletSession {
     }
   }
 
+  final _AdoptionSourceBinding _adoptionSource;
+  ExperimentalWalletAdoption? _adoption;
+  ExperimentalAdoptionCheckpoint? _lastAdoptionCheckpoint;
+  ExperimentalAdoptionMigrationPorts? _unstartedAdoptionMigration;
+  ExperimentalEnrollmentRootPort? _unstartedAdoptionTarget;
+  Future<void> Function()? _unstartedMetadataClose;
+  bool _unstartedTargetCancelled=false;
+  bool _adoptionBarrier=false,_adoptionFinalizing=false;
+  int _sessionEpoch=0;
+  Completer<void>? _adoptionPrepared;
+  Future<void>? _adoptionSourceClosing;
+  ExperimentalAdoptionCheckpoint? get adoptionCheckpoint=>_adoption?.checkpoint??_lastAdoptionCheckpoint;
+  void _requireAdoptionJoined() {
+    if(_adoptionBarrier || (_adoption!=null && !_adoption!.isReleased))
+      throw StateError('Adoption must join before root disposal');
+  }
+  Future<void> _closeAdoptionSource() {
+    if(_storeReleased)return Future.value();
+    final pending=_adoptionSourceClosing;if(pending!=null)return pending;
+    final completed=Completer<void>();_adoptionSourceClosing=completed.future;
+    // Verified publication is complete at normal cleanup. Native revocation
+    // caused by our own source/target close now locks the old UI but must not
+    // abort that already-published owner's ordered finalization.
+    _adoptionFinalizing=_adoption?.phase==ExperimentalAdoptionPhase.cleanup;
+    ()async{try{await _store.close();_storeReleased=true;completed.complete();}
+      catch(error,stack){completed.completeError(error,stack);}
+      finally{_adoptionSourceClosing=null;}}();return completed.future;
+  }
+  Future<void> _joinAdoption() async {
+    final prepared=_adoptionPrepared;
+    if(prepared!=null)await prepared.future;
+    final owner=_adoption;
+    if(owner!=null) {
+      owner.revoke();await owner.cancel();
+      if(!owner.isReleased)throw StateError('Adoption IO still owned');
+      _lastAdoptionCheckpoint=owner.checkpoint;_adoption=null;
+    }
+    final migration=_unstartedAdoptionMigration;
+    if(migration!=null){migration.revoke();await migration.cancel();await migration.close();_unstartedAdoptionMigration=null;}
+    final target=_unstartedAdoptionTarget;
+    if(target!=null) {
+      await _closeAdoptionSource();
+      await _unstartedMetadataClose?.call();_unstartedMetadataClose=null;
+      if(!_unstartedTargetCancelled){await target.cancel();_unstartedTargetCancelled=true;}
+      await target.close();_unstartedAdoptionTarget=null;
+    }
+    _adoptionPrepared=null;
+  }
+
+  /// Full legacy enrollment adoption, privately lending the authenticated R0 and
+  /// source bindings. Returns only public routing facts after joined cleanup.
+  /// Hardware auth/full migration have no short total timeout. Other session work
+  /// is excluded, and this old session ends on every transferred adoption attempt.
+  Future<ExperimentalWalletAdoptionResult> adoptLegacyToPaged({
+    required Uint8List reviewedHead,required ExperimentalEnrolledAdoptionPorts ports,
+  }) async {
+    if(reviewedHead.length!=129 || reviewedHead[4]!=1)throw ArgumentError('Reviewed legacy head required');
+    final expected=Uint8List.fromList(reviewedHead);
+    _check();if(isBusy || _adoptionBarrier || _adoption!=null)throw StateError('Another wallet operation is active');
+    if(identical(ports.freshTargetPort,_port) || ports.freshTargetPort.enrollmentId!=null || ports.freshTargetPort.storeId!=null)
+      throw ArgumentError('Distinct unreserved adoption target required');
+    _busy=true;_adoptionBarrier=true;_adoptionFinalizing=false;final epoch=++_sessionEpoch;
+    final prepared=Completer<void>();_adoptionPrepared=prepared;
+    void check() {_check();if(epoch!=_sessionEpoch)throw StateError('Adoption session epoch changed');}
+    try {
+      _closeAppend();
+      for(final view in _views.toList())await view.close();
+      for(final candidate in _recoveryCandidates.toList()){candidate.dispose();_recoveryCandidates.remove(candidate);_preparedRecovery.remove(candidate);}
+      await closePersistentIndex();check();
+      final current=await _store.readHead();check();
+      if(current==null || !_sodium.memcmp(current,expected))throw StateError('Wallet changed before adoption');
+      // Exact target and pair ownership are saved before their first async IO,
+      // including the constructor/factory-failure cleanup path.
+      _unstartedAdoptionTarget=ports.freshTargetPort;_unstartedTargetCancelled=false;
+      _unstartedMetadataClose=ports.closeMetadataCallbacks;
+      final migration=ports.prepareMigration(_store,ports.freshTargetPort);
+      if(!identical(migration.sourceStore,_store) || !identical(migration.targetRootPort,ports.freshTargetPort))
+        throw StateError('Migration factory returned foreign bindings');
+      _unstartedAdoptionMigration=migration;
+      final owner=ExperimentalWalletAdoption(sodium:_sodium,sourceRoot:_root,sourcePort:_port,sourceStore:_store,
+          sourceEnrollment:_adoptionSource.record,vaultId:_vault,sourceStoreId:_adoptionSource.store,
+          sourceLocator:_adoptionSource.locator,reviewedLegacyHead:expected,freshTargetPort:ports.freshTargetPort,
+          migration:migration,readSelection:ports.readSelection,readGuard:ports.readGuard,
+          readTargetState:ports.readTargetState,reconcileExpectedEnrollment:ports.reconcileExpectedEnrollment,
+          publishSelection:ports.publishSelection,closeSourceStore:_closeAdoptionSource,checkCurrent:check,
+          nextObjectId:()=>_sodium.randombytes.buf(16),controlTimeout:ports.controlTimeout,now:ports.now,
+          closeMetadataCallbacks:ports.closeMetadataCallbacks);
+      _adoption=owner;_unstartedAdoptionMigration=null;_unstartedAdoptionTarget=null;_unstartedMetadataClose=null;
+      prepared.complete();
+      final result=await owner.run(registerOwner:(registered){
+        if(!identical(registered,_adoption))throw StateError('Foreign adoption registration');
+      });
+      if(!owner.isReleased || (epoch!=_sessionEpoch && !_adoptionFinalizing))throw StateError('Adoption completion revoked');
+      _lastAdoptionCheckpoint=owner.checkpoint;_adoption=null;
+      _adoptionFinalizing=false;_revoke();await close();return result;
+    } catch(error,stack) {
+      if(!prepared.isCompleted)prepared.complete();
+      _lastAdoptionCheckpoint=_adoption?.checkpoint??_lastAdoptionCheckpoint;
+      _revoke();
+      try{await close();}catch(_){throw ExperimentalEnrolledAdoptionCleanupRequired._(this,error.runtimeType.toString());}
+      // Keep the orchestrator private even when it reports retained cleanup.
+      if(error is ExperimentalAdoptionCleanupRequired)
+        throw ExperimentalEnrolledAdoptionCleanupRequired._(this,error.runtimeType.toString());
+      Error.throwWithStackTrace(error,stack);
+    } finally {
+      if(!prepared.isCompleted)prepared.complete();_busy=false;
+    }
+  }
+
   ExperimentalPersistentIndexSession? _persistentIndex;
   ExperimentalArchiveExport? _archive;
   ExperimentalOriginalDocumentCopy? _originalCopy;
@@ -238,6 +387,11 @@ final class ExperimentalEnrolledWalletSession {
   void _revoke() {
     if (_closed) return;
     _closed = true;
+    if(!_adoptionFinalizing){
+      _sessionEpoch++;
+      try{_adoption?.revoke();_unstartedAdoptionMigration?.revoke();}
+      catch(error,trace){_revocationError??=error;_revocationTrace??=trace;}
+    }
     try {
       _closeAppend();
     } catch (error, trace) {
@@ -261,7 +415,7 @@ final class ExperimentalEnrolledWalletSession {
         _revocationTrace ??= trace;
       }
     }
-    try {
+    if(!_adoptionBarrier)try {
       _keyCleanup.revoke();
     } catch (error, trace) {
       _revocationError = error;
@@ -349,7 +503,8 @@ final class ExperimentalEnrolledWalletSession {
   ) async {
     // This derives a separate key and performs no authoritative store IO.
     // Keep background cache opening independent from the source operation lock.
-    _check();
+    void checkIndex(){_check();if(_adoptionBarrier)throw StateError('Adoption owns session');}
+    checkIndex();
     if (_persistentIndex != null)
       throw StateError('Previous index still owned');
     try {
@@ -360,9 +515,9 @@ final class ExperimentalEnrolledWalletSession {
         registerOwner: (owner) {
           _persistentIndex = owner;
         },
-        checkCurrent: _check,
+        checkCurrent: checkIndex,
       );
-      _check();
+      checkIndex();
     } catch (_) {
       if (_persistentIndex?.isReleased == true) _persistentIndex = null;
       rethrow;
@@ -496,6 +651,7 @@ final class ExperimentalEnrolledWalletSession {
         expectedStoreId: expectedStore,
       );
       check();
+      final adoptionSource=_AdoptionSourceBinding(encoded,boot.enrollmentId,expectedStore);
       final openedStore = await port.openStore(create: false);
       store = openedStore;
       check();
@@ -508,6 +664,7 @@ final class ExperimentalEnrolledWalletSession {
         registerKeyRevocation,
         onLocked,
         enableAppend,
+        adoptionSource,
       );
       session = created;
       root = null;
@@ -1694,7 +1851,10 @@ final class ExperimentalEnrolledWalletSession {
       StackTrace? trace = _revocationTrace;
       _revocationError = null;
       _revocationTrace = null;
-      try {
+      if(_adoptionBarrier || _adoption!=null || _unstartedAdoptionTarget!=null)try {
+        await _joinAdoption();
+      }catch(error,stack){_closing=null;completed.completeError(error,stack);return;}
+      if(!_adoptionBarrier)try {
         _keyCleanup.revoke();
       } catch (error, stack) {
         failure ??= error;
@@ -1717,6 +1877,9 @@ final class ExperimentalEnrolledWalletSession {
           failure ??= error;
           trace ??= stack;
         }
+      }
+      if(_adoptionBarrier && _views.isNotEmpty){
+        _closing=null;completed.completeError(failure??StateError('Adoption view cleanup still owned'),trace);return;
       }
       final original = _originalCopy;
       if (original != null) {
@@ -1765,6 +1928,10 @@ final class ExperimentalEnrolledWalletSession {
         _closing = null;
         completed.completeError(error, stack);
         return;
+      }
+      if(_adoptionBarrier) {
+        _adoptionBarrier=false;_adoptionFinalizing=false;
+        try{_keyCleanup.revoke();}catch(error,stack){failure??=error;trace??=stack;}
       }
       if (!_storeReleased) {
         try {
