@@ -84,3 +84,26 @@ Product/engineering/UX/UI decision: preserve existing local-wallet journeys and 
 Concrete pending native seams: CatalogBridgeProbeActivity exposes ordinary ciphertext operations, not preservation enumeration/targets; Android root custody has immutable initial enrollment publication, not existing-store adoption. Add explicit adapters rather than using file paths or replacing enrollment bytes. The host migration worker demonstrates native primitives, not Android channel admission.
 
 Scale gates remain: eager paged opening currently retains up to4096keys, whole metadata remains bounded by existing codecs and history defaults128. Persistent query paging/lazy asset-key ownership and localized non-name mutations must precede capacity admission; do not increase the128-document active guard merely because a129-file component test passes.
+
+## Streaming complete verification — 19 November
+
+Product/engineering/UX/UI assessment: keep user journeys and inputs unchanged; remove
+eager key pressure internally, retain full original/history validation and existing
+progress/cancellation. This improves capacity without asking users to understand keys
+or giving search caches authority. No active document/history guard increase yet.
+
+Implement a distinct complete-traversal proof. A required nullable published-source
+anchor means exact current head or exact empty destination, never skip comparison.
+Private ancestor/candidate directories share that anchor; public selected readers stay
+strictly bound to their own published head. Authenticate each leaf and every payload
+in its document/key context; close its keys before the next leaf. Keep per-snapshot
+collision sets separate from a global historical role ledger, including retired doc
+and snapshot IDs. Repeated objects must retain identical kind/length/digest. Preserve
+mixed legacy closure, recovery registration/header continuity, household/trip/reminder
+references, record counts and range/order checks. No partial proof on cancellation,
+resource exhaustion or failed disposal. Proof binds exact live session/source/head,
+authenticated parent and anchor; it remains separate from View and projection receipts.
+Append publication must match parent and source anchor to expected head; isolated
+restore remains a separate admission. Uncertain CAS/readback retains reconciliation
+ownership. This removes a key-memory ceiling, not history cost or compaction.
+Architecture check completed read-only; implementation and acceptance gates ongoing.

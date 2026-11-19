@@ -1888,3 +1888,34 @@ Evidence `.local/worktrees/s24-workflow-qa-20261117/.local/verification/index-se
 Fresh arm64 source build `index-android-20261119T021923Z` succeeded:418LTC, SQLCipher,
 owned sodium entropy,11exports,16KiB LOAD alignment. Separate build-only candidate;
 Android runtime/app integration NOT_RUN. Runners terminal, no emulator/phone touched.
+
+### 19 November — complete traversal with bounded record-key ownership
+
+New distinct full traversal validates every payload occurrence in its document/key
+context, metadata links, per-snapshot uniqueness and complete retained/mixed legacy
+history. One record leaf at a time; retired document/snapshot role ledger preserved.
+Private ancestor/candidate anchor separates snapshot head from required nullable
+published source head; public selected reads remain strict. New append/isolated-restore
+publication checks exact source/session/anchor/parent and retains uncertain CAS/readback.
+Architect approved bounded design; scoped reviewer P2 external cancellation per payload
+was fixed using verifier extraCheck at every boundary, with first-of-three-chunks test.
+
+Final root gate `paged-traversal-20261119T023244Z`: analyzer,51VM/51Chrome PASS, complete
+10000-original authentication under128-key budget, eager closure differential, mixed
+legacy4snapshots and historical-only originals, failed-disposal retry ownership,
+retired identity collisions, cancellation, resource exhaustion and publication checks.
+Earlier analyzer corrections and missing sodium.js browser fixture failure are retained
+in prior gate folders; stopped only the observed owned Dart runner90200, then verified
+runner/wrapper terminal. No app guard increase/native adoption/full acceptance claim.
+Independent targeted source/QA gates assigned. Unwired lazy single-leaf mutation is
+next; new file is not included in the passed traversal gate.
+
+Streaming traversal independent QA completed on frozen copied source:8selectedVM and
+5selectedChrome PASS/0skip,323copiedinputs and192overlapping rootgate inputs stable.
+Covers10k all-original verification, per-chunk cancellation, retired roles, cleanup,
+append/restore source/parent/uncertainty and mixedlegacy closure. Two runtime-setup-only
+failures retained; final VM uses captured existing sodium preload hash, not a new build.
+Scoped publication review confirms priorP2 resolved/no remaining finding in that scope.
+Lazy mutation independent allocator review found missing incoming IDs; fixed shared
+role reservation for new doc/payload/recovery envelopes before allocation. Focused
+mutation gate running; no app routing or capacity guard change yet.

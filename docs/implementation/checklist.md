@@ -502,3 +502,6 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 - [x] Source: latest user refinement replaces endpoint calendars with one start→end/highlighted-range calendar; optional whole range/Cancel/clear preserve other trip data.
 - [ ] Corrected focused checks, range-calendar click/cancel/revoke/large-text tests and39responsive captures; full UI regression for shared theme, then preview refresh. First run63PASS/5selectorFAIL predates latest range source; corrections/new range areNOT_RUN due memory guard.
 - [ ] Android compile remains queued by user; no APK/phone changes. Current localhost is stillc515342. [Source changes and evidence](ui-consistency-2026-11-15.md).
+
+- [x]19Nov component: complete streaming original/history proof and distinct append/restore publication;51VM/51Chrome root gate,10k originals within128 record keys. Independent gates in progress; no app capacity admission.
+- [ ]Wire lazy single-leaf mutation/import/metadata and persistent native app search; native enrollment adoption and safe history compaction remain open.

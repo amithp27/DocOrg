@@ -32,6 +32,7 @@ final class PagedFixture {
     bool wideNames = false,
     DateTime Function(int)? createdAtUtcFor,
     Uint8List Function(int)? plaintextFor,
+    Stream<Uint8List> Function(int)? plaintextStreamFor,
   }) async {
     final docs = <ExperimentalCatalogDocument>[];
     for (var i = 0; i < count; i++) {
@@ -46,9 +47,12 @@ final class PagedFixture {
           documentId: pagedId(1000 + i),
           payloadId: pagedId(100000 + i),
         ),
-        plaintext: Stream.value(
-          plaintextFor?.call(i) ?? Uint8List.fromList([i % 256, (i + 1) % 256]),
-        ),
+        plaintext:
+            plaintextStreamFor?.call(i) ??
+            Stream.value(
+              plaintextFor?.call(i) ??
+                  Uint8List.fromList([i % 256, (i + 1) % 256]),
+            ),
         checkActive: () {},
       )) {
         bytes.add(chunk);

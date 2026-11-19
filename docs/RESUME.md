@@ -31,22 +31,22 @@ project-specific work is authorized, no managed writer/SDK was launched.
   found strict UTF-8 and worker result-revocation gaps. Fixes and adversarial regression
   additions are in progress; rerun result not yet recorded here.
 
-## Uncommitted work and exact next action
+## Active source and exact next action
 
-Preserve README/checklist/log, lazy-directory/session and historical fixture/test
-changes. Preserve new index Java/JNI/proof/builder files. Android worker service is
-not manifest-wired or runtime admitted. The home More action changed to the existing
-DocSafeIconAction after its previous gate; needs targeted widget/analyzer rerun.
+HEAD1450284 includes validated selected View, JNI/worker seam and arm64 build helper.
+Dirty complete traversal/publication/directory changes and tests pass root gate
+`paged-traversal-20261119T023244Z`: analyzer51VM/51Chrome, including full10000-original
+verification under128 key budget, mixed legacy, retired roles and failed cleanup.
+Scoped reviewer/independent QA are assigned for these new authority boundaries.
+Do not modify frozen traversal/publication files until their input hashes are captured.
 
-JNI regression90578 and SDK36/ownership5786 are terminal PASS; both findings resolved
-and independent copied-source QA passed. Arm64 build21234 is terminal success, no
-runtime admission. Next: integrate
-native bridge, derived index key, source-bound async controller paging and Android lib.
-Commit independently validated slices separately from unadmitted service source.
-Then complete streaming mutation/history verification, native enrollment adoption,
-history-preserving compaction and integrated recovery/acceptance matrix. Do not merely
-raise 128-record/history guards. Full snapshots/proofs remain publication authority;
-SQL rows and selected View proofs cannot authorize publication/restore.
+Untracked `experimental_paged_directory_mutation.dart` is an UNWIRED path-copy
+candidate. Exact next action: collect QA source-copy-ready, add its Dart part and
+single-leaf insertion/edit/delete/metadata tests; then analyze/test/review. It must
+consume full baseline identity roles and full candidate verification before publication.
+Do not raise app128/history guards or treat cache rows/selected View as authority.
+Then integrate source-bound native index adapter and migration/adoption, history
+compaction and recovery/acceptance. Full completion is not claimed.
 
 ## Architecture constraints
 

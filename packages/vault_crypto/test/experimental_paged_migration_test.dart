@@ -611,4 +611,75 @@ void main() {
       expect(target.inner.head, isNull);
     },
   );
+  test(
+    'streaming full proof agrees across migrated legacy and deleted originals',
+    () async {
+      await prepare();
+      final migrated = await migrate(), s = session();
+      final complete = await s.verifyTraversal(
+        head: migrated.head,
+        publishedHead: migrated.head,
+        source: target,
+        checkCurrent: () {},
+        legacyRootKey: fixture.root,
+      );
+      expect(complete.historySnapshots, 4);
+      expect(complete.recordCount, 2);
+      expect(
+        complete.objects.where(
+          (o) => o.kind == ExperimentalPagedClosureKind.legacyCatalog,
+        ),
+        hasLength(3),
+      );
+      expect(
+        complete.objects.where(
+          (o) => o.kind == ExperimentalPagedClosureKind.payload,
+        ),
+        hasLength(3),
+      );
+      expect(complete.identityRoles[pagedHex(pagedId(1000))], 'document');
+      final opened = await s.openSnapshot(head: migrated.head, source: target);
+      try {
+        final eager = await s.verifySnapshot(
+          opened,
+          legacyRootKey: fixture.root,
+        );
+        expect(
+          {
+            for (final o in complete.objects)
+              pagedHex(o.objectId): [
+                o.kind,
+                o.ciphertextBytes,
+                pagedHex(o.digest),
+              ],
+          },
+          {
+            for (final o in eager.objects)
+              pagedHex(o.objectId): [
+                o.kind,
+                o.ciphertextBytes,
+                pagedHex(o.digest),
+              ],
+          },
+        );
+      } finally {
+        opened.close();
+      }
+      target.inner.objects.remove(pagedHex(pagedId(100000)));
+      await expectLater(
+        s.verifyTraversal(
+          head: migrated.head,
+          publishedHead: migrated.head,
+          source: target,
+          checkCurrent: () {},
+          legacyRootKey: fixture.root,
+        ),
+        throwsStateError,
+      );
+      expect(
+        source.inner.objects.containsKey(pagedHex(pagedId(100000))),
+        isTrue,
+      );
+    },
+  );
 }

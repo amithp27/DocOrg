@@ -36,17 +36,21 @@ final class ExperimentalPagedReadDirectory {
     this._session,
     this._source,
     this._head,
+    this._publishedHead,
     this._root,
     this._pages,
     this._reserved,
+    this._objects,
     this._checkCurrent,
   );
   final ExperimentalPagedWalletSession _session;
   final ExperimentalCiphertextSource _source;
   final Uint8List _head;
+  final Uint8List? _publishedHead;
   final ExperimentalPagedManifest _root;
   final List<ExperimentalPagedReference> _pages;
   final Set<String> _reserved;
+  final List<ExperimentalPagedClosureObject> _objects;
   final void Function() _checkCurrent;
   ExperimentalOpenedPagedRecords? _lease;
   bool _closed = false, _busy = false;
@@ -77,9 +81,11 @@ final class ExperimentalPagedReadDirectory {
     _check();
     final actual = await _source.readHead();
     _check();
-    if (actual == null ||
-        actual.length != _head.length ||
-        !_session._sodium.memcmp(actual, _head)) {
+    final expected = _publishedHead;
+    if ((actual == null) != (expected == null) ||
+        (actual != null &&
+            (actual.length != expected!.length ||
+                !_session._sodium.memcmp(actual, expected)))) {
       throw StateError('Read directory head changed');
     }
   }
@@ -299,8 +305,27 @@ extension ExperimentalPagedDirectoryOperations
     required Uint8List head,
     required ExperimentalCiphertextSource source,
     required void Function() checkCurrent,
+  }) => _openReadDirectory(
+    head: head,
+    source: source,
+    checkCurrent: checkCurrent,
+    publishedHead: head,
+  );
+
+  // Ancestor/candidate verification only. Public read selection stays bound to
+  // its published head. A different anchor never grants selected-view authority.
+  Future<ExperimentalPagedReadDirectory> _openReadDirectory({
+    required Uint8List head,
+    required Uint8List? publishedHead,
+    required ExperimentalCiphertextSource source,
+    required void Function() checkCurrent,
   }) async {
     _checkActive();
+    final anchor = publishedHead == null
+        ? null
+        : Uint8List.fromList(publishedHead);
+    if (anchor != null && anchor.length != 129)
+      throw ArgumentError('Directory source anchor bounds');
     final frozen = Uint8List.fromList(head), authenticated = openHead(head);
     void check() {
       _checkActive();
@@ -324,9 +349,27 @@ extension ExperimentalPagedDirectoryOperations
       _hex(authenticated.objectId),
       _hex(authenticated.snapshotId),
     };
+    final objects = <ExperimentalPagedClosureObject>[
+      ExperimentalPagedClosureObject._(
+        ExperimentalPagedClosureKind.root,
+        authenticated.objectId,
+        authenticated.ciphertextBytes,
+        authenticated.digest,
+      ),
+    ];
     void reserve(ExperimentalPagedReference ref) {
       if (!reserved.add(_hex(ref.objectId)))
         throw const FormatException('Duplicate directory object');
+      objects.add(
+        ExperimentalPagedClosureObject._(
+          ExperimentalPagedClosureKind.values.singleWhere(
+            (kind) => kind.wire == ref.kind.wire,
+          ),
+          ref.objectId,
+          ref.ciphertextBytes,
+          ref.digest,
+        ),
+      );
     }
 
     for (final ref in root.references) reserve(ref);
@@ -360,9 +403,11 @@ extension ExperimentalPagedDirectoryOperations
       this,
       source,
       frozen,
+      anchor,
       root,
       List.unmodifiable(pages),
       Set.unmodifiable(reserved),
+      List.unmodifiable(objects),
       checkCurrent,
     );
     await result._requireHead();
