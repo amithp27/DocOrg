@@ -33,6 +33,24 @@ abstract interface class ExperimentalSyntheticCiphertextStore
   Future<void> close();
 }
 
+/// Optional adapter-owned continuous immutable namespace lease. Possession alone
+/// grants no root authority; checkCurrent MUST synchronously revoke on lifecycle
+/// loss, namespace replacement, cancel, close or token invalidation.
+abstract interface class ExperimentalAppendLease {
+  void checkCurrent();
+}
+
+/// Only trusted adapters which continuously exclude mutation/replacement of
+/// installed bytes may implement this. Async admission verifies the exact native
+/// token/liveness and expected head before and after awaited operations.
+abstract interface class ExperimentalAppendLeaseStore {
+  ExperimentalAppendLease get appendLease;
+  Future<void> requireAppendLease(
+    ExperimentalAppendLease exactLease,
+    Uint8List expectedHead,
+  );
+}
+
 /// Publication may have crossed the atomic head switch before an error or
 /// lifecycle revocation. Reopen/authenticate state; never blindly retry/delete.
 final class ExperimentalCommitOutcomeUnknown implements Exception {

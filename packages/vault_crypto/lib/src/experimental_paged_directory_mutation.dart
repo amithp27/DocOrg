@@ -19,6 +19,29 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
     bool replaceTrips = false,
     ExperimentalRecoveryRegistry? recovery,
     bool replaceRecovery = false,
+  }) => _mutateDirectory(
+    directory: directory, baseline: baseline, updatedAtUtc: updatedAtUtc,
+    nextObjectId: nextObjectId, documentId: documentId, change: change,
+    allowInsert: allowInsert, household: household, replaceHousehold: replaceHousehold,
+    trips: trips, replaceTrips: replaceTrips, recovery: recovery, replaceRecovery: replaceRecovery,
+  );
+
+  Future<ExperimentalPagedSnapshotCandidate> _mutateDirectory({
+    required ExperimentalPagedReadDirectory directory,
+    ExperimentalVerifiedPagedTraversal? baseline,
+    ExperimentalPagedAppendOwner? append,
+    required DateTime updatedAtUtc,
+    required Uint8List Function() nextObjectId,
+    Uint8List? documentId,
+    ExperimentalCatalogDocument? Function(ExperimentalCatalogDocument? current)?
+    change,
+    bool allowInsert = false,
+    ExperimentalPrivateHousehold? household,
+    bool replaceHousehold = false,
+    ExperimentalPrivateTrips? trips,
+    bool replaceTrips = false,
+    ExperimentalRecoveryRegistry? recovery,
+    bool replaceRecovery = false,
   }) async {
     final selected = documentId == null ? null : _copyCatalogId(documentId);
     void check() {
@@ -26,12 +49,13 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
       directory._check();
       if (!identical(directory._session, this))
         throw StateError('Foreign mutation directory');
-      requireTraversal(
-        baseline,
-        source: directory._source,
-        head: directory._head,
-        publishedHead: directory._head,
-      );
+      if (append != null) {
+        append._check();
+        if (!identical(append._session, this) || !identical(append._store, directory._source) ||
+            !_appendSame(append._head, directory._head)) throw StateError('Foreign append directory');
+      } else {
+        requireTraversal(baseline!, source: directory._source, head: directory._head, publishedHead: directory._head);
+      }
     }
 
     check();
@@ -41,7 +65,7 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
     check();
     // The complete baseline already authenticates these immutable current
     // values. Preserve identity so unchanged metadata references stay shared.
-    final metadata = baseline.metadata;
+    final metadata = append?._metadata ?? baseline!.metadata;
     check();
     final people = replaceHousehold || household != null
             ? household
@@ -50,11 +74,11 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
         registry = replaceRecovery || recovery != null
             ? recovery
             : metadata.recovery;
-    final roles = Map<String, String>.of(baseline.identityRoles),
-        occupied = baseline.identityRoles.keys.toSet(),
+    final roles = append == null ? Map<String, String>.of(baseline!.identityRoles) : <String, String>{},
+        occupied = append == null ? baseline!.identityRoles.keys.toSet() : _AppendOccupied(append),
         objects = <ExperimentalPagedInstallObject>[];
     void reserve(String id, String role) {
-      final old = roles[id];
+      final old = roles[id] ?? append?._roles[id];
       if (old != null && old != role)
         throw const FormatException('Mutation identity role collision');
       roles[id] = role;
@@ -244,7 +268,7 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
     await directory._requireHead();
     check();
     final created = directory._root.createdAtUtc!;
-    return _finishCandidate(
+    final candidate = _finishCandidate(
       count: count,
       refs: refs,
       created: updatedAtUtc.isBefore(created) ? created : updatedAtUtc,
@@ -252,5 +276,12 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
       next: next,
       objects: objects,
     );
+    if (append != null) {
+      _appendReceipts[candidate] = _AppendMutationReceipt(
+        append, selected!, index < 0 ? null : directory._pages[index],
+        List.unmodifiable(changed!),
+      );
+    }
+    return candidate;
   }
 }

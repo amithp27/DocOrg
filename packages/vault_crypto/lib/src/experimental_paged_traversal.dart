@@ -15,8 +15,10 @@ final class ExperimentalVerifiedPagedTraversal {
     this._metadata,
     List<ExperimentalPagedClosureObject> objects,
     Map<String, String> roles,
+    this._appendSeed,
   ) : objects = List.unmodifiable(objects),
       identityRoles = Map.unmodifiable(roles);
+  final _AppendSeed? _appendSeed;
   final ExperimentalPagedWalletSession _session;
   final ExperimentalCiphertextSource _source;
   final Uint8List _head;
@@ -78,6 +80,8 @@ extension ExperimentalPagedTraversalOperations
     int historyLimit = ExperimentalPagedManifest.maxHistorySnapshots,
     int objectLimit = 1000000,
     bool deduplicatePayloads = true,
+    // Key-free bounded seed facts only; does not grant append authority.
+    bool captureAppendFacts = false,
     SecureKey? legacyRootKey,
     // Registers only the extra borrowed-root legacy-anchor key owner. The paged
     // session remains caller-owned; checkCurrent runs at each payload boundary.
@@ -138,6 +142,8 @@ extension ExperimentalPagedTraversalOperations
       }
     }
 
+    _AppendSeed? appendSeed;
+    var appendFactBytes = 0;
     Map<String, ExperimentalRecoveryRegistration>? childRecovery;
     void recovery(List<ExperimentalRecoveryRegistration> entries) {
       final child = childRecovery;
@@ -227,12 +233,22 @@ extension ExperimentalPagedTraversalOperations
                 entry.digest,
               ),
             );
+          final latestFacts = <String, _AppendDocument>{};
+          final latestLeaves = <String, List<String>>{};
           var records = 0;
           Uint8List? previous;
           for (var page = 0; page < directory.pageCount; page++) {
             await directory.withRecordPage(page, (opened) async {
               for (final doc in opened.documents) {
                 final id = _hex(doc._id);
+                if (count == 1 && captureAppendFacts) {
+                  final fact = _AppendDocument.from(doc);
+                  appendFactBytes += fact.signature.length;
+                  if (appendFactBytes > ExperimentalPagedAppendOwner.maxFactBytes)
+                    throw const FormatException('Append key-free fact budget');
+                  latestFacts[id] = fact;
+                  (latestLeaves[_hex(directory._pages[page].objectId)] ??= []).add(id);
+                }
                 if (!used.add(id) ||
                     (previous != null &&
                         _recordIdCompare(previous!, doc._id) >= 0))
@@ -325,6 +341,7 @@ extension ExperimentalPagedTraversalOperations
             latestMetadata = metadata;
             recordCount = records;
             parent = directory._root.parentHead;
+            if (captureAppendFacts) appendSeed = _AppendSeed(directory._root, directory._pages, latestFacts, latestLeaves);
           }
           final older = directory._root.parentHead;
           if (older == null) break;
@@ -373,6 +390,7 @@ extension ExperimentalPagedTraversalOperations
         latestMetadata,
         objects.values.toList(),
         roles,
+        appendSeed,
       );
     } finally {
       for (final fingerprint in verifiedPayloads.values)

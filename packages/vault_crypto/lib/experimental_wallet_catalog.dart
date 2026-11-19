@@ -5,6 +5,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
@@ -29,6 +30,8 @@ import 'experimental_paged_manifest_cipher.dart';
 import 'experimental_synthetic_store_probe.dart'
     show
         ExperimentalCiphertextSource,
+        ExperimentalAppendLease,
+        ExperimentalAppendLeaseStore,
         ExperimentalSyntheticCiphertextStore,
         ExperimentalCommitOutcomeUnknown;
 
@@ -38,6 +41,7 @@ part 'src/experimental_paged_records.dart';
 part 'src/experimental_paged_snapshot.dart';
 part 'src/experimental_paged_read_directory.dart';
 part 'src/experimental_paged_traversal.dart';
+part 'src/experimental_paged_append.dart';
 part 'src/experimental_paged_traversal_publication.dart';
 part 'src/experimental_paged_mutation.dart';
 part 'src/experimental_paged_directory_mutation.dart';
