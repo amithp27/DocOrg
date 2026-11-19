@@ -117,7 +117,7 @@ final class ExperimentalAndroidSelectionDiscovery {
           });
       await Future.wait<void>([
         ack,
-        if (pending != null) pending,
+        ?pending,
       ], eagerError: true).timeout(_timeout);
       _needsNativeJoin = false;
     }().then(

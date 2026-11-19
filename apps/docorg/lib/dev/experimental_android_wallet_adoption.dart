@@ -168,7 +168,7 @@ final class ExperimentalAndroidAdoptionMigrationPorts
     }
     // Pair finish owns the native IO barrier, without source/root cancellation.
     return close().then((_) {
-      if (failure != null) Error.throwWithStackTrace(failure!, stack!);
+      if (failure != null) Error.throwWithStackTrace(failure, stack!);
     });
   }
 
@@ -437,7 +437,7 @@ final class ExperimentalAndroidWalletAdoptionCallbacks {
     // out. No failed close or pending local body is discarded for replacement.
     await Future.wait<void>([
       _metadata.close(),
-      ..._pending.toList(),
+      ..._pending,
     ], eagerError: true).timeout(const Duration(seconds: 6));
   }
 }

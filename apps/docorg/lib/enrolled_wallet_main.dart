@@ -178,7 +178,10 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     }
   }
 
-  void _select(String locator, {ExperimentalWalletSelectionKind? preferenceKind}) {
+  void _select(
+    String locator, {
+    ExperimentalWalletSelectionKind? preferenceKind,
+  }) {
     if (_controller != null || _discovering) return;
     if (_pagedPilot && _hintTarget != null && locator != _hintTarget) {
       setState(() {
@@ -187,31 +190,44 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       });
       return;
     }
-    final frozenSelection = _selection == null ? null : Uint8List.fromList(_selection!);
+    final frozenSelection = _selection == null
+        ? null
+        : Uint8List.fromList(_selection!);
     Uint8List? knownPreference;
     late final ExperimentalWalletController controller;
     controller = ExperimentalWalletController(
       locator: locator,
-      createSelectionGuard: _pagedPilot ? () {
-        // A completed explicit restore establishes a new trust anchor. The old
-        // journal is only a predecessor hash, never this target's unlock guard.
-        final raw = knownPreference ?? (preferenceKind == null ? frozenSelection : null);
-        return raw == null ? null : experimentalAndroidSelectionGuard(raw);
-      } : null,
-      preferencePublication: !_pagedPilot || preferenceKind == null ? null
+      createSelectionGuard: _pagedPilot
+          ? () {
+              // A completed explicit restore establishes a new trust anchor. The old
+              // journal is only a predecessor hash, never this target's unlock guard.
+              final raw =
+                  knownPreference ??
+                  (preferenceKind == null ? frozenSelection : null);
+              return raw == null
+                  ? null
+                  : experimentalAndroidSelectionGuard(raw);
+            }
+          : null,
+      preferencePublication: !_pagedPilot || preferenceKind == null
+          ? null
           : ExperimentalWalletPreferencePublication(
               kind: preferenceKind,
               createPorts: () {
                 final custody = _custody;
-                if (!mounted || custody == null || !identical(_controller, controller) ||
-                    custody.enrollmentId != locator)
+                if (!mounted ||
+                    custody == null ||
+                    !identical(_controller, controller) ||
+                    custody.enrollmentId != locator) {
                   throw StateError('Exact preference custody unavailable');
+                }
                 return experimentalAndroidPreferredWalletPorts(custody);
               },
               onPublished: (raw) {
                 knownPreference = Uint8List.fromList(raw);
-                if (!mounted || !identical(_controller, controller))
+                if (!mounted || !identical(_controller, controller)) {
                   throw StateError('Preference view replaced');
+                }
                 setState(() {
                   _selection = Uint8List.fromList(raw);
                   _hintTarget = locator;
@@ -574,8 +590,10 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     );
   }
 
-  Future<void> _openRestored(String locator, {
-    ExperimentalWalletSelectionKind preferenceKind = ExperimentalWalletSelectionKind.restore,
+  Future<void> _openRestored(
+    String locator, {
+    ExperimentalWalletSelectionKind preferenceKind =
+        ExperimentalWalletSelectionKind.restore,
   }) async {
     if (_discovering) {
       throw StateError('Wallet discovery must join before restored selection');
@@ -690,7 +708,10 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       setState(() => _discoverAfterCreationCleanup = true);
     } else if (locator != null) {
       // An explicit completed creation selects its exact published wallet.
-      await _openRestored(locator, preferenceKind: ExperimentalWalletSelectionKind.create);
+      await _openRestored(
+        locator,
+        preferenceKind: ExperimentalWalletSelectionKind.create,
+      );
     } else {
       await _discover();
     }
@@ -993,25 +1014,29 @@ final class _PreferredWalletMetadata {
   bool _closed = false;
   Future<void>? _closing;
   Future<T> _call<T>(Future<T> Function() start) {
-    if (_closed) return Future<T>.error(StateError('Preference metadata closed'));
+    if (_closed) {
+      return Future<T>.error(StateError('Preference metadata closed'));
+    }
     final settled = Completer<void>();
     _pending.add(settled.future); // Before any callback/metadata IO.
-    return Future<T>.sync(start).then((value) {
-      if (_closed) throw StateError('Preference metadata result revoked');
-      return value;
-    }).whenComplete(() {
-      _pending.remove(settled.future);
-      settled.complete();
-    });
+    return Future<T>.sync(start)
+        .then((value) {
+          if (_closed) throw StateError('Preference metadata result revoked');
+          return value;
+        })
+        .whenComplete(() {
+          _pending.remove(settled.future);
+          settled.complete();
+        });
   }
+
   Future<Uint8List?> read() => _call(() async {
     await custody.retryWalletSelectionCleanup();
     if (_closed) throw StateError('Preference metadata closed');
     return custody.readWalletSelection();
   });
-  Future<void> publish(Uint8List? before, Uint8List next) => _call(
-    () => custody.publishWalletSelection(expected: before, next: next),
-  );
+  Future<void> publish(Uint8List? before, Uint8List next) =>
+      _call(() => custody.publishWalletSelection(expected: before, next: next));
   Future<void> close() {
     _closed = true;
     final existing = _closing;
@@ -1019,14 +1044,17 @@ final class _PreferredWalletMetadata {
     final done = Completer<void>();
     _closing = done.future;
     Future.wait<void>([
-      custody.retryWalletSelectionCleanup(), ..._pending.toList(),
-    ], eagerError: true).timeout(const Duration(seconds: 6)).then(
-      (_) => done.complete(),
-      onError: (Object error, StackTrace trace) {
-        _closing = null;
-        done.completeError(error, trace);
-      },
-    );
+          custody.retryWalletSelectionCleanup(),
+          ..._pending,
+        ], eagerError: true)
+        .timeout(const Duration(seconds: 6))
+        .then(
+          (_) => done.complete(),
+          onError: (Object error, StackTrace trace) {
+            _closing = null;
+            done.completeError(error, trace);
+          },
+        );
     return done.future;
   }
 }
