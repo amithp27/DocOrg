@@ -7,10 +7,10 @@ ROOT=Path(__file__).resolve().parents[1]
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():
  mode=sys.argv[1:];
- if mode not in ([], ['--key'], ['--controller'], ['--selection']): raise SystemExit('Use --key, --controller, --selection, or no option')
- selection=mode==['--selection'];key=mode==['--key'];controller=mode==['--controller'];lease=inherited_lease_fd();folder=ROOT/'.local/verification'/(('wallet-selection-crypto-' if selection else 'index-controller-' if controller else 'index-key-' if key else 'index-protocol-')+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ'));folder.mkdir(mode=0o700)
- package=ROOT/('packages/vault_crypto' if key or controller or selection else 'packages/vault_core');files=[*package.joinpath('lib').rglob('*.dart'),*package.joinpath('test').rglob('*.dart'),Path(__file__)]
- if key or controller or selection:files+=list((ROOT/'packages/vault_core/lib').rglob('*.dart'))+list(package.joinpath('test').glob('*.html'))
+ if mode not in ([], ['--key'], ['--controller'], ['--selection'], ['--append']): raise SystemExit('Use --key, --controller, --selection, --append, or no option')
+ append=mode==['--append'];selection=mode==['--selection'];key=mode==['--key'];controller=mode==['--controller'];lease=inherited_lease_fd();folder=ROOT/'.local/verification'/(('paged-append-' if append else 'wallet-selection-crypto-' if selection else 'index-controller-' if controller else 'index-key-' if key else 'index-protocol-')+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ'));folder.mkdir(mode=0o700)
+ package=ROOT/('packages/vault_crypto' if key or controller or selection or append else 'packages/vault_core');files=[*package.joinpath('lib').rglob('*.dart'),*package.joinpath('test').rglob('*.dart'),Path(__file__)]
+ if key or controller or selection or append:files+=list((ROOT/'packages/vault_core/lib').rglob('*.dart'))+list(package.joinpath('test').glob('*.html'))
  state={'status':'RUNNING','scope':'Portable codec vectors/malformed replies on VM/Chrome; no Android admission','inputs':{str(p.relative_to(ROOT)):sha(p) for p in files},'steps':[]}
  def run(label,args):
   with (folder/(label+'.log')).open('w') as log:
@@ -25,7 +25,7 @@ def main():
   if rc:print((folder/(label+'.log')).read_text()[-3000:],flush=True);raise RuntimeError(label)
  try:
   run('analyze',[ROOT/'tools/dartw','analyze'])
-  test='test/experimental_wallet_selection_test.dart' if selection else 'test/experimental_persistent_index_controller_test.dart' if controller else 'test/experimental_persistent_index_session_test.dart' if key else 'test/experimental_persistent_index_test.dart'
+  test='test/experimental_paged_append_test.dart' if append else 'test/experimental_wallet_selection_test.dart' if selection else 'test/experimental_persistent_index_controller_test.dart' if controller else 'test/experimental_persistent_index_session_test.dart' if key else 'test/experimental_persistent_index_test.dart'
   run('vm',[ROOT/'tools/dartw','test','--concurrency=1',test]);run('chrome',[ROOT/'tools/dartw','test','--platform','chrome','--concurrency=1',test]);state['status']='PASS'
  finally:
   state['source_unchanged']=state['inputs']=={str(p.relative_to(ROOT)):sha(p) for p in files};(folder/'report.json').write_text(json.dumps(state,indent=2)+'\n');print(folder,flush=True)

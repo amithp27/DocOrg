@@ -244,10 +244,12 @@ extension ExperimentalPagedTraversalOperations
                 if (count == 1 && captureAppendFacts) {
                   final fact = _AppendDocument.from(doc);
                   appendFactBytes += fact.signature.length;
-                  if (appendFactBytes > ExperimentalPagedAppendOwner.maxFactBytes)
+                  if (appendFactBytes >
+                      ExperimentalPagedAppendOwner.maxFactBytes)
                     throw const FormatException('Append key-free fact budget');
                   latestFacts[id] = fact;
-                  (latestLeaves[_hex(directory._pages[page].objectId)] ??= []).add(id);
+                  (latestLeaves[_hex(directory._pages[page].objectId)] ??= [])
+                      .add(id);
                 }
                 if (!used.add(id) ||
                     (previous != null &&
@@ -341,7 +343,13 @@ extension ExperimentalPagedTraversalOperations
             latestMetadata = metadata;
             recordCount = records;
             parent = directory._root.parentHead;
-            if (captureAppendFacts) appendSeed = _AppendSeed(directory._root, directory._pages, latestFacts, latestLeaves);
+            if (captureAppendFacts)
+              appendSeed = _AppendSeed(
+                directory._root,
+                directory._pages,
+                latestFacts,
+                latestLeaves,
+              );
           }
           final older = directory._root.parentHead;
           if (older == null) break;

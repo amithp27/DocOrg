@@ -20,10 +20,19 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
     ExperimentalRecoveryRegistry? recovery,
     bool replaceRecovery = false,
   }) => _mutateDirectory(
-    directory: directory, baseline: baseline, updatedAtUtc: updatedAtUtc,
-    nextObjectId: nextObjectId, documentId: documentId, change: change,
-    allowInsert: allowInsert, household: household, replaceHousehold: replaceHousehold,
-    trips: trips, replaceTrips: replaceTrips, recovery: recovery, replaceRecovery: replaceRecovery,
+    directory: directory,
+    baseline: baseline,
+    updatedAtUtc: updatedAtUtc,
+    nextObjectId: nextObjectId,
+    documentId: documentId,
+    change: change,
+    allowInsert: allowInsert,
+    household: household,
+    replaceHousehold: replaceHousehold,
+    trips: trips,
+    replaceTrips: replaceTrips,
+    recovery: recovery,
+    replaceRecovery: replaceRecovery,
   );
 
   Future<ExperimentalPagedSnapshotCandidate> _mutateDirectory({
@@ -51,10 +60,17 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
         throw StateError('Foreign mutation directory');
       if (append != null) {
         append._check();
-        if (!identical(append._session, this) || !identical(append._store, directory._source) ||
-            !_appendSame(append._head, directory._head)) throw StateError('Foreign append directory');
+        if (!identical(append._session, this) ||
+            !identical(append._store, directory._source) ||
+            !_appendSame(append._appendHead, directory._head))
+          throw StateError('Foreign append directory');
       } else {
-        requireTraversal(baseline!, source: directory._source, head: directory._head, publishedHead: directory._head);
+        requireTraversal(
+          baseline!,
+          source: directory._source,
+          head: directory._head,
+          publishedHead: directory._head,
+        );
       }
     }
 
@@ -74,8 +90,12 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
         registry = replaceRecovery || recovery != null
             ? recovery
             : metadata.recovery;
-    final roles = append == null ? Map<String, String>.of(baseline!.identityRoles) : <String, String>{},
-        occupied = append == null ? baseline!.identityRoles.keys.toSet() : _AppendOccupied(append),
+    final roles = append == null
+            ? Map<String, String>.of(baseline!.identityRoles)
+            : <String, String>{},
+        occupied = append == null
+            ? baseline!.identityRoles.keys.toSet()
+            : _AppendOccupied(append),
         objects = <ExperimentalPagedInstallObject>[];
     void reserve(String id, String role) {
       final old = roles[id] ?? append?._roles[id];
@@ -278,7 +298,9 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
     );
     if (append != null) {
       _appendReceipts[candidate] = _AppendMutationReceipt(
-        append, selected!, index < 0 ? null : directory._pages[index],
+        append,
+        selected!,
+        index < 0 ? null : directory._pages[index],
         List.unmodifiable(changed!),
       );
     }
