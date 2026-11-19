@@ -20,6 +20,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def main():
+    os.umask(0o077)
     lease = inherited_lease_fd()
     # One group for compiler, Dart worker and its JVM descendants, owned by runner.
     started = time.monotonic()
@@ -34,7 +35,7 @@ def main():
     classes.mkdir()
     java = ROOT / '.toolchains/jdk-21.0.13+9/Contents/Home/bin'
     sources = sorted([*package.joinpath('lib').rglob('*.dart'), *ROOT.joinpath('packages/vault_core/lib').rglob('*.dart'),
-        package/'test/experimental_paged_native_append_test.dart', package/'test/support/paged_snapshot_fixture.dart', package/'test/support/paged_enrollment_fixture.dart', package/'test/support/enrollment_memory_port.dart', package/'test/experimental_append_import_test.dart', package/'test/experimental_paged_append_test.dart', package/'test/experimental_paged_document_import_test.dart', package/'test/experimental_verified_stream_replay_test.dart', package/'test/experimental_paged_native_longevity_test.dart',
+        package/'test/experimental_paged_native_append_test.dart', package/'test/experimental_paged_history_diagnostic_test.dart', package/'test/support/paged_snapshot_fixture.dart', package/'test/support/paged_enrollment_fixture.dart', package/'test/support/enrollment_memory_port.dart', package/'test/experimental_append_import_test.dart', package/'test/experimental_paged_append_test.dart', package/'test/experimental_paged_document_import_test.dart', package/'test/experimental_verified_stream_replay_test.dart', package/'test/experimental_paged_native_longevity_test.dart',
         package/'test/experimental_isolated_restore_host_test.dart', package/'test/experimental_paged_assets_test.dart',
         ROOT/'apps/docorg/android/app/src/debug/java/dev/docorg/docorg/storage/ExperimentalStorageCoordinator.java',
         ROOT/'tools/storage-proof/CatalogPublicationWorker.java', ROOT/'pubspec.lock', Path(__file__).resolve()])
@@ -44,6 +45,7 @@ def main():
             'baseline': 'none', 'OS_cache': 'uncontrolled; cold means fresh worker/session'},
         'inputs': {str(p.relative_to(ROOT)): sha(p) for p in sources}, 'steps': [],
         'deadline_seconds': DEADLINE, 'initial_host_available_bytes': available, 'artifact_budget_bytes': 1024**3, 'resources': 'time -l logs + sampled process-group RSS; no hardware I/O attribution'}
+    (folder/'creation-inputs.json').write_text(json.dumps({'repository': str(ROOT), 'head': state['head'], 'inputs': state['inputs']}, indent=2)+'\n')
     active = None
     def run(label, command, env=None):
         nonlocal active

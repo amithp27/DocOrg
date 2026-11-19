@@ -16,6 +16,7 @@ import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
 
 import 'experimental_append_import_test.dart' show LeasedStore;
+import 'experimental_paged_history_diagnostic_test.dart' as diagnostic;
 import 'experimental_isolated_restore_host_test.dart' show NativeStore;
 import 'experimental_paged_assets_test.dart' as assets show Sink;
 import 'experimental_paged_native_longevity_test.dart'
@@ -401,6 +402,7 @@ void main() {
           registerKeyRevocation: (_) {},
         );
         await seedPagedEnrollment(memory, 0);
+        await diagnostic.captureGeneratedFixture(evidence, memory.root!, memory.record!);
         final seedHead = Uint8List.fromList(memory.data!.head!);
         expect(seedHead[4], 2);
         await File('${evidence.path}/initial-head.cipher')
@@ -584,6 +586,15 @@ void main() {
         await session.close();
         session = null;
         await joined(monitor.inner);
+        // Durable creation evidence precedes the potentially expensive history walk.
+        await File('${evidence.path}/plaintext-manifest.json')
+            .writeAsString(jsonEncode(manifest), flush: true);
+        await File('${evidence.path}/immutable-manifest.json')
+            .writeAsString(jsonEncode(expectedImmutable), flush: true);
+        report['phase'] = 'creation_complete_before_full_history';
+        await File('${evidence.path}/progress.json').writeAsString(
+          const JsonEncoder.withIndent('  ').convert(report), flush: true);
+        await diagnostic.completeGeneratedFixture(evidence, 10000);
         final reopened = await open();
         expect(await reopened.readHead(), reviewed);
         final rootKey = sodium.secureCopy(memory.root!);
