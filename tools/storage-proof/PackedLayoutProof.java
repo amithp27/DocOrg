@@ -133,9 +133,9 @@ public final class PackedLayoutProof {
         }
     }
     static final class FaultChannel implements SeekableByteChannel {
-        final SeekableByteChannel inner;final FaultIo owner;final Path path;int closes,successes;
+        final SeekableByteChannel inner;final FaultIo owner;final Path path;int closes,successes;long readBytes;
         FaultChannel(SeekableByteChannel inner,FaultIo owner,Path path){this.inner=inner;this.owner=owner;this.path=path;}
-        public int read(ByteBuffer b)throws IOException{return inner.read(b);}
+        public int read(ByteBuffer b)throws IOException{int n=inner.read(b);if(n>0)readBytes+=n;return n;}
         public int write(ByteBuffer b)throws IOException{return inner.write(b);}
         public long position()throws IOException{return inner.position();}
         public SeekableByteChannel position(long n)throws IOException{inner.position(n);return this;}
@@ -362,6 +362,89 @@ public final class PackedLayoutProof {
             }
         }
     }
+    // Checked-accounting simulation only: no claim of an actual 8GiB fixture.
+    static Object namespaceBudget(int objects,long bytes)throws Exception {
+        Class<?> type=Class.forName("dev.docorg.docorg.storage.ExperimentalPackedLayoutOwner$NamespaceBudget");
+        java.lang.reflect.Constructor<?> constructor=type.getDeclaredConstructor(int.class,long.class);constructor.setAccessible(true);
+        return constructor.newInstance(objects,bytes);
+    }
+    static void account(Object budget,String name,Long count)throws Exception {
+        java.lang.reflect.Method method=count==null?budget.getClass().getDeclaredMethod(name):budget.getClass().getDeclaredMethod(name,long.class);method.setAccessible(true);
+        try{if(count==null)method.invoke(budget);else method.invoke(budget,count.longValue());}
+        catch(java.lang.reflect.InvocationTargetException e){if(e.getCause() instanceof IOException)throw (IOException)e.getCause();throw e;}
+    }
+    static long accounted(Object budget,String name)throws Exception {
+        java.lang.reflect.Field field=budget.getClass().getDeclaredField(name);field.setAccessible(true);return ((Number)field.get(budget)).longValue();
+    }
+    static void injectBudget(ExperimentalPackedLayoutOwner.PackedSession session,Object budget)throws Exception {
+        java.lang.reflect.Field field=session.getClass().getDeclaredField("budget");field.setAccessible(true);field.set(session,budget);
+    }
+    static void packedNamespaceBudgets(Path base)throws Exception {
+        Object exact=namespaceBudget(ExperimentalPackedLayoutOwner.MAX_OBJECTS-1,ExperimentalPackedLayoutOwner.MAX_BYTES-3);
+        account(exact,"objectCreated",null);account(exact,"reserveBytes",3L);
+        ok(accounted(exact,"objects")==ExperimentalPackedLayoutOwner.MAX_OBJECTS,"count equality accepted");
+        ok(accounted(exact,"bytes")==ExperimentalPackedLayoutOwner.MAX_BYTES,"8GiB equality checked without allocation");
+        account(exact,"reserveBytes",0L);denied(()->account(exact,"objectCreated",null),"count above equality");
+        denied(()->account(exact,"reserveBytes",1L),"bytes above equality");
+        denied(()->account(exact,"reserveBytes",Long.MAX_VALUE),"byte arithmetic overflow");
+        ok(accounted(exact,"objects")==ExperimentalPackedLayoutOwner.MAX_OBJECTS && accounted(exact,"bytes")==ExperimentalPackedLayoutOwner.MAX_BYTES,"refusals preserve exact accounting");
+        for(boolean countLimit:new boolean[]{true,false}) {
+            try(Fixture f=new Fixture(base.resolve(countLimit?"count":"bytes"),3)) {
+                CoreLayout selected=f.publish(100072);
+                ExperimentalPackedLayoutOwner.PackedSession session=new ExperimentalPackedLayoutOwner.PackedSession(f.lease,LIVE);
+                try {
+                    session.start(selected);
+                    Object simulated=namespaceBudget(countLimit?ExperimentalPackedLayoutOwner.MAX_OBJECTS:3,countLimit?6:ExperimentalPackedLayoutOwner.MAX_BYTES-2);
+                    injectBudget(session,simulated);
+                    denied(()->session.installObject(id(9),new ByteArrayInputStream(countLimit?new byte[0]:new byte[]{1,2,3}),s->{}),"session checked budget refusal");
+                    ok(Files.exists(f.root.resolve(id(9)+".enc"))!=countLimit,"count refuses before create; bytes retain bounded empty prefix");
+                    if(!countLimit)ok(Files.size(f.root.resolve(id(9)+".enc"))==0,"over-budget chunk never written");
+                    ok(session.objects().size()==(countLimit?3:4),"budget refusal leaves namespace readable");
+                    try(InputStream old=session.readObject(id(2))){ok(Arrays.equals(read(old),f.objects.get(id(2))),"budget refusal preserves existing reads");}
+                    ok(Arrays.equals(session.logicalHead(),f.head),"budget refusal never publishes head");
+                    if(!countLimit) {
+                        ByteArrayInputStream chunked=new ByteArrayInputStream(new byte[]{1,2,3}) {
+                            @Override public synchronized int read(byte[] b,int off,int len){return super.read(b,off,Math.min(2,len));}
+                        };
+                        denied(()->session.installObject(id(10),chunked,s->{}),"budget retains only in-bound completed chunks");
+                        try(InputStream prefix=session.readObject(id(10))){ok(Arrays.equals(read(prefix),new byte[]{1,2}),"retained prefix is exact and readable");}
+                        ok(accounted(simulated,"bytes")==ExperimentalPackedLayoutOwner.MAX_BYTES,"prefix consumes exact remaining budget");
+                        ok(Arrays.equals(session.logicalHead(),f.head),"prefix refusal leaves head unchanged");
+                    }
+                }finally{session.close();}
+            }
+        }
+        try(Fixture f=new Fixture(base.resolve("exact-bytes"),3)) {
+            CoreLayout selected=f.publish(100073);ExperimentalPackedLayoutOwner.PackedSession session=new ExperimentalPackedLayoutOwner.PackedSession(f.lease,LIVE);
+            try {
+                session.start(selected);Object simulated=namespaceBudget(3,ExperimentalPackedLayoutOwner.MAX_BYTES-3);injectBudget(session,simulated);
+                session.installObject(id(9),new ByteArrayInputStream(new byte[]{1,2,3}),s->{});
+                ok(accounted(simulated,"bytes")==ExperimentalPackedLayoutOwner.MAX_BYTES,"session accepts exact aggregate equality");
+                session.installObject(id(10),new ByteArrayInputStream(new byte[0]),s->{});
+                denied(()->session.installObject(id(11),new ByteArrayInputStream(new byte[]{4}),s->{}),"no bytes beyond aggregate equality");
+                try(InputStream fresh=session.readObject(id(9))){ok(Arrays.equals(read(fresh),new byte[]{1,2,3}),"exact-equality ciphertext readable");}
+            }finally{session.close();}
+        }
+    }
+    static void packedReadCache(Path root)throws Exception {
+        try(Fixture f=new Fixture(root,23)) {
+            CoreLayout selected=f.publish(100074);FaultIo io=new FaultIo();
+            ExperimentalPackedLayoutOwner.PackedSession session=new ExperimentalPackedLayoutOwner.PackedSession(f.lease,LIVE,io);
+            try {
+                session.start(selected);long baseline=io.channels.stream().filter(c->c.path.toString().endsWith(".pack")).mapToLong(c->c.readBytes).sum();
+                for(int i=0;i<40;i++)try(InputStream in=session.readObject(id(2))){ok(Arrays.equals(read(in),f.objects.get(id(2))),"cached pinned selected member bytes");}
+                session.objects();
+                long after=io.channels.stream().filter(c->c.path.toString().endsWith(".pack")).mapToLong(c->c.readBytes).sum();
+                ok(after-baseline==40L*f.objects.get(id(2)).length,"N cached reads hash only N selected member regions; objects never rehashes pack");
+                session.installObject(id(90),new ByteArrayInputStream(new byte[]{90}),s->{});
+                long beforeFresh=io.channels.stream().mapToLong(c->c.readBytes).sum();
+                try(InputStream fresh=session.readObject(id(90))){ok(fresh.read()==90 && fresh.read()==-1,"incremental cache exposes new loose member");}
+                long packAfter=io.channels.stream().filter(c->c.path.toString().endsWith(".pack")).mapToLong(c->c.readBytes).sum();
+                ok(packAfter==after,"new loose lookup never rescans pack");
+                ok(io.channels.stream().mapToLong(c->c.readBytes).sum()>beforeFresh,"fresh loose read actually performed IO");
+            }finally{session.close();}
+        }
+    }
     static void uncertainPublication(Path root)throws Exception {
         try(Fixture f=new Fixture(root,3)) {
             ExperimentalPackedLayoutOwner owner=new ExperimentalPackedLayoutOwner(f.lease,LIVE);
@@ -480,6 +563,7 @@ public final class PackedLayoutProof {
         readerClose(root.resolve("reader-close"));builderClose(root.resolve("builder-close"));sourceFailures(root.resolve("source-failures"));coreFailure(root.resolve("core-failure"));borrowedCandidate(root.resolve("candidate-borrow"));uncertainPublication(root.resolve("uncertain"));descriptorBudget(root.resolve("budget"));
         asynchronousCandidate(root.resolve("async"));asynchronousCancel(root.resolve("async-cancel"));asynchronousFailures(root.resolve("async-failures"));
         packedSessionAppend(root.resolve("packed-session"));packedSessionFailures(root.resolve("packed-session-failures"));
+        packedNamespaceBudgets(root.resolve("packed-budgets"));packedReadCache(root.resolve("packed-cache"));
         scale(root.resolve("scale"));crashes(root.resolve("halts"),args[1],System.getProperty("java.class.path"));
         System.out.println("PASS_PACKED_LAYOUT objects=10000 actual_jvm_halts=3 assertions="+assertions+" HOST_ONLY; Core auth callback simulated; no retirement");
     }

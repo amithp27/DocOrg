@@ -287,6 +287,23 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
         if(barrier){lease.endPackedBarrier(this);barrier=false;}finished=true;
     }
 
+    private static final class NamespaceLimit extends IOException {
+        NamespaceLimit(){super("Canonical namespace budget");}
+    }
+    /** Canonical (deduplicated) bytes, including retained unreferenced loose files. */
+    private static final class NamespaceBudget {
+        int objects;long bytes;
+        NamespaceBudget(int objects,long bytes)throws IOException {
+            if(objects<0 || objects>MAX_OBJECTS || bytes<0 || bytes>MAX_BYTES)throw new NamespaceLimit();
+            this.objects=objects;this.bytes=bytes;
+        }
+        void checkObject()throws IOException{if(objects>=MAX_OBJECTS)throw new NamespaceLimit();}
+        void objectCreated()throws IOException{checkObject();objects++;}
+        void reserveBytes(long count)throws IOException {
+            if(count<0 || count>MAX_BYTES-bytes)throw new NamespaceLimit();bytes+=count;
+        }
+    }
+
     /** Explicit future Core-authenticated packed session. Allocate/retain BEFORE
      * start. Only a private trusted Core admission path may supply authenticated
      * CoreLayout; constructors/native byte checks do not authenticate Root/MACs.
@@ -299,6 +316,8 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
         private final Set<GenerationReader> borrowed=new HashSet<>();
         private final Set<String> occupied=new HashSet<>();
         private CoreLayout current;
+        private Inventory cached;
+        private NamespaceBudget budget;
         private boolean attempted,registered,closed;
         private volatile boolean revoked,failed;
         public PackedSession(ExperimentalStorageCoordinator.Lease lease,ExperimentalStorageCoordinator.ActiveSession active){this(lease,active,FILES);}
@@ -323,6 +342,7 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
                 if(authenticated==null || authenticated.layout==null)throw new IOException("Authenticated packed layout required");
                 current=authenticated;lease.beginPackedSession(this,active);registered=true;controls();
                 Inventory inventory=new Inventory(resources,lease.packedRoot(this),current);inventory.scan();
+                cached=inventory;budget=new NamespaceBudget(inventory.entries.size(),inventory.total);
                 occupied.addAll(inventory.entries.keySet());controls();
             }catch(IOException|RuntimeException error){failed=true;throw error;}
         }
@@ -330,7 +350,7 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
         public synchronized byte[] logicalHead()throws IOException{controls();return current.logicalHead();}
         private GenerationReader reader()throws IOException {
             controls();GenerationReader reader=new GenerationReader(lease,this::check,resources.io);
-            borrowed.add(reader);reader.start(current);return reader;
+            borrowed.add(reader);reader.startCached(current,cached);return reader;
         }
         private void release(GenerationReader reader)throws IOException{reader.close();borrowed.remove(reader);}
         public synchronized List<ObjectEntry> objects()throws IOException {
@@ -352,19 +372,32 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
          * not collide with ANY selected packed member, even if no loose file exists. */
         public synchronized void installObject(String id,InputStream ciphertext,ExperimentalStorageCoordinator.Checkpoint checkpoint)throws IOException {
             check();validId(id);if(occupied.contains(id))throw new IOException("Canonical packed/loose collision");
+            budget.checkObject(); // Refuse before creating the 100001st canonical file.
             lease.mutatePackedSession(this,active,()->{
                 try {
                     controls();Path root=lease.packedRoot(this);Slot output=resources.slot(root.resolve(id+".enc"),true);output.start();
-                    long total=0;byte[] bytes=new byte[65536];
-                    for(int n;(n=ciphertext.read(bytes))!=-1;){
-                        check();if(n<=0 || total>ExperimentalCiphertextPack.MAX_OBJECT_BYTES-n)throw new IOException("Packed loose write bounds/progress");
-                        total+=n;ByteBuffer buffer=ByteBuffer.wrap(bytes,0,n);
-                        while(buffer.hasRemaining()){check();if(output.channel.write(buffer)<=0)throw new IOException("Packed loose short write");}
-                        checkpoint.reach("object_chunk");
-                    }
+                    budget.objectCreated();occupied.add(id);
+                    long total=0;byte[] bytes=new byte[65536];MessageDigest digest=sha();NamespaceLimit refusal=null;
+                    try {
+                        for(int n;(n=ciphertext.read(bytes))!=-1;){
+                            check();if(n<=0 || total>ExperimentalCiphertextPack.MAX_OBJECT_BYTES-n)throw new IOException("Packed loose write bounds/progress");
+                            // Reserve BEFORE any write: a partial IO failure can never
+                            // undercount. Such failures poison the session until reopen.
+                            budget.reserveBytes(n);total+=n;ByteBuffer buffer=ByteBuffer.wrap(bytes,0,n);
+                            while(buffer.hasRemaining()){check();if(output.channel.write(buffer)<=0)throw new IOException("Packed loose short write");}
+                            digest.update(bytes,0,n);checkpoint.reach("object_chunk");
+                        }
+                    }catch(NamespaceLimit limit){refusal=limit;}
                     resources.io.force(output.channel);checkpoint.reach("object_synced");output.close();
-                    lease.syncPackedDirectory(this,active);checkpoint.reach("object_directory_synced");controls();occupied.add(id);
-                }catch(IOException|RuntimeException error){failed=true;throw error;}
+                    lease.syncPackedDirectory(this,active);checkpoint.reach("object_directory_synced");controls();
+                    BasicFileAttributes a=regular(output.path);
+                    if(a.size()!=total)throw new IOException("Installed loose length changed");
+                    cached.add(new Entry(id,total,digest.digest(),output.path,a.fileKey(),0,total));
+                    // An over-budget source retains only its in-budget immutable
+                    // prefix (possibly empty). No head moves; existing reads remain
+                    // usable. Retained prefix consumes its exact canonical budget.
+                    if(refusal!=null)throw refusal;
+                }catch(IOException|RuntimeException error){if(!(error instanceof NamespaceLimit))failed=true;throw error;}
             });
         }
         /** Trusted Core completion ingress: Core must authenticate next head and
@@ -419,6 +452,17 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
                 if(!same(resources.readSmall(root.resolve("layout.enc")),expected.layout) || !same(resources.readSmall(root.resolve("head.enc")),expected.head))throw new IOException("Stale reader layout/head");
                 inventory=new Inventory(resources,root,expected);inventory.scan();check();
             }catch(IOException|RuntimeException e){failed=true;throw e;}
+        }
+        /** Session-only path: facts were byte-validated once under this exact
+         * exclusive lease; immutable regions still check identity/length/digest on
+         * every borrow. No cached control/head bytes substitute for fresh checks. */
+        private synchronized void startCached(CoreLayout expected,Inventory authenticatedFacts)throws IOException {
+            if(attempted||closed)throw new IOException("Generation reader one-shot");attempted=true;
+            try {
+                lease.pinPackedGeneration(this,active);pinned=true;Path root=lease.packedRoot(this);
+                if(!same(resources.readSmall(root.resolve("layout.enc")),expected.layout) || !same(resources.readSmall(root.resolve("head.enc")),expected.head))throw new IOException("Stale cached reader layout/head");
+                inventory=authenticatedFacts;check();
+            }catch(IOException|RuntimeException error){failed=true;throw error;}
         }
         public synchronized List<ObjectEntry> objects()throws IOException{check();return inventory.objects();}
         public synchronized InputStream open(String id)throws IOException {
