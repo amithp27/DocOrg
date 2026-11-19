@@ -69,6 +69,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
   required void Function(void Function()? revoke) registerKeyRevocation,
   DateTime Function()? now,
   Uint8List? reviewedHead,
+  ExperimentalPagedAppendOwner? append,
 }) async {
   final expected = reviewedHead == null
       ? null
@@ -122,6 +123,7 @@ Future<ExperimentalImportedDocument> importExperimentalDocument({
     registerKeyRevocation: registerKeyRevocation,
     now: now,
     reviewedHead: expected,
+    append: append,
   );
 }
 
@@ -139,6 +141,7 @@ Future<ExperimentalImportedDocument> replaceExperimentalDocumentAsset({
   required Uint8List reviewedHead,
   ExperimentalDocumentFileMetadata? fileMetadata,
   required void Function(void Function()? revoke) registerKeyRevocation,
+  ExperimentalPagedAppendOwner? append,
 }) async {
   final document = Uint8List.fromList(documentId),
       payload = Uint8List.fromList(payloadId),
@@ -161,6 +164,7 @@ Future<ExperimentalImportedDocument> replaceExperimentalDocumentAsset({
     reviewedHead: head,
     replacementDocument: document,
     replacementPayload: payload,
+    append: append,
     registerKeyRevocation: registerKeyRevocation,
   );
 }
@@ -185,6 +189,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
   Uint8List? replacementDocument,
   Uint8List? replacementPayload,
   DateTime Function()? now,
+  ExperimentalPagedAppendOwner? append,
 }) async {
   final expected = reviewedHead;
   final vault = Uint8List.fromList(vaultId);
@@ -273,6 +278,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
           plaintext: plaintext,
           newMetadata: newMetadata,
           previous: previous,
+          append: append,
           fileMetadata: fileMetadata,
           reminder: reminder,
           replacementDocument: replacementDocument,
@@ -297,6 +303,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
         rethrow;
       }
     }
+    append?.close(); // Legacy/default write cannot retain an append baseline.
     oldKeys = ExperimentalWalletCatalogSession.open(
       sodium: sodium,
       rootKey: rootKey,
@@ -575,6 +582,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
       throw StateError('Committed document requires reconciliation');
     return ExperimentalImportedDocument._(documentId, name, created, size);
   } catch (error) {
+    append?.close();
     if (publicationAttempted && error is! ExperimentalCommitOutcomeUnknown)
       throw ExperimentalCommitOutcomeUnknown(error);
     rethrow;

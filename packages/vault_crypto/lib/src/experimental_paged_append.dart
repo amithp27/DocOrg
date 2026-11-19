@@ -181,6 +181,20 @@ final class ExperimentalVerifiedPagedAppend {
   }
 }
 
+/// One-use import allocation, private-constructed by one exact append owner.
+/// Reserved bytes/IDs grant no inherited-reference or publication authority.
+final class ExperimentalPagedAppendImportTicket {
+  ExperimentalPagedAppendImportTicket._(this._owner,this._epoch,this._head,
+      this._document,this._payload,this._inserting);
+  final ExperimentalPagedAppendOwner _owner;
+  final int _epoch;
+  final Uint8List _head,_document,_payload;
+  final bool _inserting;
+  bool _used=false;
+  Uint8List get documentId=>Uint8List.fromList(_document);
+  Uint8List get payloadId=>Uint8List.fromList(_payload);
+}
+
 /// Externally owned by the enrolled session in a FUTURE adapter integration.
 /// close revokes immediately and clears authority. Paged session stays borrowed;
 /// closing it also makes every operation fail. Source must hold an uninterrupted
@@ -228,6 +242,7 @@ final class ExperimentalPagedAppendOwner {
   final _attempted = <String>{}, _payloadOwners = <String, String>{};
   int _epoch = 0, _history, _bytes = 0, _factBytes = 0;
   bool _closed = false, _busy = false;
+  ExperimentalPagedAppendImportTicket? _spendingImport;
   Uint8List get head {
     _check();
     return Uint8List.fromList(_appendHead);
@@ -251,6 +266,59 @@ final class ExperimentalPagedAppendOwner {
   int get retainedCiphertextBytes {
     _check();
     return _bytes;
+  }
+
+  ExperimentalPagedReadMetadata get metadata { _check();return _metadata; }
+  bool get isClosed => _closed;
+  void checkCurrent()=>_check();
+  /// Trusted import boundary: exact source/vault/head, plus native lease/head IO.
+  Future<void> requireImportContext({required ExperimentalSyntheticCiphertextStore store,
+      required Uint8List vaultId,required Uint8List head}) async {
+    _check();
+    try {
+      if(!identical(store,_store) || !_appendSame(vaultId,_session._vault) || !_appendSame(head,_appendHead))
+        throw StateError('Foreign append import context');
+      await _pin();
+    } catch(_) {close();rethrow;}
+  }
+  /// Checked arithmetic only; caller-supplied counts never create a proof.
+  /// Import passes its actual fresh payload/page delta before publication.
+  bool hasImportCapacity({required int objects,required int ciphertextBytes}) {
+    _check();
+    if(objects<0 || ciphertextBytes<0)throw ArgumentError('Negative import delta');
+    return objects<=100000-_objects.length && ciphertextBytes<=8*1024*1024*1024-_bytes;
+  }
+  bool isIdentityAvailable(Uint8List id) {
+    _check();final key=_hex(_copyCatalogId(id));
+    return !_appendSame(id,_session._vault) && !_appendSame(id,_spendingImport?._document) && !_roles.containsKey(key) && !_attempted.contains(key);
+  }
+  ExperimentalPagedAppendImportTicket reserveImport({Uint8List? replacementDocument,
+      required Uint8List Function() nextId}) {
+    _check();if(_busy)throw StateError('Append operation in progress');
+    Uint8List fresh() {
+      for(var attempt=0;attempt<8;attempt++) {
+        final id=Uint8List.fromList(nextId());
+        if(id.length==16 && id.any((b)=>b!=0) && isIdentityAvailable(id)) {_attempted.add(_hex(id));return id;}
+      }
+      throw StateError('Cannot reserve append import identity');
+    }
+    try {
+      final document=replacementDocument==null?fresh():_copyCatalogId(replacementDocument);
+      if(replacementDocument!=null && !_documents.containsKey(_hex(document)))throw StateError('Unknown replacement document');
+      return ExperimentalPagedAppendImportTicket._(this,_epoch,Uint8List.fromList(_appendHead),document,fresh(),replacementDocument==null);
+    } catch(_) {close();rethrow;}
+  }
+  /// Borrow a selected page only inside the callback; returned values MUST be
+  /// key-free. Persistent session remains owned by the enrolled parent.
+  Future<T> withDocument<T>(Uint8List documentId,Future<T> Function(ExperimentalCatalogDocument) read) async {
+    final selected=_copyCatalogId(documentId);
+    _check();if(_busy)throw StateError('Append operation in progress');_busy=true;
+    ExperimentalPagedReadDirectory? directory;
+    try {
+      await _pin();directory=_directory();final result=await directory.withDocument(selected,read);
+      directory.close();directory=null;await _pin();return result;
+    } catch(_) {close();rethrow;}
+    finally {try{directory?.close();}catch(_){close();rethrow;}finally{_busy=false;}}
   }
 
   String? identityRole(Uint8List id) {
@@ -300,6 +368,7 @@ final class ExperimentalPagedAppendOwner {
     _leafDocuments.clear();
     _roles.clear();
     _objects.clear();
+    _spendingImport=null;
     _attempted.clear();
     _payloadOwners.clear();
     _pages = [];
@@ -340,19 +409,37 @@ final class ExperimentalPagedAppendOwner {
     required DateTime updatedAtUtc,
     required Uint8List Function() nextObjectId,
     bool allowInsert = false,
+    ExperimentalPagedAppendImportTicket? importTicket,
   }) async {
+    final selectedDocument=_copyCatalogId(documentId);
     _check();
     if (_busy) throw StateError('Append operation in progress');
     _busy = true;
     ExperimentalPagedReadDirectory? directory;
     try {
+      if(importTicket!=null) {
+        if(!identical(importTicket._owner,this) || importTicket._used || importTicket._epoch!=_epoch ||
+            !_appendSame(importTicket._head,_appendHead) || !_appendSame(importTicket._document,selectedDocument) ||
+            importTicket._inserting!=allowInsert)throw StateError('Foreign/consumed append import allocation');
+        importTicket._used=true;_spendingImport=importTicket;
+        // Sole one-shot exception for THIS ticket's reserved incoming document.
+        // No await/interleaving before _busy admission; mutation reserves it again
+        // before allocating pages, and finally retains it after every failure.
+        if(importTicket._inserting)_attempted.remove(_hex(selectedDocument));
+      }
+      ExperimentalCatalogDocument? transform(ExperimentalCatalogDocument? current) {
+        final next=change(current),ticket=importTicket;
+        if(ticket!=null && (next==null || next.assets.where((a)=>_appendSame(a._id,ticket._payload)).length!=1 ||
+            (ticket._inserting && next.assets.length!=1)))throw StateError('Import must use exact reserved payload');
+        return next;
+      }
       await _pin();
       directory = _directory();
       final candidate = await _session._mutateDirectory(
         directory: directory,
         append: this,
-        documentId: documentId,
-        change: change,
+        documentId: selectedDocument,
+        change: transform,
         updatedAtUtc: updatedAtUtc,
         nextObjectId: nextObjectId,
         allowInsert: allowInsert,
@@ -371,6 +458,8 @@ final class ExperimentalPagedAppendOwner {
         close();
         rethrow;
       } finally {
+        if(importTicket!=null && !_closed)_attempted.add(_hex(importTicket._document));
+        _spendingImport=null;
         _busy = false;
       }
     }
