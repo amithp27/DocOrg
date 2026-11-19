@@ -1,0 +1,4 @@
+DOCSAFE_INDEX_1 {
+  global: JNI_OnLoad; Java_dev_docorg_docorg_index_NativeIndex_*;
+  local: *;
+};
