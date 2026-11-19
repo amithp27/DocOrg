@@ -1,0 +1,38 @@
+{
+  "role": "RuntimeFixture author, not independent acceptance owner",
+  "base": "c3b891d1abf4ad694cbd295d79533c2a0378f1e0",
+  "branch": "fixture/index-runtime-c3b891d",
+  "primary_head_observed": "c3b891d1abf4ad694cbd295d79533c2a0378f1e0",
+  "contract_sha256": "81a849a9c341f45cb4ae41be7703079220771c25d0b982038f274d3f4bd98e88",
+  "shared_policy_sha256": "3e6dc3f5dc43d60fbf5d5a81a3a5402c26e468d811292ed086defd1a328e725b",
+  "production_primary_read_only_snapshot": {
+    "apps/docorg/android/app/src/debug/kotlin/dev/docorg/docorg/IndexWorkerOwner.kt": "a6866dc463e74125662a4a00815f6ca6d7f861503b084672e29917020dd42643",
+    "apps/docorg/android/app/src/debug/java/dev/docorg/docorg/index/NativeIndex.java": "2e5dcfe177c5dcaf175a125d4c3efcd3ce37232d876e41a8f0b187471249feff",
+    "apps/docorg/android/app/src/debug/java/dev/docorg/docorg/index/IndexWire.java": "9b549961738c68d8b50fcfe10df648083e14784dcf6e2559d13b779f5cff6d14",
+    "apps/docorg/android/app/src/debug/java/dev/docorg/docorg/index/DocSafeIndexService.java": "66de16807234e55aa8dc5dbae6b59bfe2c0bad35202348763860ed3aa0c0bce2",
+    "apps/docorg/android/app/src/debug/jni/index/docsafe_index.c": "5a24414fdc122e807fc4df0ed971f3e4ad26d447e2029029d91b0b3f031e6037",
+    "apps/docorg/android/app/src/debug/jni/index/docsafe_index.h": "edc2c1b0825dd8357df56874a9dada56b8f790c7e56460ed5bfd25732df0c7a3",
+    "apps/docorg/android/app/src/debug/jni/index/docsafe_index_jni.c": "d4a8320892a63b486425d868e96709fbbb306203efdf22f54b711ff6e70181fd",
+    "apps/docorg/android/app/src/debug/jni/index/index_android_init.c": "f3d4c14c18c7ec2002ead6f529e0570ddf7b4519d14c8cb4d2a579d09cb88cae",
+    "apps/docorg/android/app/src/debug/jni/index/index-android.map": "08d4cab16e0a5dc5defbb13a1f69db6972300c10c711d5e2d244823e9669bdbf"
+  },
+  "checks": [
+    {
+      "check": "ast.parse both Python files",
+      "exit": 0,
+      "scope": "static syntax only"
+    },
+    {
+      "check": "ElementTree.parse AndroidManifest.xml",
+      "exit": 0,
+      "scope": "static XML syntax only"
+    }
+  ],
+  "compile": "NOT_RUN_PER_ASSIGNMENT",
+  "runtime": "NOT_RUN_PER_ASSIGNMENT",
+  "independent_review": "PENDING_ROOT",
+  "known_api_adjustment": "QUERY autoadmits; wrong-cookie refusal/no rows then correct-cookie full reopen oracle; direct prereadmit INCOMPLETE N/A at Binder seam",
+  "resources_started": [],
+  "next_owner": "root/reviewer",
+  "next_action": "Review owned commit then compile fresh matching native artifacts/build isolated APK/run owned AVD under PRIMARY guard; no app admission from author output"
+}
