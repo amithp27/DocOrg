@@ -111,9 +111,13 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
   ExperimentalPagedAppendOwner? append,
 }) async {
   // Metadata-changing imports deliberately retain the full/default path.
-  if(reminder!=null)append?.close();
-  final appendOwner=reminder==null?append:null;
-  final owner = _PagedImportOwner((){checkCurrent();appendOwner?.checkCurrent();}), prior = store.onRevoked;
+  if (reminder != null) append?.close();
+  final appendOwner = reminder == null ? append : null;
+  final owner = _PagedImportOwner(() {
+        checkCurrent();
+        appendOwner?.checkCurrent();
+      }),
+      prior = store.onRevoked;
   var attempted = false;
   Uint8List? nextHead;
   Object? failure;
@@ -156,24 +160,49 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
     store.onRevoked = nativeRevoke;
     owner.check();
     ExperimentalVerifiedPagedTraversal? proof;
-    if(appendOwner==null) {
-      owner.keys = ExperimentalPagedWalletSession.open(sodium:sodium,rootKey:rootKey,vaultId:vault);
+    if (appendOwner == null) {
+      owner.keys = ExperimentalPagedWalletSession.open(
+        sodium: sodium,
+        rootKey: rootKey,
+        vaultId: vault,
+      );
       owner.check();
-      proof=await owner.keys!.verifyTraversal(head:previous,publishedHead:previous,source:store,
-          checkCurrent:owner.check,legacyRootKey:rootKey,registerKeyRevocation:child);
-      owner.previous=await owner.keys!.openReadDirectory(head:previous,source:store,checkCurrent:owner.check);
+      proof = await owner.keys!.verifyTraversal(
+        head: previous,
+        publishedHead: previous,
+        source: store,
+        checkCurrent: owner.check,
+        legacyRootKey: rootKey,
+        registerKeyRevocation: child,
+      );
+      owner.previous = await owner.keys!.openReadDirectory(
+        head: previous,
+        source: store,
+        checkCurrent: owner.check,
+      );
     } else {
-      await appendOwner.requireImportContext(store:store,vaultId:vault,head:previous);
+      await appendOwner.requireImportContext(
+        store: store,
+        vaultId: vault,
+        head: previous,
+      );
     }
     owner.check();
-    final metadata=appendOwner?.metadata ?? proof!.metadata;
-    final retainedCount=appendOwner?.retainedObjectCount ?? proof!.objects.length;
-    if ((appendOwner?.historySnapshots ?? proof!.historySnapshots) >= ExperimentalPagedManifest.maxHistorySnapshots ||
-        (appendOwner==null ? retainedCount+8>=16384 : retainedCount>=100000))
+    final metadata = appendOwner?.metadata ?? proof!.metadata;
+    final retainedCount =
+        appendOwner?.retainedObjectCount ?? proof!.objects.length;
+    if ((appendOwner?.historySnapshots ?? proof!.historySnapshots) >=
+            ExperimentalPagedManifest.maxHistorySnapshots ||
+        (appendOwner == null
+            ? retainedCount + 8 >= 16384
+            : retainedCount >= 100000))
       throw const ExperimentalHistoryCapacityReached();
     var retainedBytes = 0;
-    if(appendOwner!=null)retainedBytes=appendOwner.retainedCiphertextBytes;
-    else for (final object in proof!.objects) retainedBytes += object.ciphertextBytes;
+    if (appendOwner != null)
+      retainedBytes = appendOwner.retainedCiphertextBytes;
+    else
+      for (final object in proof!.objects)
+        retainedBytes += object.ciphertextBytes;
     final room =
         ExperimentalPagedArchive.maxAggregateBytes -
         retainedBytes -
@@ -181,9 +210,15 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
     if (room < 1) throw const ExperimentalHistoryCapacityReached();
     _PagedReplacementMetadata? replacing;
     if (replacementDocument != null) {
-      replacing = appendOwner==null
-          ? await owner.previous!.withDocument(replacementDocument,(record) async=>_PagedReplacementMetadata(record))
-          : await appendOwner.withDocument(replacementDocument,(record) async=>_PagedReplacementMetadata(record));
+      replacing = appendOwner == null
+          ? await owner.previous!.withDocument(
+              replacementDocument,
+              (record) async => _PagedReplacementMetadata(record),
+            )
+          : await appendOwner.withDocument(
+              replacementDocument,
+              (record) async => _PagedReplacementMetadata(record),
+            );
       owner.check();
       if (replacing!.payloadIds
               .where((id) => sodium.memcmp(id, replacementPayload!))
@@ -192,25 +227,36 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
         throw StateError('Reviewed document file unavailable');
       }
     }
-    if (replacing == null && (appendOwner?.recordCount ?? proof!.recordCount) >= 100000)
+    if (replacing == null &&
+        (appendOwner?.recordCount ?? proof!.recordCount) >= 100000)
       throw const ExperimentalHistoryCapacityReached();
     final name = replacing?.name ?? newMetadata!.name,
         kind = replacing?.kind ?? newMetadata!.kind,
         people = replacing?.personIds ?? newMetadata!.people;
     if (!(metadata.household?.personIds ?? {'self'}).containsAll(people))
       throw StateError('Unknown document owner');
-    final used = {_hex(vault), if(appendOwner==null)...proof!.identityRoles.keys};
+    final used = {
+      _hex(vault),
+      if (appendOwner == null) ...proof!.identityRoles.keys,
+    };
     Uint8List fresh() {
       owner.check();
       for (var attempt = 0; attempt < 8; attempt++) {
         final id = sodium.randombytes.buf(16);
-        if (id.any((b) => b != 0) && used.add(_hex(id)) && (appendOwner==null || appendOwner.isIdentityAvailable(id))) return id;
+        if (id.any((b) => b != 0) &&
+            used.add(_hex(id)) &&
+            (appendOwner == null || appendOwner.isIdentityAvailable(id)))
+          return id;
       }
       throw StateError('Cannot allocate unique document context');
     }
 
-    final allocation=appendOwner?.reserveImport(replacementDocument:replacing?.documentId,nextId:()=>sodium.randombytes.buf(16));
-    final documentId = allocation?.documentId ?? replacing?.documentId ?? fresh(),
+    final allocation = appendOwner?.reserveImport(
+      replacementDocument: replacing?.documentId,
+      nextId: () => sodium.randombytes.buf(16),
+    );
+    final documentId =
+            allocation?.documentId ?? replacing?.documentId ?? fresh(),
         payloadId = allocation?.payloadId ?? fresh();
     var household = metadata.household;
     if (reminder != null) {
@@ -268,30 +314,54 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
             ],
     );
     Future<ExperimentalPagedSnapshotCandidate> candidate(
-      ExperimentalCatalogAsset asset, DateTime created,
-    ) => appendOwner==null
-        ? owner.keys!.mutateDirectory(directory:owner.previous!,baseline:proof!,documentId:documentId,
-            allowInsert:replacing==null,change:(current)=>record(asset,created,current),household:household,
-            replaceHousehold:true,updatedAtUtc:DateTime.now().toUtc(),nextObjectId:fresh)
-        : appendOwner.mutate(documentId:documentId,allowInsert:replacing==null,
-            change:(current)=>record(asset,created,current),updatedAtUtc:DateTime.now().toUtc(),
-            nextObjectId:fresh,importTicket:allocation);
+      ExperimentalCatalogAsset asset,
+      DateTime created,
+    ) => appendOwner == null
+        ? owner.keys!.mutateDirectory(
+            directory: owner.previous!,
+            baseline: proof!,
+            documentId: documentId,
+            allowInsert: replacing == null,
+            change: (current) => record(asset, created, current),
+            household: household,
+            replaceHousehold: true,
+            updatedAtUtc: DateTime.now().toUtc(),
+            nextObjectId: fresh,
+          )
+        : appendOwner.mutate(
+            documentId: documentId,
+            allowInsert: replacing == null,
+            change: (current) => record(asset, created, current),
+            updatedAtUtc: DateTime.now().toUtc(),
+            nextObjectId: fresh,
+            importTicket: allocation,
+          );
     // Default path preflights exact page bounds. Append validates record fields
     // here and consumes its one-use allocation only for the actual candidate;
     // later page-bound failure retains orphan ciphertext and invalidates append.
-    if(appendOwner==null) await candidate(
-      ExperimentalCatalogAsset(
-        payloadId: payloadId,
-        ciphertextBytes: 1,
-        digest: Uint8List(32),
-        contentKey: owner.content!,
-        fileMetadata: fileMetadata,
-      ),
-      replacing?.createdAtUtc ?? DateTime.utc(2026),
-    );
-    if(appendOwner!=null)record(ExperimentalCatalogAsset(payloadId:payloadId,ciphertextBytes:1,
-        digest:Uint8List(32),contentKey:owner.content!,fileMetadata:fileMetadata),
-        replacing?.createdAtUtc ?? DateTime.utc(2026),null);
+    if (appendOwner == null)
+      await candidate(
+        ExperimentalCatalogAsset(
+          payloadId: payloadId,
+          ciphertextBytes: 1,
+          digest: Uint8List(32),
+          contentKey: owner.content!,
+          fileMetadata: fileMetadata,
+        ),
+        replacing?.createdAtUtc ?? DateTime.utc(2026),
+      );
+    if (appendOwner != null)
+      record(
+        ExperimentalCatalogAsset(
+          payloadId: payloadId,
+          ciphertextBytes: 1,
+          digest: Uint8List(32),
+          contentKey: owner.content!,
+          fileMetadata: fileMetadata,
+        ),
+        replacing?.createdAtUtc ?? DateTime.utc(2026),
+        null,
+      );
     var plainBytes = 0, cipherBytes = 0;
     Stream<Uint8List> counted() async* {
       await for (final chunk in plaintext) {
@@ -358,8 +428,16 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
     owner.check();
     // Exact delta accounting after construction, before any head publication.
     // Allocated payload/pages are fresh, so no full retained-map copy is needed.
-    if(appendOwner!=null && !appendOwner.hasImportCapacity(objects:sealed.objects.length+1,
-        ciphertextBytes:cipherBytes+sealed.objects.fold<int>(0,(sum,o)=>sum+o.ciphertext.length)))
+    if (appendOwner != null &&
+        !appendOwner.hasImportCapacity(
+          objects: sealed.objects.length + 1,
+          ciphertextBytes:
+              cipherBytes +
+              sealed.objects.fold<int>(
+                0,
+                (sum, o) => sum + o.ciphertext.length,
+              ),
+        ))
       throw const ExperimentalHistoryCapacityReached();
     for (final object in sealed.objects) {
       await store.installObject(
@@ -369,16 +447,37 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
       owner.check();
     }
     try {
-      if(appendOwner!=null) {
-        await appendOwner.requireImportContext(store:store,vaultId:vault,head:previous);
-        final complete=await appendOwner.verify(sealed);owner.check();await appendOwner.publish(complete);
+      if (appendOwner != null) {
+        await appendOwner.requireImportContext(
+          store: store,
+          vaultId: vault,
+          head: previous,
+        );
+        final complete = await appendOwner.verify(sealed);
+        owner.check();
+        await appendOwner.publish(complete);
       } else {
-        final complete=await owner.keys!.verifyTraversal(head:sealed.head,publishedHead:previous,source:store,
-            checkCurrent:owner.check,legacyRootKey:rootKey,registerKeyRevocation:child);
-        owner.check();await owner.keys!.publishTraversal(complete,store:store,expectedHead:previous,checkCurrent:owner.check);
+        final complete = await owner.keys!.verifyTraversal(
+          head: sealed.head,
+          publishedHead: previous,
+          source: store,
+          checkCurrent: owner.check,
+          legacyRootKey: rootKey,
+          registerKeyRevocation: child,
+        );
+        owner.check();
+        await owner.keys!.publishTraversal(
+          complete,
+          store: store,
+          expectedHead: previous,
+          checkCurrent: owner.check,
+        );
       }
-      attempted=true;
-    } on ExperimentalCommitOutcomeUnknown {attempted=true;rethrow;}
+      attempted = true;
+    } on ExperimentalCommitOutcomeUnknown {
+      attempted = true;
+      rethrow;
+    }
     owner.check();
     return ExperimentalImportedDocument._(
       documentId,
@@ -410,9 +509,14 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
         try {
           if (identical(store.onRevoked, nativeRevoke)) store.onRevoked = prior;
           registerKeyRevocation(null);
-        } catch(error) {
+        } catch (error) {
           appendOwner?.close();
-          throw ExperimentalPagedImportCleanupRequired._(owner,error,attempted,nextHead);
+          throw ExperimentalPagedImportCleanupRequired._(
+            owner,
+            error,
+            attempted,
+            nextHead,
+          );
         }
       }
     }

@@ -206,6 +206,12 @@ public final class ExperimentalStorageCoordinator {
         /** Validate descriptor/path identity for a sibling owner under this lease. */
         public synchronized void checkOwnership() throws IOException { check(); }
 
+        /** Exact live lease check for asynchronous data replies. Cleanup reads
+         * may still use readHead after cancellation; ordinary head replies may not. */
+        public synchronized void checkActive(ActiveSession session) throws IOException {
+            check(); checkSession(session); check();
+        }
+
         /** Requests interruption at the next I/O boundary; does not stop a stalled source. */
         public void requestCancellation() { cancelled.set(true); }
 
@@ -251,7 +257,7 @@ public final class ExperimentalStorageCoordinator {
         public synchronized byte[] readHead() throws IOException {
             check();
             Path head = root.resolve("head.enc");
-            if (!Files.exists(head, LinkOption.NOFOLLOW_LINKS)) return null;
+            if (!Files.exists(head, LinkOption.NOFOLLOW_LINKS)) { check(); return null; }
             identity(head, false);
             try (FileChannel input = FileChannel.open(head, StandardOpenOption.READ,
                     LinkOption.NOFOLLOW_LINKS)) {
@@ -262,6 +268,7 @@ public final class ExperimentalStorageCoordinator {
                     if (input.read(bytes) < 0) throw new IOException("Truncated head");
                 }
                 if (input.read(ByteBuffer.allocate(1)) != -1) throw new IOException("Head grew");
+                check();
                 return bytes.array();
             }
         }

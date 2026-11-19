@@ -1,6 +1,7 @@
 import dev.docorg.docorg.CatalogBridgeProbeActivity;
 import io.flutter.embedding.android.FlutterActivity;
 import io.flutter.plugin.common.MethodCall;
+import io.flutter.plugin.common.MethodChannel;
 import android.os.Looper;
 import android.os.Handler;
 import java.io.*;
@@ -26,6 +27,16 @@ public final class CatalogMigrationPairProof {
     private static Object field(Object owner, String name) throws Exception {
         Field field = owner.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(owner);
     }
+    private static final class Reply implements MethodChannel.Result {
+        int replies;Object value;String error;
+        public void success(Object value){replies++;this.value=value;}
+        public void error(String code,String message,Object details){replies++;error=code;}
+        public void notImplemented(){throw new AssertionError();}
+    }
+    private static Reply deliver(CatalogBridgeProbeActivity activity,MethodCall call,Object owner,byte[] bytes)throws Exception {
+        Method delivery=Arrays.stream(CatalogBridgeProbeActivity.class.getDeclaredMethods()).filter(m->m.getName().equals("deliverStorageReply")).findFirst().orElseThrow();
+        delivery.setAccessible(true);Reply reply=new Reply();delivery.invoke(activity,call,owner,null,bytes,reply);return reply;
+    }
     @SuppressWarnings("unchecked")
     public static void main(String[] ignored) throws Exception {
         Path root=Files.createTempDirectory("catalog-pair-").toRealPath();
@@ -46,6 +57,19 @@ public final class CatalogMigrationPairProof {
             Files.write(sourceRoot.resolve(object+".enc"),new byte[0]);
             for(int i=2;i<=129;i++)Files.write(sourceRoot.resolve(String.format("%032x.enc",i)),new byte[]{(byte)i});
             Object current=((AtomicReference<?>)field(activity,"current")).get();
+            MethodCall headCall=new MethodCall("head",Map.of("token",sourceToken));
+            byte[] read=(byte[])run(activity,"head",Map.of("token",sourceToken));
+            Reply positive=deliver(activity,headCall,current,read);check(positive.replies==1&&positive.error==null&&Arrays.equals((byte[])positive.value,head));
+            AtomicBoolean foreground=(AtomicBoolean)field(activity,"foreground");foreground.set(false);
+            Reply background=deliver(activity,headCall,current,read);check(background.replies==1&&"session_revoked".equals(background.error));foreground.set(true);
+            AtomicLong epoch=(AtomicLong)field(activity,"foregroundEpoch");epoch.incrementAndGet();
+            Reply stale=deliver(activity,headCall,current,read);check(stale.replies==1&&"session_revoked".equals(stale.error));epoch.set(0);
+            ((AtomicReference<Object>)field(activity,"current")).set(null);
+            Reply replaced=deliver(activity,headCall,current,read);check(replaced.replies==1&&"session_revoked".equals(replaced.error));
+            ((AtomicReference<Object>)field(activity,"current")).set(current);
+            ((AtomicBoolean)field(current,"cancelled")).set(true);
+            Reply cancelled=deliver(activity,headCall,current,read);check(cancelled.replies==1&&"session_revoked".equals(cancelled.error));
+            ((AtomicBoolean)field(current,"cancelled")).set(false);
             Map<String,String> target=(Map<String,String>)run(activity,"openMigrationPair",Map.of("token",sourceToken));
             Map<String,Object> src=Map.of("token",sourceToken,"pair",target.get("pair"));
             Map<String,Object> dst=Map.of("token",target.get("token"),"pair",target.get("pair"));

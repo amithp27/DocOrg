@@ -34,7 +34,8 @@ import 'experimental_catalog_original_source.dart';
 import 'experimental_paged_original_source.dart';
 import 'experimental_paged_backup.dart';
 import 'experimental_paged_manifest.dart';
-import 'experimental_paged_manifest_cipher.dart' show ExperimentalPagedOpeningCleanupRequired;
+import 'experimental_paged_manifest_cipher.dart'
+    show ExperimentalPagedOpeningCleanupRequired;
 import 'experimental_persistent_index_session.dart';
 
 String _hex(Uint8List id) =>
@@ -114,11 +115,14 @@ final class ExperimentalEnrolledWalletSession {
     this._onLocked,
     this._enableAppend,
   ) : _root = root {
-    _keyCleanup=ExperimentalSessionCleanup(disposeRoot:(){
-      // Persistent borrowed page sessions must join before root release, including
-      // failed-close retries. Operation children never own this persistent pair.
-      _closeAppend();root.dispose();
-    });
+    _keyCleanup = ExperimentalSessionCleanup(
+      disposeRoot: () {
+        // Persistent borrowed page sessions must join before root release, including
+        // failed-close retries. Operation children never own this persistent pair.
+        _closeAppend();
+        root.dispose();
+      },
+    );
   }
   final SodiumSumo _sodium;
   final SecureKey _root;
@@ -132,36 +136,83 @@ final class ExperimentalEnrolledWalletSession {
   ExperimentalPagedWalletSession? _appendPagedKeys;
   ExperimentalPagedOpeningCleanupRequired? _appendOpeningCleanup;
   ExperimentalPagedAppendOwner? _appendOwner;
-  bool _appendCleanupRequired=false;
+  bool _appendCleanupRequired = false;
   void _closeAppend() {
-    _appendOwner?.close();_appendOwner=null;
-    Object? failure;StackTrace? trace;
-    try {_appendOpeningCleanup?.retryClose();_appendOpeningCleanup=null;}
-    catch(error,stack){failure=error;trace=stack;}
-    try {_appendPagedKeys?.close();_appendPagedKeys=null;}
-    catch(error,stack){failure??=error;trace??=stack;}
-    _appendCleanupRequired=failure!=null;
-    if(failure!=null)Error.throwWithStackTrace(failure,trace!);
+    _appendOwner?.close();
+    _appendOwner = null;
+    Object? failure;
+    StackTrace? trace;
+    try {
+      _appendOpeningCleanup?.retryClose();
+      _appendOpeningCleanup = null;
+    } catch (error, stack) {
+      failure = error;
+      trace = stack;
+    }
+    try {
+      _appendPagedKeys?.close();
+      _appendPagedKeys = null;
+    } catch (error, stack) {
+      failure ??= error;
+      trace ??= stack;
+    }
+    _appendCleanupRequired = failure != null;
+    if (failure != null) Error.throwWithStackTrace(failure, trace!);
   }
-  Future<ExperimentalPagedAppendOwner?> _appendForImport({required bool eligible}) async {
+
+  Future<ExperimentalPagedAppendOwner?> _appendForImport({
+    required bool eligible,
+  }) async {
     _check();
-    if(!_enableAppend || !eligible || _store is! ExperimentalAppendLeaseStore){_closeAppend();return null;}
-    final head=await _store.readHead();_check();
-    if(head==null || head.length!=129 || head[4]!=2){_closeAppend();return null;}
-    final current=_appendOwner;
-    if(current!=null && !current.isClosed) {
-      await current.requireImportContext(store:_store,vaultId:_vault,head:head);_check();return current;
+    if (!_enableAppend ||
+        !eligible ||
+        _store is! ExperimentalAppendLeaseStore) {
+      _closeAppend();
+      return null;
+    }
+    final head = await _store.readHead();
+    _check();
+    if (head == null || head.length != 129 || head[4] != 2) {
+      _closeAppend();
+      return null;
+    }
+    final current = _appendOwner;
+    if (current != null && !current.isClosed) {
+      await current.requireImportContext(
+        store: _store,
+        vaultId: _vault,
+        head: head,
+      );
+      _check();
+      return current;
     }
     _closeAppend();
     try {
-      _appendPagedKeys=ExperimentalPagedWalletSession.open(sodium:_sodium,rootKey:_root,vaultId:_vault);
-      final owner=await _appendPagedKeys!.seedAppend(store:_store,head:head,checkCurrent:_check,
-          legacyRootKey:_root,registerKeyRevocation:_childRegistration);
-      _check();_appendOwner=owner;return owner;
-    } on ExperimentalPagedOpeningCleanupRequired catch(error) {
-      _appendOpeningCleanup=error;_appendCleanupRequired=true;rethrow;
-    } catch(_) {_closeAppend();rethrow;}
+      _appendPagedKeys = ExperimentalPagedWalletSession.open(
+        sodium: _sodium,
+        rootKey: _root,
+        vaultId: _vault,
+      );
+      final owner = await _appendPagedKeys!.seedAppend(
+        store: _store,
+        head: head,
+        checkCurrent: _check,
+        legacyRootKey: _root,
+        registerKeyRevocation: _childRegistration,
+      );
+      _check();
+      _appendOwner = owner;
+      return owner;
+    } on ExperimentalPagedOpeningCleanupRequired catch (error) {
+      _appendOpeningCleanup = error;
+      _appendCleanupRequired = true;
+      rethrow;
+    } catch (_) {
+      _closeAppend();
+      rethrow;
+    }
   }
+
   ExperimentalPersistentIndexSession? _persistentIndex;
   ExperimentalArchiveExport? _archive;
   ExperimentalOriginalDocumentCopy? _originalCopy;
@@ -179,14 +230,20 @@ final class ExperimentalEnrolledWalletSession {
   bool get isClosed => _closed;
   bool get isBusy => _busy || _archive != null || _originalCopy != null;
   void _check() {
-    if (_closed || _appendCleanupRequired) throw StateError('Vault session locked or append cleanup required');
+    if (_closed || _appendCleanupRequired)
+      throw StateError('Vault session locked or append cleanup required');
     _keyCleanup.checkActive();
   }
 
   void _revoke() {
     if (_closed) return;
     _closed = true;
-    try {_closeAppend();}catch(error,trace){_revocationError??=error;_revocationTrace??=trace;}
+    try {
+      _closeAppend();
+    } catch (error, trace) {
+      _revocationError ??= error;
+      _revocationTrace ??= trace;
+    }
     try {
       _persistentIndex?.revoke();
     } catch (error, trace) {
@@ -233,7 +290,7 @@ final class ExperimentalEnrolledWalletSession {
     var succeeded = false, delivered = false;
     try {
       if (mutating) {
-        if(!preserveAppend)_closeAppend();
+        if (!preserveAppend) _closeAppend();
         // Recovery drafts are bound to the reviewed revision being replaced.
         for (final candidate in _recoveryCandidates.toList()) {
           candidate.dispose();
@@ -251,7 +308,7 @@ final class ExperimentalEnrolledWalletSession {
       delivered = true;
       return value;
     } catch (error, trace) {
-      if(_appendCleanupRequired)_revoke();
+      if (_appendCleanupRequired) _revoke();
       final failure = mutating && succeeded
           ? ExperimentalCommitOutcomeUnknown(error)
           : error;
@@ -509,7 +566,7 @@ final class ExperimentalEnrolledWalletSession {
     final head = reviewedHead == null ? null : Uint8List.fromList(reviewedHead);
     return _run(
       () async => importExperimentalDocument(
-        append: await _appendForImport(eligible:reminder==null),
+        append: await _appendForImport(eligible: reminder == null),
         sodium: _sodium,
         rootKey: _root,
         vaultId: _vault,
@@ -527,7 +584,7 @@ final class ExperimentalEnrolledWalletSession {
         registerKeyRevocation: _childRegistration,
       ),
       mutating: true,
-      preserveAppend: _enableAppend && reminder==null,
+      preserveAppend: _enableAppend && reminder == null,
     );
   }
 
@@ -572,7 +629,7 @@ final class ExperimentalEnrolledWalletSession {
         head = Uint8List.fromList(reviewedHead);
     return _run(
       () async => replaceExperimentalDocumentAsset(
-        append: await _appendForImport(eligible:true),
+        append: await _appendForImport(eligible: true),
         sodium: _sodium,
         rootKey: _root,
         vaultId: _vault,
@@ -1701,9 +1758,13 @@ final class ExperimentalEnrolledWalletSession {
         completed.completeError(error, stack);
         return;
       }
-      try {_closeAppend();}catch(error,stack){
+      try {
+        _closeAppend();
+      } catch (error, stack) {
         // Keep exact failed key/store/root ownership until an explicit retry joins.
-        _closing=null;completed.completeError(error,stack);return;
+        _closing = null;
+        completed.completeError(error, stack);
+        return;
       }
       if (!_storeReleased) {
         try {

@@ -212,16 +212,32 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             io.post {
                 var value: Any? = null
                 var failure: Exception? = null
-                try { value = execute(call, epoch) } catch (error: Exception) { failure = error }
+                var headOwner: Session? = null
+                try {
+                    if (call.method == "head") headOwner = requireSession(call)
+                    value = execute(call, epoch)
+                } catch (error: Exception) { failure = error }
                 pending.set(false)
                 val error = failure
                 val response = value
-                main.post {
-                    if (error == null) result.success(response)
-                    else result.error(if (error is SessionRevoked) "session_revoked" else if (call.method == "commit") "commit_uncertain" else "storage_failure", error.javaClass.simpleName, null)
-                }
+                main.post { deliverStorageReply(call, headOwner, error, response, result) }
             }
         }
+    }
+
+    /** No disk IO on main: the IO branch checked the physical lease; now
+     * recheck exact token/root/foreground ownership immediately before delivery. */
+    private fun deliverStorageReply(call: MethodCall, headOwner: Session?, error: Exception?,
+        response: Any?, result: MethodChannel.Result) {
+        if (error == null && call.method == "head") {
+            try {
+                if (requireSession(call) !== headOwner) throw SessionRevoked()
+                result.success(response)
+            } catch (revoked: Exception) {
+                result.error("session_revoked", revoked.javaClass.simpleName, null)
+            }
+        } else if (error == null) result.success(response)
+        else result.error(if (error is SessionRevoked) "session_revoked" else if (call.method == "commit") "commit_uncertain" else "storage_failure", error.javaClass.simpleName, null)
     }
 
     private fun invalidateEnrolledStorage(complete: (Exception?) -> Unit) {
@@ -512,7 +528,13 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
                 return buffer.copyOf(count)
             }
             "closeRead" -> { session.reader?.close(); session.reader = null }
-            "head" -> return session.lease.readHead()
+            "head" -> {
+                session.lease.checkActive { validateSession(session) }
+                val head = session.lease.readHead()
+                session.lease.checkActive { validateSession(session) }
+                if (requireSession(call) !== session) throw SessionRevoked()
+                return head
+            }
             "commit" -> session.lease.commitHead(bytes(call, "expected", true), bytes(call, "next")!!, { validateSession(session) }, { validateSession(session) }, {})
             "close" -> {
                 val pair = migration.get()

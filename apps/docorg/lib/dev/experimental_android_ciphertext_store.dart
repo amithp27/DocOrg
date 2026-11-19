@@ -80,24 +80,41 @@ final class ExperimentalAndroidCiphertextStore
   @override
   ExperimentalAppendLease get appendLease {
     _ordinary();
-    final existing=_appendLease;
-    if(existing!=null && existing.generation==_generation)return existing;
-    return _appendLease=_AndroidAppendLease(this,_token,_generation,_pair?.source,_pair?.source._generation);
+    final existing = _appendLease;
+    if (existing != null && existing.generation == _generation) return existing;
+    return _appendLease = _AndroidAppendLease(
+      this,
+      _token,
+      _generation,
+      _pair?.source,
+      _pair?.source._generation,
+    );
   }
+
   @override
-  Future<void> requireAppendLease(ExperimentalAppendLease exactLease,Uint8List expectedHead) async {
-    final lease=appendLease as _AndroidAppendLease;
-    if(!identical(lease,exactLease) || expectedHead.length!=129)throw StateError('Foreign append lease/head bounds');
-    final expected=Uint8List.fromList(expectedHead);
+  Future<void> requireAppendLease(
+    ExperimentalAppendLease exactLease,
+    Uint8List expectedHead,
+  ) async {
+    final lease = appendLease as _AndroidAppendLease;
+    if (!identical(lease, exactLease) || expectedHead.length != 129)
+      throw StateError('Foreign append lease/head bounds');
+    final expected = Uint8List.fromList(expectedHead);
     try {
       lease.checkCurrent();
       // Request actual token-scoped native ownership/head admission. This local
       // opening generation is checked on both sides of the await; native delivery
       // must also revalidate root/session ownership (separate native route gate).
-      final actual=await readHead();lease.checkCurrent();
-      if(actual==null || actual.length!=expected.length)throw StateError('Append head changed');
-      for(var i=0;i<expected.length;i++)if(actual[i]!=expected[i])throw StateError('Append head changed');
-    } catch(_) { lease.invalid=true;rethrow; }
+      final actual = await readHead();
+      lease.checkCurrent();
+      if (actual == null || actual.length != expected.length)
+        throw StateError('Append head changed');
+      for (var i = 0; i < expected.length; i++)
+        if (actual[i] != expected[i]) throw StateError('Append head changed');
+    } catch (_) {
+      lease.invalid = true;
+      rethrow;
+    }
   }
 
   static const channelName = 'docsafe.synthetic.catalog_store';
@@ -658,18 +675,27 @@ final class ExperimentalAndroidCiphertextStore
 /// This is an adapter assertion of continuous ownership, not a root/MAC proof.
 /// Captures concrete opening token and both local/pair-source generations.
 final class _AndroidAppendLease implements ExperimentalAppendLease {
-  _AndroidAppendLease(this.store,this.token,this.generation,this.pairSource,this.sourceGeneration);
+  _AndroidAppendLease(
+    this.store,
+    this.token,
+    this.generation,
+    this.pairSource,
+    this.sourceGeneration,
+  );
   final ExperimentalAndroidCiphertextStore store;
   final String token;
   final int generation;
   final ExperimentalAndroidCiphertextStore? pairSource;
   final int? sourceGeneration;
-  bool invalid=false;
-  @override void checkCurrent() {
+  bool invalid = false;
+  @override
+  void checkCurrent() {
     store._ordinary();
-    if(invalid || store._token!=token || store._generation!=generation ||
-        !identical(store._pair?.source,pairSource) ||
-        (pairSource!=null && pairSource!._generation!=sourceGeneration))
+    if (invalid ||
+        store._token != token ||
+        store._generation != generation ||
+        !identical(store._pair?.source, pairSource) ||
+        (pairSource != null && pairSource!._generation != sourceGeneration))
       throw StateError('Append opening lease revoked');
   }
 }
