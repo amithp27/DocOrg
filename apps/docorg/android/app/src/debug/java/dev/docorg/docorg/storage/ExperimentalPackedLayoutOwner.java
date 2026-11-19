@@ -88,6 +88,21 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
          * A digest or caller-declared closure is not this verification. */
         void verify(Candidate candidate,CoreLayout proposed) throws IOException;
     }
+    /** Exact, non-forgeable candidate read capability. Native cannot authenticate
+     * Root/MACs: the bridge MUST retain this handle privately and allow completion
+     * only from its trusted Core full-crypto verification continuation. Never
+     * expose finish as a caller-declared success/boolean RPC. Candidate IO may run
+     * on a separate lane while Core awaits ciphertext; no worker is held here. */
+    public static final class Verification implements Candidate {
+        private final ExperimentalPackedLayoutOwner owner;
+        private final CoreLayout proposed;
+        private boolean ended;
+        private Verification(ExperimentalPackedLayoutOwner owner,CoreLayout proposed){this.owner=owner;this.proposed=proposed;}
+        public CoreLayout proposedLayout(){return proposed;}
+        public byte[] logicalHead()throws IOException{synchronized(owner){owner.checkCandidate(this);return owner.original.logicalHead();}}
+        public List<ObjectEntry> objects()throws IOException{synchronized(owner){owner.checkCandidate(this);return owner.inventory.objects();}}
+        public InputStream open(String id)throws IOException{synchronized(owner){owner.checkCandidate(this);validId(id);return owner.trackFresh(this,id);}}
+    }
     public static final class PublicationProof {
         private final ExperimentalPackedLayoutOwner owner;private final CoreLayout proposed;
         private boolean used;
@@ -118,7 +133,8 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
     private final Resources resources;
     private final ExperimentalCiphertextPack.Builder builder;
     private ExperimentalCiphertextPack.Reader freshReader;
-    private boolean attempted,barrier,finished,verifying,renaming,uncertain,committed;
+    private boolean attempted,barrier,finished,callbackActive,renaming,uncertain,committed;
+    private Verification verification;
     private volatile boolean failed;
     private String generation,phase="allocated";
     private CoreLayout original,proposed;
@@ -176,40 +192,64 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
         List<ExperimentalCiphertextPack.Descriptor> result=new ArrayList<>(original.packs);result.add(fresh);
         result.sort(Comparator.comparing(p->p.generationId));return Collections.unmodifiableList(result);
     }
-    /** Trusted Core callback is outside the owner monitor so a real adapter can
-     * route its bounded ciphertext reads. close refuses while callback is live. */
-    public PublicationProof verifyForPublication(CoreLayout next,CoreCompleteVerifier core)throws IOException {
-        synchronized(this) {
-            check();if(!phase.equals("candidate") || issued!=null || verifying)throw new IOException("Publication verification state");
-            if(next==null || next.layout==null || !next.storeId.equals(original.storeId) || !same(next.head,original.head) ||
-                    !descriptors(next.packs,candidatePacks()))throw new IOException("Proposed layout changed retained representation/head");
-            proposed=next;verifying=true;phase="verifying";
-        }
+    /** Freeze the exact checked proposal and return its private read capability.
+     * Returns immediately: candidate reads must remain available while the Core
+     * verification continuation is suspended on another execution lane. */
+    public synchronized Verification beginVerification(CoreLayout next)throws IOException {
+        check();if(!phase.equals("candidate") || issued!=null || verification!=null)throw new IOException("Publication verification state");
+        if(next==null || next.layout==null || !next.storeId.equals(original.storeId) || !same(next.head,original.head) ||
+                !descriptors(next.packs,candidatePacks()))throw new IOException("Proposed layout changed retained representation/head");
+        requireControls(original);proposed=next;verification=new Verification(this,next);phase="verifying";
+        return verification;
+    }
+    /** TRUSTED CORE BOUNDARY, not a cryptographic verifier. Only the private Core
+     * path that authenticated/decrypted this handle's exact proposed layout and
+     * fully checked wallet/history closure may call this after its streams close.
+     * Native has no Root key and cannot infer those facts from a caller assertion.
+     * A future bridge must enforce provenance before exposing this operation. */
+    public synchronized PublicationProof finishVerification(Verification exact)throws IOException {
+        checkCandidate(exact);
         try {
-            core.verify(new Candidate(){
-                public byte[] logicalHead()throws IOException{ synchronized(ExperimentalPackedLayoutOwner.this){checkCandidate();return original.logicalHead();}}
-                public List<ObjectEntry> objects()throws IOException{synchronized(ExperimentalPackedLayoutOwner.this){checkCandidate();return inventory.objects();}}
-                public InputStream open(String id)throws IOException{synchronized(ExperimentalPackedLayoutOwner.this){checkCandidate();validId(id);return trackFresh(id);}}
-            },next);
-            synchronized(this) {
-                check();if(!resources.inputs.isEmpty() || !resources.freshStreams.isEmpty())throw new IOException("Core verification left streams open");
-                requireControls(original);issued=new PublicationProof(this,next);phase="verified";return issued;
-            }
-        }catch(IOException|RuntimeException error){synchronized(this){failed=true;}throw error;}
-        finally{synchronized(this){verifying=false;}}
+            if(!resources.inputs.isEmpty() || !resources.freshStreams.isEmpty())throw new IOException("Core verification left streams open");
+            requireControls(original);exact.ended=true;issued=new PublicationProof(this,exact.proposed);phase="verified";return issued;
+        }catch(IOException|RuntimeException error){failed=true;exact.ended=true;throw error;}
     }
-    private synchronized void checkCandidate()throws IOException {
-        check();if(!verifying || !phase.equals("verifying"))throw new IOException("Core candidate borrow ended");
+    /** Revoke first, then join all owned IO. Retry with the same exact handle if
+     * close fails; admission stays held until every failed close is joined. */
+    public synchronized void abortVerification(Verification exact)throws IOException {
+        if(exact==null || exact!=verification || exact.owner!=this)throw new IOException("Foreign verification handle");
+        close();
     }
-    private InputStream trackFresh(String id)throws IOException {
-        FreshStream stream=new FreshStream(id);resources.freshStreams.add(stream);
+    /** Compatibility wrapper for synchronous host/trusted Core verification.
+     * No owner monitor is held across the callback. Production asynchronous Core
+     * must use begin/finish so its candidate IO lane never waits on itself. */
+    public PublicationProof verifyForPublication(CoreLayout next,CoreCompleteVerifier core)throws IOException {
+        java.util.Objects.requireNonNull(core);
+        Verification exact;
+        synchronized(this){exact=beginVerification(next);callbackActive=true;}
+        try {
+            core.verify(exact,next);
+            synchronized(this){return finishVerification(exact);}
+        }catch(IOException|RuntimeException error){synchronized(this){failed=true;exact.ended=true;}throw error;}
+        finally{synchronized(this){callbackActive=false;}}
+    }
+    private synchronized void checkCandidate(Verification exact)throws IOException {
+        check();if(exact==null || exact!=verification || exact.owner!=this || exact.ended || !phase.equals("verifying"))
+            throw new IOException("Foreign/ended Core candidate borrow");
+    }
+    private InputStream trackFresh(Verification exact,String id)throws IOException {
+        FreshStream stream=new FreshStream(exact);resources.freshStreams.add(stream);
         try{stream.inner=freshReader.open(id);return stream;}catch(IOException|RuntimeException e){failed=true;throw e;}
     }
     private final class FreshStream extends InputStream {
-        final String id;InputStream inner;boolean closed;
-        FreshStream(String id){this.id=id;}
-        public int read()throws IOException{try{checkCandidate();return inner.read();}catch(IOException|RuntimeException e){failed=true;throw e;}}
-        public int read(byte[] b,int off,int len)throws IOException{try{checkCandidate();return inner.read(b,off,len);}catch(IOException|RuntimeException e){failed=true;throw e;}}
+        final Verification exact;InputStream inner;boolean closed;
+        FreshStream(Verification exact){this.exact=exact;}
+        public int read()throws IOException{synchronized(ExperimentalPackedLayoutOwner.this){
+            try{checkCandidate(exact);if(closed)throw new IOException("Candidate stream closed");return inner.read();}catch(IOException|RuntimeException e){failed=true;throw e;}
+        }}
+        public int read(byte[] b,int off,int len)throws IOException{synchronized(ExperimentalPackedLayoutOwner.this){
+            try{checkCandidate(exact);if(closed)throw new IOException("Candidate stream closed");return inner.read(b,off,len);}catch(IOException|RuntimeException e){failed=true;throw e;}
+        }}
         public void close()throws IOException{synchronized(ExperimentalPackedLayoutOwner.this){if(closed)return;if(inner!=null)inner.close();closed=true;resources.freshStreams.remove(this);}}
     }
     public synchronized void commit(PublicationProof proof,ExperimentalStorageCoordinator.Checkpoint checkpoint)throws IOException {
@@ -237,7 +277,8 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
     /** Join owned handles BEFORE releasing admission. Failed closes stay exact;
      * partial packs/staging files and every source byte are deliberately retained. */
     @Override public synchronized void close()throws IOException {
-        revoke();if(finished)return;if(verifying)throw new IOException("Core verifier still active");
+        revoke();if(verification!=null)verification.ended=true;
+        if(finished)return;if(callbackActive)throw new IOException("Core verifier still active");
         IOException error=null;
         try{builder.close();}catch(IOException e){error=e;}
         try{resources.close();}catch(IOException e){error=join(error,e);}
