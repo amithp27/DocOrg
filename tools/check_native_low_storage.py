@@ -114,7 +114,7 @@ def main():
             raise RuntimeError('BLOCKED: fresh private image/mount prerequisites differ')
         classes=folder/'classes';classes.mkdir()
         run('compile',[java/'javac','-J-Xmx96m','-d',classes,sources[2],sources[1]],timeout=40)
-        run('create',['/usr/bin/hdiutil','create','-size','32m','-fs','HFS+','-type','UDRW','-volname','DocSafeOwnedLowSpace',image],timeout=30)
+        run('create',['/usr/bin/hdiutil','create','-size','32m','-fs','HFS+','-type','UDIF','-volname','DocSafeOwnedLowSpace',image],timeout=30)
         if not image.is_file() or image.is_symlink() or image.stat().st_size>CAPACITY:
             raise RuntimeError('BLOCKED: image file exceeds bounded 64MiB fixture')
         # Keep the plist output as an owned handle receipt even if later checks fail.

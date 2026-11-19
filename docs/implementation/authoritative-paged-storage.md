@@ -239,3 +239,98 @@ implementation is isolated/not integrated; native lease plumbing, controller/ind
 deltas and operational object budgets are subsequent gates. Current full-list reloads,
 role-map copies and16384-object guard prevent claiming fast10k sequential imports.
 The native index's4096 unique-owner process budget also needs scale admission.
+
+
+## 19 November — explicit app paging pilot and native longevity
+
+Product: preserve the ordinary wallet until migration/recovery gates pass; allow a
+strict debug-only paged-storage pilot to exercise the actual client. Engineering:
+fresh-wallet creation selects head2 and the controller forwards opt-in append into
+the enrolled session; no legacy file is rewritten and no guard is blindly raised.
+UX: no extra user input or changed wallet journey. UI: existing components and finite
+50-row home pages remain. Flags are technical admission controls, not a capacity claim.
+
+`native-longevity-20261119T073149814162Z` PASS_NATIVE_COMPONENT_ONLY,97.235s:
+10,000 distinct encrypted originals (~41.24MB plaintext), full integrity for five-
+and ten-year profiles, 128 selected decrypted SHA256 checks in each of four phases,
+641 metadata queries per phase. First usable authenticated RAM metadata0.264–0.371s;
+query p950.301–0.306ms; selected original p957.614–8.965ms on this Mac. Native Java
+filesystem/coordinator and libsodium are real; RAM index, generated fixture assembly,
+OS caches uncontrolled. Not10k sequential imports, device UI/battery, migration or
+fullP24/P25. Hard128-key reader budget; peak live key count unmeasured. Owned workers
+joined and source hashes unchanged. No before/after speed claim.
+
+Adoption core18 VM/18 Chrome PASS (`wallet-adoption-20261119T073043Z`). Separate native
+metadata callback cleanup follows actual sourceStore close ACK and precedes target
+root shutdown; a failed join retains its exact retryable owner. Native retained-reader
+SDK/host gate072827Z:51 selection +26 reader +28 reconciliation cases PASS with explicit
+Android/authentication shims. Flutter adapter37 cases PASS on rootrun32487. Actual
+Session/Android adoption integration remains the next gate, not delivered acceptance.
+
+
+## Packed-layout representation transaction — accepted 19 November
+
+Bounded architecture review accepted a layout-only switch as a narrow exception to
+an earlier combined-head/packs proposal: old and new layouts must represent the
+same complete canonical namespace and the logical head must remain unchanged.
+Under the exact exclusive native lease, block/join other IO and generation readers,
+freeze expected layout AND head, inventory all loose/authenticated-packed objects,
+verify fresh immutable packs byte-for-byte, then require Core full-closure/base-
+ancestry validation through the proposed reader. Native publication rechecks BOTH
+expected byte strings under the same barrier, atomically renames the encrypted
+layout and syncs/readbacks. Uncertainty forbids retirement. Representation changes
+invalidate append authority even when the logical head is unchanged.
+
+Product/UX/UI: fewer filesystem objects without changing document/trip workflows;
+no new inputs or competing publication authority. Highest priority remains preserving
+history. First native slice keeps all old authenticated pack descriptors plus the new
+pack (maximum16) and disables retirement; it is not space-reclamation acceptance.
+Future actual retirement must journal old/new layouts, exact redundant file identities
+and unchanged head, verify published replacement/no live readers and be restartable.
+Never delete original migration source/enrollment or infer obsolete files from absence
+in the current head. Unsupported noncanonical artifacts refuse compaction untouched.
+
+Proposed Core wire (candidate8183d5e, runtime NOT_RUN): DSPL v1/suite1/purpose1/reserved0,
+AAD84 vault16/store16/layout-generation16/nonce24/cipher-lengthU32BE. XChaCha20-Poly1305
+under Root-derived DSPACK01/subkey0. Body162+72N: base logical head129, predecessor
+layoutSHA25632, count1,1..16 sorted unique descriptors(store16/generation16/lengthU64BE/
+SHA25632). Envelope334..1414bytes, exact lengths and JS-safe integer bounds. Descriptor
+hashes require authenticated layout provenance and native complete readback; hashes
+alone are not authentication. New DSERv2 packed enrollment keeps223-byte bootstrap/
+wrapper but changes public version and authenticated schema/minReader2. Old v1 readers
+must refuse before store mutation. Native admission/Session binding remain pending.
+
+Archivev2 remains a logical authenticated-wallet/history transport, not a complete
+opaque physical-namespace archive. Unknown/zero-byte objects are preserved by migration
+and compaction inventory; stronger backup round-trip needs a separate versioned opaque
+transport extension. Source retention costs are measured separately from packed-store
+allocated bytes; no guaranteed total-device space-saving claim.
+
+## Packed activation dependency order — 19 November continuation
+
+Product: preserve years of originals/history while removing prototype capacity.
+Engineering: immutable packing is representation change, not a new logical wallet
+head; current controls and exact source preservation remain mandatory. UX: no
+extra user key/export inputs or automatic destructive migration. UI: no new controls
+until the native/Core path and recovery are accepted.
+
+1. Native split verification: begin returns one exact candidate view; Core performs
+   real layout AEAD and full closure through that view; finish requires exact handle,
+   unchanged layout/head and zero open streams. Never block the candidate IO lane
+   waiting for Dart. Native cannot authenticate a supplied boolean or descriptors.
+2. Fresh reserved target only; retain source/enrollment. Reopen/authenticate packed
+   target before DSERv2 enrollment and durable preferred-selection publication.
+3. Explicit packed-session read/write capability must bind native lease and layout
+   epoch. Legacy methods keep refusing layout.enc. Operation-scoped generation
+   readers close before immutable installation and logical-head CAS.
+4. DSERv1 remains strict. Registry/Root/Session explicitly dispatch supported v2;
+   authenticate layout and prove actual head equals/descends its base.
+5. First retirement may remove only redundant loose files in the new target after
+   reopened full verification, no live readers/writers, exact identity/length/digest
+   match and durable layout. Partial retirement remains readable from pack/loose
+   union. Never erase source, controls, unknown artifacts or unverified generations.
+6. Replacing old selected packs needs its own restartable retirement protocol; the
+   sixteen-pack limit remains until then. Current owner retains old descriptors.
+
+All six are distinct from standalone pack tests. Actual Core/Android activation,
+post-pack append, backup/restore and measured reclamation remain open.

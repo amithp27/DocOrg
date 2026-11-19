@@ -2,17 +2,21 @@
 
 ## Latest checkpoint — 19 November, native integration in progress
 
-- [x] Frozen full regression1,021 crypto/164 core/578 app;12 intentional skips.
+- [x] Frozen earlier full regression1,095 crypto/164 core/615 app;13 intentional skips (predates latest candidates).
 - [x] Real isolated Android encrypted index10k rows/reopen/paging/wrong-key/cleanup;
   optional debug app packaging and dependency guards. Default OFF; not product admission.
 - [x] Selection MAC and native journal CAS/restart; bounded metadata-channel cleanup.
 - [x] Incremental append25 VM/25 Chrome and enrolled imports18 VM/18 Chrome.
 - [x] Complete history/migration/paged backup components; source-preserving native inventory.
 - [x] Standalone native pack10k objects and independent structural oracle.
-- [ ] Native adoption Session/startup routing and actual app capacity admission.
-- [ ] Scale-safe mutation/index updates, authenticated packed layout and compaction.
+- [x] Native adoption and selected Session guard components; startup pilot routing/discovery tests.
+- [ ] Actual app capacity admission and durable explicit restore preference wiring.
+- [x] Native index10,001 handle cycles with bounded retained state (host proof only).
+- [x] Packed layout/enrollment codecs, async native publication foundation; no retirement.
+- [ ] Scale-safe app mutation/index updates, packed activation and actual compaction.
 - [ ] Recovery crash/low-space/native adoption and complete new-storage backup acceptance.
-- [ ] Native10k five-/ten-year longevity gate (running); full S/P, compatibility,
+- [x] Native10k five-/ten-year originals/integrity/sampleSHA and fresh native10k backup/restore component gates.
+- [ ] Full S/P, compatibility,
   accessibility and final integrated regression. Component tests do not close this item.
 
 Historical entries below retain their dated evidence; this checkpoint does not mark

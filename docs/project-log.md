@@ -2164,3 +2164,143 @@ explicit VM process environment opt-in; actual run14287 now active, source hashe
 900s deadline. Earlier failed reports preserved; no performance success claimed yet.
 Independent pack oracle45 checks and actual10k pack traversal passed; no layout/adoption
 or net space reclamation claim. No ordinary APK/phone/preview updated.
+
+
+### Native longevity and retained-state gates complete
+
+Native longevity073149814162Z passed actual root exec33111:97.235s, all10k originals
+full integrity in each five-/ten-year profile,512 sampled SHA256 plaintext reads,
+all2,564 metadata queries exactoracle. Cold/warm first usable0.264–0.371s, read
+p957.614–8.965ms; sourceunchanged and all owned process groups joined. This is native
+filesystem/Core +RAM index evidence, not app/device/fullAmith capacity acceptance.
+Initial072521483431Z failed fixture microsecond expectation against canonical stored
+millisecond precision; fixed fixture resolution, no timestamp format/policy change.
+Earlier parse/opt-in failures also retained. No recurring timestamp-review task started.
+
+Adoption core refreshed073043Z analyzer18VM18ChromePASS including metadata-close
+barrier/retry; narrow independent source review clear. Actual SDK36 Root/journal/
+retained-reader compile and host072827Z PASS51/26/28 cases (auth/Android shims). Root
+Flutterrun32487 PASS37 append/selection/retained channel cases. Appanalyzer first
+reported37 style notices; dartfix restricted tobraces/unnecessaryimports inexactfive
+new/changedfiles. Coreanalyzer clean; controller pilot2 +persistentcontroller18 VM
+checks root2052 PASS. Full integrated frozen regression74416 nowrunning.
+
+
+### Frozen regression accepted and actual Session binding
+
+`storage-regression-20261119T073658Z` actualroot74416 PASS/sourceunchanged: clean
+crypto/app analyzers,1,095crypto/164core/615app,11crypto+2app intentionalSKIP.
+Crypto log elapsed includes host idle/suspend interval; do not present as CPU benchmark.
+This frozen source predates newer native allocation/Session adoption candidates.
+
+Native Sessionbinding96a0795/c7d99f3 privately freezes sourceauthbinding and gatesR0
+release on adoption/sourceStore/metadata joins. Independent review noP1/P2;
+analyzer+11 VM directroot73738 PASS, Chrome pending. Newsourceguard/startupselection
+is being implemented separately. Target-rootglobalcancellation never precedes source
+storeACK; failures retain exact cleanup owner/root.
+
+Native candidatefe15dd7 hostSDK083540Z passed. Focused Flutter26823 interrupted130
+at7passes because lostcleanup test mixedFakeAsync futures/runAsync; author converted
+that fixture toplainasync6s without changingproductlogic. Independent review foundP2
+preallocationrejectionhadnoexactcleanupreceipt; d355a3f addsno-resource receipts,
+source/nonce ordering andotherpairpreservation. FreshSDK084010Z PASS; re-review and
+Flutterrepeatpending. Conflictresolution preservedincomingtestsemantics and reapplied
+formattingonly. No repeated generic/timestamp/password review launched.
+
+PagedpilotGradle9c13fbe closesaggregatevarianttaskguardP2 by inspectingresolvedgraph;
+independentreviewclear. Actual15caseGradle gate pending. Newnativebackup/restorerunner
+29f7429 authoredbyQA, staticonly, actualexecutionpending. OrdinaryAPKunchanged.
+
+
+### Native recovery proof and capacity-rejection remediation
+
+Nativebackup/restoreroot33253 PASS_COMPONENT_ONLY/sourceunchanged194.015s:
+`native-paged-backup-20261119T084236524146Z`. Actual45,741,913B archivefile with
+transportSHAreadback,10,167closureobjects, freshnativefilesystemrestore80.982s,
+10kcompleteoriginalintegrity+128plaintextSHAafterJVMreopen. Sourcehead/files/unknown/
+zero/pendingpreserved. ThreecheapfaultdestinationsPASS: actualJVMhaltobject_chunk,
+actualJVMhalt head_renamed/reopen,and injectedstagingerrno28(partialbytes retained).
+Injection is not genuineOSENOSPC. All10 ownedworkers joined, no device/auth/powerloss
+claim. NativeSessionadoption11Chrome direct54701PASS (normalcompiler sizehints only).
+
+SecondnativeP2 at16-attemptreceiptcap fixed1586b7e: per-source boundedreceipts and
+admission-closedfence establishtruthfulno-resource cleanup proof foroverflow/future
+requests withouttouchinglivepair/writer. Matchingallocatedowner exactjoinfirst,
+staleresource/wrongsource stillrefuse; newsourceopeningfreshbudget. Independentreview
+closedP2; freshSDK/nativeactivity084707ZPASS. Flutter60437 PASS21cases afterfixture
+plainasync6s correction (no productpolicychange). Actual nativeAPIauth stillphonegate.
+
+QApreparedf6e180a OSENOSPCproof forprivate32MiBHFS+ownedimage: source/device/capacity
+checks, nohostvolume fill, explicittrackeddevicedetach/UNKNOWNifunverified. Runtime
+NOT_RUN atcheckpoint. ActualGradle15casepilotgate80106running. SourceguardSession and
+pilotentryintegration activeisolated; normalappdeliveryunchanged. All3objectivesremain
+open until appscale/compaction/selection/recovery and fullacceptance close.
+
+
+### Pilot configuration gate and isolated low-space check
+
+ActualGradle15casegate085250331311Z PASS/sourceunchanged (root80008): absent/false/
+true/indexcombination, malformed+duplicates, wrongentry, missing/falseSource,
+release/profile/aggregateassemble. Initial085100Z observerfailed because Flutter's
+includedbuildhasno:app. Auto-reviewrejectedsilentskipproposal; no mutationexecuted.
+SaferobserverexplicitlyvalidatesonlyknownFlutterincludedroot, rejectsunknownroots,
+requiresrealDocSafe:app andexactoneapplication-rootconfiguration; auto-reviewallowed
+andactual15cases passed. This changes testharness, notapplicationguard.
+
+IsolatedOSENOSPCfirst085526Z createfailed(hdiutil -type UDRW invalid); compilePASS,
+noimage/mountcreated, detachedverifiedtrue/sourceunchanged. Installedhdiutilhelp
+confirmsblankread/write -type UDIF; root40313 boundedretryactive withall ownership/
+32MiBcapacity/hostfree/detach safeguards. No hostrootvolume fill ordeviceauthchange.
+Sessionselectedguard a8d4a3b+pilotentry852c0d3 integrated, source-onlypendingformat/
+analyzer/VM/Chrome/Flutter/review. Restorepreferred-selection publication remains gap.
+
+
+### Genuine OS ENOSPC, selected-session gates and active scalability work
+
+OSfull guard40313 PASS_HOST_HFS_OS_ENOSPC_ONLY in5.176s,
+`native-low-storage-20261119T085656543143Z`: verified33,513,472-byte ownedHFS+ filesystem,
+32,636,928B filler, actualOSENOSPC forfill/nativeimmutableinstall/headpublication;
+originalobject+headSHA unchanged afterleaseclose/reopen. Exactownedimage detached
+andmountrestoredverified, sourcehashesunchanged. NoAndroidF2FS/powerlossclaim.
+
+Selected-session firstgate085847Z caughtprivateDeferredSelectionRootReleasebeing
+misrecordedasrealcleanupfailure, masking originalbadMAC/guarderrors. Rootff42d61
+ignoresONLYthat internaldeferral in_runfinally (like_revoke), preservesrootretention/
+storeACK/metadatabarrier andallrealreleasefailures. Refreshed090049Z analyzer21VM/
+21ChromePASS; independentnarrowreviewclear. No omitted/relaxedassertions.
+
+Actual10kSEQUENTIALnativepublicSessionimport gate14314 active in
+`native-append-scale-20261119T090233815679Z`. Verifiedmilestones128,129,1000,4096;
+lastobserved5440imports, stillRUNNING, noPASSclaim. TestRoot/lease shim explicit;
+physicalJavaCoordinator/files/fsync real. Whole900s/loop800s/p95250ms budgets unchanged.
+AllCore/nativeCoordinator measured inputs frozen untilterminal; workers isolated.
+
+Newkey-free postappend projection candidateaf2abfd independently awaitsreview/runtime;
+one authenticated changed-leaf read provides canonical savedrow, exactreceipt/header/
+lease/store binding, oneRAMupsert, no whole-wallet disk read. SQL rebuild unchanged.
+Constant-memory native-issued indexhandle fix active separately toremove4096-session
+nonce-set ceiling without allowing stalehandle reuse. Packedlayout candidates8183d5e
+andnativeowner work isolated; retirementdisabledfirstslice. Explicitrestore preference
+publication owner active tocloseknownstartupgap. No normalAPK/phone/localhostchanges.
+
+### 19 November continuation — integrated runtime gates
+
+- Integrated projection, packed codecs, owned preference service, bounded native
+  index claims and actual-codec bridge probe candidates at d209a15.
+- Root917fad0 receipt weak store tokens independently reviewed clear;6ae17f5
+  browser accessor remedy removed missing method but six Chrome receipt tests
+  still fail (no receipt). VM88/analyzer PASS; Chrome82PASS/6FAIL in
+  `.local/verification/paged-integration-20261119T100720Z`. Groups closed.
+  Author assigned exact wrapper-after-cleanup remediation, no relaxed tests.
+- Native index SDK/host proof PASS10,001 full cycles,8claim cases,11owner/8bridge
+  cases: `index-owner-20261119T100554Z`; no actual Binder claim from this gate.
+- Packed async owner reviewed clear, integratedad916e8; actual host compile/proof
+  PASS `packed-layout-20261119T100907141864Z`. Callback simulated; application
+  activation/Root auth/retirement NOT_RUN. Two prior compile failures kept.
+- Actual index bridge probe build first failed Kotlin non-null override; corrected
+  to the actual MethodCodec API. Rebuild/runtime pending.
+- fcbcd61 fresh admission tests and redundant read removal: VM27/Chrome27 append
+  and VM18/Chrome18 import pass in above integrated gate. Fresh10k benchmark still
+  required at unchanged budgets; prior8448/9658runs FAIL, not capacity evidence.
+- PreferenceSession candidate21ea447 awaiting independent review/runtime. No
+  ordinary app/APK/phone/localhost update; all three user objectives still open.

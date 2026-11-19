@@ -62,7 +62,15 @@ def main():
     # or synthetic reimplementation of the Kotlin boolean parser are involved.
     init = folder / 'observe.init.gradle'
     init.write_text('''gradle.projectsEvaluated {
-    def app = gradle.rootProject.findProject(':app')
+    def applicationRoot = new File(__APPLICATION_ROOT__).canonicalFile
+    def flutterIncludedRoot = new File(__FLUTTER_INCLUDED_ROOT__).canonicalFile
+    def observedRoot = gradle.rootProject.projectDir.canonicalFile
+    if (observedRoot == flutterIncludedRoot) {
+        if (gradle.rootProject.findProject(':app') != null) throw new GradleException('Unexpected application in Flutter included build')
+        println('PAGED_INCLUDED_BUILD ' + observedRoot.path)
+    } else {
+    if (observedRoot != applicationRoot) throw new GradleException('Unexpected observed Gradle root: ' + observedRoot)
+    def app = gradle.rootProject.project(':app') // Missing app is a hard failure.
     def android = app.extensions.getByName('android')
     def flag = 'DOCSAFE_PAGED_STORAGE_PILOT'
     def valueFor = { name ->
@@ -71,9 +79,11 @@ def main():
         return field?.value
     }
     println('PAGED_CONFIGURATION ' + groovy.json.JsonOutput.toJson([
-        debug: valueFor('debug'), release: valueFor('release')]))
+        debug: valueFor('debug'), release: valueFor('release'), application_root: observedRoot.path]))
+    }
 }
-''')
+'''.replace('__APPLICATION_ROOT__', json.dumps(str(ROOT/'apps/docorg/android')))
+   .replace('__FLUTTER_INCLUDED_ROOT__', json.dumps(str(ROOT/'.toolchains/flutter/packages/flutter_tools/gradle'))))
     sources = [ROOT / p for p in [
         'apps/docorg/android/app/build.gradle.kts', 'apps/docorg/android/gradle.properties',
         'apps/docorg/android/settings.gradle.kts', 'apps/docorg/android/gradle/wrapper/gradle-wrapper.properties',
@@ -149,7 +159,7 @@ def main():
                            if line.startswith('PAGED_CONFIGURATION ')]
                 configured = json.loads(markers[0]) if len(markers) == 1 else None
                 record['actual_configuration'] = configured
-                passed = record['exit'] == 0 and configured == {'debug': wanted, 'release': 'false'}
+                passed = record['exit'] == 0 and configured == {'debug': wanted, 'release': 'false', 'application_root': str(ROOT/'apps/docorg/android')}
             record['status'] = 'PASS' if passed else 'FAIL'
             print(name, record['status'], flush=True)
             if not passed:

@@ -32,24 +32,46 @@ inspect processes/memory first and never stop TripMate or user processes.
 
 ## Current source and assignments
 
-HEAD de7e835 includes opt-in append/session integration, standalone longevity gate,
+HEADf6e180a includes opt-in append/session integration, standalone longevity gate,
 portable adoption orchestration, native untrusted retained metadata reads and exact
 original enrollment-publication reconciliation. Formatting/runner refinements dirty.
 Orchestration reviewed, runtime pending. Retained reader reviewed, runtime pending.
 
-Root owns integration and all heavy execution. At checkpoint, native longevity runner
-exec session14287 is active (`native-longevity-*`):900s bounded generated10k native
-filesystem five-/ten-year component test, no emulator/browser. Do not mutate measured
-core sources until terminal. Earlier runners37584/34469 ended FAIL (parse/opt-in runner
-setup), not benchmark acceptance; preserve reports. All owned emulators are joined.
+Root owns integration and all heavy execution. Native longevity33111 endedPASS,
+`native-longevity-20261119T073149814162Z`:97.235s, full10k integrity/profile and512
+sampled plaintextSHA checks. p95reads7.614–8.965ms onMac;RAMqueryindex notappcapacity.
+Failedparse/opt-in/submillisecond-fixture runs preserved. Allownedemulators joined.
+Frozen fullregression74416 terminalPASS/sourceunchanged:1095crypto/164core/615app,
+11crypto+2app SKIP; cleananalyzers. PredatesnewSession/nativeallocationadoptionchanges.
+Native10k backup/restoreroot33253 terminalPASS_COMPONENT_ONLY194.015s,
+`native-paged-backup-20261119T084236524146Z`:45,741,913B actualarchive,10,167closure
+objects,full10k destinationintegrity+128plaintextSHA, reopen; sourcepreserved,10owned
+workersjoined. Export6.363s/restore80.982s hostonly. ThreecheapfaultcasesPASS including
+actualJVMhaltobject_chunk/head_renamed andinjectedstagingerrno28(notOSENOSPC).
+Currentheavyjob80106:actual15-caseGradlepilotconfigurationguard; don'tchange its
+appmain/controller/Gradle inputs untilterminal. Allotherownedrunners terminal.
 
-`native_pack_codec` owns isolated `.local/worktrees/docsafe-adoption-session`, branch
-`work/adoption-session`, baseeeeb6b0: private actual EnrolledSession adoption binding,
-no root getter; sourceStore ACK before targetRoot cleanup, failed ownership retained.
-Other specialist assignments completed; no recurring reviews/idle polling required.
+Active isolatedspecialists:
+- native_pack_codec: `.local/worktrees/docsafe-selection-session` work/selection-session
+  basec7d99f3; optional authenticated selectionguard inSession. ActualprivateR0 MAC+
+  targetbinding, retained-source hashes beforeeveryoperation, cleanupowners retained.
+- android_preservation_adapter: `.local/worktrees/docsafe-selection-entry`
+  work/selection-entry base1586b7e; pilot-onlykeyfreejournaldiscovery/Controllerguard
+  factory/mainrouting. Explicitrestoreconflict held, preferredrestorepublication gap
+  remains; no implicitwrong-walletfallback orglobalrootcancel.
+- pack_interop_qa: NEWnative10ksequential publicSession import test/runner only,
+  qa/native-append... branch (askactualbranchfromagent), noappsource/heavyruns.
+- Independent reviewer prior scopedreviews finished, noactivegenericloop.
 
-Exact next action: collect14287 result; fix any concrete failure; run adoption VM/Chrome,
-retained-state native SDK/host and Flutter gates; integrate/review Session binding.
+Exact next action: collect80106actualGradle15casegate; execute reviewed owned32MiB
+image OSENOSPC helper with`--execute-owned-image` underguard,180sdeadline/detachreceipt.
+Then collect/review/integrate Sessionguard+entry andrunVM/Chrome/Flutter/nativechecks.
+Sessionadoption96a0795/c7d99f3 reviewed +11VM/11ChromePASS. Nativeadaptersfe15dd7,
+d355a3f/1586b7e reviewed P2closed: per-source nonce receipts/capacityfence preserve
+otherpair andexactcleanup. FreshSDK084707ZPASS; Flutter60437 PASS21 (13new+8pair).
+Earlier26823interrupted130 fixtureFakeAsyncstall preserved; plainasync6s remedyPASS.
+NewP2capfix affectsnativeonly, Flutterunchanged. No normalAPK/phone/previewupdated.
+
 Then actual app startup selection/adoption, default-off paged creation/append/index
 admission, scalable mutation/index deltas, authenticated pack layout/transport and
 remaining recovery/full acceptance. All three user objectives remain OPEN.
@@ -74,3 +96,67 @@ is not guaranteed net space reclamation. Standalone pack is not a production sto
 
 Latest normal APK/phone/localhost remain17November source5adcf93. Local checkpoint is
 not an off-device backup. iOS/persistent web vault remain separate platform work.
+
+
+## Latest live override — 19 November ~14:40 IST
+
+PrimaryHEADff42d61 (beforependingchildren), dirtydocs/appformat/helperrefinements.
+Currentheavy14314native10ksequentialappend gate090233815679Z; verified4096checkpoint,
+last5440. DO NOTEDITparticipatingCore/Coordinator inputs beforeterminal.
+80106failedharnessincludedbuild; saferstrictrootobserver80008PASS15Gradlecases
+085250331311Z. OSENOSPC40313PASS085656543143Z/5.176s/detachverified. 79615selectedSession
+gate090049ZPASS21VM/21Chrome afterreviewedprivate-deferralfix (ff42d61). 54701Session
+adoptionChrome11PASS. CurrentnormalAPKstill17Nov; no phone/previewtoday.
+
+ReadyNOT_RUNcandidates:8183d5epackedCorecodecs6NEWfiles;
+af2abfd key-free importprojection7ownedfiles; bothnotintegratedwhilebenchmarkfrozen.
+Activewriters(eachisolated/noheavy):
+- native_pack_codec: .local/worktrees/docsafe-packed-layout-native /work/packed-layout-native
+  base852c0d3; Coordinatorbarrier/CAShelpers+NEWnativepacklayoutowner/proofs; retirementOFF.
+- android_preservation_adapter: .local/worktrees/docsafe-preference-publication /
+  work/preference-publication baseff42d61; NEWportablecreate/restorepreferenceowner,
+  orderedCASreadback/completeTargetcontract, no Sessionbindingyet.
+- import_projection: .local/worktrees/docsafe-index-handles /work/index-handles baseff42d61;
+  nativeissuedmonotonichandles+adapter/tests remove4096seen cap withboundedstate.
+PriorQA/architecture/reviewscompleted/stopped; noidleloops. Next: collect14314;
+thenformat/analyze/executeAppdiscovery8+restore-entry andprojection11/packedcodec13
+VM/Chrome; nativeSDKlayoutgatewhenready. Integratepreferenceowner+privateSession/
+Controller restorepublication (existingconflict holdisNOTdurablecompletion). Need
+actualpackedreader activation/enrollmentv2/nativeCoreglue+verifiedretirement andfinal
+compatibility/accessibility/acceptance. User3objectivesstillOPEN; don'tclaimdone.
+
+
+## Latest override — 19 November integration continuation
+
+Primary d209a15 integrated import projection, bounded native index claims, packed
+Core codecs, owned preference publication and native layout foundation. These are
+not default app capacity activation or completed physical compaction. Root focused
+VM gate: 43 tests PASS (projection11, packed codecs13, preference19). Chrome,
+integrated analyzer and actual bridge runtime pending. Receipt store identity now
+uses a weak Expando token, avoiding retaining a key-owning Session via callbacks.
+
+Native sequential import runs090233815679Z and092403226800Z both FAILED: first
+artifact budget at8448, second unchanged800s loop deadline at9658 after transport
+fixture cleanup. All owned worker groups closed. Actual OS ENOSPC and native10k
+backup/longevity passed with component-only limitations in dated evidence. Do not
+report sequential10k accepted. Minimal redundant admission head read removed;
+existing append25/import18 VM and Chrome passed; fresh scale measurement pending.
+
+Active bounded writer preference_session in isolated work/preference-session,
+base d209a15: private Session preference owner/verifier binding + tests, no heavy
+execution. Architect paged_adoption_map read-only packed activation contract.
+Primary owns serial test/build/runtime gates. No phone/APK/preview updated today.
+All three user objectives remain OPEN. Next: focused integrated Chrome/analyzer,
+new native index/layout gates, sequential10k rerun; integrate reviewed Session
+preference binding and actual packed reader/compaction activation.
+
+### Live gate update — 19 November 15:40 IST
+
+Primaryad916e8 plusdirtydocs/probefixes. IndexOwner10,001cyclesPASS100554Z.
+Packednativeproof100907141864ZPASSafteractualcompilefix; sourceCrypto callback
+simulated. Actualbridgeprobe builds100948688845Z-47981; ownedemulator97460
+running now; lockheldentirelifetime, don'tstartanyotherheavyjobuntilterminal.
+Coreintegration100720Z: analyzerclean,88VM/82ChromePASS+6ChromeFAIL missingreceipt.
+Firstaccessorhelperfixin6ae17f5 insufficient;ba601add wrapperfixawaitingreview.
+PreferenceSession21ea447 isolatedreviewpending; nativepacked-sessionwriteractive
+inwork/packed-session basead916e8, noheavy. NoAPPcapacityactivation.
