@@ -8,7 +8,10 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
+import signal
 import subprocess
+import time
 from resource_job import inherited_lease_fd
 ROOT = Path(__file__).resolve().parents[1]
 def sha(path):
@@ -27,20 +30,68 @@ def main():
     inputs = sources + [proof, Path(__file__).resolve()]
     state = {'status': 'RUNNING', 'scope': 'JDK synthetic pack/layout equality and actual process halt; Core callback simulated; no retirement/auth/Android',
              'inputs': {str(p.relative_to(ROOT)): sha(p) for p in inputs}, 'steps': []}
+    previous_term = signal.getsignal(signal.SIGTERM)
+    def interrupted(signum, frame):
+        raise KeyboardInterrupt('Runner termination requested: ' + str(signum))
+    signal.signal(signal.SIGTERM, interrupted)
     def run(label, command, timeout):
+        step = {'label': label, 'command': list(map(str, command)), 'exit': None,
+                'cleanup': 'NOT_STARTED', 'group_signals': []}
+        state['steps'].append(step)
+        def group_exists(group):
+            try:
+                os.killpg(group, 0)
+                return True
+            except ProcessLookupError:
+                return False
+        def join_group(process, group, seconds):
+            deadline = time.monotonic() + seconds
+            while True:
+                process.poll()  # Reap our direct child before testing its group.
+                if not group_exists(group):
+                    return process.poll() is not None
+                if time.monotonic() >= deadline:
+                    return False
+                time.sleep(0.05)
+        def stop_group(process, group):
+            if join_group(process, group, 0.1):
+                return True
+            # start_new_session made this exact child the group leader. Its
+            # Java halt children inherit ONLY this task-owned process group.
+            for sig, seconds in ((signal.SIGTERM, 8), (signal.SIGKILL, 5)):
+                try:
+                    os.killpg(group, sig)
+                    step['group_signals'].append(sig.name)
+                except ProcessLookupError:
+                    pass
+                if join_group(process, group, seconds):
+                    return True
+            return False
         with (folder / (label + '.log')).open('w') as log:
-            process = subprocess.Popen(list(map(str, command)), cwd=folder, stdout=log, stderr=subprocess.STDOUT, pass_fds=(lease,))
+            process = subprocess.Popen(step['command'], cwd=folder, stdout=log,
+                                       stderr=subprocess.STDOUT, pass_fds=(lease,),
+                                       start_new_session=True)
+            group = process.pid
+            step.update({'pid': process.pid, 'owned_process_group': group, 'cleanup': 'PENDING'})
             try:
                 rc = process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
-                process.terminate()
-                try:
-                    process.wait(timeout=8)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=5)
                 rc = 124
-        state['steps'].append({'label': label, 'command': list(map(str, command)), 'exit': rc})
+            finally:
+                # Also inspect descendants after normal parent exit or an
+                # interruption. Never report joined from parent exit alone.
+                try:
+                    joined = stop_group(process, group)
+                except BaseException:
+                    step['cleanup'] = 'UNKNOWN'
+                    state['status'] = 'UNKNOWN_CLEANUP'
+                    raise
+                step['cleanup'] = 'OBSERVED_GROUP_EMPTY' if joined else 'UNKNOWN'
+                step['observed_parent_exit'] = process.poll()
+                if not joined:
+                    state['status'] = 'UNKNOWN_CLEANUP'
+                    raise RuntimeError('UNKNOWN task-owned process group shutdown: ' + str(group))
+        step['exit'] = rc
         print(label, rc, flush=True)
         if rc:
             print((folder / (label + '.log')).read_text()[-3500:], flush=True)
@@ -55,14 +106,16 @@ def main():
             raise RuntimeError('Missing actual executed proof')
         state['status'] = 'PASS_HOST_ONLY'
     except BaseException:
-        state['status'] = 'FAIL'
+        if state['status'] != 'UNKNOWN_CLEANUP':
+            state['status'] = 'FAIL'
         raise
     finally:
         state['source_unchanged'] = state['inputs'] == {str(p.relative_to(ROOT)): sha(p) for p in inputs}
-        if not state['source_unchanged']:
+        if not state['source_unchanged'] and state['status'] != 'UNKNOWN_CLEANUP':
             state['status'] = 'FAIL_SOURCE_CHANGED'
         (folder / 'report.json').write_text(json.dumps(state, indent=2) + '\n')
         print(folder, flush=True)
+        signal.signal(signal.SIGTERM, previous_term)
     if state['status'] != 'PASS_HOST_ONLY':
         raise RuntimeError(state['status'])
 if __name__ == '__main__':

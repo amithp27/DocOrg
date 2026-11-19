@@ -259,16 +259,48 @@ public final class PackedLayoutProof {
         CoreLayout next=f.next(owner,400000);ExperimentalPackedLayoutOwner.PublicationProof proof=owner.verifyForPublication(next,f::verify);
         owner.commit(proof,step->{if(step.equals(haltAt))Runtime.getRuntime().halt(23);});throw new AssertionError("Halt not reached");
     }
+    static boolean awaitChild(Process p,long seconds) {
+        long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(seconds);boolean interrupted=false;
+        try {
+            while(p.isAlive()) {
+                long remaining=deadline-System.nanoTime();if(remaining<=0)return false;
+                try{if(p.waitFor(remaining,TimeUnit.NANOSECONDS))return true;}
+                catch(InterruptedException e){interrupted=true;}
+            }
+            return true;
+        }finally{if(interrupted)Thread.currentThread().interrupt();}
+    }
+    static void stopChild(Process p)throws Exception {
+        if(p==null)return;
+        p.destroy();
+        if(!awaitChild(p,3)) {
+            p.destroyForcibly();
+            if(!awaitChild(p,5))throw new IOException("UNKNOWN halt child shutdown pid="+p.pid());
+        }
+        if(p.isAlive())throw new IOException("UNKNOWN live halt child pid="+p.pid());
+        p.exitValue(); // Observe exit after either graceful or forcible join.
+    }
     static void crashes(Path base,String java,String classpath)throws Exception {
-        AtomicReference<Process> child=new AtomicReference<>();Thread cleanup=new Thread(()->{Process p=child.get();if(p!=null)p.destroy();});Runtime.getRuntime().addShutdownHook(cleanup);
+        AtomicReference<Process> child=new AtomicReference<>();
+        Thread cleanup=new Thread(()->{
+            Process p;synchronized(child){p=child.get();}
+            try{stopChild(p);}catch(Exception e){System.err.println("UNKNOWN halt child shutdown: "+e);}
+        });Runtime.getRuntime().addShutdownHook(cleanup);
         try {
             for(String step:Arrays.asList("layout_staged_synced","layout_renamed","layout_directory_synced")) {
                 Path root=base.resolve(step),descriptor=base.resolve(step+".descriptor");Files.createDirectories(base);
-                Process p=new ProcessBuilder(java,"-Xmx64m","-XX:ActiveProcessorCount=2","-cp",classpath,"PackedLayoutProof","--halt-child",root.toString(),step,descriptor.toString()).redirectErrorStream(true).redirectOutput(base.resolve(step+".log").toFile()).start();child.set(p);
-                if(!p.waitFor(30,TimeUnit.SECONDS)){p.destroy();if(!p.waitFor(3,TimeUnit.SECONDS))p.destroyForcibly();throw new AssertionError("Child halt deadline");}
+                Process p;
+                synchronized(child) {
+                    p=new ProcessBuilder(java,"-Xmx64m","-XX:ActiveProcessorCount=2","-cp",classpath,"PackedLayoutProof","--halt-child",root.toString(),step,descriptor.toString()).redirectErrorStream(true).redirectOutput(base.resolve(step+".log").toFile()).start();
+                    child.set(p); // Register under the shutdown-hook lock before ANY await.
+                }
+                if(!p.waitFor(30,TimeUnit.SECONDS)){stopChild(p);throw new AssertionError("Child halt deadline");}
                 ok(p.exitValue()==23,"actual JVM halt checkpoint "+step);child.set(null);
                 byte[] expectedHead=new byte[129];expectedHead[4]=2;expectedHead[128]=7;ok(Arrays.equals(Files.readAllBytes(root.resolve("head.enc")),expectedHead),"halt retained head");
-                for(int n=1;n<=3;n++)ok(Files.exists(root.resolve(id(n)+".enc")),"halt retained every loose source");
+                for(int n=1;n<=3;n++) {
+                    byte[] expected=n==1?new byte[0]:new byte[]{(byte)n,(byte)(n>>>8),(byte)255};
+                    ok(Arrays.equals(Files.readAllBytes(root.resolve(id(n)+".enc")),expected),"halt retained every exact loose/orphan/zero source byte");
+                }
                 byte[] layout=("synthetic opaque Core layout 400000").getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 ExperimentalStorageCoordinator.Lease lease=ExperimentalStorageCoordinator.acquire(root,PackedLayoutProof::sync);
                 try {
@@ -284,7 +316,11 @@ public final class PackedLayoutProof {
                     }
                 }finally{lease.close();}
             }
-        }finally{Runtime.getRuntime().removeShutdownHook(cleanup);Process p=child.get();if(p!=null){p.destroy();if(!p.waitFor(3,TimeUnit.SECONDS))p.destroyForcibly();}}
+        }finally{
+            // Leave the hook installed until exact child exit was observed.
+            Process p;synchronized(child){p=child.get();}
+            stopChild(p);child.compareAndSet(p,null);Runtime.getRuntime().removeShutdownHook(cleanup);
+        }
     }
     public static void main(String[] args)throws Exception {
         if(args[0].equals("--halt-child")){crashChild(Paths.get(args[1]),args[2],Paths.get(args[3]));return;}
