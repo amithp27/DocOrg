@@ -62,6 +62,7 @@ final class ExperimentalWalletController {
     required this.locator,
     required this.createPort,
     this.createPersistentIndex,
+    this.createSelectionGuard,
     this.enableAppend = false,
   }) {
     if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator)) {
@@ -72,6 +73,7 @@ final class ExperimentalWalletController {
   final bool enableAppend;
   final ExperimentalEnrollmentRootPort Function() createPort;
   final ExperimentalPersistentIndexPort Function()? createPersistentIndex;
+  final ExperimentalEnrolledSelectionGuard Function()? createSelectionGuard;
   _PersistentController? _persistent;
   bool get usingPersistentIndex => _persistent?.using == true;
   void Function()? onChanged;
@@ -369,6 +371,7 @@ final class ExperimentalWalletController {
         port: _port!,
         locator: locator,
         enableAppend: enableAppend,
+        selectionGuard: createSelectionGuard?.call(),
         registerKeyRevocation: (callback) {
           if (generation == _generation && !_disposed) {
             _revoke = callback;

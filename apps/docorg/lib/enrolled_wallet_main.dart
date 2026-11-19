@@ -28,6 +28,8 @@ import 'package:vault_core/experimental_document_media.dart';
 
 import 'dev/experimental_android_document_source.dart';
 import 'dev/experimental_android_persistent_index.dart';
+import 'dev/experimental_android_selection_discovery.dart';
+import 'package:vault_crypto/experimental_wallet_selection.dart';
 import 'dev/experimental_android_private_view.dart';
 import 'dev/experimental_android_recovery_files.dart';
 import 'dev/experimental_android_archive_destination.dart';
@@ -56,7 +58,14 @@ class ExperimentalExistingWalletEntry extends StatefulWidget {
 class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     with WidgetsBindingObserver {
   List<String>? _enrollments;
-  bool _failed = false;
+  static const _pagedPilot = bool.fromEnvironment('DOCSAFE_PAGED_STORAGE_PILOT');
+  // Process-local explicit restore hold; no restart/durable-choice claim.
+  static String? _heldRestoredLocator;
+  bool _failed = false, _discovering = false;
+  int _discoveryGeneration = 0;
+  Uint8List? _selection;
+  String? _hintTarget, _selectionGuidance;
+  ExperimentalAndroidSelectionDiscovery? _discovery;
   bool _unsupportedFormat = false;
   bool _discoverAfterCreationCleanup = false;
   String? _creationGuidance;
@@ -74,41 +83,58 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     unawaited(_discover());
   }
 
-  Future<void> _discover() async {
+  Future<Uint8List?> _readPilotSelection() async {
+    await ExperimentalAndroidSelectionDiscovery.retryRetainedCleanup();
+    if(!mounted) throw StateError('Wallet discovery entry closed');
+    final owner = ExperimentalAndroidSelectionDiscovery();
+    _discovery = owner; // Reachable before any native metadata IO.
     try {
-      final entries = await ExperimentalAndroidRootCustody.listEnrollments();
-      if (!mounted) return;
-      final options = await ExperimentalAndroidCiphertextStore.probeOptions();
-      if (!mounted) return;
+      await owner.retryCleanup();
+      if(!mounted) throw StateError('Wallet discovery entry closed');
+      return await owner.read();
+    } finally {
+      await owner.close(); // Failure stays in static retained owner for retry.
+      if(identical(_discovery, owner)) _discovery = null;
+    }
+  }
+  Future<void> _discover() async {
+    if(!mounted || _discovering) return;
+    final generation = ++_discoveryGeneration;
+    setState(() { _discovering = true; _failed = false; _unsupportedFormat = false; _selectionGuidance = null; });
+    try {
+      final selection = _pagedPilot ? await _readPilotSelection() : null;
+      if(!mounted || generation != _discoveryGeneration) return;
+      final entryRead = ExperimentalAndroidRootCustody.listEnrollments();
+      final entries = _pagedPilot ? await entryRead.timeout(const Duration(seconds: 6)) : await entryRead;
+      if (!mounted || generation != _discoveryGeneration) return;
+      final optionRead = ExperimentalAndroidCiphertextStore.probeOptions();
+      final options = _pagedPilot ? await optionRead.timeout(const Duration(seconds: 6)) : await optionRead;
+      if (!mounted || generation != _discoveryGeneration) return;
+      if(entries == null) throw const FormatException('Missing enrollment discovery');
       final requested = options?['enrollment'];
-      if (entries == null ||
-          entries.length > 16 ||
-          entries.toSet().length != entries.length ||
-          entries.any(
-            (e) =>
-                !RegExp(r'^[0-9a-f]{32}$').hasMatch(e) ||
-                RegExp(r'^0{32}$').hasMatch(e),
-          )) {
-        throw const FormatException('Invalid enrollment discovery');
-      }
-      setState(() => _enrollments = List.unmodifiable(entries));
+      final held = _pagedPilot ? _heldRestoredLocator : null;
+      if(held != null && requested != null && held != requested) throw const FormatException('Explicit restore choice conflict');
+      final chosen = experimentalSelectionHintLocator(enrollments: entries,
+          requested: held ?? requested, selection: selection);
+      setState(() {
+        _enrollments = List.unmodifiable(entries);
+        _selection = selection == null ? null : Uint8List.fromList(selection);
+        _hintTarget = selection == null ? null : chosen;
+        _discovering = false;
+      });
       if (ExperimentalWalletCreationPage.hasPendingCreation) return;
-      // A missing explicitly requested wallet must never select a different one.
-      if (requested != null) {
-        if (requested is! String || !entries.contains(requested)) {
-          throw const FormatException('Requested enrollment unavailable');
-        }
-        _select(requested);
-      } else if (entries.length == 1) {
-        _select(entries.single);
-      }
+      if(chosen != null) _select(chosen);
     } catch (error) {
-      if (mounted) {
+      if (mounted && generation == _discoveryGeneration) {
         setState(() {
           _failed = true;
-          _unsupportedFormat = error is ExperimentalUnsupportedStorageFormat;
+          if(_pagedPilot && _heldRestoredLocator != null) _selectionGuidance = 'The restored wallet was kept separately. The saved selection still names another wallet.';
+          _unsupportedFormat = error is ExperimentalUnsupportedStorageFormat ||
+              error is ExperimentalUnsupportedWalletSelectionFormat;
         });
       }
+    } finally {
+      if(mounted && generation == _discoveryGeneration) setState(() => _discovering = false);
     }
   }
 
@@ -127,9 +153,16 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   }
 
   void _select(String locator) {
-    if (_controller != null) return;
+    if (_controller != null || _discovering) return;
+    if(_pagedPilot && _hintTarget != null && locator != _hintTarget) {
+      setState(() { _failed = true; _selectionGuidance = 'The saved wallet selection names another wallet. Your files were kept.'; });
+      return;
+    }
+    final frozenSelection = _selection == null ? null : Uint8List.fromList(_selection!);
     final controller = ExperimentalWalletController(
       locator: locator,
+      createSelectionGuard: _pagedPilot && frozenSelection != null
+          ? () => experimentalAndroidSelectionGuard(frozenSelection) : null,
       enableAppend: const bool.fromEnvironment('DOCSAFE_PAGED_STORAGE_PILOT'),
       createPersistentIndex:
           const bool.fromEnvironment('DOCSAFE_PERSISTENT_INDEX_PILOT')
@@ -485,6 +518,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
   }
 
   Future<void> _openRestored(String locator) async {
+    if(_discovering) throw StateError('Wallet discovery must join before restored selection');
     if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator) ||
         locator == '00000000000000000000000000000000') {
       throw const FormatException('Invalid restored locator');
@@ -502,12 +536,32 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
         !entries.contains(locator)) {
       throw StateError('Restored enrollment unavailable');
     }
+    // Explicit restore never reuses another target's old selection as authority.
+    // Publication of a selection for the restored target remains a separate task.
+    final selection = _pagedPilot ? await _readPilotSelection() : null;
+    if(!mounted) return;
+    try {
+      experimentalSelectionHintLocator(enrollments: entries, requested: locator, selection: selection);
+    } catch (_) {
+      if(_pagedPilot) _heldRestoredLocator = locator;
+      setState(() { _failed = true; _selectionGuidance = 'The restored wallet was kept separately. The saved selection still names another wallet.'; });
+      await showDialog<void>(context: context, builder: (context) => AlertDialog(
+        title: const Text('Restored wallet kept'),
+        content: const Text('The saved wallet choice still names another wallet. Both wallets were kept. The restored wallet cannot be opened here yet.'),
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
+      ));
+      throw StateError('Restored wallet selection conflict; preserve both wallets');
+    }
+    if(_pagedPilot) _heldRestoredLocator = null;
     await _controller?.dispose();
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() {
       _controller = null;
       _custody = null;
+      _selection = selection == null ? null : Uint8List.fromList(selection);
+      _hintTarget = selection == null ? null : locator;
+      _selectionGuidance = null;
       _enrollments = List.unmodifiable(entries);
       _failed = false;
       _unsupportedFormat = false;
@@ -611,6 +665,13 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
 
   @override
   void dispose() {
+    _discoveryGeneration++;
+    final discovery = _discovery;
+    if(discovery != null) {
+      // Native cleanup cannot be awaited by Widget.dispose. The exact static
+      // owner remains reachable on failure; new discovery must retry its join.
+      unawaited(discovery.close().catchError((Object _) {}));
+    }
     unawaited(_passwordSetup?.cancel().catchError((Object _) {}));
     ExperimentalWalletCreationPage.creationChanges.removeListener(
       _creationChanged,
@@ -760,11 +821,11 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
               children: [
                 if (_failed)
                   DocSafeText(
-                    _unsupportedFormat
+                    _selectionGuidance ?? (_unsupportedFormat
                         ? 'This wallet needs a compatible version of DocSafe. Your files have been kept.'
-                        : 'Existing wallet could not be loaded. Nothing was reset.',
+                        : 'Existing wallet could not be loaded. Nothing was reset.'),
                   )
-                else if (_enrollments == null)
+                else if (_discovering || _enrollments == null)
                   const CircularProgressIndicator()
                 else if (_enrollments!.isEmpty)
                   if (ExperimentalAndroidDocumentSource.developerIntakePilot)
@@ -806,6 +867,10 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
                       ),
                     ),
                 ],
+                if(_pagedPilot && _failed && _controller == null)
+                  DocSafeIconAction(icon: Icons.refresh_rounded, label: 'Retry',
+                    tooltip: 'Retry wallet discovery and cleanup',
+                    onPressed: _discovering ? null : _discover),
                 if (_creationGuidance != null)
                   Text(_creationGuidance!, textAlign: TextAlign.center),
                 if (ExperimentalWalletCreationPage.hasPendingCreation)
@@ -821,7 +886,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
                     icon: Icons.restore_rounded,
                     label: 'Restore',
                     tooltip: 'Restore a separate wallet',
-                    onPressed: ExperimentalWalletCreationPage.hasPendingCreation
+                    onPressed: ExperimentalWalletCreationPage.hasPendingCreation || _discovering
                         ? null
                         : _restoreWithoutWallet,
                   ),
