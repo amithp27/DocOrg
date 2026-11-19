@@ -93,6 +93,13 @@ public final class ExperimentalEnrollmentRegistry implements AutoCloseable {
         this.root=root.toAbsolutePath().normalize();this.sync=sync;this.lease=lease;
     }
     private void check() throws IOException { if (closed) throw new IOException("Enrollment registry closed"); }
+    /** Exact-directory borrow check; never transfers/closes the existing lease. */
+    public void checkDirectory(Path expected) throws IOException {
+        check();
+        if(!root.equals(expected.toAbsolutePath().normalize()))throw new IOException("Enrollment directory mismatch");
+        lease.checkOwnership();
+    }
+
     private static void id(byte[] id) throws IOException {
         if (id == null || id.length != 16) throw new IOException("Identity bounds");
         int value=0;for(byte b:id)value |= b;

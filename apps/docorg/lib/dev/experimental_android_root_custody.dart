@@ -32,6 +32,74 @@ final class _WalletSelectionAttempt {
   final Uint8List next;
 }
 
+/// Key-free metadata, never proof of enrollment MAC, source guard or wallet head.
+/// Callers must compare SHA256 against authenticated guards after root unwrap.
+final class ExperimentalUntrustedRetainedWalletState {
+  ExperimentalUntrustedRetainedWalletState._(Uint8List record, Uint8List head)
+      : _record = Uint8List.fromList(record), _head = Uint8List.fromList(head);
+  final Uint8List _record, _head;
+  Uint8List get record => Uint8List.fromList(_record);
+  Uint8List get head => Uint8List.fromList(_head);
+}
+
+/// Separate metadata client: a lost old publication codec reply cannot occupy
+/// this Dart client's admission slot. Native still refuses any active root RPC.
+/// No key access/authentication or creation authority; cleanup never cancels a
+/// replacement root's authentication. Keep a failed close owner and retry it.
+final class ExperimentalAndroidUntrustedWalletStateClient {
+  ExperimentalAndroidUntrustedWalletStateClient({MethodChannel? channel})
+      : _channel = channel ?? const MethodChannel(ExperimentalAndroidRootCustody.channelName);
+  final MethodChannel _channel;
+  static const _timeout = Duration(seconds: 6);
+  Future<ExperimentalUntrustedRetainedWalletState>? _pending;
+  Future<void>? _closing;
+  bool _closed = false;
+  Future<ExperimentalUntrustedRetainedWalletState> readRetainedWalletState({
+      required String enrollment, required Uint8List storeId}) async {
+    if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(enrollment) ||
+        enrollment == '00000000000000000000000000000000' ||
+        storeId.length != 16 || storeId.every((b) => b == 0)) {
+      throw ArgumentError('Retained wallet identity');
+    }
+    if (_closed || _pending != null || _closing != null) throw StateError('Metadata owner unavailable');
+    final settled = Completer<ExperimentalUntrustedRetainedWalletState>();
+    final pending = settled.future;
+    _pending = pending; // Register before invoking platform IO.
+    // The handler observes late errors as well as replies after caller timeout.
+    () async {
+      final reply = await _channel.invokeMapMethod<String, dynamic>('readRetainedWalletState', {
+        'enrollment': enrollment, 'store': Uint8List.fromList(storeId),
+      });
+      final record = reply?['record'], head = reply?['head'];
+      if (reply?.length != 2 || record is! Uint8List || record.length != 223 ||
+          head is! Uint8List || head.length != 129) throw const FormatException('Retained metadata reply');
+      if (_closed) throw StateError('Metadata result revoked');
+      return ExperimentalUntrustedRetainedWalletState._(record, head);
+    }().then((state) {
+      if (identical(_pending, pending)) _pending = null;
+      settled.complete(state);
+    }, onError: (Object error, StackTrace trace) {
+      if (identical(_pending, pending)) _pending = null;
+      settled.completeError(error, trace);
+    });
+    return pending.timeout(_timeout); // Timeout retains _pending until exact callback settlement.
+  }
+  Future<void> close() {
+    _closed = true;
+    return _closing ??= _close();
+  }
+  Future<void> _close() async {
+    final pending = _pending;
+    try {
+      final ack = _channel.invokeMethod<Object?>('retryWalletSelectionCleanup').then<void>((value) {
+        if (value != null) throw const FormatException('Metadata cleanup reply');
+      });
+      await Future.wait<void>([ack, if (pending != null) pending.then<void>((_) {}, onError: (Object _) {})],
+          eagerError: true).timeout(_timeout);
+    } catch (_) { _closing = null; rethrow; }
+  }
+}
+
 final class ExperimentalAndroidRootCustody
     implements ExperimentalEnrollmentRootPort {
   ExperimentalAndroidRootCustody({
@@ -68,7 +136,7 @@ final class ExperimentalAndroidRootCustody
 
   final MethodChannel _channel;
   final Future<void> Function()? _waitForForeground;
-  Uint8List? _pendingPlaintext, _authenticatedVault;
+  Uint8List? _pendingPlaintext, _authenticatedVault, _enrollmentAttempt;
   bool _publishedTarget = false, _selectionNeedsJoin = false;
   final _selectionBuffers = <Uint8List>{};
   Completer<void>? _selectionSettled;
@@ -102,11 +170,13 @@ final class ExperimentalAndroidRootCustody
     if (_closed) throw StateError('Root custody closed');
   }
 
-  void _begin({bool authentication = false, bool walletSelection = false}) {
+  void _begin({bool authentication = false, bool walletSelection = false,
+      bool enrollmentReconciliation = false}) {
     _check();
     if (_busy ||
         _cancelling != null ||
         _selectionRetrying != null ||
+        (!enrollmentReconciliation && _enrollmentAttempt != null && !_publishedTarget) ||
         (!walletSelection && _selectionNeedsJoin)) {
       throw StateError('Root operation or selection cleanup pending');
     }
@@ -208,22 +278,48 @@ final class ExperimentalAndroidRootCustody
 
   @override
   Future<void> publishEnrollment(Uint8List encoded) async {
-    if (!createEnrollment || encoded.length != 223 || _enrollmentId == null) {
-      throw StateError('No bounded enrollment to publish');
+    if (!createEnrollment || encoded.length != 223 || _enrollmentId == null ||
+        _authenticatedVault == null || _enrollmentAttempt != null) {
+      throw StateError('No fresh authenticated bounded enrollment to publish');
     }
     _begin();
     final generation = _generation;
+    final attempt = Uint8List.fromList(encoded);
+    _enrollmentAttempt = attempt; // Exact intent separate from the wiped transfer.
+    final transfer = Uint8List.fromList(attempt);
     try {
-      await _channel.invokeMethod<void>('publishEnrollment', {
-        'enrollment': _enrollmentId,
-        'record': Uint8List.fromList(encoded),
-      });
+      final reply = await _channel.invokeMethod<Object?>('publishEnrollment', {
+        'enrollment': _enrollmentId, 'record': transfer,
+      }).timeout(_cleanupTimeout);
       _fresh(generation);
+      if (reply != null) throw const FormatException('Enrollment publication reply');
       _publishedTarget = true;
     } finally {
-      _busy = false;
-      _authenticating = false;
+      transfer.fillRange(0, transfer.length, 0);
+      _busy = false; _authenticating = false;
     }
+  }
+
+  /// Exact same fresh target/attempt only; native rereads its retained registry.
+  /// True is syntax/readback confirmation, not MAC/head verification or adoption.
+  /// False means missing publication and never triggers a write/new reservation.
+  Future<bool> reconcileEnrollmentPublication(Uint8List expected) async {
+    final attempt = _enrollmentAttempt;
+    if (!createEnrollment || expected.length != 223 || attempt == null ||
+        !_sameSelection(attempt, expected) || _authenticatedVault == null || _enrollmentId == null) {
+      throw StateError('No exact live enrollment publication attempt');
+    }
+    _begin(enrollmentReconciliation: true);
+    final generation = _generation;
+    try {
+      final reply = await _channel.invokeMethod<Object?>('reconcileEnrollmentPublication', {
+        'enrollment': _enrollmentId, 'expected': Uint8List.fromList(attempt),
+      }).timeout(_cleanupTimeout);
+      _fresh(generation);
+      if (reply is! bool) throw const FormatException('Enrollment reconciliation reply');
+      if (reply) _publishedTarget = true;
+      return reply;
+    } finally { _busy = false; _authenticating = false; }
   }
 
   @override
@@ -285,6 +381,7 @@ final class ExperimentalAndroidRootCustody
     if (_busy ||
         _cancelling != null ||
         _selectionNeedsJoin ||
+        (_enrollmentAttempt != null && !_publishedTarget) ||
         enrollment == null ||
         store == null ||
         (create && !createEnrollment)) {
@@ -306,6 +403,7 @@ final class ExperimentalAndroidRootCustody
     if (_busy ||
         _cancelling != null ||
         _selectionNeedsJoin ||
+        (_enrollmentAttempt != null && !_publishedTarget) ||
         !createEnrollment ||
         enrollment == null ||
         store == null) {

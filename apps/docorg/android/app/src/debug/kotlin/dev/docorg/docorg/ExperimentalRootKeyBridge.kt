@@ -11,6 +11,7 @@ import android.security.keystore.KeyProperties
 import dev.docorg.docorg.keys.ExperimentalLocalRootEnvelope
 import dev.docorg.docorg.keys.ExperimentalLocalRootPolicy
 import dev.docorg.docorg.keys.ExperimentalEnrollmentRegistry
+import dev.docorg.docorg.keys.ExperimentalRetainedWalletStateReader
 import dev.docorg.docorg.keys.ExperimentalWalletSelectionJournal
 import dev.docorg.docorg.storage.ExperimentalStorageCoordinator
 import java.io.IOException
@@ -44,6 +45,7 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     internal val isIsolatedWorkflowTest get() = isolatedWorkflowAuth
     private class SelectionOwner(val identity: Any) {
         var journal: ExperimentalWalletSelectionJournal? = null
+        var reader: ExperimentalRetainedWalletStateReader? = null
         var running = true
     }
     companion object {
@@ -54,6 +56,9 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         private var retainedSelection: SelectionOwner? = null
     }
     private val selectionIdentity = Any()
+    private class EnrollmentAttempt(val registry: ExperimentalEnrollmentRegistry, val generation: Long,
+        val record: ByteArray)
+    private val enrollmentAttempts = java.util.concurrent.ConcurrentHashMap<String, EnrollmentAttempt>()
     private data class Owned(val vault: ByteArray, val keyId: ByteArray, val alias: String, val backing: String,
         val enrollment: String? = null, val registry: ExperimentalEnrollmentRegistry? = null,
         val reservation: ExperimentalEnrollmentRegistry.Reservation? = null,
@@ -268,6 +273,8 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     private fun finishSelection(selected: SelectionOwner): Exception? {
         var failure: Exception? = null
         try {
+            selected.reader?.close()
+            selected.reader = null
             selected.journal?.close()
             selected.journal = null // Release only after successful descriptor close.
         } catch(error: Exception) { failure = error }
@@ -413,6 +420,77 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
             }
         }
     }
+    /** Metadata only: no key access, authentication, publication or adoption. */
+    private fun readRetainedWalletState(call: MethodCall, result: MethodChannel.Result) {
+        val locator = call.argument<String>("enrollment")
+        val store = try { bytes(call, "store", 16) } catch(_: Exception) { null }
+        if(locator == null || !locator.matches(Regex("[0-9a-f]{32}")) || locator.all { it == '0' } ||
+            store == null || store.all { it == 0.toByte() } || !resumed) {
+            result.error("invalid_request", "Invalid retained wallet identity", null); return
+        }
+        val selected = reserveSelection()
+        if(selected == null) { result.error("selection_cleanup_pending", "Metadata owner retained", null); return }
+        val p = Pending(result, generation, ByteArray(0)); pending = p
+        worker.execute {
+            var state: ExperimentalRetainedWalletStateReader.UntrustedState? = null
+            var failure: Exception? = null
+            try {
+                checkSelection(p)
+                val reader = ExperimentalRetainedWalletStateReader(activity.noBackupFilesDir.canonicalFile.toPath(),
+                    locator.chunked(2).map { it.toInt(16).toByte() }.toByteArray(), store, ::syncDirectory)
+                selected.reader = reader // Register before any reader IO.
+                val item = owned.values.singleOrNull { it.enrollment == locator }
+                val borrowed = item?.registry
+                if(borrowed != null) {
+                    val candidate = item ?: error("Borrowed enrollment missing")
+                    check(candidate.reservation != null &&
+                        java.security.MessageDigest.isEqual(candidate.reservation.storeId(), store))
+                }
+                state = reader.read(borrowed, ExperimentalStorageCoordinator.ActiveSession { checkSelection(p) })
+                checkSelection(p)
+            } catch(error: Exception) { failure = error }
+            val cleanup = finishSelection(selected)
+            activity.runOnUiThread {
+                if(cleanup != null) finish(p, "selection_cleanup_pending")
+                else if(failure != null) finish(p, "retained_state_unavailable")
+                else finish(p, null, mapOf("record" to state!!.record(), "head" to state!!.head()))
+            }
+        }
+    }
+    private fun checkEnrollmentAttempt(item: Owned, attempt: EnrollmentAttempt) {
+        check(!destroyed && resumed && generation == attempt.generation)
+        val current = owned[id(item.keyId)] ?: error("Enrollment owner missing")
+        check(current.registry === attempt.registry && current.authenticatedGeneration == generation &&
+            item.authenticatedGeneration == generation && enrollmentAttempts[id(item.keyId)] === attempt)
+    }
+    private fun reconcileEnrollmentPublication(call: MethodCall, result: MethodChannel.Result) {
+        val item = owned.values.singleOrNull { it.enrollment == call.argument<String>("enrollment") }
+        val attempt = item?.let { enrollmentAttempts[id(it.keyId)] }
+        val expected = try { bytes(call, "expected", 223) } catch(_: Exception) { null }
+        try {
+            check(item != null && attempt != null && expected != null &&
+                java.security.MessageDigest.isEqual(expected, attempt.record))
+            checkEnrollmentAttempt(item, attempt)
+        } catch(_: Exception) { result.error("enrollment_unavailable", "No exact live enrollment attempt", null); return }
+        val candidate = item!!; val original = attempt!!; val exact = expected!!
+        val p = Pending(result, generation, ByteArray(0)); pending = p
+        worker.execute {
+            try {
+                checkEnrollmentAttempt(candidate, original)
+                original.registry.checkDirectory(enrollmentRoot(candidate.enrollment!!))
+                val actual = original.registry.load().record()
+                checkEnrollmentAttempt(candidate, original)
+                check(actual == null || java.security.MessageDigest.isEqual(actual, exact))
+                activity.runOnUiThread {
+                    try {
+                        checkEnrollmentAttempt(candidate, original)
+                        if(actual != null) owned[id(candidate.keyId)] = candidate.copy(published = true)
+                        finish(p, null, actual != null)
+                    } catch(_: Exception) { finish(p, "enrollment_uncertain") }
+                }
+            } catch(_: Exception) { activity.runOnUiThread { finish(p, "enrollment_uncertain") } }
+        }
+    }
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         if(call.method == "retryWalletSelectionCleanup") {
             retryWalletSelectionCleanup(result)
@@ -424,6 +502,8 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         }
         if (Build.VERSION.SDK_INT < 30) { result.error("unsupported", "This probe requires Android 11+", null); return }
         if (destroyed || pending != null) { result.error("busy", "Root operation unavailable", null); return }
+        if(call.method == "readRetainedWalletState") { readRetainedWalletState(call, result); return }
+        if(call.method == "reconcileEnrollmentPublication") { reconcileEnrollmentPublication(call, result); return }
         if(call.method == "readWalletSelection" || call.method == "publishWalletSelection") {
             selection(call, result, call.method == "publishWalletSelection")
             return
@@ -443,6 +523,9 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         if (call.method == "loadEnrollment") {
             val fixture=call.argument<String>("enrollment")
             if (fixture==null || !fixture.matches(Regex("[0-9a-f]{32}")) || owned.size >= 4) { result.error("invalid_request","Invalid enrollment locator",null);return }
+            if(owned.values.any { it.enrollment == fixture && it.registry != null }) {
+                result.error("enrollment_unavailable", "Live enrollment retained; reconcile exact attempt", null); return
+            }
             val p=Pending(result,generation,ByteArray(0));pending=p
             worker.execute {
                 try {
@@ -466,20 +549,29 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         }
         if (call.method == "publishEnrollment") {
             val item=owned.values.singleOrNull { it.enrollment==call.argument<String>("enrollment") }
-            if (item?.registry==null) { result.error("enrollment_unavailable","No live enrollment permit",null);return }
+            if(item?.registry == null || item.authenticatedGeneration != generation || !resumed ||
+                enrollmentAttempts.containsKey(id(item.keyId))) {
+                result.error("enrollment_unavailable", "No fresh authenticated enrollment permit", null); return
+            }
             val record=try { bytes(call,"record",223) } catch (_:Exception) { result.error("invalid_request","Invalid enrollment record",null);return }
+            val attempt=EnrollmentAttempt(item.registry, generation, record.copyOf())
+            enrollmentAttempts[id(item.keyId)]=attempt // Separate immutable intent BEFORE any publication IO.
             val p=Pending(result,generation,record);pending=p
             worker.execute {
+                val workerRecord=attempt.record.copyOf() // Cancellation never mutates publication bytes.
                 try {
-                    val check=dev.docorg.docorg.storage.ExperimentalStorageCoordinator.ActiveSession {
-                        check(!destroyed && resumed && generation==p.generation) { "Enrollment session revoked" }
-                    }
-                    item.registry.publish(record,check,{})
+                    checkEnrollmentAttempt(item, attempt)
+                    val active=ExperimentalStorageCoordinator.ActiveSession { checkEnrollmentAttempt(item, attempt) }
+                    item.registry.publish(workerRecord,active,{})
                     activity.runOnUiThread {
-                        if(valid(p)) owned[id(item.keyId)]=item.copy(published=true)
-                        finish(p,null)
+                        try {
+                            checkEnrollmentAttempt(item, attempt)
+                            if(valid(p)) owned[id(item.keyId)]=item.copy(published=true)
+                            finish(p,null)
+                        } catch(_:Exception) { finish(p,"enrollment_uncertain") }
                     }
                 } catch (_:Exception) { activity.runOnUiThread { finish(p,"enrollment_uncertain") } }
+                finally { workerRecord.fill(0) }
             }
             return
         }
