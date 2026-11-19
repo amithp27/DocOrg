@@ -21,6 +21,7 @@ import 'package:vault_core/vault_core.dart' show OperationEpoch;
 
 import 'experimental_enrolled_wallet_session.dart';
 import 'experimental_wallet_preference.dart';
+import 'experimental_pending_wallet_selection.dart';
 import 'experimental_wallet_selection.dart';
 import 'experimental_document_import.dart';
 import 'experimental_synthetic_store_probe.dart'
@@ -70,15 +71,27 @@ final class ExperimentalWalletPreferencePublication {
     required ExperimentalWalletSelectionKind kind,
     required ExperimentalEnrolledPreferencePorts Function() createPorts,
     required void Function(Uint8List selection) onPublished,
-  }) : _kind = kind,
-       _createPorts = createPorts,
-       _onPublished = onPublished {
+    ExperimentalPendingWalletSelection? pendingHint,
+    bool alreadySelected = false,
+    Future<bool> Function(ExperimentalDocumentList listing, bool previousChoiceChanged)? confirmUseWallet,
+    Future<void> Function()? cancelConfirmation,
+  }) : _kind = kind, _createPorts = createPorts, _onPublished = onPublished, _pendingHint = pendingHint,
+       _alreadySelected = alreadySelected, _confirm = confirmUseWallet,
+       _cancelConfirmation = cancelConfirmation {
+    if (confirmUseWallet != null && cancelConfirmation == null)
+      throw ArgumentError('Confirmation must have an exact cancellation owner');
+    if (alreadySelected && pendingHint == null)
+      throw ArgumentError('Selected reconciliation requires exact hint');
     if (kind == ExperimentalWalletSelectionKind.migrate)
       throw ArgumentError('Migration requires adoption');
   }
   final ExperimentalWalletSelectionKind _kind;
   final ExperimentalEnrolledPreferencePorts Function() _createPorts;
   final void Function(Uint8List) _onPublished;
+  final ExperimentalPendingWalletSelection? _pendingHint;
+  final bool _alreadySelected;
+  final Future<bool> Function(ExperimentalDocumentList, bool)? _confirm;
+  final Future<void> Function()? _cancelConfirmation;
 }
 
 final class ExperimentalWalletController {
@@ -101,6 +114,7 @@ final class ExperimentalWalletController {
   final ExperimentalEnrolledSelectionGuard? Function()? createSelectionGuard;
   final ExperimentalWalletPreferencePublication? _preferencePublication;
   bool _preferenceAttempted = false, _preferencePublished = false;
+  Future<void> Function()? _openingMetadataClose, _cancelPendingConfirmation;
   _PersistentController? _persistent;
   bool get usingPersistentIndex => _persistent?.using == true;
   void Function()? onChanged;
@@ -417,11 +431,22 @@ final class ExperimentalWalletController {
       _port = createPort();
       _notify();
       _check(generation);
+      final preference = _preferencePublication;
+      ExperimentalEnrolledPreferencePorts? selectedPorts;
+      var selectedGuard = createSelectionGuard?.call();
+      if (preference != null && preference._alreadySelected && !_preferencePublished) {
+        selectedPorts = preference._createPorts();
+        _openingMetadataClose = selectedPorts.closeMetadataCallbacks;
+        if (selectedGuard == null) throw StateError('Selected hint requires normal MAC guard');
+        selectedGuard = ExperimentalEnrolledSelectionGuard.withMetadataOwner(
+          guard: selectedGuard,close:selectedPorts.closeMetadataCallbacks,
+        );
+      }
       final opened = await ExperimentalEnrolledWalletSession.unlock(
         port: _port!,
         locator: locator,
         enableAppend: enableAppend,
-        selectionGuard: createSelectionGuard?.call(),
+        selectionGuard: selectedGuard,
         registerKeyRevocation: (callback) {
           if (generation == _generation && !_disposed) {
             _revoke = callback;
@@ -451,23 +476,63 @@ final class ExperimentalWalletController {
           : _PersistentController(this, opened, generation);
       final listing = await opened.documents();
       _check(generation);
-      final preference = _preferencePublication;
       if (preference != null && !_preferencePublished) {
-        _preferenceAttempted = true; // Never repeat a write after uncertainty.
-        ExperimentalWalletPreferenceResult result;
-        try {
-          result = await opened.publishPreferredWallet(
-            kind: preference._kind,
-            ports: preference._createPorts(),
-          );
-        } on ExperimentalWalletPreferenceNeedsReconciliation {
-          // One bounded read-only reconciliation of this exact retained owner.
-          // No new record, publication attempt or target allocation is made.
-          result = await opened.reconcilePreferredWallet();
+        ExperimentalEnrolledPreferencePorts? reviewPorts;
+        Uint8List? explicitlyConfirmedPrevious;
+        if (!preference._alreadySelected && preference._confirm != null) {
+          var previousChanged = false;
+          Uint8List? reviewedPrevious;
+          if (preference._pendingHint != null) {
+            reviewPorts = preference._createPorts();
+            _openingMetadataClose = reviewPorts.closeMetadataCallbacks; // Before metadata IO.
+            reviewedPrevious = ExperimentalPendingWalletSelection.observedSelectionDigest(await reviewPorts.readSelection());
+            _check(generation);
+            previousChanged = base64Encode(reviewedPrevious) != base64Encode(preference._pendingHint!.observedSelectionSha256);
+          }
+          _cancelPendingConfirmation = preference._cancelConfirmation;
+          bool confirmed;
+          try { confirmed = await preference._confirm!(listing, previousChanged); }
+          finally { _cancelPendingConfirmation = null; }
+          _check(generation);
+          if (!confirmed) throw StateError('Wallet choice not confirmed');
+          if (previousChanged) explicitlyConfirmedPrevious = reviewedPrevious;
+        }
+        Uint8List knownSelection;
+        if (preference._alreadySelected) {
+          final ports = selectedPorts!;
+          final actual = await ports.readSelection();
+          _check(generation);
+          if (actual == null) throw StateError('Saved selection disappeared');
+          await opened.verifySelectedPendingHint(hint:preference._pendingHint!,actualSelection:actual);
+          _check(generation);
+          final hint = await ports.readPendingHint?.call();
+          _check(generation);
+          if (hint != null) {
+            if (base64Encode(hint) != base64Encode(preference._pendingHint!.encode())) throw StateError('Pending hint changed');
+            try { await ports.clearPendingHint!(hint); }
+            catch (_) {
+              if (await ports.readPendingHint?.call() != null) rethrow;
+            }
+          }
+          await ports.closeMetadataCallbacks();
+          _openingMetadataClose = null;
+          knownSelection = actual;
+        } else {
+          _preferenceAttempted = true; // Never repeat a write after uncertainty.
+          ExperimentalWalletPreferenceResult result;
+          try {
+            result = await opened.publishPreferredWallet(kind:preference._kind,
+              ports:reviewPorts ?? preference._createPorts(),pendingHint:preference._pendingHint,
+              expectedPreviousSelectionSha256:explicitlyConfirmedPrevious);
+          } on ExperimentalWalletPreferenceNeedsReconciliation {
+            result = await opened.reconcilePreferredWallet(); // READ ONLY exact attempt.
+          }
+          knownSelection = result.selection;
+          _openingMetadataClose = null;
         }
         _check(generation);
         _preferencePublished = true;
-        preference._onPublished(result.selection);
+        preference._onPublished(knownSelection);
         _check(generation);
       }
       _listing = listing;
@@ -955,10 +1020,15 @@ final class ExperimentalWalletController {
       trace = stack;
     }
     // close() synchronously revokes session keys, before a view can repaint.
-    final sessionClose = session?.close();
+    final metadataClose = _openingMetadataClose;
+    final sessionClose = () async {
+      await metadataClose?.call();
+      await session?.close();
+    }();
+    final confirmationClose = _cancelPendingConfirmation == null ? null : Future.sync(_cancelPendingConfirmation!);
     final inputClose = cancelInput == null ? null : Future.sync(cancelInput);
     final pendingCancel = session == null && port != null
-        ? Future.sync(port.cancel)
+        ? () async { await metadataClose?.call(); await port.cancel(); }()
         : null;
     // Attach all handlers immediately, even when the source/operation is stalled.
     Future<void> capture(Future<void>? future) async {
@@ -973,6 +1043,7 @@ final class ExperimentalWalletController {
     final releases = Future.wait([
       capture(sessionClose),
       capture(inputClose),
+      capture(confirmationClose),
       capture(pendingCancel),
       capture(persistentJob),
     ]);

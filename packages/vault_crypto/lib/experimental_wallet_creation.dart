@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 
+import 'experimental_enrollment_publication.dart';
 import 'experimental_device_enrollment.dart';
 import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_synthetic_store_probe.dart';
@@ -41,10 +42,12 @@ final class ExperimentalWalletCreation {
     required this.port,
     this.onChanged,
     this.pagedStorage = false,
+    this.beforeEnrollmentPublication,
   });
 
   /// Explicit staged format selection; existing enrollment bytes are untouched.
   final bool pagedStorage;
+  final ExperimentalBeforeEnrollmentPublication? beforeEnrollmentPublication;
   final ExperimentalEnrollmentRootPort port;
   final void Function()? onChanged;
   ExperimentalSyntheticCiphertextStore? _store;
@@ -123,6 +126,10 @@ final class ExperimentalWalletCreation {
     _cleaning = done.future;
     () async {
       final errors = _wipe();
+      try { await beforeEnrollmentPublication?.close(); }
+      catch (error) {
+        errors.add(error); _cleaning = null; done.complete(errors); return;
+      }
       try {
         await _store?.close();
         _store = null;
@@ -151,7 +158,7 @@ final class ExperimentalWalletCreation {
     return _running = _create();
   }
 
-  Future<void> _createPagedHead(SodiumSumo sodium, Uint8List vault) async {
+  Future<Uint8List> _createPagedHead(SodiumSumo sodium, Uint8List vault) async {
     _check();
     final keys = _paged = ExperimentalPagedWalletSession.open(
       sodium: sodium,
@@ -186,6 +193,7 @@ final class ExperimentalWalletCreation {
       checkCurrent: _check,
     );
     _check();
+    return Uint8List.fromList(candidate.head);
   }
 
   Future<String> _create() async {
@@ -255,8 +263,9 @@ final class ExperimentalWalletCreation {
       if (await _store!.readHead() != null)
         throw StateError('Existing store retained');
       _check();
+      late Uint8List verifiedHead;
       if (pagedStorage) {
-        await _createPagedHead(sodium, vault);
+        verifiedHead = await _createPagedHead(sodium, vault);
       } else {
         _keys = ExperimentalWalletCatalogSession.open(
           sodium: sodium,
@@ -297,17 +306,26 @@ final class ExperimentalWalletCreation {
               throw StateError('Unexpected new-wallet payload'),
         );
         _check();
-        await _store!.commitHead(
-          null,
-          _keys!.headForCommit(proof, sealed.head),
-        );
+        verifiedHead = _keys!.headForCommit(proof, sealed.head);
+        await _store!.commitHead(null, verifiedHead);
         _check();
+        final actual = await _store!.readHead();
+        _check();
+        if (actual == null || !sodium.memcmp(actual,verifiedHead))
+          throw StateError('Created head needs reconciliation');
       }
       await _store!.close();
       _store = null;
       _check();
       _state(ExperimentalWalletCreationPhase.publishing);
       _check();
+      final hook = beforeEnrollmentPublication;
+      if (hook != null) {
+        await hook.beforePublication(Uint8List.fromList(record),Uint8List.fromList(verifiedHead));
+        _check();
+        await hook.close();
+        _check();
+      }
       _publicationAttempted = true;
       await port.publishEnrollment(record);
       _check();
@@ -338,12 +356,14 @@ final class ExperimentalWalletCreation {
     final pending = _cancelling;
     if (pending != null) return pending;
     _cancelled = true;
-    _wipe();
+    final revokeFailures = _wipe();
+    try { beforeEnrollmentPublication?.revoke(); }
+    catch (error) { revokeFailures.add(error); }
     final done = Completer<void>();
     _cancelling = done.future;
     () async {
       try {
-        final errors = <Object>[];
+        final errors = <Object>[...revokeFailures];
         Future<void> attempt(Future<void> Function() call) async {
           try {
             await call();
@@ -352,6 +372,9 @@ final class ExperimentalWalletCreation {
           }
         }
 
+        var metadataJoined = false;
+        await attempt(() async { await beforeEnrollmentPublication?.close(); metadataJoined = true; });
+        if (!metadataJoined) throw _failure(true);
         await Future.wait([
           if (!_portClosed) attempt(port.cancel),
           if (_store != null) attempt(_store!.cancel),

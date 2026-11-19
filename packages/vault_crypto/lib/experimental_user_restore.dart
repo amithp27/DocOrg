@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
 
+import 'experimental_enrollment_publication.dart';
 import 'experimental_enrollment_restore.dart';
 import 'experimental_paged_backup.dart';
 import 'experimental_isolated_restore.dart';
@@ -72,6 +73,7 @@ final class ExperimentalUserRestore {
     this.archiveFirst = false,
     this.lockAfterSelection = false,
     this.onChanged,
+    this.createPublicationHook,
   });
   final Future<void> Function() lockExistingWallet,
       cancelKeySelection,
@@ -86,6 +88,8 @@ final class ExperimentalUserRestore {
   /// Synchronous, side-effect-free construction; no native IO before return.
   /// Returned port must reserve a NEW enrollment on wrap and refuse overwrite.
   final ExperimentalEnrollmentRootPort Function() createFreshPort;
+  final ExperimentalBeforeEnrollmentPublication Function(ExperimentalEnrollmentRootPort)? createPublicationHook;
+  ExperimentalBeforeEnrollmentPublication? _publicationHook;
 
   /// Local source acquisition has no system picker lifecycle grace.
   final bool archiveSelectionIsExternal;
@@ -198,6 +202,8 @@ final class ExperimentalUserRestore {
 
   void _revoke() {
     _cancelled = true;
+    try { _publicationHook?.revoke(); }
+    catch (error) { _record(error); }
     if (!_revoked.isCompleted) _revoked.complete();
     final child = _child;
     try {
@@ -226,6 +232,10 @@ final class ExperimentalUserRestore {
         }
       }
 
+      await stop(() => _publicationHook?.close() ?? Future.value());
+      if (errors.isNotEmpty) {
+        _interrupting = null; result.completeError(_failure(true)); return;
+      }
       await Future.wait([
         stop(cancelKeySelection),
         stop(cancelArchiveSelection),
@@ -268,6 +278,7 @@ final class ExperimentalUserRestore {
       await owner.retryClose();
       _pagedCleanup.remove(owner);
     }
+    await _publicationHook?.close();
     await _closeKey();
     if (_archive != null) {
       await _archive!.close();
@@ -384,6 +395,7 @@ final class ExperimentalUserRestore {
               _check();
             }
             _port = createFreshPort();
+            _publicationHook = createPublicationHook?.call(_port!);
             if (_port!.enrollmentId != null || _port!.storeId != null)
               throw StateError('Restore requires a fresh enrollment port');
             _check();
@@ -405,6 +417,7 @@ final class ExperimentalUserRestore {
                 _secret = null;
               },
               onEnrollmentCreationAttempted: () => _destinationAttempted = true,
+              beforeEnrollmentPublication: _publicationHook,
               registerKeyRevocation: (callback) {
                 if (callback != null || _childFailure == null)
                   _child = callback;

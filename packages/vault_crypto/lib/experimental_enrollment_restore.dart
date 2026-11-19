@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 
 import 'experimental_device_enrollment.dart';
+import 'experimental_enrollment_publication.dart';
 import 'experimental_isolated_restore.dart';
 import 'experimental_paged_backup.dart';
 import 'experimental_synthetic_store_probe.dart';
@@ -31,6 +32,7 @@ Future<String> restoreExperimentalDeviceEnrollment({
   /// Native wrap may reserve durable state before returning a locator. A failed
   /// call after this point must not imply that no destination exists.
   void Function()? onEnrollmentCreationAttempted,
+  ExperimentalBeforeEnrollmentPublication? beforeEnrollmentPublication,
   required void Function(void Function()? revoke) registerKeyRevocation,
 }) async {
   if ((archiveVersion != 1 && archiveVersion != 2) ||
@@ -50,6 +52,8 @@ Future<String> restoreExperimentalDeviceEnrollment({
 
   void revoke() {
     active = false;
+    try { beforeEnrollmentPublication?.revoke(); }
+    catch (error) { cancelError ??= error; }
     pendingTransfer?.fillRange(0, pendingTransfer!.length, 0);
     try {
       child?.call();
@@ -57,6 +61,7 @@ Future<String> restoreExperimentalDeviceEnrollment({
     } finally {
       cancelling ??= () async {
         try {
+          await beforeEnrollmentPublication?.close();
           await port.cancel();
         } catch (error) {
           cancelError = error;
@@ -118,10 +123,17 @@ Future<String> restoreExperimentalDeviceEnrollment({
     return port.openStore(create: true);
   }
 
-  Future<void> publish() async {
+  Future<void> publish(Uint8List verifiedHead) async {
     check();
     final candidate = record;
     if (candidate == null) throw StateError('Missing restored enrollment');
+    final hook = beforeEnrollmentPublication;
+    if (hook != null) {
+      await hook.beforePublication(Uint8List.fromList(candidate),Uint8List.fromList(verifiedHead));
+      check();
+      await hook.close();
+      check();
+    }
     await port.publishEnrollment(candidate);
     check();
   }
@@ -142,7 +154,7 @@ Future<String> restoreExperimentalDeviceEnrollment({
         registerKeyRevocation: (callback) => child = callback,
         checkActive: check,
         createFromRecoveredRoot: create,
-        publishRestoredEnrollment: publish,
+        publishRestoredEnrollmentWithHead: publish,
         cleanupIncomplete: (_) async {
           // No generic recursive deletion or enrolled-key orphan repair. The new
           // native ownership journal must be reconciled by its exact owner.
@@ -165,7 +177,7 @@ Future<String> restoreExperimentalDeviceEnrollment({
       );
       try {
         check();
-        await publish();
+        await publish(restored.head);
         check();
       } catch (error) {
         throw ExperimentalRestoreNeedsReconciliation(
@@ -194,6 +206,7 @@ Future<String> restoreExperimentalDeviceEnrollment({
       cleanupFailure ??= error;
     }
     try {
+      await beforeEnrollmentPublication?.close();
       await port.close();
     } catch (error) {
       cleanupFailure ??= error;
