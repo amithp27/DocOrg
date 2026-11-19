@@ -123,16 +123,16 @@ final class ExperimentalPackedLayout {
     Uint8List? plain,cipher,nonce;
     try {
       checkActive();plain=_plain(record);nonce=sodium.randombytes.buf(24);
-      if(nonce!.length!=24)throw const FormatException('Packed nonce bounds');
+      if(nonce.length!=24)throw const FormatException('Packed nonce bounds');
       final aad=Uint8List(aadBytes)..setRange(0,8,_header)..setRange(8,24,record._vault)
-        ..setRange(24,40,record._store)..setRange(40,56,record._generation)..setRange(56,80,nonce!);
-      ByteData.sublistView(aad).setUint32(80,plain!.length+16,Endian.big);
+        ..setRange(24,40,record._store)..setRange(40,56,record._generation)..setRange(56,80,nonce);
+      ByteData.sublistView(aad).setUint32(80,plain.length+16,Endian.big);
       _withKey(sodium:sodium,rootKey:rootKey,checkActive:checkActive,use:(key){
         cipher=sodium.crypto.aeadXChaCha20Poly1305IETF.encrypt(message:plain!,nonce:nonce!,key:key,additionalData:aad);
       });
-      if(cipher!.length!=plain!.length+16)throw const FormatException('Packed ciphertext bounds');
+      if(cipher!.length!=plain.length+16)throw const FormatException('Packed ciphertext bounds');
       checkActive();return Uint8List.fromList([...aad,...cipher!]);
-    } finally {plain?.fillRange(0,plain!.length,0);cipher?.fillRange(0,cipher!.length,0);nonce?.fillRange(0,nonce!.length,0);}
+    } finally {plain?.fillRange(0,plain.length,0);cipher?.fillRange(0,cipher!.length,0);nonce?.fillRange(0,nonce.length,0);}
   }
   static ExperimentalAuthenticatedPackedLayout open({required SodiumSumo sodium,required SecureKey rootKey,
       required Uint8List encoded,required Uint8List expectedVaultId,required Uint8List expectedStoreId,

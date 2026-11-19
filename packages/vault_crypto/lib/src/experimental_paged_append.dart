@@ -424,11 +424,10 @@ final class ExperimentalPagedAppendOwner {
   Future<void> _pin([Uint8List? head]) async {
     _check();
     final expected = Uint8List.fromList(head ?? _appendHead);
+    // Trusted admission performs a fresh authoritative head read and exact
+    // comparison. Keep every admission/readback boundary without repeating IO.
     await _leaseStore.requireAppendLease(_lease, expected);
     _check();
-    final actual = await _store.readHead();
-    _check();
-    if (!_appendSame(actual, expected)) throw StateError('Append head changed');
   }
 
   void close() {

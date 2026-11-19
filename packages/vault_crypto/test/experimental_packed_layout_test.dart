@@ -114,7 +114,7 @@ void main(){
     ExperimentalPackedLayoutCleanupRequired? failure;
     try{seal(record(),sdk:sdk);}on ExperimentalPackedLayoutCleanupRequired catch(e){failure=e;}
     expect(failure,isNotNull);expect(sdk.aead.message,everyElement(0));expect(root.length,32);
-    sdk.kdf.keys.single.failClose=false;failure!.retryClose();failure!.retryClose();expect(sdk.kdf.keys.single.closes,2);
+    sdk.kdf.keys.single.failClose=false;failure!.retryClose();failure.retryClose();expect(sdk.kdf.keys.single.closes,2);
     final encoded=seal(record()),reader=PackedTestSodium(sodium)..kdf.failClose=true;
     try{open(encoded,sdk:reader);}on ExperimentalPackedLayoutCleanupRequired catch(e){expect(reader.aead.decrypted,everyElement(0));reader.kdf.keys.single.failClose=false;e.retryClose();}
     expect(reader.kdf.keys.single.closes,2);

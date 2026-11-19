@@ -29,6 +29,7 @@ final class AppendStore
         ExperimentalAppendLeaseStore {
   final inner = PagedMemoryStore();
   Lease lease = Lease();
+  int headReads = 0;
   final reads = <String, int>{};
   Future<void> Function()? beforeAdmission;
   void Function(Uint8List)? onRead;
@@ -42,9 +43,11 @@ final class AppendStore
     await beforeAdmission?.call();
     inner.check();
     lease.checkCurrent();
+    final actual = await readHead();
+    lease.checkCurrent();
     if (!identical(exact, lease) ||
-        inner.head == null ||
-        pagedHex(inner.head!) != pagedHex(expected))
+        actual == null ||
+        pagedHex(actual) != pagedHex(expected))
       throw StateError('Generated exact lease/head mismatch');
   }
 
@@ -63,7 +66,10 @@ final class AppendStore
   }
 
   @override
-  Future<Uint8List?> readHead() => inner.readHead();
+  Future<Uint8List?> readHead() {
+    headReads++;
+    return inner.readHead();
+  }
   @override
   Future<void> installObject(Uint8List id, Stream<Uint8List> bytes) =>
       inner.installObject(id, bytes);
@@ -161,6 +167,34 @@ void main() {
     owners.add(result);
     return result;
   }
+
+  test('fresh import admission reads authoritative head once and refuses stale state', () async {
+    final s = session();
+    await seed(s, 1);
+    final append = await owner(s);
+    store.headReads = 0;
+    await append.requireImportContext(store: store, vaultId: pagedId(1), head: append.head);
+    expect(store.headReads, 1);
+    final old = append.head;
+    store.inner.head = Uint8List.fromList(old)..[old.length - 1] ^= 1;
+    await expectLater(append.requireImportContext(store: store, vaultId: pagedId(1), head: old), throwsStateError);
+    expect(append.isClosed, isTrue);
+  });
+
+  test('lease revocation during awaited admission prevents import authority', () async {
+    final s = session();
+    await seed(s, 1);
+    final append = await owner(s);
+    final entered = Completer<void>(), release = Completer<void>();
+    store.beforeAdmission = () async { entered.complete(); await release.future; };
+    final operation = append.requireImportContext(store: store, vaultId: pagedId(1), head: append.head);
+    final refused = expectLater(operation, throwsStateError);
+    await entered.future;
+    store.lease.live = false;
+    release.complete();
+    await refused;
+    expect(append.isClosed, isTrue);
+  });
 
   Future<ExperimentalPagedSnapshotCandidate> change(
     ExperimentalPagedAppendOwner append, {

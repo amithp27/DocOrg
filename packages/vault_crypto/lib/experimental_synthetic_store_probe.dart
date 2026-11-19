@@ -41,8 +41,10 @@ abstract interface class ExperimentalAppendLease {
 }
 
 /// Only trusted adapters which continuously exclude mutation/replacement of
-/// installed bytes may implement this. Async admission verifies the exact native
-/// token/liveness and expected head before and after awaited operations.
+/// installed bytes may implement this. EVERY admission must freshly read the
+/// authoritative head (through the exact native lease where applicable), compare
+/// exact expected bytes and validate token/liveness around IO and delivery.
+/// A cached head or local self-assertion does not satisfy this contract.
 abstract interface class ExperimentalAppendLeaseStore {
   ExperimentalAppendLease get appendLease;
   Future<void> requireAppendLease(

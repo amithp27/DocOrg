@@ -73,16 +73,16 @@ final class ExperimentalPackedDeviceEnrollment {
     if(!createdAtUtc.isUtc || createdAtUtc.millisecondsSinceEpoch<0 || createdAtUtc.millisecondsSinceEpoch>_maximumTimeMs)throw ArgumentError('Packed enrollment timestamp');
     Uint8List? plain,cipher,nonce;
     try{
-      checkActive();nonce=sodium.randombytes.buf(24);if(nonce!.length!=24)throw const FormatException('Packed enrollment nonce');
-      final aad=Uint8List.fromList([..._header,...vault,...locator,...keyIdCopy,...wrappedRoot,...nonce!]);
+      checkActive();nonce=sodium.randombytes.buf(24);if(nonce.length!=24)throw const FormatException('Packed enrollment nonce');
+      final aad=Uint8List.fromList([..._header,...vault,...locator,...keyIdCopy,...wrappedRoot,...nonce]);
       plain=Uint8List(28)..setRange(0,16,store);
       final time=createdAtUtc.millisecondsSinceEpoch;
-      ByteData.sublistView(plain!)..setUint32(16,time~/_word,Endian.big)..setUint32(20,time%_word,Endian.big)
+      ByteData.sublistView(plain)..setUint32(16,time~/_word,Endian.big)..setUint32(20,time%_word,Endian.big)
         ..setUint16(24,2,Endian.big)..setUint16(26,2,Endian.big);
       _withKey(sodium:sodium,rootKey:rootKey,checkActive:checkActive,use:(key){cipher=sodium.crypto.aeadXChaCha20Poly1305IETF.encrypt(message:plain!,nonce:nonce!,key:key,additionalData:aad);});
       if(cipher!.length!=44)throw const FormatException('Packed enrollment ciphertext');
       checkActive();return Uint8List.fromList([...aad,...cipher!]);
-    }finally{plain?.fillRange(0,plain!.length,0);cipher?.fillRange(0,cipher!.length,0);nonce?.fillRange(0,nonce!.length,0);}
+    }finally{plain?.fillRange(0,plain.length,0);cipher?.fillRange(0,cipher!.length,0);nonce?.fillRange(0,nonce.length,0);}
   }
   static ExperimentalPackedEnrolledStore open({required SodiumSumo sodium,required SecureKey rootKey,
       required Uint8List encoded,required Uint8List expectedVaultId,required Uint8List expectedEnrollmentId,
