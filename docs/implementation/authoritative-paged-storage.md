@@ -177,3 +177,65 @@ Download authenticates actual bytes. Such append success is not a new full media
 scan. UX/UI: no new prompts or background audit loops; preserve explicit corruption and
 recovery outcomes. Current source does NOT implement this proof or lift16384 operational
 object guards. Existing local traversal memo is within one invocation only.
+
+
+### Preferred-wallet selection prerequisite —19 November
+
+Product: preserve every retained wallet across upgrades and avoid hiding changes made
+by an older app. Engineering: keep the223-byte enrollment unchanged; add a separate,
+MAC-authenticated1716-byte selection record with exact predecessorSHA256, target
+binding and up to16 canonical retained-source guards. Native code performs syntax,
+private journal locking and exact-byte CAS only; portable crypto verifies the MAC
+and target/root/enrollment/head after unlock. Preunlock hints never authorize access.
+UX/UI: keep the single-wallet home; surface an explicit compact recovery/conflict
+choice for ambiguous/unavailable/divergent sources. No newest/first-locator fallback.
+
+Selection journal preserves immutable operation records and uses the existing
+file-sync → atomic head rename → directory-sync protocol. Rename/sync uncertainty
+requires exact readback; neither exception nor a missing hint authorizes deleting
+source/target/history. Guard comparisons must carry prior migrations forward.
+Candidate host tests include abrupt JVM termination/restart at object write/sync and
+head sync/rename. Synthetic sync/no-space faults are not actual full-disk/power-loss
+or Android validation. Native Root routing/adoption and compaction remain unfinished.
+
+
+### Physical packing candidate —19 November
+
+Accepted candidate framing: big-endian DSPK header44bytes (magic/version,store16,
+generation16,reserved0); opaque payloads; strict ID-sorted64byte TOC entries
+(id16,offset8,length8,SHA25632);88byte footer(DSPF,count,TOClength,contentSHA256,
+TOCSHA256,footerlength,reserved0). Bounds100000objects,8GiB payload, per-object
+preservation limit. Source ciphertext, histories, orphan/unknown and zero-byte objects
+are preserved; every byte is read back. Hashes require an external authenticated
+layout binding; candidate self-consistency is not authentication.
+
+1250b4e implements standalone builder/reader, not an authoritative store. Hostgate
+060036757461Z passes10kobjects/20076assertions; proof-only Channels qualifier and runner
+__file__.resolve fixes follow source review. No Android/adoption/deletion/reclamation
+claim. Fresh target layout needs root-MAC and new packed-capable enrollment admission
+so supported older readers refuse BEFORE opening. One atomic layout must select head
+AND packs; separate pointers are unsafe. Native readers retain generation ownership;
+failed close cannot free a generation. Full opaque namespace backup requires an
+explicit preservation transport extension. Existing source/enrollment remain intact,
+so packing a replacement does not itself reduce total device usage.
+
+### Incremental append admission —current implementation contract
+
+New session-owned append state must seed from FULL traversal under one explicit,
+continuously owned immutable process lease. Keep head2 unchanged; use a distinct
+private append-proof type. Retain key-free roles/descriptors/counts/current facts and
+exact authenticated topology. Authenticate every changed root/branch/leaf/metadata,
+compare inherited references exactly to owned topology and fully authenticate every
+payload occurrence in changed leaves. No cross-operation content-key fingerprints.
+Close borrowed keys before proof; exact owner/lease/source/head/parent CAS+readback
+before advancing state. Failed/uncertain publication invalidates carried state.
+
+Full traversal stays required for seed/reopen/backup/restore/health. Unchanged historical
+bytes are inherited, not freshly reread/declared healthy on each append; detected
+corruption revokes state. Other writes must invalidate/reseed. First slice inherits
+metadata exactly; linked-trip/reminder deletions needing metadata edits must use full
+path. Optional captureAppendFacts defaultsOFF, incrementally bounded64MiB. Initial
+implementation is isolated/not integrated; native lease plumbing, controller/index
+deltas and operational object budgets are subsequent gates. Current full-list reloads,
+role-map copies and16384-object guard prevent claiming fast10k sequential imports.
+The native index's4096 unique-owner process budget also needs scale admission.

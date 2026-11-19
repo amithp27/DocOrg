@@ -25,10 +25,14 @@ mutations and streamed backup/restore pass generated 10,000-document tests on VM
 browser. Recovery setup/checks now avoid loading every document key. Tests preserve
 201 snapshots after 200 ordinary edits and migrate a complete 128-snapshot legacy
 history through edit and backup/restore. Focused gates and independent checks pass;
-the updated complete regression is pending after integration. Previous complete regression:
-985 crypto, 152 core and 530 app checks passed, with existing intentional skips.
-New paged-wallet creation remains opt-in; native migration/adoption, persistent app
-indexing and actual history compaction are pending. Current app/legacy capacity guards
+the frozen regression passes1,021 crypto,164 core and578 app checks, with12 explicit
+skips. Subsequent selection-record codec passes11VM/11Chrome tests and actual
+Dart-to-Java record interoperability checks. Native adoption remains unfinished.
+A real Android encrypted-index component now verifies10,000 generated records across
+200 pages, closes/reopens and verifies all10,000 again. The optional app integration
+builds; packaged index/sodium hashes and mismatch-refusal guards pass. This pilot is
+off by default. New paged-wallet creation remains opt-in; native migration/adoption
+and actual history compaction are pending. Current app/legacy capacity guards
 remain. [Current checklist](docs/implementation/checklist.md).
 
 These generated memory-store results do not replace mobile, crash/low-storage,
@@ -48,7 +52,7 @@ upgrade/downgrade or full stress/performance acceptance.
 | Document storage | Authenticated streaming and encrypted catalog, retained enrollment, generated import/reopen/delete, private View and recovery are implemented experimentally. S24 evidence includes generated save/View and 250 MiB streaming. |
 | Select / Capture | Explicit Android debug input pilot is built separately. First-run encrypted-wallet setup is wired and the pilot compiles; S24 generated native Select/trip-import checks pass; complete provider/Capture validation remains pending. Ordinary/release builds stay disabled. |
 | Download / Share | Explicit Android input pilot wires Download to the system destination picker and Share to the system app chooser after verified decryption/readback. S24 Select saved a generated PNG; Download hash matched the source; Share opened the Android app chooser and was cancelled without sending. The permissionless QA receiver read the exact generated PNG; write and persistent grants were denied. Ordinary/release builds stay gated. |
-| Indexing | Wallet controller uses the portable **unlocked-session** metadata index, rebuilt from authenticated catalog data and cleared on lock. Results load50 at a time as you scroll; query changes discard pending old pages. Paged metadata listing releases content keys one page at a time. No plaintext index is persisted. Encrypted persistent paging/migrations remain unfinished; the 128-record prototype guard is unchanged. |
+| Indexing | Default app uses its unlocked RAM index and50-row lists. Optional debug pilot adds a purpose-derived SQLCipher index, exact source-head admission, bounded native pages and RAM fallback; portable controller/adapter and generated Android10k component checks pass. Full app/native-scale acceptance remains open;128-record guard unchanged. |
 | Testing | Latest UI gate: **510 app tests passed, 2 intentionally skipped**, clean analyzer, 75 responsive captures and nine-language/200% renders. Focused restore/native checks passed; native runtime and full capacity/release acceptance remain open. [Current UI evidence](docs/implementation/ui-ux-review-2026-11-17.md). |
 | Remaining platform work | iOS adapters/runtime validation, persistent browser vault, OCR/manual correction and production-scale storage; translation review remains a release gate. Cloud/government integrations and full payment-card images remain deferred. |
 
@@ -436,6 +440,10 @@ Current executable coverage and scenario gaps are in the [Amith execution ledger
 | Separate unprivileged Android app | Check private-root read/write and non-exported capture/decoder denial under another UID; remove the owned probe afterward. |
 | Retained proof reuse and cleanup | Bind key/context/length/digest, reduce repeated reads, reject stale/corrupt sources and preserve cleanup ownership/plaintext clearing on errors. |
 | Local key-loss repair | Prove kit/root/enrollment/retained history over a read-only source and restore separately after old-root removal; reject corruption/cancellation and retain failed cleanup. |
+| Persistent index wire/key lifecycle | Reject malformed/partial results, derive a dedicated index key without transferring the wallet root, wipe owned transfers and retain failed cleanup for retry. |
+| Android encrypted-index10k reopen | Build generated metadata, compare every50-row page against an independent order oracle, reopen and repeat; reject wrong key/cookie and join worker shutdown. |
+| Index packaging guards | Refuse mismatched index or sodium libraries before packaging; compare final APK entries with the tested pair. |
+| Preferred-wallet journal crash recovery | Preserve exact previous selection and immutable operation records; restart after four abrupt host-process exits. MAC/Android adoption is a separate gate. |
 | Authenticated history capacity | Refuse overflow before input consumption or staging; preserve state through stale/corrupt/revoked ancestry and the exact128-snapshot boundary. |
 | Amith backend/history workloads | Measure feasible encrypted native-store workloads and separate metadata-only history/index cases; record capacity and unimplemented-workflow gaps. |
 | Private view buffers and isolated decoder | Check a 16 MiB anonymous sealed buffer, exact RGBA bounds, PNG/JPEG/PDF rejection paths, cancellation and joined decoder death; no plaintext disk fallback. |

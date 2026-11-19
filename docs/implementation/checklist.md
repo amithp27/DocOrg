@@ -520,3 +520,12 @@ Acceptance and finite control inventory: [workflow validation](workflow-validati
 
 - [x]19Nov component: complete streaming original/history proof and distinct append/restore publication;51VM/51Chrome root gate,10k originals within128 record keys. Independent gates in progress; no app capacity admission.
 - [ ]Wire lazy single-leaf mutation/import/metadata and persistent native app search; native enrollment adoption and safe history compaction remain open.
+
+
+### 19 November — bounded persistent-index integration
+
+- [x] Portable strict wire/cookie codec and derived index-key lifecycle: VM and Chrome gates pass; no R0 transfer to index.
+- [x] Optional background controller: complete-build/cookie admission,50-row paging, stale source/query rejection and source-first RAM fallback; VM/Chrome pass.
+- [x] Android Dart channel adapter:45 Flutter tests pass; reviewed lost-callback timeout/retry retains exact ownership and preserves native failure statuses.
+- [ ] Real Binder/native10k runtime gate: APK builds; startup harness diagnostic corrected, runtime pending. Do not claim Android admission from host mocks.
+- [ ] Wire guarded app/native bridge after runtime gate, native selection/adoption, incremental append, physical compaction, recovery fault matrix and full app acceptance. Existing app128-record guard unchanged.

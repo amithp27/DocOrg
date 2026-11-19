@@ -35,30 +35,31 @@ object-budget and native preservation limits still need deliberate completion.
 
 ## Active slice and exact next action
 
-Indexclient/bridge checkpoint a965f88 SDK11owner+7bridge/independentQA/scopedreviewsPASS,
-stillunwired. Portableindexcodec+port currentlyuntracked WIP in vault_core with
-check_index_protocol.py;042333Z analyzer11VM/11ChromePASS afterbrowserInt64 fix uses
-explicitBigIntbytes. Needs combined source review/QA with derivedkey+nativeadapter.
-Next exact coding action: enrolledsessionowns derived DSIDX001 indexkeytransfer/port
-lifecycle (R0nevertoindex), thenDartnativeport/controller integration andrealworker gate.
+Optional controller0cfa92f and Android adapter4d5ba8b/e7e8581 integrated. Root
+protocol12VM/12Chrome051608Z, key10VM/10Chrome051641Z, controller VM/Chrome051708Z
+and45Flutter adapter checks PASS. Portable protocol/key sources remain untracked
+pending exact staging; preserve them. Adapter remediation reviewed no P1/P2.
+New enrolled key purposeDSIDX001 never transfersR0 to index; opening cache does not
+block authoritative CRUD. Default app factory remainsnull; native admission pending.
 
-History26VM/26Chrome034744Z passed200ordinaryedits201snapshots and128legacy→130mixed
-migration/edit/backuprestore. Recovery/lazyDownload035421Z analyzer55VM/55Chrome +
-independent6VM/2ChromePASS. These andnewnativepagedpreservation aredirtybutverified
-components awaiting sourcecheckpoint (stageexactpaths; exclude newcorecodecWIP).
+Real Binder/native10k runtime gate052149983786Z PASS incl verifiedcleanup. Optional
+app bridge/Rootjoin/factory/debugarm64packaging wired, defaultOFF; APKpackage052636Z
+and actualGradlepositive/index+sodiumrefusalguards052828Z PASS. No normalAPK/phone/
+localhost updated. Native indexC/registry/runtime/appwiring dirty pending checkpoint.
 
-Nativepreservation gates040801Z actual10kfiles79pages+10ktargetreadback20099assertions;
-041113Z analyzers44VM42Chrome33Flutter20owner;041833Z20owner18pair32compiledActivity
-routePASS. FixednativecancelthenpairallowlistP2s; scopedreviewsno remainingfindings.
-Independent frozen inventory+1VM5Flutter andseparate32ActivityroutePASS. Newnative
-inventory/copybudget/channelcleanupdata documented; remaining recoverytempdir4096,
-operationalobject16384,8GiB andcompaction scope explicit. Do notclaimphysicaladmission.
+Fullfrozenregression053510Z PASS:1021crypto/164core/578app,12explicitSKIPtotal,
+cleananalyzers/sourcehashesstable. Baseline449c66f+factorybraces beforecodec0950317.
+Selectioncodec0950317 reviewed; formatted/test-only nullable assertionfixed inWIP.
+054320Z analyzer11VM/11ChromePASS,054444Z Dart→Java3kindinterop plus8injected journal
+faults/4actual JVMhalt/restartsPASS. Allremaincomponents, noAndroidadoption claim.
 
-Fullregression035838Z FAIL (990cryptoPASS/10SKIP, ownedarchive setupcompile racednewJava
-edit). Exactaffected2hostcases pass041113Z aftersourcefix. Core/appfullstepsNOT_RUN;
-rerunfullonceintegrationfrozen. HelpernowhashesJava/Kotlin/hostproof inputs too; never
-editthese duringthatgate. Previous full985/152/530sourcegate remainshistorical.
-Noactiveheavyjobs oragentassignments; phoneabsentADBchecked, noemulator/APK/previewtoday.
+Worker /root/android_preservation_adapter actively owns .local/worktrees/docsafe-
+selection-channel base449c66f: Root selectionread/pub +Dartadapter/newtests only.
+No startup/adoption/primaryedits/heavyjobs. Collect, review androot-execute checks.
+Roothas noheavyjobactive (full19503andinterop86316terminal0); allownedemulatorsjoined,
+phoneunavailable, no normalAPK/preview updated. PrimaryHEAD1250b4e (2620f59codec/interopcheckpoint), plus dirty pack proof/helper/docs. Stage exactverifiedpaths only. Next: native channelintegration,
+authenticated selectionrouting/sourceguard validation, actual adoption; then incremental
+append/capacity and actualcompaction/fullacceptance. All3userobjectives stillopen.
 
 Architectureproposal records session-local incrementalappend proof under explicit
 immutablelease andexactlineage; no crossoperationproofreuse implemented. Fullbackup/
@@ -89,3 +90,18 @@ Phone session `.local/verification/phone-ui-20261117T152642Z`: isolated test-aut
 Local commits/checkpoints are not off-device backups. iOS and persistent web vault
 remain separate platform work; no macOS upgrade. Do not restart completed password
 review, recurring security audits or finished specialists. Use finite new assignments.
+
+
+## Latest active owners —root checkpoint after pack gate
+
+- Root: main1250b4e; onlydirtydocs +packproof Channels qualification/runnerpath fix.
+  Full1021/164/578 baselinePASS; selection11VM/11Chrome+chainedinterop055333ZPASS;
+  optinUIstress500queriesPASS; nativepack10k20076assertions060036ZPASS. No activeheavyjob.
+- android_preservation_adapter: selectionchannel worktree, c9d1ef2 candidate; reviewed
+  P2 lostcodec reply stallscleanup. Bounded timeout/retainedowner remediation ACTIVE;
+  do not integrate until rereview +rootFlutter/nativehost/SDK gates.
+- native_pack_codec: NEW append worktree base1250b4e, writing optional leasecap/private
+  appendowner/receipt/traversal facts/newtests. No Session/controller/Android edits.
+- Architect/reviewer prior assignments completed; no recurring loops. New proof reviews
+  only when candidate ready. Root stillneeds actual adoption/sourceguard routing and
+  authenticated packedlayout/enrollment/transport plus full acceptance.128appguard stays.

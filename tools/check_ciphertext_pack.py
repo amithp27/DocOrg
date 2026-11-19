@@ -26,7 +26,7 @@ def main():
     folder.mkdir(mode=0o700, parents=True)
     codec = ROOT / 'apps/docorg/android/app/src/debug/java/dev/docorg/docorg/storage/ExperimentalCiphertextPack.java'
     proof = ROOT / 'tools/storage-proof/CiphertextPackProof.java'
-    sources = [codec, proof, Path(__file__)]
+    sources = [codec, proof, Path(__file__).resolve()]
     state = {'status': 'RUNNING', 'scope': 'JDK generated opaque bytes; candidate only; no Android/authentication/adoption/reclamation',
              'inputs': {str(p.relative_to(ROOT)): sha(p) for p in sources}, 'steps': []}
 

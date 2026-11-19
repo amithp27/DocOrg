@@ -93,7 +93,7 @@ public final class CiphertextPackProof {
         public boolean isOpen(){return inner.isOpen();}
         public void close()throws IOException{closes++;if(fail){fail=false;throw new IOException("injected channel close");}inner.close();}
     }
-    static final class FlakyChannels implements Channels {
+    static final class FlakyChannels implements ExperimentalCiphertextPack.Channels {
         FlakyChannel owned;
         public SeekableByteChannel createNew(Path p)throws IOException{return owned=new FlakyChannel(ExperimentalCiphertextPack.FILES.createNew(p));}
         public SeekableByteChannel openRead(Path p)throws IOException{return owned=new FlakyChannel(ExperimentalCiphertextPack.FILES.openRead(p));}

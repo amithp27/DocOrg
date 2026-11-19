@@ -2036,3 +2036,109 @@ Chrome exposed unsupportedInt64 accessors. ExplicitBigIntbytes fixed;042333Z ana
 ownership into enrolledsession thennativeport/controller and realworker runtimegates.
 Nativeadoption/incrementalappend/compaction/fullacceptance remain open; noAPK/preview
 orphone/emulator today. Allreview/QA invocations returnedcompleted; noheavyjobactive.
+
+
+### 19 November — persistent-index integration and native runtime gate
+
+Integrated optional background controller (0cfa92f) and Android channel adapter
+(4d5ba8b/e7e8581). Root finite gates: protocol051608Z analyzer/12VM/12Chrome;
+key051641Z analyzer/10VM/10Chrome; controller051708Z analyzer/VM/Chrome PASS.
+Direct Flutter adapter run passed45 tests, including held/lost callbacks, exact-owner
+cleanup retry, all native failure statuses and readonly codec ownership. Independent
+adapter remediation review found no remaining P1/P2; tests were root-executed, not
+reviewer-executed. Default app index factory remainsnull; no capacity admission.
+
+Fresh native arm64 build045724Z and runtime APK050742Z built successfully; original
+owned AVD run051032Z failed Activity resolution before executing any index test.
+APK descriptor/manifest verified present. Cleanup confirmed package removed, emulator
+joined, no unknown cleanup. Runtime runner now uses a fresh per-run AVD hardware/image
+configuration only, never copies userdata/snapshots or unlocks/resets existing devices.
+Fresh run051906Z stopped at unsupported user-state diagnostic, before index execution;
+owned emulator joined/cleanup known. Corrected diagnostic/build/runtime gate pending.
+No phone, normal APK, localhost or source vault changed. User-state cause of original
+Activity failure remains a hypothesis until verified by a successful runtime run.
+
+Recovery-temp scale host gate045237Z passed actual10k generated objects, conservative
+refusals and cancellation. This dirty native scope and exact-handle registry/C literal
+controls are under bounded integration review. Native adoption/selection, incremental
+append proof, actual compaction, full native recovery matrix and P01–P25 application
+acceptance remain open. Local Git checkpoints are not off-device backups.
+
+
+### 19 November — Android index runtime and guarded application build
+
+Real Binder/owner/SQLCipher JNI gate052149983786Z PASS, cleanup verified:10k generated
+records/200pages before+after worker reopen,80bounded batches,Unicode/literal/relation
+checks,wrongcookie/no rows,wrongkeyrefused,correctkeyreopen and4joined closes. Single
+emulator component run: build2180.55ms,reopen44.44ms,page200sample p50=0.741ms,
+p95=6.011ms,max13.043ms. Not full-wallet P24/P25/mobile UI/peakmemory/capacity evidence.
+Failed earlier runs retained: unsupported diagnostic, mutable emulator config mistaken
+for immutable input. Final runner pins separate requested config; emulator-written
+config reported separately, fresh AVDowned/stopped, no existing userdata reset/unlock.
+
+Guarded debug-only/arm64 source-pilot app integration now wired: native Root invalidation
+joins index, exact authenticated enrollment/store factory, purposeDSIDX001 and staged
+runtime-tested native artifact. Default remainsOFF. APK build runner53542 exited0;
+package052636Z verifies both actual final ZIP hashes: index58d66ade…,sodium62d06c4c…,
+APK02e121240cac…75,361,151bytes (debugisolatedUID, not normal release size/acceptance).
+P2 review found sodium dependency unbound; fixed with always-run merged-native guard
+before packageDebug + keepDebugSymbols. Actual Gradle052828Z positive and both index/
+sodium mismatch-refusals PASS, receipt restored, sourcesstable; remediationreviewclosed.
+No APK installed on phone or localhost updated; no real user data used.
+
+Native selection prerequisite: syntax-only1716byte journal, exact predecessorSHA256,
+CAS, immutable operation archive, futureformatrefusal and retained unknownbytes.
+Host053213Z PASS includes4actual JVMhalt/restart checkpoints plus synthetic callback/
+sync/no-space failures; not nativeAndroid/MAC/adoption/powerloss acceptance. Portable
+MAC codec is isolated worker-owned WIP; primary journal scope is under bounded review.
+Root full regression runner8427 active; freeze all participating primary source files
+until terminal. Native adoption/selection routing, incrementalappend/operationalbudget,
+physicalcompaction and fullappstress/upgrade/accessibility remain open.
+
+
+### 19 November — full regression and selection codec interoperability
+
+Full frozen gate053510Z PASS: clean crypto/app analyzers,1021cryptoPASS/10explicit
+opt-inSKIP,164corePASS,578appPASS/2intentionalSKIP; source hashes stable. Baseline
+includes native journal and index app wiring before subsequent selection-codec
+integration. Earlier analyzer-only failed runs053330Z/053445Z retained and adapter/
+factory lint fixes preserved. No fullappcapacity/nativeadoption acceptance inferred.
+
+Selectioncodec0950317 (workerf4deb66) source-reviewed no P1/P2; root formatted and
+corrected a test-only nullable assertion. Gate054320Z analyzer11VM/11ChromePASS:
+independent KDF/struct/HMAC vectors, every-byte tamper, wrongroot/target,canonicalguard/
+futureformat and retainedMACcleanup cases. Rootinterop054444Z passed actual Dart-sealed
+create/migrate/restore records through Java syntax/field validation plus eight injected
+journal checkpoints and four abrupt JVMhalt/restarts. Native doesnot verify MAC;
+Dart/Chrome crypto tests do. NoAndroidadoption/powerloss/antirollback claim.
+
+Native selectionchannel worker owns isolated .local/worktrees/docsafe-selection-channel
+base449c66f, onlyRootBridge/Dartcustodyadapter/newtests; no startup/adoption integration
+or heavy jobs. Collect exact candidate, review, thenroot-run focused/compile gates.
+Primary current HEAD0950317 plus formatter/test/helper/docs WIP. No heavyjobactive after
+interop86316terminal0. Allowned emulatorsstopped; nophone/APKinstall/localhost change.
+
+
+### 19 November — UI stress and immutable pack prerequisite
+
+Root opt-in UIstress runner1143 terminal0,500searches/100coalescednameedits/15portrait
+replacements preserve40docs and onefinalportrait,0unexpectedauth. Host p95search13.369ms,
+peak552304640bytes underdeclared250ms/768MiB budgets; report
+.local/verification/ui-stress-index-integration-20261119/result.json. RAMpicker/store,
+not phoneFPS/battery or highcapacity. Selectioninterop055333Z additionally passed
+chained DartMACrecords→Javajournal CAS/publication/reopen; crypto3.0.8 exactalreadycached
+added asdevdependency only for independent SHA256fixture predecessor hashes; offline
+pubget, no runtime dependency/hashprimitive substitution.
+
+Pack1250b4e (worker0554d91) source-reviewednoP1/P2. Rootfirstcompile failed proof-only
+Channels import ambiguity; qualifiednestedinterface. Gate060036757461Z compile/proof
+PASS10kobjects20076assertions, nativecandidate only. Sourceorigins unchanged; no layout/
+oldreader/enrollment/opaquearchive integration, no deletion or space-reclamation claim.
+
+Selectionchannelc9d1ef2 sixfilecandidate pendingintegration: reviewP2 lostcodec callback
+canstall cleanupforever. Authorassigned boundedACK/localbarrier timeout preservingexact
+owner/uncertainpub; cleanup-only RPC approved to avoid cancelling replacement auth.
+Appendwriter now owns isolated .local/worktrees/docsafe-paged-append base1250b4e, core
+lease/appendproof/structuralreceipt/keyfree seedfacts/tests only. No enrolledsession/
+controller/Android changes yet; all heavyjobs root-only. Nativeindex ownerbudget4096
+also noted for true10k sequentialapp work. No heavyjobactive afterpackgate terminal0.
