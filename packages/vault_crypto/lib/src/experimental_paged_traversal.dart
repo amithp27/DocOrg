@@ -144,6 +144,8 @@ extension ExperimentalPagedTraversalOperations
     }
 
     _AppendSeed? appendSeed;
+    final capturedAppendFacts = <_AppendDocument>[];
+    var appendFactsTransferred = false;
     var appendFactBytes = 0;
     Map<String, ExperimentalRecoveryRegistration>? childRecovery;
     void recovery(List<ExperimentalRecoveryRegistration> entries) {
@@ -243,7 +245,8 @@ extension ExperimentalPagedTraversalOperations
               for (final doc in opened.documents) {
                 final id = _hex(doc._id);
                 if (count == 1 && captureAppendFacts) {
-                  final fact = _AppendDocument.from(doc);
+                  final fact = _AppendDocument.from(_sodium, _vault, doc);
+                  capturedAppendFacts.add(fact);
                   appendFactBytes += fact.signature.length;
                   if (appendFactBytes >
                       ExperimentalPagedAppendOwner.maxFactBytes)
@@ -390,7 +393,7 @@ extension ExperimentalPagedTraversalOperations
       }
       await pin();
       check();
-      return ExperimentalVerifiedPagedTraversal._(
+      final proof = ExperimentalVerifiedPagedTraversal._(
         this,
         source,
         frozen,
@@ -403,7 +406,11 @@ extension ExperimentalPagedTraversalOperations
         roles,
         appendSeed,
       );
+      appendFactsTransferred = true;
+      return proof;
     } finally {
+      if (!appendFactsTransferred)
+        for (final fact in capturedAppendFacts) fact.clear();
       for (final fingerprint in verifiedPayloads.values)
         fingerprint.fillRange(0, fingerprint.length, 0);
       verifiedPayloads.clear();

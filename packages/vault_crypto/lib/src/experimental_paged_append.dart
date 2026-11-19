@@ -16,9 +16,10 @@ bool _appendRef(ExperimentalPagedReference a, ExperimentalPagedReference b) =>
     _appendSame(a.firstRecordId, b.firstRecordId) &&
     _appendSame(a.lastRecordId, b.lastRecordId);
 
-/// Canonical key-FREE document facts. No content keys or key fingerprints survive
-/// a page lease. Full payload authentication still runs for every changed-leaf
-/// occurrence, including records whose facts match the seed.
+/// Ephemeral, unexported facts include domain-separated payload-key bindings,
+/// never content keys. Signatures count toward maxFactBytes and are wiped when
+/// replaced, abandoned or revoked. Only a fully authenticated seed or checked
+/// publication may establish inherited-payload authority under the same lease.
 final class _AppendDocument {
   _AppendDocument(
     this.signature,
@@ -27,52 +28,92 @@ final class _AppendDocument {
     this.created,
     this.assets,
   );
-  factory _AppendDocument.from(ExperimentalCatalogDocument doc) {
-    final writer = _Writer();
-    writer.bytes(doc._id);
-    writer.u64(doc.createdAtUtc.millisecondsSinceEpoch);
-    writer.u8(doc.updatedAtUtc == null ? 0 : 1);
-    if (doc.updatedAtUtc != null)
-      writer.u64(doc.updatedAtUtc!.millisecondsSinceEpoch);
-    writer.u8(_kinds.indexOf(doc.kind));
-    writer.text(doc.name);
-    writer.text(doc.customTypeName ?? '');
-    final people = doc.personIds.toList()..sort();
-    writer.u8(people.length);
-    for (final person in people) writer.text(person);
-    writer.u8(doc.assets.length);
-    final assets = <ExperimentalPagedClosureObject>[];
-    for (final asset in doc.assets) {
-      writer.bytes(asset._id);
-      writer.u32(asset.ciphertextBytes);
-      writer.bytes(asset._digest);
-      final metadata = asset.fileMetadata?.encode() ?? Uint8List(0);
-      writer.u32(metadata.length);
-      writer.bytes(metadata);
-      assets.add(
-        ExperimentalPagedClosureObject._(
-          ExperimentalPagedClosureKind.payload,
-          asset._id,
-          asset.ciphertextBytes,
-          asset._digest,
-        ),
-      );
+  factory _AppendDocument.from(
+    SodiumSumo sodium,
+    Uint8List vault,
+    ExperimentalCatalogDocument doc,
+  ) {
+    final writer = _Writer(), bindings = Uint8List(doc.assets.length * 32);
+    var bindingOffset = 0;
+    try {
+      writer.bytes(doc._id);
+      writer.u64(doc.createdAtUtc.millisecondsSinceEpoch);
+      writer.u8(doc.updatedAtUtc == null ? 0 : 1);
+      if (doc.updatedAtUtc != null)
+        writer.u64(doc.updatedAtUtc!.millisecondsSinceEpoch);
+      writer.u8(_kinds.indexOf(doc.kind));
+      writer.text(doc.name);
+      writer.text(doc.customTypeName ?? '');
+      final people = doc.personIds.toList()..sort();
+      writer.u8(people.length);
+      for (final person in people) writer.text(person);
+      writer.u8(doc.assets.length);
+      final assets = <ExperimentalPagedClosureObject>[];
+      for (final asset in doc.assets) {
+        writer.bytes(asset._id);
+        writer.u32(asset.ciphertextBytes);
+        writer.bytes(asset._digest);
+        final metadata = asset.fileMetadata?.encode() ?? Uint8List(0);
+        writer.u32(metadata.length);
+        writer.bytes(metadata);
+        final binding = _appendPayloadKeyBinding(sodium, vault, doc, asset);
+        try {
+          bindings.setRange(bindingOffset, bindingOffset + 32, binding);
+          bindingOffset += 32;
+        } finally { binding.fillRange(0, binding.length, 0); }
+        assets.add(
+          ExperimentalPagedClosureObject._(
+            ExperimentalPagedClosureKind.payload,
+            asset._id,
+            asset.ciphertextBytes,
+            asset._digest,
+          ),
+        );
+      }
+      final canonical = writer.take();
+      try {
+        final signature = Uint8List(canonical.length + bindings.length)
+          ..setRange(0, canonical.length, canonical)
+          ..setRange(canonical.length, canonical.length + bindings.length, bindings);
+        return _AppendDocument(
+          signature, doc.kind, Set.unmodifiable(doc.personIds),
+          doc.createdAtUtc, List.unmodifiable(assets));
+      } finally { canonical.fillRange(0, canonical.length, 0); }
+    } finally {
+      writer.clear();
+      bindings.fillRange(0, bindings.length, 0);
     }
-    final signature = writer.take();
-    writer.clear();
-    return _AppendDocument(
-      signature,
-      doc.kind,
-      Set.unmodifiable(doc.personIds),
-      doc.createdAtUtc,
-      List.unmodifiable(assets),
-    );
   }
+  void clear() => signature.fillRange(0, signature.length, 0);
   final Uint8List signature;
   final ExperimentalDocumentKind kind;
   final Set<String> people;
   final DateTime created;
   final List<ExperimentalPagedClosureObject> assets;
+}
+
+// BLAKE2b-256 domain || vault16 || document16 || payload16 || contentKey32.
+// Hash only inside the borrowed key's unlocked callback; wipe the owned input
+// even when hashing/validation fails. The returned digest is not exportable proof.
+Uint8List _appendPayloadKeyBinding(
+  SodiumSumo sodium, Uint8List vault,
+  ExperimentalCatalogDocument doc, ExperimentalCatalogAsset asset,
+) {
+  final domain = utf8.encode('DocSafe append payload key v1');
+  final input = Uint8List(domain.length + 80);
+  try {
+    input.setRange(0, domain.length, domain);
+    input.setRange(domain.length, domain.length + 16, vault);
+    input.setRange(domain.length + 16, domain.length + 32, doc._id);
+    input.setRange(domain.length + 32, domain.length + 48, asset._id);
+    return asset._key.runUnlockedSync((secret) {
+      if (secret.length != 32) throw const FormatException('Append key bounds');
+      input.setRange(domain.length + 48, input.length, secret);
+      return sodium.crypto.genericHash(message: input, outLen: 32);
+    });
+  } finally {
+    input.fillRange(0, input.length, 0);
+  }
 }
 
 final class _AppendSeed {
@@ -246,6 +287,8 @@ final class ExperimentalPagedAppendOwner {
   final Map<String, String> _roles;
   final Map<String, ExperimentalPagedClosureObject> _objects;
   final _attempted = <String>{}, _payloadOwners = <String, String>{};
+  final _pendingFacts = <_AppendDocument>{};
+  int _pendingFactBytes = 0;
   int _epoch = 0, _history, _bytes = 0, _factBytes = 0;
   bool _closed = false, _busy = false;
   ExperimentalPagedAppendImportTicket? _spendingImport;
@@ -434,8 +477,10 @@ final class ExperimentalPagedAppendOwner {
     if (_closed) return;
     _closed = true;
     _epoch++;
-    for (final fact in _documents.values)
-      fact.signature.fillRange(0, fact.signature.length, 0);
+    for (final fact in _documents.values) fact.clear();
+    for (final fact in _pendingFacts) fact.clear();
+    _pendingFacts.clear();
+    _pendingFactBytes = 0;
     _documents.clear();
     _leafDocuments.clear();
     _roles.clear();
@@ -560,8 +605,10 @@ final class ExperimentalPagedAppendOwner {
       throw StateError('Foreign/stale append construction');
   }
 
-  /// Authenticate candidate bytes, changed topology and EVERY payload occurrence
-  /// in changed leaves. Inherited refs must exactly equal the owned seed topology.
+  /// Authenticate candidate bytes, changed topology and all selected/new payloads.
+  /// An unchanged sibling may inherit only exact key-bound facts and retained
+  /// descriptor/ownership from this uninterrupted lease/epoch. This deliberately
+  /// does not rescan newly corrupted sibling media; View/full health/backup do.
   Future<ExperimentalVerifiedPagedAppend> verify(
     ExperimentalPagedSnapshotCandidate candidate,
   ) async {
@@ -751,8 +798,14 @@ final class ExperimentalPagedAppendOwner {
           for (final doc in opened.documents) {
             _check();
             final id = _hex(doc._id),
-                fact = _AppendDocument.from(doc),
+                fact = _AppendDocument.from(_session._sodium, _session._vault, doc),
                 old = _documents[id];
+            _pendingFacts.add(fact); // Before any validation/await can fail.
+            _pendingFactBytes += fact.signature.length;
+            if (_factBytes + _pendingFactBytes > maxFactBytes)
+              throw const FormatException('Append retained fact budget');
+            final inherited = id != selected && oldIds.contains(id) &&
+                old != null && _appendSame(old.signature, fact.signature);
             if (docs.containsKey(id) ||
                 (id != selected &&
                     (!oldIds.contains(id) ||
@@ -784,17 +837,27 @@ final class ExperimentalPagedAppendOwner {
                   asset._digest,
                 ),
               );
-              await _verifyCatalogAssetBytes(
-                sodium: _session._sodium,
-                vault: _session._vault,
-                checkActive: opened._keys.checkActive,
-                extraCheck: _check,
-                doc: doc,
-                asset: asset,
-                readCiphertext: _store.readObject,
-                quarantine: _VerificationSink(_RetainedDiscard()),
-                keepOnSuccess: false,
-              );
+              final retained = _objects[payload];
+              if (inherited) {
+                if (owner != id || retained == null ||
+                    retained.kind != ExperimentalPagedClosureKind.payload ||
+                    !_appendSame(retained._id, asset._id) ||
+                    retained.ciphertextBytes != asset.ciphertextBytes ||
+                    !_appendSame(retained._digest, asset._digest))
+                  throw const FormatException('Append inherited payload differs');
+              } else {
+                await _verifyCatalogAssetBytes(
+                  sodium: _session._sodium,
+                  vault: _session._vault,
+                  checkActive: opened._keys.checkActive,
+                  extraCheck: _check,
+                  doc: doc,
+                  asset: asset,
+                  readCiphertext: _store.readObject,
+                  quarantine: _VerificationSink(_RetainedDiscard()),
+                  keepOnSuccess: false,
+                );
+              }
               await _pin();
               _receipt(receipt);
               opened._keys.checkActive();
@@ -880,12 +943,15 @@ final class ExperimentalPagedAppendOwner {
         for (final id in _leafDocuments.remove(oldLeafId)!) {
           final old = _documents.remove(id)!;
           _factBytes -= old.signature.length;
+          old.clear();
           for (final asset in old.assets)
             _payloadOwners.remove(_hex(asset._id));
         }
       }
-      for (final doc in proof._documents.values)
+      for (final doc in proof._documents.values) {
         _factBytes += doc.signature.length;
+        if (_pendingFacts.remove(doc)) _pendingFactBytes -= doc.signature.length;
+      }
       _documents.addAll(proof._documents);
       _leafDocuments.addAll(proof._leaves);
       for (final entry in proof._documents.entries)
@@ -902,6 +968,11 @@ final class ExperimentalPagedAppendOwner {
       _pages = proof._pages;
       _history++;
       _epoch++;
+      // Every other verified delta is stale at the new epoch. Its private proof
+      // may remain reachable, so wipe its fingerprints now rather than await GC.
+      for (final fact in _pendingFacts) fact.clear();
+      _pendingFacts.clear();
+      _pendingFactBytes = 0;
     } catch (error) {
       close();
       if (attempted) throw ExperimentalCommitOutcomeUnknown(error);
@@ -998,19 +1069,24 @@ extension ExperimentalPagedAppendOperations on ExperimentalPagedWalletSession {
       registerKeyRevocation: registerKeyRevocation,
       captureAppendFacts: true,
     );
-    check();
-    await leaseStore.requireAppendLease(lease, frozen);
-    check();
-    final owner = ExperimentalPagedAppendOwner._(
-      this,
-      store,
-      leaseStore,
-      lease,
-      proof,
-      checkCurrent,
-    );
-    _sessionAppendOwners[this] = owner;
-    owner._check();
-    return owner;
+    try {
+      check();
+      await leaseStore.requireAppendLease(lease, frozen);
+      check();
+      final owner = ExperimentalPagedAppendOwner._(
+        this,
+        store,
+        leaseStore,
+        lease,
+        proof,
+        checkCurrent,
+      );
+      _sessionAppendOwners[this] = owner;
+      owner._check();
+      return owner;
+    } catch (_) {
+      for (final fact in proof._appendSeed!.documents.values) fact.clear();
+      rethrow;
+    }
   }
 }

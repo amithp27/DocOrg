@@ -11,7 +11,7 @@ import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
 
 import 'support/paged_snapshot_fixture.dart';
-import 'experimental_paged_records_test.dart' show CopyFaultSodium;
+import 'experimental_paged_records_test.dart' show CopyFaultSodium, Sink;
 
 final class Lease implements ExperimentalAppendLease {
   bool live = true;
@@ -87,6 +87,61 @@ final class AppendStore
     lease.live = false;
     await inner.close();
   }
+}
+
+// Observe only owned temporary buffers and real BLAKE2b outputs. No content key
+// or private fact/signature getter is added to the production API.
+final class BindingProbeHash implements GenericHash {
+  BindingProbeHash(this.inner);
+  final GenericHash inner;
+  final inputs = <Uint8List>[], outputs = <Uint8List>[];
+  int? failAt;
+  static final domain = 'DocSafe append payload key v1'.codeUnits;
+  @override
+  Uint8List call({required Uint8List message, int? outLen, SecureKey? key}) {
+    final isBinding = message.length == domain.length + 80 &&
+        List.generate(domain.length, (i) => message[i] == domain[i]).every((b) => b);
+    if (!isBinding) return inner(message: message, outLen: outLen, key: key);
+    inputs.add(message);
+    expect(outLen, 32); expect(key, isNull);
+    if (inputs.length == failAt) throw StateError('Generated binding failure');
+    final output = inner(message: message, outLen: outLen, key: key);
+    outputs.add(output);
+    return output;
+  }
+  @override
+  GenericHashConsumer createConsumer({int? outLen, SecureKey? key}) =>
+      inner.createConsumer(outLen: outLen, key: key);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw StateError('Unexpected hash');
+}
+final class BindingProbeCrypto implements CryptoSumo {
+  BindingProbeCrypto(this.inner) : genericHash = BindingProbeHash(inner.genericHash);
+  final CryptoSumo inner;
+  @override
+  final BindingProbeHash genericHash;
+  @override
+  Kdf get kdf => inner.kdf;
+  @override
+  Aead get aeadXChaCha20Poly1305IETF => inner.aeadXChaCha20Poly1305IETF;
+  @override
+  SecretStream get secretStream => inner.secretStream;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw StateError('Unexpected crypto');
+}
+final class BindingProbeSodium implements SodiumSumo {
+  BindingProbeSodium(this.inner) : crypto = BindingProbeCrypto(inner.crypto);
+  final SodiumSumo inner;
+  @override
+  final BindingProbeCrypto crypto;
+  @override
+  Randombytes get randombytes => inner.randombytes;
+  @override
+  bool memcmp(Uint8List a, Uint8List b) => inner.memcmp(a, b);
+  @override
+  SecureKey secureCopy(Uint8List bytes) => inner.secureCopy(bytes);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw StateError('Unexpected SDK');
 }
 
 ExperimentalCatalogDocument rename(
@@ -278,7 +333,7 @@ void main() {
     expect(append.recordCount, 4);
     for (final e in old.entries) expect(store.inner.objects[e.key], e.value);
   });
-  test('no ancestors, untouched leaves or their payloads read after full seed; changed leaf inherited payloads all authenticated', () async {
+  test('append reads selected payload only; sibling and untouched payloads inherit exact seed facts', () async {
     final s = session(), initial = await seed(s, 257);
     final append = await owner(s),
         directory = await s.openReadDirectory(
@@ -307,15 +362,12 @@ void main() {
     expect(store.reads[knownRoot], isNull);
     for (final ref in branch.references)
       expect(store.reads[pagedHex(ref.objectId)], isNull);
-    for (var i = 0; i < 128; i++)
-      expect(store.reads[pagedHex(pagedId(100000 + i))], 1);
-    for (var i = 128; i < 257; i++)
+    expect(store.reads[pagedHex(pagedId(100000))], 1);
+    for (var i = 1; i < 257; i++)
       expect(store.reads[pagedHex(pagedId(100000 + i))], isNull);
     // Selected old leaf + branch may be read by construction; verify reads only
-    // newly installed pages and every occurrence in the changed leaf.
-    final expectedPayloads = {
-      for (var i = 0; i < 128; i++) pagedHex(pagedId(100000 + i)),
-    };
+    // newly installed pages and the selected record's original payload.
+    final expectedPayloads = {pagedHex(pagedId(100000))};
     expect(
       store.reads.keys.every(
         (id) => newIds.contains(id) || expectedPayloads.contains(id),
@@ -500,7 +552,7 @@ void main() {
   for (final sabotage in [
     'missing-root',
     'tampered-leaf',
-    'tampered-inherited-payload',
+    'tampered-selected-payload',
   ])
     test('$sabotage refuses proof and preserves original head', () async {
       final s = session(),
@@ -515,14 +567,14 @@ void main() {
       if (sabotage == 'tampered-leaf')
         store.inner.objects[pagedHex(candidate.objects.first.objectId)]![0] ^=
             1;
-      if (sabotage == 'tampered-inherited-payload')
-        store.inner.objects[pagedHex(pagedId(100001))]![30] ^= 1;
+      if (sabotage == 'tampered-selected-payload')
+        store.inner.objects[pagedHex(pagedId(100000))]![30] ^= 1;
       await expectLater(append.verify(candidate), throwsA(anything));
       expect(store.inner.head, initial.head);
       expect(store.inner.commits, 0);
       expect(() => append.head, throwsStateError);
     });
-  test('changed-leaf payload context is authenticated without retained key fingerprints', () async {
+  test('selected payload key substitution still requires full authentication', () async {
     final s = session();
     await seed(s, 1);
     final append = await owner(s), wrong = sodium.secureRandom(32);
@@ -555,6 +607,105 @@ void main() {
     } finally {
       wrong.dispose();
     }
+  });
+  test('binding input and transient digest buffers are wiped after successful seed and delta', () async {
+    final probe = BindingProbeSodium(sodium), s = session(probe);
+    await seed(s, 2); final append = await owner(s);
+    expect(probe.crypto.genericHash.inputs.length, 2);
+    await installVerifyPublish(append, await change(append));
+    expect(probe.crypto.genericHash.inputs.length, 4);
+    for (final input in probe.crypto.genericHash.inputs)
+      expect(input.every((b) => b == 0), isTrue);
+    for (final output in probe.crypto.genericHash.outputs)
+      expect(output.every((b) => b == 0), isTrue);
+  });
+  test('failed seed binding wipes temporary key input and grants no append owner', () async {
+    final probe = BindingProbeSodium(sodium), s = session(probe);
+    await seed(s, 2); probe.crypto.genericHash.failAt = 2;
+    await expectLater(owner(s), throwsStateError);
+    for (final input in probe.crypto.genericHash.inputs)
+      expect(input.every((b) => b == 0), isTrue);
+    for (final output in probe.crypto.genericHash.outputs)
+      expect(output.every((b) => b == 0), isTrue);
+    expect(store.inner.commits, 0);
+    probe.crypto.genericHash.failAt = null;
+    final append = await owner(s);
+    store.reads.clear();
+    await installVerifyPublish(append, await change(append));
+    expect(store.reads[pagedHex(pagedId(100000))], 1);
+    expect(store.reads[pagedHex(pagedId(100001))], isNull);
+  });
+  test('unchanged sibling key substitution with identical descriptors refuses inheritance', () async {
+    final faulty = CopyFaultSodium(sodium), s = session(faulty);
+    final initial = await seed(s, 2), append = await owner(s);
+    final candidate = await change(append);
+    await fixture.install(store, candidate);
+    final priorCopies = faulty.keys.length;
+    faulty.afterCopy = () {
+      if (faulty.keys.length == priorCopies + 2) {
+        // The second record is an unselected sibling: IDs/digest/length and
+        // source ciphertext remain identical; only its decoded content key differs.
+        faulty.keys.last.runUnlockedSync((bytes) { bytes[0] ^= 1; }, writable: true);
+      }
+    };
+    store.reads.clear();
+    await expectLater(append.verify(candidate), throwsFormatException);
+    expect(store.inner.head, initial.head); expect(store.inner.commits, 0);
+    expect(store.reads[pagedHex(pagedId(100001))], isNull);
+    expect(() => append.head, throwsStateError);
+  });
+  test('new insert authenticates its payload and skips unchanged old-leaf siblings', () async {
+    final s = session();
+    await seed(s, 2);
+    final append = await owner(s), incoming = (await fixture.documents(3)).last;
+    final payload = incoming.assets.single.payloadId;
+    await store.installObject(payload, Stream.value(fixture.payloads[pagedHex(payload)]!));
+    final candidate = await append.mutate(
+      documentId: incoming.documentId, change: (_) => incoming, allowInsert: true,
+      updatedAtUtc: DateTime.utc(2026, 11, 19), nextObjectId: fixture.nextId);
+    await fixture.install(store, candidate);
+    store.reads.clear();
+    final proof = await append.verify(candidate);
+    await append.publish(proof);
+    expect(store.reads[pagedHex(payload)], 1);
+    expect(store.reads[pagedHex(pagedId(100000))], isNull);
+    expect(store.reads[pagedHex(pagedId(100001))], isNull);
+    await oracle(s, append);
+  });
+  test('checked publication refreshes facts for the next selected sibling', () async {
+    final s = session(); await seed(s, 3); final append = await owner(s);
+    await installVerifyPublish(append, await change(append));
+    final candidate = await change(append, id: 1001);
+    await fixture.install(store, candidate); store.reads.clear();
+    await append.publish(await append.verify(candidate));
+    expect(store.reads[pagedHex(pagedId(100000))], isNull);
+    expect(store.reads[pagedHex(pagedId(100001))], 1);
+    expect(store.reads[pagedHex(pagedId(100002))], isNull);
+    await oracle(s, append);
+  });
+  test('new sibling corruption is detected on View and full traversal rather than neighbor edit', () async {
+    final s = session(); await seed(s, 2); final append = await owner(s);
+    store.inner.objects[pagedHex(pagedId(100001))]![30] ^= 1;
+    store.reads.clear();
+    await installVerifyPublish(append, await change(append));
+    expect(store.reads[pagedHex(pagedId(100001))], isNull);
+    final directory = await s.openReadDirectory(
+      head: append.head, source: store, checkCurrent: () {});
+    try {
+      await expectLater(directory.verifyAsset(documentId: pagedId(1001),
+        payloadId: pagedId(100001), createQuarantine: Sink.new), throwsA(anything));
+    } finally { directory.close(); }
+    await expectLater(s.verifyTraversal(head: append.head, publishedHead: append.head,
+      source: store, checkCurrent: () {}), throwsA(anything));
+  });
+  test('reopened seed cannot inherit previously verified but now corrupt sibling media', () async {
+    final s = session(); await seed(s, 2); final append = await owner(s);
+    append.close();
+    store.inner.objects[pagedHex(pagedId(100001))]![30] ^= 1;
+    store.reads.clear();
+    await expectLater(owner(session()), throwsA(anything));
+    expect(store.reads[pagedHex(pagedId(100001))], 1);
+    expect(store.inner.commits, 0);
   });
   test('append is not an inherited-media health scan; subsequent full traversal detects corruption', () async {
     final s = session();
