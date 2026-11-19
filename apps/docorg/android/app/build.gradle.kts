@@ -57,6 +57,17 @@ check(!pagedPilotRequested || gradle.startParameter.taskNames.none {
     it.contains("release", ignoreCase = true) || it.contains("profile", ignoreCase = true)
 }) { "Paged storage pilot is debug-only" }
 
+// Aggregate tasks (assemble/build) can include release/profile variants even
+// when the requested task name does not. Refuse the resolved graph before IO.
+gradle.taskGraph.whenReady {
+    val nonDebugVariant = allTasks.any {
+        it.project == project && (it.name.contains("release", ignoreCase = true) ||
+            it.name.contains("profile", ignoreCase = true))
+    }
+    check(!pagedPilotRequested || !nonDebugVariant) { "Paged storage pilot is debug-only" }
+    check(!indexPilotRequested || !nonDebugVariant) { "Persistent index pilot is debug-only" }
+}
+
 
 android {
     namespace = "dev.docorg.docorg"
