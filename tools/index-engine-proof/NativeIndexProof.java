@@ -57,9 +57,11 @@ public final class NativeIndexProof {
     Packet batch=new Packet(1).integer(3,4);
     record(batch,1,"self","family മലയാളം اردو",new int[][]{},new String[]{});
     record(batch,2,"trip","kerala journey",new int[][]{},new String[]{});
-    record(batch,0,"doc","emoji 🧳 e\u0301 literal % _ "+(char)92,new int[][]{{1},{2}},new String[]{"self","trip"});
+    record(batch,0,"doc","emoji 🧳 e\u0301 literal % _ "+(char)92+" joined\ncustom\tmarker"+(char)1+"z"+(char)127,new int[][]{{1},{2}},new String[]{"self","trip"});
     require(NativeIndex.putBatch(batch.finish())==0 && NativeIndex.flush()==0 && NativeIndex.finish(new long[]{1,1,1})==0,"finish");
     for(String term:new String[]{"🧳","e\u0301","%","_","\\","മലയാളം","اردو","kerala"})require(count(NativeIndex.query(query(term)),0)==1,"unicode-literal-relational-query");
+    for(String term:new String[]{"joined\ncustom","custom\tmarker",String.valueOf((char)1)+"z",String.valueOf((char)127)})
+      require(count(NativeIndex.query(query(term)),0)==1,"literal-control-field-query");
     require(count(NativeIndex.query(query("é")),0)==0,"no-silent-unicode-normalization");
     byte[] malformed=query("");malformed[4]=2;require(count(NativeIndex.query(malformed),1)==0,"unknown-version-refused");
     malformed=Arrays.copyOf(query(""),query("").length+1);require(count(NativeIndex.query(malformed),1)==0,"trailing-bytes-refused");
@@ -99,6 +101,6 @@ public final class NativeIndexProof {
       require(NativeIndex.putBatch(p.finish())==1 && NativeIndex.finish(new long[]{1,0,0})!=0,"invalid-record-utf8-every-field");
       require(NativeIndex.close()==0,"utf8-build-close");
     }
-    System.out.println("PASS_INDEX_JNI key_transfer=4 unicode_literal=8 malformed=3 persistent_reopen=1 opaque_handles=0");
+    System.out.println("PASS_INDEX_JNI key_transfer=4 unicode_literal=8 malformed=3 persistent_reopen=1 opaque_handles=0 literal_controls=4");
   }
 }

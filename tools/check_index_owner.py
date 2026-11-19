@@ -44,7 +44,7 @@ def main():
   (folder/'report.json').write_text(json.dumps(state,indent=2)+'\n')
   run('ownership-runtime',[java/'java','-Xmx96m','-XX:ActiveProcessorCount=2','-cp',':'.join(map(str,[host,std,annotation])),'dev.docorg.docorg.IndexOwnerProofKt'])
   if 'PASS_INDEX_OWNER cases=11' not in (folder/'ownership-runtime.log').read_text():raise RuntimeError('Missing owner result')
-  if 'PASS_INDEX_BRIDGE cases=7' not in (folder/'ownership-runtime.log').read_text():raise RuntimeError('Missing bridge result')
+  if 'PASS_INDEX_BRIDGE cases=8' not in (folder/'ownership-runtime.log').read_text():raise RuntimeError('Missing bridge result')
   state['artifacts_unchanged']=state['artifacts_before_execution']=={str(p.relative_to(folder)):sha(p) for p in folder.rglob('*.class')}
   state['status']='SDK_COMPILED_HOST_VALIDATED_ONLY'
  finally:

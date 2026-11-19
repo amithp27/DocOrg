@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run only the generated real-owner/Binder/native index probe on DocSafe's owned API35 AVD.
 
-Full emulator lifetime holds the shared lease. No CE unlock, main-app data,
+Full fresh emulator lifetime holds the shared lease. No credential/CE unlock, main-app data,
 wallet keys, phone, external account or permissions. Uncertain installs and
 cleanup are retained; a terminal PASS requires verified probe removal and join.
 """
@@ -19,7 +19,7 @@ import uuid
 
 from resource_job import inherited_lease_fd, LEASE_FD_ENV, LEASE_VERSION_ENV
 from probe_sqlcipher_commoncrypto import run_leased_process, sha, terminated
-from probe_sqlcipher_owned_emulator import atomic_json, ROOT, SERIAL, AVD, SDK, ADB
+from probe_sqlcipher_owned_emulator import atomic_json, ROOT, SERIAL, AVD as TEMPLATE_AVD, SDK, ADB
 from build_index_runtime_probe import probe_sources, load_native, PACKAGE
 
 
@@ -122,25 +122,45 @@ def main():
     apk = load_build(built)
     build_sha = sha(built)
     APK_SHA = sha(apk)
-    avd_config = ROOT / '.local/android-avd' / (AVD + '.avd/config.ini')
-    config_sha = sha(avd_config)
-    # Refuse unfinished earlier AVD ownership; this runner never changes awake settings.
-    awake_path = ROOT / '.local/verification/docsafe-emulator-awake.json'
-    awake = json.loads(awake_path.read_text())
-    if awake.get('serial') != SERIAL or awake.get('avd') != AVD or awake.get('restore_required') is not False:
-        raise RuntimeError('Owned AVD prior cleanup needs reconciliation')
+    # Read hardware/system-image settings only. Never boot, reset or unlock the
+    # existing credential-protected AVD: each run owns a fresh data partition.
+    template = ROOT / '.local/android-avd' / (TEMPLATE_AVD + '.avd/config.ini')
+    template_sha = sha(template)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     host = ROOT / '.local/verification' / (f'index-runtime-emulator-{stamp}-{os.getpid()}')
     host.mkdir(mode=0o700)
+    avd = 'docsafe-index-' + uuid.uuid4().hex
+    avd_home = host / 'avd'; avd_home.mkdir(mode=0o700)
+    avd_data = avd_home / (avd + '.avd'); avd_data.mkdir(mode=0o700)
+    # Explicit allowlist: no inherited data, snapshots, sdcard, or absolute paths.
+    settings = dict(line.split('=', 1) for line in template.read_text().splitlines() if '=' in line)
+    keys = ['abi.type','hw.cpu.arch','hw.lcd.density','hw.lcd.height','hw.lcd.width',
+            'image.sysdir.1','tag.id','target']
+    config = {key: settings[key] for key in keys}
+    if config['image.sysdir.1'] != 'system-images/android-35/default/arm64-v8a/':
+        raise RuntimeError('Unexpected generated runtime system image')
+    config.update({'avd.id':avd,'avd.name':avd,'avd.ini.encoding':'UTF-8',
+        'disk.dataPartition.size':'2G','hw.ramSize':'1536','hw.cpu.ncore':'2',
+        'hw.gpu.enabled':'yes','hw.gpu.mode':'swiftshader_indirect',
+        'hw.keyboard':'yes','hw.sdCard':'no','hw.audioInput':'no','hw.audioOutput':'no',
+        'fastboot.forceColdBoot':'yes','fastboot.forceFastBoot':'no',
+        'firstboot.bootFromDownloadableSnapshot':'no','firstboot.bootFromLocalSnapshot':'no',
+        'firstboot.saveToLocalSnapshot':'no','showDeviceFrame':'no'})
+    avd_config = avd_data / 'config.ini'
+    avd_config.write_text(''.join(k+'='+v+'\n' for k,v in config.items()))
+    (avd_home / (avd+'.ini')).write_text('avd.ini.encoding=UTF-8\npath='+str(avd_data)+'\ntarget=android-35\n')
+    requested_config = host / 'requested-config.ini'
+    requested_config.write_bytes(avd_config.read_bytes())
+    config_sha = sha(requested_config)
     report = host / 'report.json'
     nonce = uuid.uuid4().hex
     state = {'status':'PENDING','scope':'Real Android Binder/native generated index component only; no root/app admission',
-             'serial':SERIAL,'avd':AVD,'build_report':str(built.relative_to(ROOT)),'build_report_sha256':build_sha,
+             'serial':SERIAL,'avd':avd,'fresh_avd':True,'template_sha256':template_sha,'build_report':str(built.relative_to(ROOT)),'build_report_sha256':build_sha,
              'avd_config_sha256':config_sha,'apk_sha256':APK_SHA,'run_nonce':nonce,'steps':[],
              'package_cleanup_required':False,'owned_emulator_stopped':False,'cleanup_unknown':False}
     atomic_json(report,state)
     env = {'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'LANG': 'C', 'LC_ALL': 'C',
-           'ANDROID_AVD_HOME': str(ROOT / '.local/android-avd'),
+           'ANDROID_AVD_HOME': str(avd_home),
            'ANDROID_USER_HOME': str(ROOT / '.local/android-user'),
            'ANDROID_EMULATOR_HOME': str(ROOT / '.local/android-user'),
            'ANDROID_HOME': str(SDK), 'ANDROID_SDK_ROOT': str(SDK),
@@ -181,7 +201,7 @@ def main():
     def identity():
         if emulator is None or emulator.poll() is not None:
             raise RuntimeError('Owned emulator is not running')
-        if (adb('emu', 'avd', 'name')[1].splitlines() != [AVD, 'OK'] or
+        if (adb('emu', 'avd', 'name')[1].splitlines() != [avd, 'OK'] or
                 shell('getprop', 'ro.kernel.qemu') != '1' or
                 shell('getprop', 'ro.build.version.sdk') != '35' or
                 shell('getprop', 'ro.product.cpu.abi') != 'arm64-v8a'):
@@ -216,7 +236,7 @@ def main():
         if code == 0 or 'not found' not in missing:
             raise RuntimeError('Reserved serial already exists or is uncertain')
         emulator_log = (host / 'emulator.log').open('x')
-        emulator = subprocess.Popen([str(SDK / 'emulator/emulator'), '-avd', AVD, '-port', '5580',
+        emulator = subprocess.Popen([str(SDK / 'emulator/emulator'), '-avd', avd, '-port', '5580',
             '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot-load', '-no-snapshot-save', '-memory', '1536',
             '-cores', '2', '-gpu', 'swiftshader_indirect'], env=env, cwd=ROOT,
             stdin=subprocess.DEVNULL, stdout=emulator_log, stderr=subprocess.STDOUT,
@@ -234,6 +254,11 @@ def main():
             time.sleep(1)
         operation_deadline = time.monotonic()+120
         identity(); validated = True
+        # A fresh credential-free image should unlock itself during boot. Do not
+        # send unlock gestures, credentials, locksettings or reset commands.
+        if owned('am','get-started-user-state','0') != 'RUNNING_UNLOCKED':
+            owned_result('dumpsys','user',allow_failure=True)
+            raise RuntimeError('Fresh generated AVD user remains locked; no unlock attempted')
         state['device_os'] = {'sdk':owned('getprop','ro.build.version.sdk'),'fingerprint':owned('getprop','ro.build.fingerprint'),'abi':owned('getprop','ro.product.cpu.abi')}
         if package_present(*owned_result('pm', 'list', 'packages', '-u', '--user', '0', PACKAGE, allow_failure=True)):
             raise RuntimeError('Existing probe preserved; reconcile before installing')
@@ -252,6 +277,8 @@ def main():
             raise RuntimeError('Device diagnostic time is unavailable')
         state['logcat_since'] = since
         atomic_json(report, state)
+        owned_result('cmd','package','resolve-activity','--brief','--user','0','-n',
+            PACKAGE+'/dev.docorg.docorg.IndexRuntimeProbeActivity',allow_failure=True)
         owned('am','start','--user','0','-W','-n',PACKAGE+'/dev.docorg.docorg.IndexRuntimeProbeActivity',
               '--es','run_nonce',nonce)
         print('Owned AVD: generated actual Binder/native runtime',flush=True)
@@ -282,7 +309,7 @@ def main():
             if time.monotonic() >= deadline or time.monotonic() >= phase_deadline:
                 raise RuntimeError('Generated runtime/phase deadline')
             time.sleep(1)
-        if sha(built) != build_sha or sha(avd_config) != config_sha or load_build(built) != apk:
+        if sha(built) != build_sha or sha(requested_config) != config_sha or load_build(built) != apk:
             raise RuntimeError('Probe build changed during runtime')
         targets = probe_processes(*owned_result('ps', '-A', '-o', 'NAME', allow_failure=True))
         if PACKAGE not in targets:
@@ -329,7 +356,8 @@ def main():
         finally:
             if emulator_log is not None: emulator_log.close()
             try:
-                state['inputs_unchanged'] = (sha(built) == build_sha and sha(avd_config) == config_sha and load_build(built) == apk
+                state['emulator_written_config_sha256'] = sha(avd_config)
+                state['inputs_unchanged'] = (sha(built) == build_sha and sha(requested_config) == config_sha and load_build(built) == apk
                     and state['runtime_tools'] == {str(p):sha(p) for p in runtime_tools})
             except BaseException:
                 state['inputs_unchanged'] = False

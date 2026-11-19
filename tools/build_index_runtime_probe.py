@@ -81,7 +81,7 @@ def elf_constraints(path):
 def load_native(report):
     from build_sqlcipher_owned_reference import SODIUM_SHA
     report = report.resolve(strict=True)
-    if not report.is_relative_to(ROOT / '.local/verification') or report.name != 'report.json' or report.stat().st_size > 262144:
+    if not report.is_relative_to(ROOT / '.local/verification') or report.name != 'report.json' or report.stat().st_size > 1048576:
         raise RuntimeError('Native report scope/bounds')
     state = json.loads(report.read_text())
     if state.get('status') != 'BUILT_NOT_RUNTIME_ADMITTED' or state.get('source_unchanged') is not True:

@@ -46,14 +46,17 @@ static int text_bound(const char *s,size_t max,int empty) {
   if(!s) return 0;
   size_t n=strnlen(s,max+1); return n<=max && (empty || n>0);
 }
-/* Strict Unicode scalar boundaries. Normalization is supplied by portable Dart. */
+/* Strict Unicode scalar boundaries. Normalization is supplied by portable Dart.
+ * Non-NUL controls are literal text too: joined search fields contain LF, and
+ * pasted query characters must retain the portable reference semantics. Every
+ * SQL value/gram is length-bound data, never interpolated SQL or a log string. */
 static int offsets(const char *s,size_t *at,size_t *count) {
   size_t n=strlen(s),i=0,c=0;
   if(n>DI_MAX_TEXT) return 0;
   while(i<n) {
     at[c++]=i;
     unsigned char a=(unsigned char)s[i++]; uint32_t cp; unsigned more;
-    if(a<0x80) { if(a<32 || a==127) return 0; continue; }
+    if(a<0x80) { if(!a) return 0; continue; }
     if(a>=0xc2 && a<=0xdf) { cp=a&31; more=1; }
     else if(a>=0xe0 && a<=0xef) { cp=a&15; more=2; }
     else if(a>=0xf0 && a<=0xf4) { cp=a&7; more=3; }

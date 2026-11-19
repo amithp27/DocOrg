@@ -197,8 +197,15 @@ private class BridgeResult: MethodChannel.Result {
     override fun error(code: String, message: String?, details: Any?) { count++; error = code }
     override fun notImplemented() { count++; absent = true }
 }
+private val fixtureHandles = mutableMapOf<MethodChannel,String>()
+private var nextFixtureHandle = 1
+private fun freshHandle(channel: MethodChannel): String {
+    val value = (nextFixtureHandle++).toString(16).padStart(32,'0'); fixtureHandles[channel] = value; return value
+}
 private fun invoke(channel: MethodChannel, method: String, vararg args: Pair<String,Any>): BridgeResult {
-    val result = BridgeResult(); channel.handler!!.onMethodCall(MethodCall(method, mapOf(*args)), result); return result
+    val values = mapOf(*args).toMutableMap()
+    if(!values.containsKey("handle")) values["handle"] = fixtureHandles[channel] ?: freshHandle(channel)
+    val result = BridgeResult(); channel.handler!!.onMethodCall(MethodCall(method, values), result); return result
 }
 private fun runBridgeCases() {
     var cases = 0
@@ -262,12 +269,33 @@ private fun runBridgeCases() {
         val binding = Binding(); val channel = MethodChannel()
         val bridge = ExperimentalIndexBridge(binding, channel, { _, _ -> 1 }, { _, _, _ -> true })
         val oldOpen = invoke(channel, "open", *arguments()); var next: BridgeResult? = null
-        bridge.revokeAll { error -> check(error == null); next = invoke(channel, "open", *arguments()) }
+        bridge.revokeAll { error -> check(error == null); freshHandle(channel); next = invoke(channel, "open", *arguments()) }
         pump { next != null && oldOpen.count == 1 }
         requireCase(oldOpen.error != null && next!!.count == 0 && binding.registered, "old opening cannot revoke reentrant replacement")
         binding.connect(); pump { next!!.count == 1 }; requireCase(next!!.error == null, "replacement opening survives old callback")
         val closed = invoke(channel, "close"); pump { closed.count == 1 }; check(closed.error == null)
         bridge.destroy { check(it == null) }; cases++
+    }
+    run {
+        val binding = Binding(); val channel = MethodChannel()
+        val bridge = ExperimentalIndexBridge(binding, channel, { _, _ -> 1 }, { _, _, _ -> true })
+        val first = invoke(channel, "open", *arguments()); binding.connect(); pump { first.count == 1 }
+        val old = fixtureHandles[channel]!!
+        val closed = invoke(channel,"close"); pump { closed.count == 1 }
+        val newHandle = freshHandle(channel)
+        // The fake worker stands for a newly started native process after exact death.
+        val nextBinding = Binding()
+        val nextChannel = MethodChannel(); fixtureHandles[nextChannel] = newHandle
+        val replacement = ExperimentalIndexBridge(nextBinding, nextChannel, { _, _ -> 1 }, { _, _, _ -> true })
+        val next = invoke(nextChannel,"open",*arguments()); nextBinding.connect(); pump { next.count == 1 }; check(next.error == null)
+        val stale = invoke(nextChannel,"command","handle" to old,"code" to IndexWire.QUERY)
+        requireCase(stale.error != null, "stale handle cannot query replacement")
+        val staleClose = invoke(nextChannel,"close","handle" to old)
+        requireCase(staleClose.error == null && nextBinding.worker.isBinderAlive, "stale close cannot revoke replacement")
+        val query = invoke(nextChannel,"command","code" to IndexWire.QUERY,"first" to byteArrayOf(1),"second" to byteArrayOf(2))
+        pump { query.count == 1 }; requireCase(query.error == null, "replacement survives old control token")
+        val done = invoke(nextChannel,"close");pump { done.count == 1 };check(done.error == null)
+        replacement.destroy { check(it == null) };bridge.destroy { check(it == null) };cases++
     }
     println("PASS_INDEX_BRIDGE cases=$cases native_binder=NOT_RUN")
 }

@@ -15,7 +15,13 @@ internal class ExperimentalIndexBridge(
     private val authorize: (String, ByteArray) -> Long,
     private val accepts: (String, ByteArray, Long) -> Boolean,
 ) {
+    companion object {
+        // Main-thread registry survives Activity replacement until exact join.
+        private val active = mutableMapOf<String, ExperimentalIndexBridge>()
+        private val seen = mutableSetOf<String>()
+    }
     private var owner: IndexWorkerOwner? = null
+    private var handle: String? = null
     private var destroyed = false
     private var closing = false
     private var enrollment: String? = null
@@ -41,15 +47,22 @@ internal class ExperimentalIndexBridge(
         val result = Reply(delegate)
         check(Looper.myLooper() == Looper.getMainLooper())
         if(call.method == "close") {
-            revokeAll { error -> if(error == null) result.success(null) else failure(result, true) }
+            val token = call.argument<Any>("handle")
+            if(token !is String || !token.matches(Regex("[0-9a-f]{32}"))) { failure(result); return }
+            val exact = active[token]
+            if(exact == null) result.success(null) // No resource was admitted for this exact handle.
+            else exact.revokeAll { error -> if(error == null) result.success(null) else failure(result, true) }
             return
         }
         if(call.method == "open") {
             // Own/wipe the codec transfer even for rejected admission.
-            val key = call.argument<ByteArray>("key")
+            val key = call.argument<Any>("key") as? ByteArray
             try {
                 check(!destroyed && owner == null && !closing)
                 require(key != null && key.size == 32)
+                val token = call.argument<String>("handle") ?: error("Missing index handle")
+                require(token.matches(Regex("[0-9a-f]{32}")) && !token.matches(Regex("0{32}")))
+                check(active.isEmpty() && !seen.contains(token) && seen.size < 4096)
                 val locator = call.argument<String>("enrollment") ?: error("Missing enrollment")
                 require(locator.matches(Regex("[0-9a-f]{32}")))
                 val selected = call.argument<ByteArray>("store")?.copyOf() ?: error("Missing store")
@@ -59,6 +72,7 @@ internal class ExperimentalIndexBridge(
                 val scope = locator + selected.joinToString("") { "%02x".format(it.toInt() and 255) }
                 val created = IndexWorkerOwner(context, current + 1, scope, ::checkCurrent)
                 owner = created // Before bind or any asynchronous/key transfer.
+                handle = token; seen.add(token); active[token] = this
                 created.open(locator, key) { error ->
                     // A drained callback from a closed owner must never revoke
                     // a replacement admitted by the external close consumer.
@@ -74,6 +88,7 @@ internal class ExperimentalIndexBridge(
         }
         if(call.method != "command") { result.notImplemented(); return }
         try {
+            check(call.argument<String>("handle") == handle && handle != null)
             checkCurrent()
             val code = call.argument<Int>("code") ?: error("Missing operation")
             require(code in IndexWire.BEGIN..IndexWire.QUERY)
@@ -100,6 +115,7 @@ internal class ExperimentalIndexBridge(
         if(previous == null) { closing = false; complete(null); return }
         previous.close { error ->
             if(error == null && owner === previous) {
+                handle?.let { if(active[it] === this) active.remove(it) }; handle = null
                 owner = null; enrollment = null; store?.fill(0); store = null; generation = -1
                 closing = false
             }
