@@ -60,6 +60,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     }
     private fun revokeSession() {
         clearIdleGrace()
+        if(::indexBridge.isInitialized)indexBridge.revokeAll{}
         if(::documentSources.isInitialized)documentSources.revokeAllSources{}
         foregroundEpoch.incrementAndGet()
         val pair = migration.get()
@@ -91,6 +92,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
 
     private lateinit var thread: HandlerThread
     private lateinit var io: Handler
+    private lateinit var indexBridge: ExperimentalIndexBridge
     private lateinit var rootBridge: ExperimentalRootKeyBridge
     private lateinit var documentSources: ExperimentalDocumentSourceBridge
     private lateinit var privateViews: ExperimentalPrivateViewBridge
@@ -126,6 +128,12 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             }.start()
         }
         rootBridge = ExperimentalRootKeyBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "docsafe.synthetic.root_custody"), ::invalidateEnrolledStorage).also { it.entryOnlySession = entryOnlySession }
+        if (BuildConfig.DOCSAFE_PERSISTENT_INDEX_PILOT) {
+            indexBridge = ExperimentalIndexBridge(this,
+                MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"docsafe.experimental.index"),
+                { enrollment, store -> rootBridge.authorizeStore(enrollment, store, false) },
+                rootBridge::acceptsStore)
+        }
         // Synthetic test UID only: permit layout screenshots of generated data.
         if (!rootBridge.isIsolatedWorkflowTest) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         archives = ExperimentalArchiveDestinationBridge(this,
@@ -218,6 +226,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
 
     private fun invalidateEnrolledStorage(complete: (Exception?) -> Unit) {
         val groups=mutableListOf<ExperimentalJoinedInvalidation.Group>()
+        if(::indexBridge.isInitialized)groups.add { done ->indexBridge.revokeAll{done.complete(it)} }
         // Each starter revokes synchronously, then joins independently. Never
         // delay another reader's wipe/interrupt behind a stalled archive close.
         if(::documentSources.isInitialized)groups.add { done ->documentSources.revokeReaders{done.complete(it)} }
@@ -577,6 +586,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         clearIdleGrace()
         screenReceiver?.let { try { unregisterReceiver(it) } catch (_: IllegalArgumentException) {} }
         screenReceiver = null
+        if(::indexBridge.isInitialized)indexBridge.destroy{}
         if(::originalTargets.isInitialized)originalTargets.destroy()
         if(::shareTargets.isInitialized)shareTargets.destroy()
         if(::localRepair.isInitialized)localRepair.destroy()

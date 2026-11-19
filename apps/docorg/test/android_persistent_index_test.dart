@@ -267,8 +267,9 @@ void main() {
       expect(snapshots[5]['second'], ExperimentalIndexCodec.query(query));
       for (final call in channel.calls.where((c) => c.$1 == 'command')) {
         for (final name in ['first', 'second', 'counts']) {
-          if (call.$2[name] != null)
+          if (call.$2[name] != null) {
             expect(call.$2[name] as List, everyElement(0));
+          }
         }
       }
       final second = _port(channel);
@@ -360,8 +361,9 @@ void main() {
       );
       final port = _port(channel);
       await port.open(_key());
-      for (status = 0; status <= 7; status++)
+      for (status = 0; status <= 7; status++) {
         expect(await port.flush(), status);
+      }
       await port.close();
     },
   );
@@ -576,8 +578,9 @@ void main() {
   test('failed close retains one-shot owner and exact retry handle', () async {
     var closes = 0;
     final channel = _Channel((method, args) {
-      if (method == 'close' && ++closes == 1)
+      if (method == 'close' && ++closes == 1) {
         throw PlatformException(code: 'index_cleanup_pending');
+      }
       return _normal(method, args);
     });
     final port = _port(channel);
@@ -602,8 +605,9 @@ void main() {
         entered.complete();
         return gate.future;
       }
-      if (method == 'close' && ++closes == 1)
+      if (method == 'close' && ++closes == 1) {
         throw PlatformException(code: 'index_cleanup_pending');
+      }
       return null;
     });
     final port = _port(channel);
@@ -633,8 +637,9 @@ void main() {
             entered.complete();
             return gate.future;
           }
-          if (method == 'close' && ++closes == 1 && nativeFailure)
+          if (method == 'close' && ++closes == 1 && nativeFailure) {
             throw PlatformException(code: 'index_cleanup_pending');
+          }
           return null;
         });
         final port = _port(channel);

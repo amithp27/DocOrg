@@ -11,10 +11,10 @@ final class ExperimentalAndroidPersistentIndex
   ExperimentalAndroidPersistentIndex({
     required String enrollment,
     required Uint8List storeId,
-    MethodChannel channel = const MethodChannel(channelName),
+    MethodChannel? channel,
   }) : _enrollment = _enrollmentId(enrollment),
        _store = _storeId(storeId),
-       _channel = channel,
+       _channel = channel ?? const MethodChannel(channelName),
        _handle = _nonce();
 
   static const channelName = 'docsafe.experimental.index';
@@ -225,14 +225,16 @@ final class ExperimentalAndroidPersistentIndex
         throw const FormatException('Index command status');
       }
       if (code != 9) {
-        if (bytes != null)
+        if (bytes != null) {
           throw const FormatException('Unexpected index bytes');
+        }
         _fresh(generation);
         return (status, null);
       }
       if (status != 0) {
-        if (bytes != null)
+        if (bytes != null) {
           throw const FormatException('Unexpected failed index bytes');
+        }
         return (status, ExperimentalIndexReply.failure(status));
       }
       if (bytes is! Uint8List ||
@@ -322,7 +324,9 @@ final class ExperimentalAndroidPersistentIndex
       _ready = false;
       _generation++;
     }
-    for (final bytes in _buffers) _wipe(bytes);
+    for (final bytes in _buffers) {
+      _wipe(bytes);
+    }
   }
 
   @override
@@ -371,7 +375,7 @@ final class ExperimentalAndroidPersistentIndex
       }
       // Timeout is NOT release: keep the exact pending barrier/nonce and clear
       // only the attempt latch on failure so explicit retry remains possible.
-      if (failure != null) Error.throwWithStackTrace(failure!, trace!);
+      if (failure != null) Error.throwWithStackTrace(failure, trace!);
       _closed = true;
       _nativeStarted = false;
     }().then(

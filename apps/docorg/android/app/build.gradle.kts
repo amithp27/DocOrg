@@ -1,4 +1,6 @@
 import java.util.Base64
+import java.security.MessageDigest
+import groovy.json.JsonSlurper
 
 plugins {
     id("com.android.application")
@@ -31,6 +33,19 @@ check(!isolatedAuthRequested || gradle.startParameter.taskNames.none {
 }) { "Isolated workflow authentication is debug-only" }
 
 
+val indexPilotValues = project.findProperty("dart-defines")?.toString()
+    ?.split(',')?.filter { it.isNotBlank() }?.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }?.filter { it.startsWith("DOCSAFE_PERSISTENT_INDEX_PILOT=") }.orEmpty()
+check(indexPilotValues.size <= 1 && indexPilotValues.all {
+    it == "DOCSAFE_PERSISTENT_INDEX_PILOT=true" || it == "DOCSAFE_PERSISTENT_INDEX_PILOT=false"
+}) { "Invalid persistent index pilot configuration" }
+val indexPilotRequested = indexPilotValues.singleOrNull() == "DOCSAFE_PERSISTENT_INDEX_PILOT=true"
+check(!indexPilotRequested || gradle.startParameter.taskNames.none {
+    it.contains("release", ignoreCase = true) || it.contains("profile", ignoreCase = true)
+}) { "Persistent index pilot is debug-only" }
+
+
 android {
     namespace = "dev.docorg.docorg"
     compileSdk = flutter.compileSdkVersion
@@ -44,6 +59,7 @@ android {
 
     defaultConfig {
         buildConfigField("boolean", "DOCSAFE_SOURCE_PILOT", "false")
+        buildConfigField("boolean", "DOCSAFE_PERSISTENT_INDEX_PILOT", "false")
         buildConfigField("boolean", "DOCSAFE_ISOLATED_TEST_AUTH", "false")
         manifestPlaceholders["docSafeLabel"] = "DocSafe"
         buildConfigField("boolean", "DOCSAFE_ENTRY_ONLY_SESSION", "false")
@@ -75,6 +91,11 @@ android {
             check(!isolatedAuthRequested || (generatedWallet && sourcePilotRequested)) {
                 "Isolated workflow authentication requires the explicit source-pilot wallet target"
             }
+            check(!indexPilotRequested || (generatedWallet && sourcePilotRequested)) {
+                "Persistent index pilot requires the explicit source-pilot wallet target"
+            }
+            buildConfigField("boolean", "DOCSAFE_PERSISTENT_INDEX_PILOT", indexPilotRequested.toString())
+            if (indexPilotRequested) ndk { abiFilters += "arm64-v8a" }
             if (isolatedAuthRequested) {
                 applicationIdSuffix = ".workflowtest"
                 manifestPlaceholders["docSafeLabel"] = "DocSafe Test"
@@ -99,11 +120,15 @@ android {
             path = file("src/debug/jni/Android.mk")
         }
     }
+    if (indexPilotRequested) {
+        sourceSets.getByName("debug").jniLibs.srcDir(layout.buildDirectory.dir("index-native-libs").get().asFile)
+    }
     packaging {
         jniLibs {
             // AGP adds this GPU development layer with NDK debug builds.
             // The archive primitive has no Vulkan dependency.
             excludes += "**/libVkLayer_khronos_validation.so"
+            if (indexPilotRequested) keepDebugSymbols += setOf("**/libdocsafe_index.so", "**/libsodium.so")
         }
     }
 }
@@ -123,4 +148,48 @@ dependencies {
     debugImplementation("androidx.camera:camera-camera2:1.6.2")
     debugImplementation("androidx.camera:camera-lifecycle:1.6.2")
     debugImplementation("androidx.camera:camera-view:1.6.2")
+}
+
+
+if (indexPilotRequested) {
+    val verifyIndex = tasks.register("verifyExperimentalIndex") {
+        doLast {
+            val repo = rootProject.projectDir.resolve("../../..").canonicalFile
+            val staged = layout.buildDirectory.file("index-native-libs/arm64-v8a/libdocsafe_index.so").get().asFile
+            val receipt = layout.buildDirectory.file("index-native-receipt.json").get().asFile
+            check(receipt.isFile && receipt.length() <= 65536) { "Stage verified index artifacts first" }
+            val data = JsonSlurper().parse(receipt) as Map<*, *>
+            check(data["status"] == "STAGED_GENERATED_RUNTIME_PILOT_ONLY")
+            fun digest(file: java.io.File) = MessageDigest.getInstance("SHA-256")
+                .digest(file.readBytes()).joinToString("") { "%02x".format(it.toInt() and 255) }
+            check(staged.isFile && staged.length() <= 40000000 && digest(staged) == data["index_sha256"]) {
+                "Staged index artifact differs"
+            }
+            val inputs = data["inputs"] as Map<*, *>
+            check(inputs.isNotEmpty())
+            inputs.forEach { (name, hash) ->
+                val file = repo.resolve(name as String).canonicalFile
+                check(file.toPath().startsWith(repo.toPath()) && file.isFile && digest(file) == hash) {
+                    "Index source/evidence changed; stage a fresh verified artifact"
+                }
+            }
+        }
+    }
+    tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(verifyIndex) }
+    val verifyMergedIndex = tasks.register("verifyExperimentalIndexMerged") {
+        dependsOn("mergeDebugNativeLibs")
+        doLast {
+            val data = JsonSlurper().parse(layout.buildDirectory.file("index-native-receipt.json").get().asFile) as Map<*, *>
+            val merged = layout.buildDirectory.dir("intermediates/merged_native_libs/debug/mergeDebugNativeLibs/out/lib").get().asFile
+            val expected = mapOf("libdocsafe_index.so" to data["index_sha256"], "libsodium.so" to data["sodium_sha256"])
+            expected.forEach { (name, hash) ->
+                val file = merged.resolve("arm64-v8a/$name")
+                check(file.isFile && file.length() <= 40000000 && MessageDigest.getInstance("SHA-256")
+                    .digest(file.readBytes()).joinToString("") { "%02x".format(it.toInt() and 255) } == hash) {
+                    "Merged native index/dependency differs from verified runtime"
+                }
+            }
+        }
+    }
+    tasks.matching { it.name == "packageDebug" }.configureEach { dependsOn(verifyMergedIndex) }
 }

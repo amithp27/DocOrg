@@ -27,6 +27,7 @@ import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_document_media.dart';
 
 import 'dev/experimental_android_document_source.dart';
+import 'dev/experimental_android_persistent_index.dart';
 import 'dev/experimental_android_private_view.dart';
 import 'dev/experimental_android_recovery_files.dart';
 import 'dev/experimental_android_archive_destination.dart';
@@ -129,6 +130,18 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     if (_controller != null) return;
     final controller = ExperimentalWalletController(
       locator: locator,
+      createPersistentIndex:
+          const bool.fromEnvironment('DOCSAFE_PERSISTENT_INDEX_PILOT')
+          ? () {
+              final store = _custody?.storeId;
+              if (store == null)
+                throw StateError('Index requires an authenticated store');
+              return ExperimentalAndroidPersistentIndex(
+                enrollment: locator,
+                storeId: store,
+              );
+            }
+          : null,
       createPort: () {
         final custody = ExperimentalAndroidRootCustody(
           waitForForeground: _foreground,
