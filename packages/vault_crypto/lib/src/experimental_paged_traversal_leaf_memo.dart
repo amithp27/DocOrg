@@ -12,8 +12,11 @@ final class _TraversalLeafDocument {
       assets = List<ExperimentalPagedClosureObject>.unmodifiable([
         for (final asset in doc.assets)
           ExperimentalPagedClosureObject._(
-            ExperimentalPagedClosureKind.payload, asset._id,
-            asset.ciphertextBytes, asset._digest),
+            ExperimentalPagedClosureKind.payload,
+            asset._id,
+            asset.ciphertextBytes,
+            asset._digest,
+          ),
       ]);
   final Uint8List id;
   final String identity;
@@ -44,8 +47,11 @@ final class _TraversalLeafSummary {
 }
 
 bool _traversalLeafDescriptorSame(
-  ExperimentalPagedReference a, ExperimentalPagedReference b,
-) => a.kind == b.kind && a.ciphertextBytes == b.ciphertextBytes &&
+  ExperimentalPagedReference a,
+  ExperimentalPagedReference b,
+) =>
+    a.kind == b.kind &&
+    a.ciphertextBytes == b.ciphertextBytes &&
     a.recordCount == b.recordCount &&
     _recordIdCompare(a.objectId, b.objectId) == 0 &&
     _recordIdCompare(a.firstRecordId, b.firstRecordId) == 0 &&
@@ -71,19 +77,22 @@ final class _TraversalLeafMemo {
     _entries[id] = entry; // Most recently used.
     return entry;
   }
+
   void admit(_TraversalLeafSummary summary) {
     if (pageLimit == 0 || summary.byteCost > byteLimit) return;
     final previous = _entries.remove(summary.identity);
     if (previous != null) _bytes -= previous.byteCost;
     // Subtraction keeps admission arithmetic within the validated budget.
     while (_entries.isNotEmpty &&
-        (_entries.length >= pageLimit || summary.byteCost > byteLimit - _bytes)) {
+        (_entries.length >= pageLimit ||
+            summary.byteCost > byteLimit - _bytes)) {
       final victim = _entries.remove(_entries.keys.first)!;
       _bytes -= victim.byteCost;
     }
     _entries[summary.identity] = summary;
     _bytes += summary.byteCost;
   }
+
   void clear() {
     _entries.clear();
     _bytes = 0;

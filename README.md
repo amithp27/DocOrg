@@ -20,32 +20,22 @@ Files and personal metadata are encrypted at rest. Search uses unlocked metadata
 
 ## Current status — 19 November 2026
 
-Latest: actual Android codec/bridge/Binder/SQLCipher index verifies10k rows across
-200 pages before and after reopen, with joined worker/emulator teardown. Native
-index ownership also passes10,001 open/close cycles. Integrated portable storage
-checks pass118VM/118Chrome with a clean analyzer; Session preference recovery
-verification passes16 tests. Application restore routing and packed-store activation
-remain in progress. The10k native filesystem five-/ten-year longevity benchmark passed (full integrity,
-512 sampled plaintext-hash reads); full native recovery and app acceptance remain open. **The regular app still has the128-document guard; the three
-storage/recovery/acceptance milestones are not yet complete.** See the
-[current checklist](docs/implementation/checklist.md) and [resume state](docs/RESUME.md)
-for exact evidence, defaults and remaining gates.
+**The regular app still has the 128-document guard. The storage, recovery and
+acceptance milestones are not complete.**
 
+| Area | Verified progress | Still pending |
+| --- | --- | --- |
+| Encrypted search | Android codec, Binder and SQLCipher verify 10,000 rows across 200 pages before and after reopen; host ownership checks pass 10,001 cycles. | Complete application capacity admission and scale-safe updates. |
+| Portable storage | Clean analyzer; 118 VM and 118 Chrome checks pass. Android preference, discovery and restore-entry checks pass 17 Flutter tests. | Final integrated regression and application journeys. |
+| History and recovery | Components preserve 201 snapshots after 200 edits and migrate 128 legacy snapshots. Native filesystem tests verify 10,000 originals over synthetic five-/ten-year histories and a complete generated backup/restore. | Durable interrupted-journey resume and complete new-storage application recovery. |
+| Compaction | Native packed-store tests pass 50,833 assertions, including crash boundaries and cached reads. | Core/Android activation, retirement and measured space reclamation. |
+| Performance | The sequential 10,000-import gate is running with unchanged time, latency and disk limits. Earlier incomplete runs remain failures. | Full stress suite, upgrade/downgrade and accessibility acceptance. |
 
-**Latest source:** finite document lists, selected-page View/Download, single-page
-mutations and streamed backup/restore pass generated 10,000-document tests on VM and
-browser. Recovery setup/checks now avoid loading every document key. Tests preserve
-201 snapshots after 200 ordinary edits and migrate a complete 128-snapshot legacy
-history through edit and backup/restore. Focused gates and independent checks pass;
-the frozen regression passes1,021 crypto,164 core and578 app checks, with12 explicit
-skips. Subsequent selection-record codec passes11VM/11Chrome tests and actual
-Dart-to-Java record interoperability checks. Native adoption remains unfinished.
-A real Android encrypted-index component now verifies10,000 generated records across
-200 pages, closes/reopens and verifies all10,000 again. The optional app integration
-builds; packaged index/sodium hashes and mismatch-refusal guards pass. This pilot is
-off by default. New paged-wallet creation remains opt-in; native migration/adoption
-and actual history compaction are pending. Current app/legacy capacity guards
-remain. [Current checklist](docs/implementation/checklist.md).
+The encrypted index and paged-wallet pilots remain off by default. Component
+results do not imply that the regular app supports these capacities yet. See the
+[acceptance evidence](docs/implementation/evidence/2026-11-19-storage-acceptance.md),
+[current checklist](docs/implementation/checklist.md) and
+[resume state](docs/RESUME.md) for exact scopes and remaining work.
 
 These generated memory-store results do not replace mobile, crash/low-storage,
 upgrade/downgrade or full stress/performance acceptance.

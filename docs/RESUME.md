@@ -216,3 +216,39 @@ key-boundreuse atunchangedbudgets. Nativehintwriterimport_projection active
 work/pending-selection; NativeRegistryv2writerpacked_async activework/enrollment-v2.
 Bothnoheavy. DurablehintCorehooks/startupUI andactualpackedCore/Androidactivation
 remainOPEN. CurrentnormalAPK/previewunchanged17Nov. UserthreeobjectivesOPEN.
+
+## Latest override — 19 November, 17:00 IST
+
+Primary HEAD b507112 (plus formatting/test-runner changes). The fourth sequential
+run `native-append-scale-20261119T103911135055Z` completed all 10,000 imports
+in 763.796 seconds and stayed below the 800-second import and 1 GiB disk limits.
+The combined gate FAILED at 850 seconds during reopened verification of 10,001
+snapshots. No final result was produced; all owned groups were closed and sources
+unchanged. Its random test Root was not persisted, so this fixture cannot be
+reused for decryption. Never claim full-history/reopen acceptance from it.
+
+Reviewed traversal-local leaf memo integrated b507112. Gate
+`paged-integration-20261119T111544Z` passes analyzer, 157 VM and 157 Chrome tests;
+all groups closed, sources unchanged. Native pending journal gate105741Z and
+selection/retained-channel gate105949Z pass. Native compatibility passes58 cases
+and enrollment journal has eight actual halt/restart boundaries per v1/v2.
+Packed proof110905602126Z passes50,833 assertions after the new control-reader code.
+
+Current owned heavy job14988: Android pending/preference transport analyzer/tests.
+Wait for terminal before another heavy job. No emulator/phone/preview/APK update.
+
+Ready, independently reviewed candidates awaiting integration/runtime:
+- Recovery hooks/startup 5c6cb24 + Back-route P2 remedy a67d407; worker work/pending-resume.
+- Test-only resumable fixture95d78bd + permission/shutdown remedy5cfbd174;
+  work/history-profile. Strict same-source diagnostic only; no native lifecycle claim.
+
+Active bounded writer packed_async: work/packed-android-port, separate raw pair
+prerequisite952c655 followed by actual Android packed transport. No heavy jobs.
+Native pair returns opaque controls only; does not authenticate layout.
+
+Next: finish14988, commit verified formatting, integrate reviewed recovery and
+fixture candidates (resolve Main conflicts by inspected hunks, never wholesale),
+run their focused gates; then rerun unchanged native scale gate with leaf memo.
+Actual packed Core/Android activation, retirement, full stress/compatibility and
+accessibility acceptance remain open; ordinary app still has128-document guard.
+All three user objectives remain incomplete. Usage tracking stays OFF.

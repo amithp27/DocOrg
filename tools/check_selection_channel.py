@@ -19,7 +19,7 @@ def main():
  source=ROOT/'apps/docorg/android/app/src/debug';keys=source/'java/dev/docorg/docorg/keys';coordinator=source/'java/dev/docorg/docorg/storage/ExperimentalStorageCoordinator.java';bridge=source/'kotlin/dev/docorg/docorg/ExperimentalRootKeyBridge.kt'
  strings=source/'kotlin/dev/docorg/docorg/DocSafeInterfaceStrings.kt'
  config=ROOT/'apps/docorg/build/app/generated/source/buildConfig/debug/dev/docorg/docorg/BuildConfig.java'
- sources=[coordinator,*[keys/n for n in ['ExperimentalLocalRootEnvelope.java','ExperimentalLocalRootPolicy.java','ExperimentalEnrollmentRegistry.java','ExperimentalWalletSelectionJournal.java','ExperimentalRetainedWalletStateReader.java']],config]
+ sources=[coordinator,*[keys/n for n in ['ExperimentalLocalRootEnvelope.java','ExperimentalLocalRootPolicy.java','ExperimentalEnrollmentRegistry.java','ExperimentalWalletSelectionJournal.java','ExperimentalPendingWalletSelection.java','ExperimentalRetainedWalletStateReader.java']],config]
  proof=ROOT/'apps/docorg/android/app/src/test/java/dev/docorg/docorg/selection_host';base=ROOT/'tools/archive-channel-proof/stubs'
  retained=ROOT/'apps/docorg/android/app/src/test/java/dev/docorg/docorg/retained_host'
  fixtures=[*proof.rglob('*.java'),*retained.rglob('*.java'),*[base/n for n in ['android/os/Build.java','android/os/Looper.java','io/flutter/plugin/common/MethodChannel.java']]]

@@ -23,12 +23,12 @@ with tempfile.TemporaryDirectory(prefix='docsafe-enrollment-compatibility-') as 
     if result.returncode:
         print(result.stderr[-5000:])
         result.check_returncode()
-    assert 'PASS_ENROLLMENT_COMPATIBILITY cases=20' in result.stdout
+    assert 'PASS_ENROLLMENT_COMPATIBILITY cases=58' in result.stdout
 report = root / '.local/verification/enrollment-compatibility-native.json'
 report.parent.mkdir(parents=True, exist_ok=True)
 report.write_text(json.dumps({
     'source_sha256': {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                       for p in sources},
-    'host_cases': 20,
+    'host_cases': 58,
     'scope': 'Actual native public-header and read-only namespace refusal over generated files; record AEAD is placeholder, no Keystore/key existence/Android/future-format authenticity or migration admission',
 }, indent=2) + '\n')

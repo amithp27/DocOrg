@@ -27,14 +27,19 @@ final class ExperimentalWalletSelectionPublicationUncertain
 /// Exact key-free attempted hint effect. A lost ACK never authorizes a retry or
 /// enrollment publication; join metadata and read the actual record first.
 final class ExperimentalPendingWalletSelectionUncertain implements Exception {
-  ExperimentalPendingWalletSelectionUncertain._(this.cause, Uint8List? expected, Uint8List? next)
-    : _expected = expected == null ? null : Uint8List.fromList(expected),
+  ExperimentalPendingWalletSelectionUncertain._(
+    this.cause,
+    Uint8List? expected,
+    Uint8List? next,
+  ) : _expected = expected == null ? null : Uint8List.fromList(expected),
       _next = next == null ? null : Uint8List.fromList(next);
   final Object cause;
   final Uint8List? _expected, _next;
-  Uint8List? get expected => _expected == null ? null : Uint8List.fromList(_expected);
+  Uint8List? get expected =>
+      _expected == null ? null : Uint8List.fromList(_expected);
   Uint8List? get next => _next == null ? null : Uint8List.fromList(_next);
-  @override String toString() => 'Pending wallet review outcome requires exact readback';
+  @override
+  String toString() => 'Pending wallet review outcome requires exact readback';
 }
 
 final class _WalletSelectionAttempt {
@@ -255,7 +260,8 @@ final class ExperimentalAndroidRootCustody
   }) {
     _check();
     if (_busy ||
-        (_pendingSelectionUncertain != null && !pendingSelectionReconciliation) ||
+        (_pendingSelectionUncertain != null &&
+            !pendingSelectionReconciliation) ||
         _cancelling != null ||
         _selectionRetrying != null ||
         (!enrollmentReconciliation &&
@@ -538,11 +544,16 @@ final class ExperimentalAndroidRootCustody
     _selectionBuffers.remove(bytes);
   }
 
-  Completer<void> _selectionBegin({bool pendingSelectionReconciliation = false}) {
+  Completer<void> _selectionBegin({
+    bool pendingSelectionReconciliation = false,
+  }) {
     if (_selectionNeedsJoin) {
       throw StateError('Native selection cleanup pending');
     }
-    _begin(walletSelection: true, pendingSelectionReconciliation: pendingSelectionReconciliation);
+    _begin(
+      walletSelection: true,
+      pendingSelectionReconciliation: pendingSelectionReconciliation,
+    );
     final settled = Completer<void>();
     _selectionSettled =
         settled; // Before channel IO or a cancellation callback.
@@ -561,12 +572,17 @@ final class ExperimentalAndroidRootCustody
   /// Cold, untrusted metadata only. After failure first join the SAME custody's
   /// retryWalletSelectionCleanup; never close/cancel root domains for this read.
   Future<Uint8List?> readPendingWalletSelection() async {
-    final settled = _selectionBegin(pendingSelectionReconciliation: true), generation = _generation;
+    final settled = _selectionBegin(pendingSelectionReconciliation: true),
+        generation = _generation;
     Uint8List? owned;
     try {
       _selectionNeedsJoin = true;
-      final raw = await _channel.invokeMethod<Object?>('readPendingWalletSelection').timeout(_cleanupTimeout);
-      if (raw != null && raw is! Uint8List) throw const FormatException('Pending selection reply');
+      final raw = await _channel
+          .invokeMethod<Object?>('readPendingWalletSelection')
+          .timeout(_cleanupTimeout);
+      if (raw != null && raw is! Uint8List) {
+        throw const FormatException('Pending selection reply');
+      }
       if (raw is Uint8List) {
         ExperimentalPendingWalletSelection.decode(raw);
         owned = _ownSelection(raw);
@@ -577,12 +593,14 @@ final class ExperimentalAndroidRootCustody
       // A lost STAGE permits publication only after its exact proposed hint is
       // actually present. Absence/foreign bytes require explicit recovery.
       // For a lost CLEAR, exact absence is the expected completed effect.
-      if (uncertain != null && _sameSelection(owned,uncertain._next))
+      if (uncertain != null && _sameSelection(owned, uncertain._next)) {
         _pendingSelectionUncertain = null;
+      }
       return owned == null ? null : Uint8List.fromList(owned);
-    } on PlatformException catch(error) {
-      if (error.code == 'pending_selection_format_unsupported')
+    } on PlatformException catch (error) {
+      if (error.code == 'pending_selection_format_unsupported') {
         throw const ExperimentalUnsupportedPendingWalletSelectionFormat();
+      }
       rethrow;
     } finally {
       if (owned != null) _releaseSelection(owned);
@@ -592,13 +610,25 @@ final class ExperimentalAndroidRootCustody
 
   /// Stage BEFORE enrollment publication, using an authenticated fresh native
   /// reservation and its exact encrypted enrollment record. Still only a hint.
-  Future<void> stagePendingWalletSelection({required Uint8List next, required Uint8List enrollmentRecord}) async {
+  Future<void> stagePendingWalletSelection({
+    required Uint8List next,
+    required Uint8List enrollmentRecord,
+  }) async {
     final hint = ExperimentalPendingWalletSelection.decode(next);
-    if (enrollmentRecord.length != 223 || _publishedTarget ||
-        _authenticatedVault == null || _enrollmentId == null || _storeId == null ||
-        hint.locator.map((b)=>b.toRadixString(16).padLeft(2,'0')).join() != _enrollmentId ||
-        !_sameSelection(hint.storeId,_storeId)) throw StateError('No fresh exact pending target');
-    return _changePendingWalletSelection(next: hint.encode(), record: Uint8List.fromList(enrollmentRecord));
+    if (enrollmentRecord.length != 223 ||
+        _publishedTarget ||
+        _authenticatedVault == null ||
+        _enrollmentId == null ||
+        _storeId == null ||
+        hint.locator.map((b) => b.toRadixString(16).padLeft(2, '0')).join() !=
+            _enrollmentId ||
+        !_sameSelection(hint.storeId, _storeId)) {
+      throw StateError('No fresh exact pending target');
+    }
+    return _changePendingWalletSelection(
+      next: hint.encode(),
+      record: Uint8List.fromList(enrollmentRecord),
+    );
   }
 
   /// Exact byte/op CAS of the review hint only; never deletes a wallet.
@@ -606,11 +636,22 @@ final class ExperimentalAndroidRootCustody
     final frozen = ExperimentalPendingWalletSelection.decode(expected).encode();
     return _changePendingWalletSelection(expected: frozen);
   }
-  Future<void> _changePendingWalletSelection({Uint8List? next, Uint8List? record, Uint8List? expected}) async {
-    if (_pendingSelectionUncertain != null) throw StateError('Pending selection needs readback');
+
+  Future<void> _changePendingWalletSelection({
+    Uint8List? next,
+    Uint8List? record,
+    Uint8List? expected,
+  }) async {
+    if (_pendingSelectionUncertain != null) {
+      throw StateError('Pending selection needs readback');
+    }
     final settled = _selectionBegin(), generation = _generation;
-    final attempt = ExperimentalPendingWalletSelectionUncertain._(StateError('Pending write outcome unknown'),expected,next);
-    Uint8List? a,b,c;
+    final attempt = ExperimentalPendingWalletSelectionUncertain._(
+      StateError('Pending write outcome unknown'),
+      expected,
+      next,
+    );
+    Uint8List? a, b, c;
     var invoked = false;
     try {
       a = expected == null ? null : _ownSelection(expected);
@@ -618,23 +659,38 @@ final class ExperimentalAndroidRootCustody
       c = record == null ? null : _ownSelection(record);
       _selectionNeedsJoin = true;
       invoked = true;
-      final reply = await _channel.invokeMethod<Object?>(next == null ? 'clearPendingWalletSelection' : 'stagePendingWalletSelection', {
-        'expected': a, if (b != null) 'next': b, if (c != null) 'record': c,
-      }).timeout(_cleanupTimeout);
+      final reply = await _channel
+          .invokeMethod<Object?>(
+            next == null
+                ? 'clearPendingWalletSelection'
+                : 'stagePendingWalletSelection',
+            {
+              'expected': a,
+              'next': ?b,
+              'record': ?c,
+            },
+          )
+          .timeout(_cleanupTimeout);
       _fresh(generation);
-      if (reply != null) throw const FormatException('Pending selection mutation reply');
+      if (reply != null) {
+        throw const FormatException('Pending selection mutation reply');
+      }
       _selectionNeedsJoin = false;
-    } catch(error) {
+    } catch (error) {
       if (invoked) {
-        final uncertain = ExperimentalPendingWalletSelectionUncertain._(error,attempt._expected,attempt._next);
+        final uncertain = ExperimentalPendingWalletSelectionUncertain._(
+          error,
+          attempt._expected,
+          attempt._next,
+        );
         _pendingSelectionUncertain = uncertain;
         throw uncertain;
       }
       rethrow;
     } finally {
-      if(a != null) _releaseSelection(a);
-      if(b != null) _releaseSelection(b);
-      if(c != null) _releaseSelection(c);
+      if (a != null) _releaseSelection(a);
+      if (b != null) _releaseSelection(b);
+      if (c != null) _releaseSelection(c);
       _selectionEnd(settled);
     }
   }

@@ -101,8 +101,10 @@ extension ExperimentalPagedTraversalOperations
         historyLimit > ExperimentalPagedManifest.maxHistorySnapshots ||
         objectLimit < 1 ||
         objectLimit > 1000000 ||
-        leafMemoByteLimit < 0 || leafMemoByteLimit > 64 * 1024 * 1024 ||
-        leafMemoPageLimit < 0 || leafMemoPageLimit > 1024 ||
+        leafMemoByteLimit < 0 ||
+        leafMemoByteLimit > 64 * 1024 * 1024 ||
+        leafMemoPageLimit < 0 ||
+        leafMemoPageLimit > 1024 ||
         frozen.length != 129 ||
         (anchor != null && anchor.length != 129))
       throw ArgumentError('Traversal bounds');
@@ -174,7 +176,8 @@ extension ExperimentalPagedTraversalOperations
 
     final leafMemo = _TraversalLeafMemo(
       deduplicatePayloads ? leafMemoByteLimit : 0,
-      deduplicatePayloads ? leafMemoPageLimit : 0);
+      deduplicatePayloads ? leafMemoPageLimit : 0,
+    );
     final verifiedPayloads = <String, Uint8List>{};
     Uint8List binding(
       ExperimentalCatalogDocument doc,
@@ -253,7 +256,8 @@ extension ExperimentalPagedTraversalOperations
           void replay(_TraversalLeafDocument doc) {
             check();
             final id = doc.identity;
-            if (directory._reserved.contains(id) || !used.add(id) ||
+            if (directory._reserved.contains(id) ||
+                !used.add(id) ||
                 (previous != null && _recordIdCompare(previous!, doc.id) >= 0))
               throw const FormatException('Traversal document identity/order');
             previous = Uint8List.fromList(doc.id);
@@ -270,17 +274,21 @@ extension ExperimentalPagedTraversalOperations
             }
             records++;
           }
+
           for (var page = 0; page < directory.pageCount; page++) {
             check();
             final reference = directory._pages[page];
             final cached = count == 1 && captureAppendFacts
-                ? null : leafMemo.find(reference);
+                ? null
+                : leafMemo.find(reference);
             if (cached != null) {
               for (final doc in cached.documents) replay(doc);
               check();
               continue;
             }
-            final summary = await directory.withRecordPage(page, (opened) async {
+            final summary = await directory.withRecordPage(page, (
+              opened,
+            ) async {
               final documents = <_TraversalLeafDocument>[];
               for (final doc in opened.documents) {
                 final id = _hex(doc._id);
