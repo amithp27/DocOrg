@@ -1919,3 +1919,24 @@ Scoped publication review confirms priorP2 resolved/no remaining finding in that
 Lazy mutation independent allocator review found missing incoming IDs; fixed shared
 role reservation for new doc/payload/recovery envelopes before allocation. Focused
 mutation gate running; no app routing or capacity guard change yet.
+
+### 19 November — lazy mutation and scalable backup source routing
+
+`paged-directory-mutation-20261119T023834Z`: analyzer10VM/10Chrome PASS:10k-record
+single-leaf rename(3newobjects), before/gap/after insert split, delete-last retaining
+historical original, metadata-only and source-preserving failure. Allocator P2 fixed
+by shared role reservations for fresh doc/payload/recovery IDs; remediation reviewer
+resolved. Independent10VM/2Chrome PASS,326copiedinputs and194rootgate hashes stable,
+report `paged-directory-mutation-independent-20261119` in QA worktree. Crossbranch/
+byte-budget tests still being added before app adoption. Root source remains solewriter.
+
+Paged backup/restore now uses complete streaming traversal and key-free authenticated
+current metadata, preserves exact archive dependency comparison and publishes only
+after EOF/full authentication into isolated destination. Final root gate
+`paged-backup-streaming-20261119T024345Z`: analyzer41VM/41Chrome PASS, including10k full
+backup/restore/fresh128-key reopen. Prior024247Z failure correctly caught an obsolete
+fault injection: failing all leaf disposal now stops beforeCAS. Moved that test's
+cleanup fault to actual beforeCommit boundary; preserves uncertain publication and
+retryable key-cleanup assertions. Generated memory archive~2.8MB; timings are component
+samples, not native or full P24/P25 acceptance. Review/independent recovery QA pending.
+No phone/APK/preview update, managed dispatch or active guard increase.

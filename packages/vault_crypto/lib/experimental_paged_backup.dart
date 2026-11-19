@@ -96,7 +96,6 @@ final class _Operation {
   final void Function() externalCheck;
   SecureKey? root, inventory;
   ExperimentalPagedWalletSession? session;
-  ExperimentalOpenedPagedSnapshot? snapshot;
   void Function()? childRevoke;
   bool active = true;
   void Function()? onClosed;
@@ -122,10 +121,6 @@ final class _Operation {
     attempt(() {
       childRevoke?.call();
       childRevoke = null;
-    });
-    attempt(() {
-      snapshot?.close();
-      snapshot = null;
     });
     attempt(() {
       session?.close();
@@ -238,23 +233,23 @@ Stream<Uint8List> _writeBackup(
       rootKey: rootKey,
       vaultId: vault,
     );
-    owner.snapshot = await owner.session!.openSnapshot(
+    final proof = await owner.session!.verifyTraversal(
       head: head,
+      publishedHead: head,
       source: source,
+      checkCurrent: owner.check,
+      legacyRootKey: rootKey,
+      registerKeyRevocation: (callback) => owner.childRevoke = callback,
     );
     owner.check();
-    final registration = owner.snapshot!.recovery?.entries
+    final registration = proof.metadata.recovery?.entries
         .where((e) => sodium.memcmp(e.envelopeId, envelopeId))
         .toList();
     if (registration == null ||
         registration.length != 1 ||
-        !sodium.memcmp(registration.single.recoveryEnvelope, envelope))
+        !sodium.memcmp(registration.single.recoveryEnvelope, envelope)) {
       throw const FormatException('Selected recovery registration missing');
-    final proof = await owner.session!.verifySnapshot(
-      owner.snapshot!,
-      legacyRootKey: rootKey,
-      registerKeyRevocation: (callback) => owner.childRevoke = callback,
-    );
+    }
     owner.check();
     final actual = await source.readHead();
     owner.check();
@@ -393,23 +388,23 @@ Future<ExperimentalPagedRestoreResult> restoreExperimentalPagedBackup({
     owner.check();
     if (store == null || head == null)
       throw const FormatException('Incomplete paged backup');
-    owner.snapshot = await owner.session!.openSnapshot(
+    final proof = await owner.session!.verifyTraversal(
       head: head!,
+      publishedHead: null,
       source: store!,
+      checkCurrent: owner.check,
+      legacyRootKey: owner.root!,
+      registerKeyRevocation: (callback) => owner.childRevoke = callback,
     );
     owner.check();
-    final registration = owner.snapshot!.recovery?.entries
+    final registration = proof.metadata.recovery?.entries
         .where((e) => sodium.memcmp(e.envelopeId, envelopeId))
         .toList();
     if (registration == null ||
         registration.length != 1 ||
-        !sodium.memcmp(registration.single.recoveryEnvelope, envelope!))
+        !sodium.memcmp(registration.single.recoveryEnvelope, envelope!)) {
       throw const FormatException('Restored recovery registration differs');
-    final proof = await owner.session!.verifySnapshot(
-      owner.snapshot!,
-      legacyRootKey: owner.root!,
-      registerKeyRevocation: (callback) => owner.childRevoke = callback,
-    );
+    }
     owner.check();
     if (proof.objects.length != transported.length)
       throw const FormatException('Paged archive dependency set differs');
@@ -422,7 +417,7 @@ Future<ExperimentalPagedRestoreResult> restoreExperimentalPagedBackup({
         throw const FormatException('Paged archive dependency differs');
     }
     try {
-      await owner.session!.publishRestoredSnapshot(
+      await owner.session!.publishRestoredTraversal(
         proof,
         store: store!,
         checkCurrent: owner.check,

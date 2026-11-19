@@ -33,16 +33,19 @@ project-specific work is authorized, no managed writer/SDK was launched.
 
 ## Active source and exact next action
 
-HEAD1450284 includes validated selected View, JNI/worker seam and arm64 build helper.
+HEAD6e5f34b includes complete streaming traversal/publication plus prior selected View, JNI/worker and arm64 build helper.
 Dirty complete traversal/publication/directory changes and tests pass root gate
 `paged-traversal-20261119T023244Z`: analyzer51VM/51Chrome, including full10000-original
 verification under128 key budget, mixed legacy, retired roles and failed cleanup.
-Scoped reviewer/independent QA are assigned for these new authority boundaries.
-Do not modify frozen traversal/publication files until their input hashes are captured.
+Scoped reviewer and independent8VM/5Chrome QA passed the traversal/publication slice.
+Latest dirty backup routing uses streaming proof metadata; gate024345Z analyzer41VM/
+41Chrome including10000-original full roundtrip PASS. Recovery review/QA assigned;
+production backup/traversal sources frozen until their input hashes are captured.
 
-Untracked `experimental_paged_directory_mutation.dart` is an UNWIRED path-copy
-candidate. Exact next action: collect QA source-copy-ready, add its Dart part and
-single-leaf insertion/edit/delete/metadata tests; then analyze/test/review. It must
+Untracked `experimental_paged_directory_mutation.dart` is now a wired library candidate,
+not yet app-routed. Gate023834Z10VM/10Chrome + independent10VM/2Chrome PASS; allocator
+P2 fixed and remediation reviewed. Exact next action: collect recovery QA copy-ready,
+add crossbranch/byte-budget mutation cases, then integrate import/metadata caller paths. It must
 consume full baseline identity roles and full candidate verification before publication.
 Do not raise app128/history guards or treat cache rows/selected View as authority.
 Then integrate source-bound native index adapter and migration/adoption, history

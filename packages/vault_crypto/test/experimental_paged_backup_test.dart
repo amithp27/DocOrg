@@ -22,7 +22,7 @@ final class FaultStore implements ExperimentalSyntheticCiphertextStore {
   final ExperimentalSyntheticCiphertextStore inner;
   bool failClose = false, failInstall = false;
   int closeAttempts = 0;
-  void Function()? afterInstall;
+  void Function()? afterInstall, beforeCommit;
   @override
   String get fixtureId => inner.fixtureId;
   @override
@@ -41,8 +41,11 @@ final class FaultStore implements ExperimentalSyntheticCiphertextStore {
   }
 
   @override
-  Future<void> commitHead(Uint8List? expected, Uint8List next) =>
-      inner.commitHead(expected, next);
+  Future<void> commitHead(Uint8List? expected, Uint8List next) async {
+    beforeCommit?.call();
+    await inner.commitHead(expected, next);
+  }
+
   @override
   Future<void> cancel() => inner.cancel();
   @override
@@ -108,15 +111,21 @@ void main() {
       recovery: registry,
     );
     await fixture.install(source, candidate);
-    final opened = await s.openSnapshot(head: candidate.head, source: source);
-    var proof = await s.verifySnapshot(opened);
-    await s.publishSnapshot(
-      proof,
+    fixture.releaseInputKeys();
+    final complete = await s.verifyTraversal(
+      head: candidate.head,
+      publishedHead: null,
+      source: source,
+      checkCurrent: () {},
+    );
+    await s.publishTraversal(
+      complete,
       store: source,
       expectedHead: null,
       checkCurrent: () {},
     );
     if (history) {
+      final opened = await s.openSnapshot(head: candidate.head, source: source);
       final edit = s.renameDocument(
         snapshot: opened,
         documentId: docs.first.documentId,
@@ -126,7 +135,7 @@ void main() {
       );
       await fixture.install(source, edit);
       final next = await s.openSnapshot(head: edit.head, source: source);
-      proof = await s.verifySnapshot(next);
+      final proof = await s.verifySnapshot(next);
       await s.publishSnapshot(
         proof,
         store: source,
@@ -134,8 +143,8 @@ void main() {
         checkCurrent: () {},
       );
       next.close();
+      opened.close();
     }
-    opened.close();
     s.close();
     fixture.releaseInputKeys();
   }
@@ -462,8 +471,15 @@ void main() {
     () async {
       await prepare(history: false);
       final wire = await collect(backup()),
-          fault = CopyFaultSodium(sodium)..failClose = true,
-          target = PagedMemoryStore()..failAfterCommit = true;
+          fault = CopyFaultSodium(sodium),
+          inner = PagedMemoryStore()..failAfterCommit = true;
+      final target = FaultStore(inner)
+        ..beforeCommit = () {
+          // Streaming verification must close leaves before publication. Inject
+          // this different failure at the actual commit boundary, not earlier.
+          fault.failClose = true;
+          for (final key in fault.keys) key.failClose = true;
+        };
       ExperimentalPagedBackupCleanupRequired? held;
       void Function()? parentRevoke;
       try {
@@ -492,7 +508,7 @@ void main() {
       expect(held.publicationMayHaveOccurred, isTrue);
       expect(held.expectedHead, source.head);
       expect(held.cause, isA<ExperimentalCommitOutcomeUnknown>());
-      expect(target.head, source.head);
+      expect(inner.head, source.head);
       for (final key in fault.keys) key.failClose = false;
       await held.retryClose();
       expect(parentRevoke, isNull);
@@ -680,4 +696,59 @@ void main() {
       expect(source.closed, isFalse);
     },
   );
+  test('10000 original backup restores full verified destination before publication', () async {
+    await prepare(count: 10000, history: false);
+    final originalHead = Uint8List.fromList(source.head!),
+        target = PagedMemoryStore();
+    final timer = Stopwatch()..start(), wire = await collect(backup());
+    timer.stop();
+    final exportUs = timer.elapsedMicroseconds;
+    timer
+      ..reset()
+      ..start();
+    final result = await restoreExperimentalPagedBackup(
+      sodium: sodium,
+      recoveryKey: recovery,
+      expectedVaultId: pagedId(1),
+      expectedEnvelopeId: pagedId(500),
+      archive: chunks(wire),
+      createIsolated: (root, vault) async => target,
+      checkActive: () {},
+    );
+    timer.stop();
+    expect(result.head, originalHead);
+    expect(target.head, originalHead);
+    expect(target.objects, source.objects);
+    expect(source.head, originalHead);
+    expect(target.commits, 1);
+    final reopened = PagedMemoryStore()
+      ..objects.addAll(target.objects)
+      ..head = target.head;
+    final fresh = ExperimentalPagedWalletSession.open(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      keyBudget: 128,
+    );
+    try {
+      final proof = await fresh.verifyTraversal(
+        head: originalHead,
+        publishedHead: originalHead,
+        source: reopened,
+        checkCurrent: () {},
+      );
+      expect(proof.recordCount, 10000);
+      expect(
+        proof.objects.where(
+          (o) => o.kind == ExperimentalPagedClosureKind.payload,
+        ),
+        hasLength(10000),
+      );
+    } finally {
+      fresh.close();
+    }
+    print(
+      'SCALE_BACKUP originals=10000 archive_bytes=${wire.length} export_us=$exportUs restore_us=${timer.elapsedMicroseconds} provider=memory',
+    );
+  }, timeout: Timeout(Duration(minutes: 2)));
 }

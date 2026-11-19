@@ -12,6 +12,7 @@ final class ExperimentalVerifiedPagedTraversal {
     this._parent,
     this.historySnapshots,
     this.recordCount,
+    this._metadata,
     List<ExperimentalPagedClosureObject> objects,
     Map<String, String> roles,
   ) : objects = List.unmodifiable(objects),
@@ -21,6 +22,12 @@ final class ExperimentalVerifiedPagedTraversal {
   final Uint8List _head;
   final Uint8List? _publishedHead, _parent;
   final int historySnapshots, recordCount;
+  final ExperimentalPagedReadMetadata _metadata;
+  ExperimentalPagedReadMetadata get metadata {
+    _session._checkActive();
+    return _metadata;
+  }
+
   final List<ExperimentalPagedClosureObject> objects;
 
   /// Includes retired document/snapshot identities, not just stored object IDs.
@@ -151,6 +158,7 @@ extension ExperimentalPagedTraversalOperations
     await pin();
     var current = frozen, count = 0, recordCount = 0;
     Uint8List? parent;
+    late final ExperimentalPagedReadMetadata latestMetadata;
     while (true) {
       check();
       if (++count > historyLimit)
@@ -248,6 +256,7 @@ extension ExperimentalPagedTraversalOperations
           throw const FormatException('Traversal dangling metadata reference');
         }
         if (count == 1) {
+          latestMetadata = metadata;
           recordCount = records;
           parent = directory._root.parentHead;
         }
@@ -293,6 +302,7 @@ extension ExperimentalPagedTraversalOperations
       parent,
       count,
       recordCount,
+      latestMetadata,
       objects.values.toList(),
       roles,
     );
