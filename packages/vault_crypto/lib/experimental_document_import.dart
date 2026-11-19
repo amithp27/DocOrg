@@ -118,13 +118,23 @@ final class ExperimentalImportProjectionReceipt {
 // Keep these typed field accesses outside the async finally state machine.
 // dart2js can otherwise emit missing getter/setter dispatch for the nullable
 // result, although the generated document class contains only direct fields.
-// Caller invokes this synchronously only after both cleanup layers succeed.
-void _completeImportProjection(ExperimentalImportedDocument? result) {
-  if (result == null) return;
+// The wrapper invokes this only after the complete owned Future succeeds.
+void _completeImportProjection(
+  ExperimentalImportedDocument result,
+  ExperimentalPagedAppendOwner? append,
+) {
   final pending = result._pendingProjection;
   if (pending == null) return;
-  result._projection = ExperimentalImportProjectionReceipt._(pending);
-  result._pendingProjection = null;
+  try {
+    // The wrapper's await is a cancellation boundary after publication/cleanup.
+    // Recheck the live owner before issuing; failure cannot imply rollback.
+    if (append == null) throw StateError('Import projection owner unavailable');
+    append.checkCurrent();
+    result._projection = ExperimentalImportProjectionReceipt._(pending);
+    result._pendingProjection = null;
+  } catch (error) {
+    throw ExperimentalCommitOutcomeUnknown(error);
+  }
 }
 
 String _hex(Uint8List id) =>
@@ -281,11 +291,55 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
   DateTime Function()? now,
   ExperimentalPagedAppendOwner? append,
 }) async {
+  // Await the complete owned operation, including both nested cleanup layers.
+  // Receipt completion must not mutate a result captured by async finally:
+  // dart2js can lose that state even when VM execution returns it correctly.
+  final result = await _writeExperimentalDocumentOwned(
+    sodium: sodium,
+    rootKey: rootKey,
+    vaultId: vaultId,
+    store: store,
+    plaintext: plaintext,
+    newMetadata: newMetadata,
+    registerKeyRevocation: registerKeyRevocation,
+    reviewedHead: reviewedHead,
+    fileMetadata: fileMetadata,
+    reminder: reminder,
+    replacementDocument: replacementDocument,
+    replacementPayload: replacementPayload,
+    now: now,
+    append: append,
+  );
+  _completeImportProjection(result, append);
+  return result;
+}
+
+Future<ExperimentalImportedDocument> _writeExperimentalDocumentOwned({
+  required SodiumSumo sodium,
+  required SecureKey rootKey,
+  required Uint8List vaultId,
+  required ExperimentalSyntheticCiphertextStore store,
+  required Stream<Uint8List> plaintext,
+  required ({
+    String name,
+    ExperimentalDocumentKind kind,
+    Set<String> people,
+    String? customTypeName,
+  })?
+  newMetadata,
+  required void Function(void Function()? revoke) registerKeyRevocation,
+  required Uint8List? reviewedHead,
+  ExperimentalDocumentFileMetadata? fileMetadata,
+  DocumentReminderDraft? reminder,
+  Uint8List? replacementDocument,
+  Uint8List? replacementPayload,
+  DateTime Function()? now,
+  ExperimentalPagedAppendOwner? append,
+}) async {
   final expected = reviewedHead;
   final vault = Uint8List.fromList(vaultId);
   if (vault.length != 16 || vault.every((b) => b == 0) || rootKey.length != 32)
     throw ArgumentError('Vault context bounds');
-  ExperimentalImportedDocument? pagedResult;
   ExperimentalWalletCatalogSession? oldKeys, candidateKeys;
   SecureKey? content;
   var active = true, publicationAttempted = false;
@@ -382,7 +436,6 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
           checkCurrent: check,
         );
         publicationAttempted = true;
-        pagedResult = result;
         return result;
       } on ExperimentalPagedImportCleanupRequired catch (error) {
         if (error.publicationMayHaveOccurred) {
@@ -700,6 +753,5 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
         }
       }
     }
-    _completeImportProjection(pagedResult);
   }
 }
