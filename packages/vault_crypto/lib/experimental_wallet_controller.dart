@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'experimental_storage_compatibility.dart';
@@ -14,6 +15,8 @@ import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 import 'package:vault_core/experimental_metadata_index.dart';
+import 'package:vault_core/experimental_metadata_projection_record.dart';
+import 'package:vault_core/experimental_persistent_index.dart';
 import 'package:vault_core/vault_core.dart' show OperationEpoch;
 
 import 'experimental_enrolled_wallet_session.dart';
@@ -25,6 +28,8 @@ import 'experimental_synthetic_enrollment_probe.dart';
 import 'experimental_wallet_documents.dart';
 import 'experimental_history_budget.dart';
 import 'experimental_original_document_copy.dart';
+
+part 'src/experimental_persistent_controller.dart';
 
 enum ExperimentalWalletPhase {
   locked,
@@ -56,6 +61,7 @@ final class ExperimentalWalletController {
   ExperimentalWalletController({
     required this.locator,
     required this.createPort,
+    this.createPersistentIndex,
   }) {
     if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator)) {
       throw ArgumentError('Exact enrollment locator required');
@@ -63,6 +69,9 @@ final class ExperimentalWalletController {
   }
   final String locator;
   final ExperimentalEnrollmentRootPort Function() createPort;
+  final ExperimentalPersistentIndexPort Function()? createPersistentIndex;
+  _PersistentController? _persistent;
+  bool get usingPersistentIndex => _persistent?.using == true;
   void Function()? onChanged;
   ExperimentalWalletPhase _phase = ExperimentalWalletPhase.locked;
   ExperimentalWalletProblem? _problem;
@@ -92,7 +101,8 @@ final class ExperimentalWalletController {
   ExperimentalWalletPhase get phase => _phase;
   ExperimentalWalletProblem? get problem => _problem;
   List<ExperimentalStoredDocument> get documents => _visible;
-  bool get hasMoreDocuments => _nextSearchPage != null;
+  bool get hasMoreDocuments => usingPersistentIndex
+      ? _persistent!.hasMore : _nextSearchPage != null;
   bool get loadingMoreDocuments => _loadingMore;
   ExperimentalDocumentList? get reviewedListing => _listing;
   String get query => _query;
@@ -192,6 +202,7 @@ final class ExperimentalWalletController {
         _indexedDocuments[id] = doc;
       }
       _metadataIndex = index;
+      _persistent?.sourceChanged();
     } catch (_) {
       index.close();
       _indexedDocuments.clear();
@@ -226,6 +237,7 @@ final class ExperimentalWalletController {
       page.records.map((r) => _indexedDocuments[r.document.id]!),
     );
     _nextSearchPage = page.next;
+    _persistent?.filterChanged();
   }
 
   /// One bounded scan page per request, yielding before the scan. Never drains
@@ -235,6 +247,10 @@ final class ExperimentalWalletController {
         (_phase != ExperimentalWalletPhase.ready &&
             _phase != ExperimentalWalletPhase.working)) {
       throw StateError('Wallet metadata unavailable');
+    }
+    if (usingPersistentIndex) {
+      await _persistent!.loadMore();
+      return;
     }
     final cursor = _nextSearchPage, index = _metadataIndex;
     if (_loadingMore || cursor == null || index == null) return;
@@ -374,6 +390,8 @@ final class ExperimentalWalletController {
         throw StateError('Late unlock rejected');
       }
       _session = opened;
+      _persistent = createPersistentIndex == null
+          ? null : _PersistentController(this, opened, generation);
       final listing = await opened.documents();
       _check(generation);
       _listing = listing;
@@ -438,6 +456,7 @@ final class ExperimentalWalletController {
     _cancelInput = cancelInput;
     _phase = ExperimentalWalletPhase.working;
     _problem = null;
+    _persistent?.sourceChanging();
     ExperimentalExportReceipt? archiveReceipt;
     ExperimentalOriginalCopyReceipt? originalReceipt;
     try {
@@ -791,6 +810,7 @@ final class ExperimentalWalletController {
     final completion = Completer<void>();
     _closing = completion.future;
     ++_generation;
+    final persistentJob = _persistent?.stop();
     final opening = _openingSettled?.future,
         operation = _operationSettled?.future;
     final session = _session,
@@ -851,6 +871,7 @@ final class ExperimentalWalletController {
       capture(sessionClose),
       capture(inputClose),
       capture(pendingCancel),
+      capture(persistentJob),
     ]);
     _notify();
     () async {
@@ -886,6 +907,7 @@ final class ExperimentalWalletController {
         await capture(Future.sync(port.close));
       if (failure == null) {
         _session = null;
+        _persistent = null;
         _port = null;
         _cancelInput = null;
         _phase = ExperimentalWalletPhase.locked;
