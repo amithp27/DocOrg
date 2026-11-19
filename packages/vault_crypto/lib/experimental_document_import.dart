@@ -72,13 +72,15 @@ final class ExperimentalImportProjectionRow {
 // Weak owner lookup: receipts retain an opaque token, never the key-owning
 // append owner. A later seed/lease cannot inherit this projection capability.
 final _projectionOwnerTokens = Expando<Object>('import projection owner');
+final _projectionStoreTokens = Expando<Object>('import projection store');
 
 final class _ImportProjectionFacts {
-  _ImportProjectionFacts(this.store, this.ownerToken, Uint8List vault,
+  _ImportProjectionFacts(ExperimentalSyntheticCiphertextStore store, this.ownerToken, Uint8List vault,
       Uint8List before, Uint8List after, this.recordCount, this.row)
-    : vault = Uint8List.fromList(vault), before = Uint8List.fromList(before),
+    : storeToken = _projectionStoreTokens[store] ??= Object(),
+      vault = Uint8List.fromList(vault), before = Uint8List.fromList(before),
       after = Uint8List.fromList(after);
-  final ExperimentalSyntheticCiphertextStore store;
+  final Object storeToken;
   final Object ownerToken;
   final Uint8List vault, before, after;
   final int recordCount;
@@ -104,7 +106,7 @@ final class ExperimentalImportProjectionReceipt {
       }
       return true;
     }
-    if (!identical(store, _facts.store) ||
+    if (!identical(_projectionStoreTokens[store], _facts.storeToken) ||
         !identical(_projectionOwnerTokens[owner], _facts.ownerToken) ||
         !same(vaultId, _facts.vault) || !same(committedHead, _facts.after) ||
         !same(owner.head, _facts.after) || owner.recordCount != recordCount)
