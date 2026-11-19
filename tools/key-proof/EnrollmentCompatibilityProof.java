@@ -97,9 +97,34 @@ public final class EnrollmentCompatibilityProof {
             reject(()->ExperimentalEnrollmentRegistry.discoverExisting(rootLink),false);cases++;
 
             for(int offset:new int[]{4,5,6,62}) {
-                Path root=prepared(temp,"record-"+offset);byte[] newer=record();newer[offset]=2;
+                Path root=prepared(temp,"record-"+offset);byte[] newer=record();newer[offset]=(byte)(offset==4?3:2);
                 Files.write(root.resolve("head.enc"),newer);reject(()->load(root),true);
                 require(Arrays.equals(newer,Files.readAllBytes(root.resolve("head.enc"))));cases++;
+            }
+            // Both public versions retain strict algorithm/wrapper/reservation
+            // binding. Generated opaque bodies do not establish authentication.
+            for(int version:new int[]{1,2}) {
+                Path supported=Files.createDirectory(temp.resolve("supported-"+version));byte[] opaque=record();opaque[4]=(byte)version;
+                try(var registry=ExperimentalEnrollmentRegistry.open(supported,EnrollmentCompatibilityProof::sync)) {
+                    var r=registry.reserve(id(1),id(2),id(3),id(4),s->{});registry.claimKeyCreation(r,s->{});
+                    for(int offset:new int[]{7,23,39,63,79}) {
+                        byte[] mismatch=opaque.clone();mismatch[offset]^=1;
+                        reject(()->registry.publish(mismatch,()->{},s->{}),false);
+                        require(!Files.exists(supported.resolve("head.enc")));cases++;
+                    }
+                    registry.publish(opaque,()->{},s->{});
+                    byte[] other=opaque.clone();other[4]=(byte)(version==1?2:1);
+                    reject(()->registry.publish(other,()->{},s->{}),false);
+                    require(Arrays.equals(opaque,Files.readAllBytes(supported.resolve("head.enc"))));cases++;
+                }
+                try(var registry=ExperimentalEnrollmentRegistry.open(supported,EnrollmentCompatibilityProof::sync)) {
+                    require(Arrays.equals(registry.load().record(),opaque));cases++;
+                }
+                for(int offset:new int[]{4,5,6,62})for(int invalid:new int[]{0,offset==4?3:2,255}) {
+                    byte[] unknown=opaque.clone();unknown[offset]=(byte)invalid;Files.write(supported.resolve("head.enc"),unknown);
+                    reject(()->load(supported),invalid>0);require(Arrays.equals(unknown,Files.readAllBytes(supported.resolve("head.enc"))));cases++;
+                }
+                Files.write(supported.resolve("head.enc"),opaque);load(supported);
             }
             Path reservation=prepared(temp,"reservation");Path intent=reservation.resolve("enrollment.intent");
             byte[] futureIntent=Files.readAllBytes(intent);futureIntent[7]=2;Files.write(intent,futureIntent);
@@ -113,7 +138,7 @@ public final class EnrollmentCompatibilityProof {
             Files.write(malformed.resolve("head.enc"),wrong);reject(()->load(malformed),false);
             require(Arrays.equals(wrong,Files.readAllBytes(malformed.resolve("head.enc"))));cases++;
 
-            Path longer=prepared(temp,"longer");byte[] futureLong=Arrays.copyOf(record(),224);futureLong[4]=2;
+            Path longer=prepared(temp,"longer");byte[] futureLong=Arrays.copyOf(record(),224);futureLong[4]=3;
             Files.write(longer.resolve("head.enc"),futureLong);reject(()->load(longer),true);
             require(Arrays.equals(futureLong,Files.readAllBytes(longer.resolve("head.enc"))));cases++;
 

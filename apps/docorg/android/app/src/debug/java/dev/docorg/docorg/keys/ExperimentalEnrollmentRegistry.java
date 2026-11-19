@@ -170,9 +170,14 @@ public final class ExperimentalEnrollmentRegistry implements AutoCloseable {
         return new Snapshot(reservation,generated,record);
     }
     private static void validateRecord(byte[] record,Reservation reservation) throws IOException {
-        byte[] domain={'D','S','E','R',1,1,1};
-        for(int versionAt=4;versionAt<=6;versionAt++)rejectFuture(record,domain,versionAt);
-        if(record.length!=RECORD_BYTES || !Arrays.equals(Arrays.copyOf(record,7),domain) ||
+        // DSER v1/v2 share ONLY this public 223-byte transport/wrapper shape.
+        // The encrypted body, version semantics and Root authentication remain
+        // Core-only; accepting syntax here does not upgrade any Core v1 decoder.
+        byte[] domain={'D','S','E','R',2,1,1};
+        rejectFuture(record,domain,4);
+        if(record.length>4 && (record[4]==1 || record[4]==2))domain[4]=record[4];
+        for(int versionAt=5;versionAt<=6;versionAt++)rejectFuture(record,domain,versionAt);
+        if(record.length!=RECORD_BYTES || (record[4]!=1 && record[4]!=2) || !Arrays.equals(Arrays.copyOf(record,7),domain) ||
             !Arrays.equals(Arrays.copyOfRange(record,7,23),reservation.vaultId()) ||
             !Arrays.equals(Arrays.copyOfRange(record,23,39),reservation.enrollmentId()) ||
             !Arrays.equals(Arrays.copyOfRange(record,39,55),reservation.keyId())) throw new IOException("Unsupported/mismatched enrollment; preserve data");

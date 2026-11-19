@@ -63,10 +63,26 @@ public final class RetainedWalletStateProof {
             byte[] wrongVault=head();wrongVault[20]=9;Files.write(store.resolve("head.enc"),wrongVault);
             try(var r=reader(root)){refuses(()->r.read(null,()->{}));}
             Files.write(store.resolve("head.enc"),head());
-            byte[] newerRecord=record();newerRecord[4]=2;Files.write(enrollment.resolve("head.enc"),newerRecord);
+            byte[] version2=record();version2[4]=2;Files.write(enrollment.resolve("head.enc"),version2);
+            try(var r=reader(root)){
+                var state=r.read(null,()->{});check(Arrays.equals(state.record(),version2));check(Arrays.equals(state.head(),head()));
+                byte[] mutable=state.record();mutable[4]=1;check(state.record()[4]==2);
+            }
+            // Metadata transport accepts public v2 syntax only; opaque body/Root
+            // authentication and document access remain outside this proof.
+            byte[] opaqueLayout={8,7,6,5};Files.write(store.resolve("layout.enc"),opaqueLayout);
             try(var r=reader(root)){refuses(()->r.read(null,()->{}));}
-            check(Arrays.equals(Files.readAllBytes(enrollment.resolve("head.enc")),newerRecord));
+            check(Arrays.equals(Files.readAllBytes(store.resolve("layout.enc")),opaqueLayout));
+            check(Arrays.equals(Files.readAllBytes(store.resolve("head.enc")),head()));
+            check(Arrays.equals(Files.readAllBytes(enrollment.resolve("head.enc")),version2));
+            Files.delete(store.resolve("layout.enc")); // Test-only synthetic fixture cleanup.
+            for(int offset:new int[]{4,5,6,62,23}) {
+                byte[] unknown=version2.clone();unknown[offset]=(byte)(offset==4?3:2);Files.write(enrollment.resolve("head.enc"),unknown);
+                try(var r=reader(root)){refuses(()->r.read(null,()->{}));}
+                check(Arrays.equals(Files.readAllBytes(enrollment.resolve("head.enc")),unknown));
+            }
             Files.write(enrollment.resolve("head.enc"),record());
+            try(var r=reader(root)){check(Arrays.equals(r.read(null,()->{}).record(),record()));}
             var failed=reader(root);failed.read(null,()->{});
             Path lock=store.resolve("coordinator.lock"),saved=store.resolve("original-lock");
             try {

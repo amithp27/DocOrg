@@ -53,9 +53,12 @@ public final class ExperimentalRetainedWalletStateReader implements AutoCloseabl
         if(!Arrays.equals(snapshot.reservation.enrollmentId(),enrollment)||!Arrays.equals(snapshot.reservation.storeId(),store))
             throw new IOException("Retained reservation binding mismatch");
         byte[] record=snapshot.record();
-        if(record==null||record.length!=223)throw new IOException("Missing retained enrollment publication");
+        if(record==null||record.length!=ExperimentalEnrollmentRegistry.RECORD_BYTES)throw new IOException("Missing retained enrollment publication");
         active.check();registry.checkDirectory(enrollmentRoot);
         storeLease=ExperimentalStorageCoordinator.acquire(storeRoot,sync);
+        // Existing checkOwnership/readHead intentionally refuse layout.enc.
+        // Packed metadata needs a separate bounded read-only lease control
+        // primitive; DSER2 syntax does not grant packed document admission.
         storeLease.checkOwnership();active.check();
         byte[] head=storeLease.readHead();
         storeLease.checkOwnership();registry.checkDirectory(enrollmentRoot);active.check();
