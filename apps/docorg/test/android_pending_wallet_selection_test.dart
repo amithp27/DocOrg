@@ -66,9 +66,37 @@ void main() {
     final external=held.next!;external[0]=0;expect(held.next,hint());
     await expectLater(custody.stagePendingWalletSelection(next:hint(),enrollmentRecord:Uint8List(223)),throwsStateError);
     await custody.retryWalletSelectionCleanup();
+    await expectLater(custody.publishEnrollment(Uint8List(223)),throwsStateError);
+    expect(calls.where((m)=>m=='publishEnrollment'),isEmpty);
     expect(await custody.readPendingWalletSelection(),hint());
     expect(calls.where((m)=>m=='stagePendingWalletSelection').length,1);
     expect(calls.where((m)=>m=='cancel'||m=='cleanup'||m=='publishEnrollment'),isEmpty);
+    await custody.publishEnrollment(Uint8List(223));
+    expect(calls.where((m)=>m=='publishEnrollment').length,1);
+  });
+  test('absent or foreign actual hint never releases lost-stage publication fence', () async {
+    await reserve(); calls.clear();
+    var failStage = true;
+    respond = (call) {
+      if(call.method=='stagePendingWalletSelection' && failStage)
+        throw PlatformException(code:'pending_selection_uncertain');
+      if(call.method=='readPendingWalletSelection') return current;
+      return null;
+    };
+    await expectLater(custody.stagePendingWalletSelection(next:hint(),enrollmentRecord:Uint8List(223)),
+      throwsA(isA<ExperimentalPendingWalletSelectionUncertain>()));
+    await custody.retryWalletSelectionCleanup();
+    for(final observed in [null, hint()..[23]=9]) {
+      current = observed;
+      await custody.readPendingWalletSelection();
+      await expectLater(custody.publishEnrollment(Uint8List(223)),throwsStateError);
+      await expectLater(custody.publishWalletSelection(expected:null,next:Uint8List(1716)),throwsStateError);
+      expect(calls.where((m)=>m=='publishEnrollment'||m=='publishWalletSelection'),isEmpty);
+    }
+    current = hint(); failStage = false;
+    expect(await custody.readPendingWalletSelection(),hint());
+    await custody.publishEnrollment(Uint8List(223));
+    expect(calls.where((m)=>m=='publishEnrollment').length,1);
   });
   test('malformed and future native hints fail closed without treating them as absence', () async {
     for(final bytes in [Uint8List(151),hint()..[4]=2]) {

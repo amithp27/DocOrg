@@ -251,9 +251,11 @@ final class ExperimentalAndroidRootCustody
     bool authentication = false,
     bool walletSelection = false,
     bool enrollmentReconciliation = false,
+    bool pendingSelectionReconciliation = false,
   }) {
     _check();
     if (_busy ||
+        (_pendingSelectionUncertain != null && !pendingSelectionReconciliation) ||
         _cancelling != null ||
         _selectionRetrying != null ||
         (!enrollmentReconciliation &&
@@ -536,11 +538,11 @@ final class ExperimentalAndroidRootCustody
     _selectionBuffers.remove(bytes);
   }
 
-  Completer<void> _selectionBegin() {
+  Completer<void> _selectionBegin({bool pendingSelectionReconciliation = false}) {
     if (_selectionNeedsJoin) {
       throw StateError('Native selection cleanup pending');
     }
-    _begin(walletSelection: true);
+    _begin(walletSelection: true, pendingSelectionReconciliation: pendingSelectionReconciliation);
     final settled = Completer<void>();
     _selectionSettled =
         settled; // Before channel IO or a cancellation callback.
@@ -559,7 +561,7 @@ final class ExperimentalAndroidRootCustody
   /// Cold, untrusted metadata only. After failure first join the SAME custody's
   /// retryWalletSelectionCleanup; never close/cancel root domains for this read.
   Future<Uint8List?> readPendingWalletSelection() async {
-    final settled = _selectionBegin(), generation = _generation;
+    final settled = _selectionBegin(pendingSelectionReconciliation: true), generation = _generation;
     Uint8List? owned;
     try {
       _selectionNeedsJoin = true;
@@ -572,7 +574,10 @@ final class ExperimentalAndroidRootCustody
       _fresh(generation);
       _selectionNeedsJoin = false;
       final uncertain = _pendingSelectionUncertain;
-      if (uncertain != null && (_sameSelection(owned,uncertain._expected) || _sameSelection(owned,uncertain._next)))
+      // A lost STAGE permits publication only after its exact proposed hint is
+      // actually present. Absence/foreign bytes require explicit recovery.
+      // For a lost CLEAR, exact absence is the expected completed effect.
+      if (uncertain != null && _sameSelection(owned,uncertain._next))
         _pendingSelectionUncertain = null;
       return owned == null ? null : Uint8List.fromList(owned);
     } on PlatformException catch(error) {
