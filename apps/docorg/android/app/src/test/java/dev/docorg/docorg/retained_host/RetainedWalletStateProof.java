@@ -69,6 +69,50 @@ public final class RetainedWalletStateProof {
             }));check(closes[0]==2);
         }finally{r.close();}
     }
+    static void packedControlCases(Path root)throws Exception {
+        Files.createDirectory(root);Path headPath=root.resolve("head.enc"),layoutPath=root.resolve("layout.enc");byte[] opaque={4,3,2,1};
+        Path source=root.resolve(hex(44)+".enc");Files.write(source,new byte[]{9,9});
+        try(var lease=ExperimentalStorageCoordinator.acquire(root,p->{})) {
+            var absent=lease.readUntrustedPackedControls(()->{});check(absent.head()==null&&absent.layout()==null);
+            Files.write(headPath,head());
+            try(var writer=lease.beginObject(hex(45),()->{},s->{})){refuses(()->lease.readUntrustedPackedControls(()->{}));}
+            try(var pin=lease.pinSnapshot(head())){refuses(()->lease.readUntrustedPackedControls(()->{}));}
+            Files.write(layoutPath,opaque);Files.createSymbolicLink(root.resolve(hex(46)+".enc"),root.resolve("not-an-object-target"));
+            var pair=lease.readUntrustedPackedControls(()->{});check(Arrays.equals(pair.head(),head())&&Arrays.equals(pair.layout(),opaque));
+            byte[] mutable=pair.layout();mutable[0]=0;check(pair.layout()[0]==4);mutable=pair.head();mutable[0]=0;check(pair.head()[0]=='D');
+            refuses(lease::readHead);refuses(lease::checkOwnership);refuses(()->lease.readObject(hex(44)));
+            Files.write(layoutPath,new byte[ExperimentalStorageCoordinator.MAX_LAYOUT_CONTROL_BYTES]);check(lease.readUntrustedPackedControls(()->{}).layout().length==ExperimentalStorageCoordinator.MAX_LAYOUT_CONTROL_BYTES);
+            Files.write(layoutPath,new byte[ExperimentalStorageCoordinator.MAX_LAYOUT_CONTROL_BYTES+1]);refuses(()->lease.readUntrustedPackedControls(()->{}));
+            Files.write(layoutPath,new byte[0]);refuses(()->lease.readUntrustedPackedControls(()->{}));Files.write(layoutPath,opaque);
+            Path saved=root.resolve("saved-layout");Files.move(layoutPath,saved);Files.createSymbolicLink(layoutPath,saved);
+            refuses(()->lease.readUntrustedPackedControls(()->{}));Files.delete(layoutPath);Files.move(saved,layoutPath);
+            Files.write(headPath,new byte[ExperimentalStorageCoordinator.MAX_HEAD_BYTES+1]);refuses(()->lease.readUntrustedPackedControls(()->{}));Files.write(headPath,head());
+        }
+        for(int changeAt:new int[]{2,4}) {
+            Files.write(headPath,head());Files.write(layoutPath,opaque);
+            try(var lease=ExperimentalStorageCoordinator.acquire(root,p->{})) {
+                int[] closes={0};byte[] changed=head();changed[128]^=1;
+                rawHook(lease,()->{},exact->{exact.close();if(++closes[0]==changeAt)Files.write(headPath,changed);});
+                refuses(()->lease.readUntrustedPackedControls(()->{}));check(Arrays.equals(Files.readAllBytes(headPath),changed));
+            }
+        }
+        for(boolean atClose:new boolean[]{false,true})for(boolean cancel:new boolean[]{false,true}) {
+            Files.write(headPath,head());
+            try(var lease=ExperimentalStorageCoordinator.acquire(root,p->{})) {
+                boolean[] live={true};int[] closes={0};Runnable revoke=()->{if(cancel)lease.requestCancellation();else live[0]=false;};
+                rawHook(lease,()->{if(!atClose)revoke.run();},exact->{exact.close();if(++closes[0]==4&&atClose)revoke.run();});
+                refuses(()->lease.readUntrustedPackedControls(()->{if(!live[0])throw new IOException("packed metadata revoked");}));check(closes[0]==4);
+            }
+        }
+        var lease=ExperimentalStorageCoordinator.acquire(root,p->{});boolean[] fail={true};
+        java.util.concurrent.atomic.AtomicReference<java.nio.channels.FileChannel> exact=new java.util.concurrent.atomic.AtomicReference<>();
+        try {
+            rawHook(lease,()->{},channel->{exact.compareAndSet(null,channel);check(exact.get()==channel);if(fail[0])throw new IOException("packed metadata exact close failed");channel.close();});
+            refuses(()->lease.readUntrustedPackedControls(()->{}));check(rawField(lease,"rawControlInput")==exact.get()&&exact.get().isOpen());
+            refuses(()->lease.readUntrustedPackedControls(()->{}));refuses(lease::close);fail[0]=false;lease.close();check(!exact.get().isOpen());
+        }finally{fail[0]=false;lease.close();}
+        check(Arrays.equals(Files.readAllBytes(source),new byte[]{9,9})&&Arrays.equals(Files.readAllBytes(layoutPath),opaque));
+    }
     static void rawControlCases(Path root)throws Exception {
         Files.createDirectory(root);Path path=root.resolve("head.enc");byte[] expected=head();
         Path opaqueSource=root.resolve(hex(8)+".enc");byte[] source={9,8,7};Files.write(opaqueSource,source);
@@ -209,6 +253,7 @@ public final class RetainedWalletStateProof {
             failed.close();
             try(var r=reader(root)){check(r.read(null,()->{}).record().length==223);}
             rawControlCases(root.resolve("raw-control-cases"));finalRawBoundaries(root.resolve("raw-final-boundaries"));
+            packedControlCases(root.resolve("packed-control-cases"));
         } finally {
             try(var paths=Files.walk(root)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.delete(p);}
         }

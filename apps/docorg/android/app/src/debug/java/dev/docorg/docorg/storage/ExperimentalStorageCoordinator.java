@@ -30,6 +30,7 @@ import java.util.Iterator;
 public final class ExperimentalStorageCoordinator {
     private static final Map<Path, Boolean> BUSY = new HashMap<>();
     public static final int MAX_HEAD_BYTES = 65536;
+    public static final int MAX_LAYOUT_CONTROL_BYTES = 65536;
     public static final long MAX_OBJECT_BYTES = 252L * 1024 * 1024;
     // Matches the portable candidate's 250MiB + bounded secretstream framing.
     public static final long MAX_PRESERVATION_OBJECT_BYTES = 262228106L;
@@ -441,6 +442,75 @@ public final class ExperimentalStorageCoordinator {
                 // native metadata IO. checkSession checks cancellation after its
                 // callback too; no bytes escape if final IO/close revoked ownership.
                 checkIdentity();checkSession(metadataOwner);return result;
+            }finally{rawControlReading=false;}
+        }
+
+        /** Opaque pre-authentication copies only; no layout/MAC validity claim. */
+        public static final class UntrustedPackedControls {
+            private final byte[] head,layout;
+            private UntrustedPackedControls(byte[] head,byte[] layout){this.head=copy(head);this.layout=copy(layout);}
+            private static byte[] copy(byte[] value){return value==null?null:value.clone();}
+            public byte[] head(){return copy(head);}
+            public byte[] layout(){return copy(layout);}
+        }
+        private enum ControlKind {HEAD,LAYOUT}
+        private static final class ControlSnapshot {
+            final byte[] bytes;final Object key;final java.nio.file.attribute.FileTime modified;
+            ControlSnapshot(byte[] bytes,Object key,java.nio.file.attribute.FileTime modified){this.bytes=bytes;this.key=key;this.modified=modified;}
+        }
+        private Path controlPath(ControlKind kind){return root.resolve(kind==ControlKind.HEAD?"head.enc":"layout.enc");}
+        private void requireControlSnapshot(ControlKind kind,ControlSnapshot expected)throws IOException {
+            Path path=controlPath(kind);
+            if(expected.bytes==null){if(Files.exists(path,LinkOption.NOFOLLOW_LINKS))throw new IOException("Control appeared");return;}
+            BasicFileAttributes attributes=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+            if(!expected.key.equals(identity(path,false)) || attributes.size()!=expected.bytes.length || !expected.modified.equals(attributes.lastModifiedTime()))
+                throw new IOException("Packed control identity/size changed");
+        }
+        private ControlSnapshot readFixedControl(ControlKind kind,ActiveSession metadataOwner)throws IOException {
+            checkIdentity();checkSession(metadataOwner);Path path=controlPath(kind);Throwable failure=null;
+            ControlSnapshot snapshot;
+            try {
+                if(!Files.exists(path,LinkOption.NOFOLLOW_LINKS))snapshot=new ControlSnapshot(null,null,null);
+                else {
+                    Object key=identity(path,false);BasicFileAttributes attributes=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+                    long length=attributes.size();int maximum=kind==ControlKind.HEAD?MAX_HEAD_BYTES:MAX_LAYOUT_CONTROL_BYTES;
+                    if(length<1 || length>maximum)throw new IOException("Packed control bounds");
+                    rawControlInput=FileChannel.open(path,StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS);
+                    if(rawControlInput.size()!=length)throw new IOException("Packed control length changed");
+                    byte[] bytes=new byte[(int)length];ByteBuffer buffer=ByteBuffer.wrap(bytes);
+                    while(buffer.hasRemaining()){
+                        checkIdentity();checkSession(metadataOwner);
+                        if(rawControlInput.read(buffer)<=0)throw new IOException("Packed control truncated/nonprogressing");
+                    }
+                    if(rawControlInput.read(ByteBuffer.allocate(1))!=-1)throw new IOException("Packed control grew");
+                    snapshot=new ControlSnapshot(bytes,key,attributes.lastModifiedTime());
+                }
+            }catch(IOException|RuntimeException|Error error){failure=error;throw error;}
+            finally{
+                try{closeRawControlInput();}
+                catch(IOException|RuntimeException cleanup){if(failure!=null)failure.addSuppressed(cleanup);else throw cleanup;}
+            }
+            requireControlSnapshot(kind,snapshot);checkIdentity();checkSession(metadataOwner);return snapshot;
+        }
+        /** Fixed head.enc/layout.enc pair bootstrap under one exclusive lease.
+         * No caller path, object IO, layout parsing or packed-session admission.
+         * Re-read both controls and validate identities after every descriptor
+         * close. A failed close remains in the same ledger for lease.close retry.
+         */
+        public synchronized UntrustedPackedControls readUntrustedPackedControls(ActiveSession metadataOwner)throws IOException {
+            checkIdentity();
+            if(metadataOwner==null || rawControlReading || rawControlInput!=null || packedBarrier!=null || packedSession!=null ||
+                    packedMutating || readers!=0 || snapshots!=0 || !packedPins.isEmpty() || activeWriter!=null || preservationTarget!=null)
+                throw new IOException("Packed metadata owner/dependencies unavailable");
+            rawControlReading=true;
+            try {
+                ControlSnapshot head=readFixedControl(ControlKind.HEAD,metadataOwner),layout=readFixedControl(ControlKind.LAYOUT,metadataOwner);
+                ControlSnapshot repeatedHead=readFixedControl(ControlKind.HEAD,metadataOwner),repeatedLayout=readFixedControl(ControlKind.LAYOUT,metadataOwner);
+                if(!Arrays.equals(head.bytes,repeatedHead.bytes) || !Arrays.equals(layout.bytes,repeatedLayout.bytes))throw new IOException("Packed controls changed across pair readback");
+                requireControlSnapshot(ControlKind.HEAD,head);requireControlSnapshot(ControlKind.LAYOUT,layout);
+                rawControlIo.finalMetadataIo();
+                // All descriptor cleanup precedes successful delivery/liveness.
+                checkIdentity();checkSession(metadataOwner);return new UntrustedPackedControls(head.bytes,layout.bytes);
             }finally{rawControlReading=false;}
         }
 
