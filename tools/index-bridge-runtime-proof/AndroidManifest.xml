@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="__PROBE_PACKAGE__">
+  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
+  <application android:label="Generated Bridge Runtime Probe" android:allowBackup="false" android:debuggable="false" android:usesCleartextTraffic="false" android:extractNativeLibs="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name="dev.docorg.docorg.IndexBridgeRuntimeProbeActivity" android:exported="true" />
+    <service android:name="dev.docorg.docorg.index.DocSafeIndexService" android:exported="false" android:process=":index" />
+  </application>
+</manifest>
