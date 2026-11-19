@@ -1,0 +1,62 @@
+{
+  "base": "9c13fbe495f577b159cce69e314e42cbade38a40",
+  "branch": "qa/native-paged-backup-9c13fbe",
+  "owner_scope": "NEW test/runner/evidence only; application source read-only",
+  "guard_review": {
+    "commit": "9c13fbe495f577b159cce69e314e42cbade38a40",
+    "P2_aggregate_debug_guard": "CLOSED_BY_SOURCE_REVIEW",
+    "reason": "resolved taskGraph.allTasks checks app release/profile task names before task execution, separately rejecting paged/index pilots; requested-name checks remain",
+    "P1_P2_unresolved": [],
+    "actual_Gradle_gate": "NOT_RUN by this author; root owns runner"
+  },
+  "native_backup": {
+    "status": "NOT_RUN",
+    "data": "10000 distinct generated originals (~41MiB), two linked metadata heads, ten owners; separate3-original/two-head fault source",
+    "oracles": [
+      "full authenticated source closure/publication proof",
+      "file archive V2 terminal/EOF plus transported ciphertext SHA256 equals exact source closure",
+      "fresh native restore complete closure/readback/head",
+      "reopen validates10000 originals/twoheads/all ciphertext hashes/exact object set",
+      "128 deterministic selected plaintext SHA256 against generation manifest",
+      "all original source files/head/unknown/zero orphan/pending bytes unchanged",
+      "three small faults classify absent head vs unknown publication and preserve all partial bytes"
+    ],
+    "faults": {
+      "object_chunk": "actual owned JVMhalt73 before object fsync; no physical power-loss claim",
+      "head_renamed": "actual owned JVMhalt73 after head rename; fresh JVM reconciles all3originals/twoheads/3plaintextSHA",
+      "ENOSPC": "injected Dart filesystem staging stream FSE errno28 after32bytes second object; no machine fill/genuine native OSENOSPC"
+    },
+    "limits": {
+      "deadline_seconds": 900,
+      "test_timeout_seconds": 850,
+      "worker": "oneDart/oneJVM at a time; JVM96MiB",
+      "plaintext_bytes": 67108864,
+      "archive_bytes": 100663296,
+      "total_artifact_bytes": 268435456,
+      "independent_reader_key_budget": 128,
+      "backup_engine_key_budget": "library default4096; no public override"
+    },
+    "checks": "Dart formatter syntax parse, Python AST parse, git diff --check only; semantic analysis/compiler/runtime remain root-owned",
+    "coverage": {
+      "unit": "NOT_APPLICABLE:new test is native integration acceptance,not parser reimplementation",
+      "UI": "NOT_APPLICABLE:no UI changes",
+      "UX": "NOT_APPLICABLE:host-only test",
+      "functional": "APPLICABLE:V2completebackup/restore and preservation",
+      "feature": "APPLICABLE:component-level native destination;fullapp NOT_RUN",
+      "stress": "APPLICABLE:bounded injected ENOSPC and JVM halt;notload/soak",
+      "performance": "NOT_APPLICABLE:single correctness workload;elapsed/resource observations are not comparative benchmark",
+      "interop": "APPLICABLE:Dart crypto/archive + realJavaCoordinator native files",
+      "scale": "APPLICABLE:exact10000-original positive,smallfaults explicitly3originals"
+    },
+    "limitations": [
+      "no NativeRootKeystore/authentication/Android/physicalpowerloss acceptance",
+      "not10ksequentialimports or old-schema migration",
+      "unknown source bytes retained but outside closure archive transport",
+      "128plaintextSHA samples do not prove all10000 original SHA hashes",
+      "no comparativebaseline/statisticalspeedup/exactaggregatepeakmemory claim"
+    ]
+  },
+  "next_owner_action": "Root review/integrate exact new paths, then PRIMARY python3 tools/resource_job.py -- python3 tools/check_native_paged_backup.py",
+  "owned_resources": "No Java/compiler/test processes started. Dart formatting completed. No ongoing owned resources.",
+  "learning_candidate": "none"
+}
