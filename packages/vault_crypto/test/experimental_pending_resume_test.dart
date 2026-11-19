@@ -160,86 +160,175 @@ void main() {
   group('restore publication hook', () {
     for (final failHint in [false, true]) {
       for (final paged in [false, true]) {
-        test('${paged ? 'paged' : 'legacy'} verified restore ${failHint ? 'retains uncertain hint target' : 'stages before publication'}', () async {
-          final sodium = await SodiumSumoInit.init();
-          final port = CreationPort();
-          final actual = PublicationHook(port)..fail = failHint;
-          late SecureKey recovery;
-          late Uint8List vault, envelopeId, sourceHead;
-          Uint8List? snapshot;
-          late List<Uint8List> archive;
-          if (!paged) {
-            // Enrollment restore requires an authenticated retained-history
-            // bundle. The older catalog_archive_fixture intentionally emits v1
-            // without retained ancestry and must continue to be refused here.
-            final root = sodium.secureRandom(32), store = PagedMemoryStore();
-            recovery = sodium.secureRandom(32);
-            vault = pagedId(20); snapshot = pagedId(21); envelopeId = pagedId(500);
-            final keys = ExperimentalWalletCatalogSession.open(
-              sodium: sodium, rootKey: root, vaultId: vault);
-            try {
-              final sealed = keys.seal(historyGenesis: true, snapshotId: snapshot,
-                catalogId: pagedId(22), documents: []);
-              await store.installObject(pagedId(22), Stream.value(sealed.catalog));
-              await store.commitHead(null, sealed.head);
-              sourceHead = Uint8List.fromList(sealed.head);
-              final envelope = ExperimentalRecoveryEnvelope.wrap(sodium: sodium,
-                recoveryKey: recovery, rootKey: root, vaultId: vault, envelopeId: envelopeId);
-              archive = await writeExperimentalRetainedArchive(sodium: sodium, rootKey: root,
-                vaultId: vault, store: store, reviewedHead: sourceHead, recoveryKey: recovery,
-                envelopeId: envelopeId, recoveryEnvelope: envelope, registerKeyRevocation: (_) {}).toList();
-              expect(store.head, sourceHead);
-            } finally { keys.close(); root.dispose(); await store.close(); }
-          } else {
-            final fixture = PagedFixture(sodium), store = PagedMemoryStore();
-            final keys = fixture.session();
-            recovery = sodium.secureRandom(32);
-            vault = pagedId(1); envelopeId = pagedId(500);
-            try {
-              final envelope = ExperimentalRecoveryEnvelope.wrap(sodium: sodium,
-                recoveryKey: recovery, rootKey: fixture.root, vaultId: vault, envelopeId: envelopeId);
-              await store.installObject(envelopeId, Stream.value(envelope));
-              final registry = ExperimentalRecoveryRegistry(vaultId: vault, registrations: [
-                ExperimentalRecoveryRegistration.create(sodium: sodium, vaultId: vault,
-                  envelopeId: envelopeId, recoveryEnvelope: envelope, createdAtUtc: DateTime.utc(2026)),
-              ]);
-              final candidate = keys.buildSnapshot(documents: await fixture.documents(2),
-                createdAtUtc: DateTime.utc(2026), nextObjectId: fixture.nextId, recovery: registry);
-              await fixture.installPayloads(store); await fixture.install(store, candidate);
-              final verified = await keys.verifyTraversal(head: candidate.head, publishedHead: null,
-                source: store, checkCurrent: () {});
-              await keys.publishTraversal(verified, store: store, expectedHead: null, checkCurrent: () {});
-              sourceHead = Uint8List.fromList(store.head!);
-              archive = await writeExperimentalPagedBackup(sodium: sodium, rootKey: fixture.root,
-                recoveryKey: recovery, vaultId: vault, envelopeId: envelopeId,
-                recoveryEnvelope: envelope, reviewedHead: sourceHead, source: store,
-                checkActive: () {}).toList();
-              expect(store.head, sourceHead);
-            } finally { keys.close(); fixture.close(); await store.close(); }
-          }
-          final archiveBefore = [for (final part in archive) Uint8List.fromList(part)];
-          try {
-            final restore = restoreExperimentalDeviceEnrollment(sodium: sodium, port: port,
-              recoveryKey: recovery, expectedVaultId: vault, expectedSnapshotId: snapshot,
-              expectedEnvelopeId: envelopeId, archiveVersion: paged ? 2 : 1,
-              archive: Stream.fromIterable(archive), beforeEnrollmentPublication: actual,
-              registerKeyRevocation: (_) {});
-            if (failHint) {
-              await expectLater(restore, throwsA(anything));
-              expect(port.memory.record, isNull);
-              expect(port.events, isNot(contains('publish')));
+        test(
+          '${paged ? 'paged' : 'legacy'} verified restore ${failHint ? 'retains uncertain hint target' : 'stages before publication'}',
+          () async {
+            final sodium = await SodiumSumoInit.init();
+            final port = CreationPort();
+            final actual = PublicationHook(port)..fail = failHint;
+            late SecureKey recovery;
+            late Uint8List vault, envelopeId, sourceHead;
+            Uint8List? snapshot;
+            late List<Uint8List> archive;
+            if (!paged) {
+              // Enrollment restore requires an authenticated retained-history
+              // bundle. The older catalog_archive_fixture intentionally emits v1
+              // without retained ancestry and must continue to be refused here.
+              final root = sodium.secureRandom(32), store = PagedMemoryStore();
+              recovery = sodium.secureRandom(32);
+              vault = pagedId(20);
+              snapshot = pagedId(21);
+              envelopeId = pagedId(500);
+              final keys = ExperimentalWalletCatalogSession.open(
+                sodium: sodium,
+                rootKey: root,
+                vaultId: vault,
+              );
+              try {
+                final sealed = keys.seal(
+                  historyGenesis: true,
+                  snapshotId: snapshot,
+                  catalogId: pagedId(22),
+                  documents: [],
+                );
+                await store.installObject(
+                  pagedId(22),
+                  Stream.value(sealed.catalog),
+                );
+                await store.commitHead(null, sealed.head);
+                sourceHead = Uint8List.fromList(sealed.head);
+                final envelope = ExperimentalRecoveryEnvelope.wrap(
+                  sodium: sodium,
+                  recoveryKey: recovery,
+                  rootKey: root,
+                  vaultId: vault,
+                  envelopeId: envelopeId,
+                );
+                archive = await writeExperimentalRetainedArchive(
+                  sodium: sodium,
+                  rootKey: root,
+                  vaultId: vault,
+                  store: store,
+                  reviewedHead: sourceHead,
+                  recoveryKey: recovery,
+                  envelopeId: envelopeId,
+                  recoveryEnvelope: envelope,
+                  registerKeyRevocation: (_) {},
+                ).toList();
+                expect(store.head, sourceHead);
+              } finally {
+                keys.close();
+                root.dispose();
+                await store.close();
+              }
             } else {
-              await restore;
-              expect(actual.record, port.memory.record);
-              expect(port.events, containsAllInOrder(['hint', 'hint-close', 'publish']));
+              final fixture = PagedFixture(sodium), store = PagedMemoryStore();
+              final keys = fixture.session();
+              recovery = sodium.secureRandom(32);
+              vault = pagedId(1);
+              envelopeId = pagedId(500);
+              try {
+                final envelope = ExperimentalRecoveryEnvelope.wrap(
+                  sodium: sodium,
+                  recoveryKey: recovery,
+                  rootKey: fixture.root,
+                  vaultId: vault,
+                  envelopeId: envelopeId,
+                );
+                await store.installObject(envelopeId, Stream.value(envelope));
+                final registry = ExperimentalRecoveryRegistry(
+                  vaultId: vault,
+                  registrations: [
+                    ExperimentalRecoveryRegistration.create(
+                      sodium: sodium,
+                      vaultId: vault,
+                      envelopeId: envelopeId,
+                      recoveryEnvelope: envelope,
+                      createdAtUtc: DateTime.utc(2026),
+                    ),
+                  ],
+                );
+                final candidate = keys.buildSnapshot(
+                  documents: await fixture.documents(2),
+                  createdAtUtc: DateTime.utc(2026),
+                  nextObjectId: fixture.nextId,
+                  recovery: registry,
+                );
+                await fixture.installPayloads(store);
+                await fixture.install(store, candidate);
+                final verified = await keys.verifyTraversal(
+                  head: candidate.head,
+                  publishedHead: null,
+                  source: store,
+                  checkCurrent: () {},
+                );
+                await keys.publishTraversal(
+                  verified,
+                  store: store,
+                  expectedHead: null,
+                  checkCurrent: () {},
+                );
+                sourceHead = Uint8List.fromList(store.head!);
+                archive = await writeExperimentalPagedBackup(
+                  sodium: sodium,
+                  rootKey: fixture.root,
+                  recoveryKey: recovery,
+                  vaultId: vault,
+                  envelopeId: envelopeId,
+                  recoveryEnvelope: envelope,
+                  reviewedHead: sourceHead,
+                  source: store,
+                  checkActive: () {},
+                ).toList();
+                expect(store.head, sourceHead);
+              } finally {
+                keys.close();
+                fixture.close();
+                await store.close();
+              }
             }
-            expect(actual.entered.isCompleted, isTrue);
-            expect(port.events.where((event) => event == 'hint'), hasLength(1));
-            expect(actual.head, sourceHead);
-            expect(port.memory.data!.head, sourceHead);
-            expect(archive, archiveBefore);
-          } finally { recovery.dispose(); port.memory.dispose(); }
-        });
+            final archiveBefore = [
+              for (final part in archive) Uint8List.fromList(part),
+            ];
+            try {
+              final restore = restoreExperimentalDeviceEnrollment(
+                sodium: sodium,
+                port: port,
+                recoveryKey: recovery,
+                expectedVaultId: vault,
+                expectedSnapshotId: snapshot,
+                expectedEnvelopeId: envelopeId,
+                archiveVersion: paged ? 2 : 1,
+                archive: Stream.fromIterable(archive),
+                beforeEnrollmentPublication: actual,
+                registerKeyRevocation: (_) {},
+              );
+              if (failHint) {
+                await expectLater(restore, throwsA(anything));
+                expect(port.memory.record, isNull);
+                expect(port.events, isNot(contains('publish')));
+              } else {
+                await restore;
+                expect(actual.record, port.memory.record);
+                expect(
+                  port.events,
+                  containsAllInOrder(['hint', 'hint-close', 'publish']),
+                );
+              }
+              expect(actual.entered.isCompleted, isTrue);
+              expect(
+                port.events.where((event) => event == 'hint'),
+                hasLength(1),
+              );
+              expect(actual.head, sourceHead);
+              expect(port.memory.data!.head, sourceHead);
+              expect(archive, archiveBefore);
+            } finally {
+              recovery.dispose();
+              port.memory.dispose();
+            }
+          },
+        );
       }
     }
   });
@@ -255,224 +344,474 @@ void main() {
     setUp(() async {
       sodium = await SodiumSumoInit.init();
       memory = MemoryPort();
-      await prepareSyntheticDeviceEnrollment(port: memory, registerKeyRevocation: (_) {});
+      await prepareSyntheticDeviceEnrollment(
+        port: memory,
+        registerKeyRevocation: (_) {},
+      );
       await seedPagedEnrollment(memory, 2);
       port = PreferencePort(memory);
-      session = await ExperimentalEnrolledWalletSession.unlock(port: port,
-        locator: memory.enrollmentId!, registerKeyRevocation: (_) {});
-      journal = null; pending = null; writes = 0; clears = 0; loseClear = false; failReadAfterClear = false;
+      session = await ExperimentalEnrolledWalletSession.unlock(
+        port: port,
+        locator: memory.enrollmentId!,
+        registerKeyRevocation: (_) {},
+      );
+      journal = null;
+      pending = null;
+      writes = 0;
+      clears = 0;
+      loseClear = false;
+      failReadAfterClear = false;
     });
-    tearDown(() async { await session?.close(); memory.dispose(); });
-    Future<void> freshPagedFixture(int count, {int historySnapshots = 1}) async {
-      await session?.close(); session = null;
+    tearDown(() async {
+      await session?.close();
+      memory.dispose();
+    });
+    Future<void> freshPagedFixture(
+      int count, {
+      int historySnapshots = 1,
+    }) async {
+      await session?.close();
+      session = null;
       memory.dispose();
       // Each generated snapshot fixture starts IDs at the same immutable
       // namespace. Allocate a separate private store instead of overwriting it.
       memory = MemoryPort();
-      await prepareSyntheticDeviceEnrollment(port: memory, registerKeyRevocation: (_) {});
-      await seedPagedEnrollment(memory, count, historySnapshots: historySnapshots);
+      await prepareSyntheticDeviceEnrollment(
+        port: memory,
+        registerKeyRevocation: (_) {},
+      );
+      await seedPagedEnrollment(
+        memory,
+        count,
+        historySnapshots: historySnapshots,
+      );
       port = PreferencePort(memory);
-      session = await ExperimentalEnrolledWalletSession.unlock(port: port,
-        locator: memory.enrollmentId!, registerKeyRevocation: (_) {});
+      session = await ExperimentalEnrolledWalletSession.unlock(
+        port: port,
+        locator: memory.enrollmentId!,
+        registerKeyRevocation: (_) {},
+      );
     }
-    ExperimentalPendingWalletSelection hint({String? wrong, bool create = false}) => ExperimentalPendingWalletSelection(
-      kind: create ? ExperimentalPendingWalletSelectionKind.create : ExperimentalPendingWalletSelectionKind.restore, operationId: pagedId(90),
+
+    ExperimentalPendingWalletSelection hint({
+      String? wrong,
+      bool create = false,
+    }) => ExperimentalPendingWalletSelection(
+      kind: create
+          ? ExperimentalPendingWalletSelectionKind.create
+          : ExperimentalPendingWalletSelectionKind.restore,
+      operationId: pagedId(90),
       locator: wrong == 'locator' ? pagedId(50) : pagedId(2),
       storeId: wrong == 'store' ? pagedId(51) : memory.storeId!,
-      enrollmentSha256: wrong == 'record' ? digest(pagedId(52)) : digest(memory.record),
-      verifiedHeadSha256: wrong == 'head' ? digest(pagedId(53)) : digest(memory.data!.head),
-      observedSelectionSha256: wrong == 'previous' ? digest(pagedId(54)) : digest(journal));
-    ExperimentalEnrolledPreferencePorts ports() => ExperimentalEnrolledPreferencePorts(
-      readSelection: () async => journal,
-      publishSelection: (before, next) async {
-        expect(before, journal); writes++; journal = Uint8List.fromList(next);
-      },
-      readPendingHint: () async {
-        if (failReadAfterClear && clears > 0) throw StateError('Generated readback lost');
-        return pending;
-      },
-      clearPendingHint: (expected) async {
-        expect(expected, pending); clears++; pending = null;
-        if (loseClear) throw StateError('Generated lost clear ACK');
-      },
-      closeMetadataCallbacks: () async {},
+      enrollmentSha256: wrong == 'record'
+          ? digest(pagedId(52))
+          : digest(memory.record),
+      verifiedHeadSha256: wrong == 'head'
+          ? digest(pagedId(53))
+          : digest(memory.data!.head),
+      observedSelectionSha256: wrong == 'previous'
+          ? digest(pagedId(54))
+          : digest(journal),
     );
+    ExperimentalEnrolledPreferencePorts ports() =>
+        ExperimentalEnrolledPreferencePorts(
+          readSelection: () async => journal,
+          publishSelection: (before, next) async {
+            expect(before, journal);
+            writes++;
+            journal = Uint8List.fromList(next);
+          },
+          readPendingHint: () async {
+            if (failReadAfterClear && clears > 0)
+              throw StateError('Generated readback lost');
+            return pending;
+          },
+          clearPendingHint: (expected) async {
+            expect(expected, pending);
+            clears++;
+            pending = null;
+            if (loseClear) throw StateError('Generated lost clear ACK');
+          },
+          closeMetadataCallbacks: () async {},
+        );
     for (final wrong in ['locator', 'store', 'record', 'head', 'previous']) {
       test('wrong $wrong refuses before any selection CAS', () async {
-        final constraint = hint(wrong: wrong); pending = constraint.encode();
-        await expectLater(session!.publishPreferredWallet(kind: ExperimentalWalletSelectionKind.restore,
-          ports: ports(), pendingHint: constraint), throwsA(anything));
-        expect(writes, 0); expect(clears, 0); expect(pending, constraint.encode());
+        final constraint = hint(wrong: wrong);
+        pending = constraint.encode();
+        await expectLater(
+          session!.publishPreferredWallet(
+            kind: ExperimentalWalletSelectionKind.restore,
+            ports: ports(),
+            pendingHint: constraint,
+          ),
+          throwsA(anything),
+        );
+        expect(writes, 0);
+        expect(clears, 0);
+        expect(pending, constraint.encode());
       });
     }
     test('actual changed hint refuses before CAS', () async {
-      final constraint = hint(); pending = hint(wrong: 'store').encode();
-      await expectLater(session!.publishPreferredWallet(kind: ExperimentalWalletSelectionKind.restore,
-        ports: ports(), pendingHint: constraint), throwsA(anything));
-      expect(writes, 0); expect(clears, 0);
+      final constraint = hint();
+      pending = hint(wrong: 'store').encode();
+      await expectLater(
+        session!.publishPreferredWallet(
+          kind: ExperimentalWalletSelectionKind.restore,
+          ports: ports(),
+          pendingHint: constraint,
+        ),
+        throwsA(anything),
+      );
+      expect(writes, 0);
+      expect(clears, 0);
     });
     test('head changed after review refuses without clearing intent', () async {
-      final constraint = hint(); pending = constraint.encode();
-      await session!.importDocument(plaintext: Stream.value(Uint8List.fromList([2, 3])),
-        sourceDisplayName: 'generated.pdf', kind: ExperimentalDocumentKind.custom,
-        personIds: {'self'}, knownPeople: {'self'});
-      await expectLater(session!.publishPreferredWallet(kind: ExperimentalWalletSelectionKind.restore,
-        ports: ports(), pendingHint: constraint), throwsA(anything));
-      expect(writes, 0); expect(clears, 0); expect(pending, constraint.encode());
+      final constraint = hint();
+      pending = constraint.encode();
+      await session!.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([2, 3])),
+        sourceDisplayName: 'generated.pdf',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      await expectLater(
+        session!.publishPreferredWallet(
+          kind: ExperimentalWalletSelectionKind.restore,
+          ports: ports(),
+          pendingHint: constraint,
+        ),
+        throwsA(anything),
+      );
+      expect(writes, 0);
+      expect(clears, 0);
+      expect(pending, constraint.encode());
     });
-    test('known publication and actual absent readback reconcile lost clear ACK', () async {
-      final constraint = hint(); pending = constraint.encode(); loseClear = true;
-      final result = await session!.publishPreferredWallet(kind: ExperimentalWalletSelectionKind.restore,
-        ports: ports(), pendingHint: constraint);
-      expect(result.selection, journal); expect(writes, 1); expect(clears, 1); expect(pending, isNull);
-    });
+    test(
+      'known publication and actual absent readback reconcile lost clear ACK',
+      () async {
+        final constraint = hint();
+        pending = constraint.encode();
+        loseClear = true;
+        final result = await session!.publishPreferredWallet(
+          kind: ExperimentalWalletSelectionKind.restore,
+          ports: ports(),
+          pendingHint: constraint,
+        );
+        expect(result.selection, journal);
+        expect(writes, 1);
+        expect(clears, 1);
+        expect(pending, isNull);
+      },
+    );
     test('unknown clear retains exact preference for read-only reconcile without republication', () async {
-      final constraint = hint(); pending = constraint.encode();
-      loseClear = true; failReadAfterClear = true;
-      await expectLater(session!.publishPreferredWallet(kind: ExperimentalWalletSelectionKind.restore,
-        ports: ports(), pendingHint: constraint),
-        throwsA(isA<ExperimentalWalletPreferenceNeedsReconciliation>()));
-      expect(writes, 1); expect(clears, 1); expect(pending, isNull);
+      final constraint = hint();
+      pending = constraint.encode();
+      loseClear = true;
+      failReadAfterClear = true;
+      await expectLater(
+        session!.publishPreferredWallet(
+          kind: ExperimentalWalletSelectionKind.restore,
+          ports: ports(),
+          pendingHint: constraint,
+        ),
+        throwsA(isA<ExperimentalWalletPreferenceNeedsReconciliation>()),
+      );
+      expect(writes, 1);
+      expect(clears, 1);
+      expect(pending, isNull);
       failReadAfterClear = false;
       final result = await session!.reconcilePreferredWallet();
-      expect(result.selection, journal); expect(writes, 1); expect(clears, 1);
+      expect(result.selection, journal);
+      expect(writes, 1);
+      expect(clears, 1);
     });
     Uint8List unrelatedSelection() {
       final root = sodium.secureRandom(32);
       try {
-        return ExperimentalWalletSelection.seal(sodium: sodium, rootKey: root,
-          checkActive: () {}, record: ExperimentalWalletSelectionRecord(operationId: pagedId(70),
+        return ExperimentalWalletSelection.seal(
+          sodium: sodium,
+          rootKey: root,
+          checkActive: () {},
+          record: ExperimentalWalletSelectionRecord(
+            operationId: pagedId(70),
             predecessorSha256: Uint8List(32),
-            target: ExperimentalWalletSelectionTarget(locator: pagedId(71),
-              vaultId: pagedId(72), storeId: pagedId(73), enrollmentSha256: digest(pagedId(74))),
-            kind: ExperimentalWalletSelectionKind.restore, createdAtUtc: DateTime.utc(2026)));
-      } finally { root.dispose(); }
+            target: ExperimentalWalletSelectionTarget(
+              locator: pagedId(71),
+              vaultId: pagedId(72),
+              storeId: pagedId(73),
+              enrollmentSha256: digest(pagedId(74)),
+            ),
+            kind: ExperimentalWalletSelectionKind.restore,
+            createdAtUtc: DateTime.utc(2026),
+          ),
+        );
+      } finally {
+        root.dispose();
+      }
     }
+
     for (final prior in [false, true]) {
-      test('CREATE intent empty genesis ${prior ? 'explicit replacement' : 'initial publication'}', () async {
-        await freshPagedFixture(0);
-        journal = prior ? unrelatedSelection() : null;
-        final before = journal == null ? null : Uint8List.fromList(journal!);
-        final constraint = hint(create: true); pending = constraint.encode();
-        final result = await session!.publishPreferredWallet(
-          kind: prior ? ExperimentalWalletSelectionKind.restore : ExperimentalWalletSelectionKind.create,
-          ports: ports(), pendingHint: constraint);
-        expect(result.selection, journal); expect(writes, 1); expect(clears, 1);
-        final root = sodium.secureCopy(memory.root!);
-        try {
-          final proof = ExperimentalWalletSelection.open(sodium: sodium, rootKey: root,
-            encoded: journal!, expectedTarget: ExperimentalWalletSelectionTarget(
-              locator: pagedId(2), vaultId: pagedId(1), storeId: memory.storeId!,
-              enrollmentSha256: digest(memory.record)), checkActive: () {}).record;
-          expect(proof.kind, prior ? ExperimentalWalletSelectionKind.restore : ExperimentalWalletSelectionKind.create);
-          expect(proof.predecessorSha256, before == null ? Uint8List(32) : digest(before));
-          expect(proof.guards, isEmpty);
-        } finally { root.dispose(); }
-      });
+      test(
+        'CREATE intent empty genesis ${prior ? 'explicit replacement' : 'initial publication'}',
+        () async {
+          await freshPagedFixture(0);
+          journal = prior ? unrelatedSelection() : null;
+          final before = journal == null ? null : Uint8List.fromList(journal!);
+          final constraint = hint(create: true);
+          pending = constraint.encode();
+          final result = await session!.publishPreferredWallet(
+            kind: prior
+                ? ExperimentalWalletSelectionKind.restore
+                : ExperimentalWalletSelectionKind.create,
+            ports: ports(),
+            pendingHint: constraint,
+          );
+          expect(result.selection, journal);
+          expect(writes, 1);
+          expect(clears, 1);
+          final root = sodium.secureCopy(memory.root!);
+          try {
+            final proof = ExperimentalWalletSelection.open(
+              sodium: sodium,
+              rootKey: root,
+              encoded: journal!,
+              expectedTarget: ExperimentalWalletSelectionTarget(
+                locator: pagedId(2),
+                vaultId: pagedId(1),
+                storeId: memory.storeId!,
+                enrollmentSha256: digest(memory.record),
+              ),
+              checkActive: () {},
+            ).record;
+            expect(
+              proof.kind,
+              prior
+                  ? ExperimentalWalletSelectionKind.restore
+                  : ExperimentalWalletSelectionKind.create,
+            );
+            expect(
+              proof.predecessorSha256,
+              before == null ? Uint8List(32) : digest(before),
+            );
+            expect(proof.guards, isEmpty);
+          } finally {
+            root.dispose();
+          }
+        },
+      );
     }
     for (final populated in [false, true]) {
-      test('CREATE hint rejects ${populated ? 'populated' : 'non-genesis'} RESTORE replacement', () async {
-        if (!populated) {
-          await freshPagedFixture(0, historySnapshots: 2);
-        }
-        journal = unrelatedSelection();
-        final constraint = hint(create: true); pending = constraint.encode();
-        await expectLater(session!.publishPreferredWallet(kind: ExperimentalWalletSelectionKind.restore,
-          ports: ports(), pendingHint: constraint), throwsStateError);
-        expect(writes, 0); expect(clears, 0);
-      });
-    }
-    test('raw same-target journal without authenticated normal guard cannot clear', () async {
-      final constraint = hint(); pending = constraint.encode();
-      final result = await session!.publishPreferredWallet(kind: ExperimentalWalletSelectionKind.restore,
-        ports: ports());
-      await expectLater(session!.verifySelectedPendingHint(hint: constraint,
-        actualSelection: result.selection), throwsStateError);
-      expect(clears, 0);
-    });
-    for (final scenario in ['confirm', 'cancel', 'changes-again', 'forged-target', 'no-confirmation']) {
-      test('fresh conflict review $scenario preserves exact CAS predecessor', () async {
-        final constraint = hint(wrong: scenario == 'forged-target' ? 'record' : null);
-        pending = constraint.encode();
-        journal = unrelatedSelection(); // Differs from the hint's recorded absence.
-        await session!.close(); session = null;
-        var confirmations = 0;
-        final controller = ExperimentalWalletController(locator: memory.enrollmentId!, createPort: () => port,
-          preferencePublication: ExperimentalWalletPreferencePublication(
-            kind: ExperimentalWalletSelectionKind.restore, pendingHint: constraint,
-            createPorts: ports, onPublished: (known) => expect(known, journal),
-            confirmUseWallet: scenario == 'no-confirmation' ? null : (listing, changed) async {
-              confirmations++;
-              expect(changed, isTrue); expect(listing.documents, hasLength(2));
-              if (scenario == 'changes-again') journal = unrelatedSelection();
-              return scenario != 'cancel';
-            }, cancelConfirmation: scenario == 'no-confirmation' ? null : () async {},
-          ));
-        try {
-          if (scenario == 'confirm') {
-            await controller.unlock(); expect(controller.phase, ExperimentalWalletPhase.ready);
-            expect(writes, 1); expect(clears, 1); expect(pending, isNull);
-          } else {
-            await expectLater(controller.unlock(), throwsA(anything));
-            expect(writes, 0); expect(clears, 0); expect(pending, constraint.encode());
+      test(
+        'CREATE hint rejects ${populated ? 'populated' : 'non-genesis'} RESTORE replacement',
+        () async {
+          if (!populated) {
+            await freshPagedFixture(0, historySnapshots: 2);
           }
-          expect(confirmations, scenario == 'no-confirmation' ? 0 : 1);
-        } finally { await controller.dispose(); }
-      });
+          journal = unrelatedSelection();
+          final constraint = hint(create: true);
+          pending = constraint.encode();
+          await expectLater(
+            session!.publishPreferredWallet(
+              kind: ExperimentalWalletSelectionKind.restore,
+              ports: ports(),
+              pendingHint: constraint,
+            ),
+            throwsStateError,
+          );
+          expect(writes, 0);
+          expect(clears, 0);
+        },
+      );
+    }
+    test(
+      'raw same-target journal without authenticated normal guard cannot clear',
+      () async {
+        final constraint = hint();
+        pending = constraint.encode();
+        final result = await session!.publishPreferredWallet(
+          kind: ExperimentalWalletSelectionKind.restore,
+          ports: ports(),
+        );
+        await expectLater(
+          session!.verifySelectedPendingHint(
+            hint: constraint,
+            actualSelection: result.selection,
+          ),
+          throwsStateError,
+        );
+        expect(clears, 0);
+      },
+    );
+    for (final scenario in [
+      'confirm',
+      'cancel',
+      'changes-again',
+      'forged-target',
+      'no-confirmation',
+    ]) {
+      test(
+        'fresh conflict review $scenario preserves exact CAS predecessor',
+        () async {
+          final constraint = hint(
+            wrong: scenario == 'forged-target' ? 'record' : null,
+          );
+          pending = constraint.encode();
+          journal =
+              unrelatedSelection(); // Differs from the hint's recorded absence.
+          await session!.close();
+          session = null;
+          var confirmations = 0;
+          final controller = ExperimentalWalletController(
+            locator: memory.enrollmentId!,
+            createPort: () => port,
+            preferencePublication: ExperimentalWalletPreferencePublication(
+              kind: ExperimentalWalletSelectionKind.restore,
+              pendingHint: constraint,
+              createPorts: ports,
+              onPublished: (known) => expect(known, journal),
+              confirmUseWallet: scenario == 'no-confirmation'
+                  ? null
+                  : (listing, changed) async {
+                      confirmations++;
+                      expect(changed, isTrue);
+                      expect(listing.documents, hasLength(2));
+                      if (scenario == 'changes-again')
+                        journal = unrelatedSelection();
+                      return scenario != 'cancel';
+                    },
+              cancelConfirmation: scenario == 'no-confirmation'
+                  ? null
+                  : () async {},
+            ),
+          );
+          try {
+            if (scenario == 'confirm') {
+              await controller.unlock();
+              expect(controller.phase, ExperimentalWalletPhase.ready);
+              expect(writes, 1);
+              expect(clears, 1);
+              expect(pending, isNull);
+            } else {
+              await expectLater(controller.unlock(), throwsA(anything));
+              expect(writes, 0);
+              expect(clears, 0);
+              expect(pending, constraint.encode());
+            }
+            expect(confirmations, scenario == 'no-confirmation' ? 0 : 1);
+          } finally {
+            await controller.dispose();
+          }
+        },
+      );
     }
     test('already selected target authenticates normal MAC and clears without another RESTORE', () async {
-      await session!.publishPreferredWallet(kind: ExperimentalWalletSelectionKind.restore, ports: ports());
-      await session!.close(); session = null;
-      final constraint = hint(); pending = constraint.encode();
-      final controller = ExperimentalWalletController(locator: memory.enrollmentId!, createPort: () => port,
-        createSelectionGuard: () => ExperimentalEnrolledSelectionGuard(selection: journal!,
-          readGuard: (_) async => throw StateError('No guards expected'), closeMetadataCallbacks: () async {}),
+      await session!.publishPreferredWallet(
+        kind: ExperimentalWalletSelectionKind.restore,
+        ports: ports(),
+      );
+      await session!.close();
+      session = null;
+      final constraint = hint();
+      pending = constraint.encode();
+      final controller = ExperimentalWalletController(
+        locator: memory.enrollmentId!,
+        createPort: () => port,
+        createSelectionGuard: () => ExperimentalEnrolledSelectionGuard(
+          selection: journal!,
+          readGuard: (_) async => throw StateError('No guards expected'),
+          closeMetadataCallbacks: () async {},
+        ),
         preferencePublication: ExperimentalWalletPreferencePublication(
-          kind: ExperimentalWalletSelectionKind.restore, pendingHint: constraint, alreadySelected: true,
-          createPorts: ports, onPublished: (known) => expect(known, journal),
-        ));
+          kind: ExperimentalWalletSelectionKind.restore,
+          pendingHint: constraint,
+          alreadySelected: true,
+          createPorts: ports,
+          onPublished: (known) => expect(known, journal),
+        ),
+      );
       try {
         await controller.unlock();
         expect(controller.phase, ExperimentalWalletPhase.ready);
-        expect(writes, 1); expect(clears, 1); expect(pending, isNull);
-      } finally { await controller.dispose(); }
+        expect(writes, 1);
+        expect(clears, 1);
+        expect(pending, isNull);
+      } finally {
+        await controller.dispose();
+      }
     });
     test('lock cancels exact pending confirmation and joins unlock without publication', () async {
-      await session!.close(); session = null;
-      final constraint = hint(); pending = constraint.encode();
+      await session!.close();
+      session = null;
+      final constraint = hint();
+      pending = constraint.encode();
       final entered = Completer<void>(), confirmation = Completer<bool>();
-      final controller = ExperimentalWalletController(locator: memory.enrollmentId!, createPort: () => port,
+      final controller = ExperimentalWalletController(
+        locator: memory.enrollmentId!,
+        createPort: () => port,
         preferencePublication: ExperimentalWalletPreferencePublication(
-          kind: ExperimentalWalletSelectionKind.restore, pendingHint: constraint,
-          createPorts: ports, onPublished: (_) => fail('Revoked confirmation published'),
-          confirmUseWallet: (_, previousChanged) { entered.complete(); return confirmation.future; },
-          cancelConfirmation: () async { if (!confirmation.isCompleted) confirmation.complete(false); },
-        ));
+          kind: ExperimentalWalletSelectionKind.restore,
+          pendingHint: constraint,
+          createPorts: ports,
+          onPublished: (_) => fail('Revoked confirmation published'),
+          confirmUseWallet: (_, previousChanged) {
+            entered.complete();
+            return confirmation.future;
+          },
+          cancelConfirmation: () async {
+            if (!confirmation.isCompleted) confirmation.complete(false);
+          },
+        ),
+      );
       final rejected = expectLater(controller.unlock(), throwsA(anything));
       try {
         await entered.future;
-        await controller.lock(); await rejected;
+        await controller.lock();
+        await rejected;
         expect(controller.phase, ExperimentalWalletPhase.locked);
-        expect(writes, 0); expect(clears, 0); expect(pending, constraint.encode());
-      } finally { await controller.dispose(); }
+        expect(writes, 0);
+        expect(clears, 0);
+        expect(pending, constraint.encode());
+      } finally {
+        await controller.dispose();
+      }
     });
-    test('confirmation sees authenticated name/count and cancel prevents CAS', () async {
-      await session!.close(); session = null;
-      final constraint = hint(); pending = constraint.encode();
-      final controller = ExperimentalWalletController(locator: memory.enrollmentId!, createPort: () => port,
-        preferencePublication: ExperimentalWalletPreferencePublication(
-          kind: ExperimentalWalletSelectionKind.restore, pendingHint: constraint,
-          createPorts: ports, onPublished: (_) => fail('Cancelled confirmation published'),
-          confirmUseWallet: (listing, previousChanged) async {
-            expect(listing.household!.profile.officialName, 'Generated Owner');
-            expect(listing.documents, hasLength(2)); return false;
-          }, cancelConfirmation: () async {},
-        ));
-      try {
-        await expectLater(controller.unlock(), throwsStateError);
-        expect(controller.phase, isNot(ExperimentalWalletPhase.ready));
-        expect(writes, 0); expect(clears, 0); expect(pending, constraint.encode());
-      } finally { await controller.dispose(); }
-    });
+    test(
+      'confirmation sees authenticated name/count and cancel prevents CAS',
+      () async {
+        await session!.close();
+        session = null;
+        final constraint = hint();
+        pending = constraint.encode();
+        final controller = ExperimentalWalletController(
+          locator: memory.enrollmentId!,
+          createPort: () => port,
+          preferencePublication: ExperimentalWalletPreferencePublication(
+            kind: ExperimentalWalletSelectionKind.restore,
+            pendingHint: constraint,
+            createPorts: ports,
+            onPublished: (_) => fail('Cancelled confirmation published'),
+            confirmUseWallet: (listing, previousChanged) async {
+              expect(
+                listing.household!.profile.officialName,
+                'Generated Owner',
+              );
+              expect(listing.documents, hasLength(2));
+              return false;
+            },
+            cancelConfirmation: () async {},
+          ),
+        );
+        try {
+          await expectLater(controller.unlock(), throwsStateError);
+          expect(controller.phase, isNot(ExperimentalWalletPhase.ready));
+          expect(writes, 0);
+          expect(clears, 0);
+          expect(pending, constraint.encode());
+        } finally {
+          await controller.dispose();
+        }
+      },
+    );
   });
 }

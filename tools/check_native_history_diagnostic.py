@@ -25,8 +25,11 @@ MARKER = 'DOCSAFE_GENERATED_TEST_ONLY_ROOT_V1'
 DEADLINE = 300
 
 def sha(path):
+    digest = hashlib.sha256()
     with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
+        for chunk in iter(lambda: stream.read(65536), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 def exact(path, kind):
     if path.is_symlink() or path.absolute() != path.resolve() or not getattr(path, 'is_'+kind)():
