@@ -5,6 +5,7 @@ import android.os.Looper
 import dev.docorg.docorg.index.IndexWire
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.security.SecureRandom
 
 /** Disposable metadata only. Native enrollment authority gates every transfer;
  * the portable owner must authenticate source/cookie and projection completion.
@@ -18,7 +19,14 @@ internal class ExperimentalIndexBridge(
     companion object {
         // Main-thread registry survives Activity replacement until exact join.
         private val active = mutableMapOf<String, ExperimentalIndexBridge>()
-        private val seen = mutableSetOf<String>()
+        // Constant-memory process identity. Issuance never resets on Activity
+        // replacement/close, and old claims become invalid after a newer claim.
+        private val processPrefix = ByteArray(8).also { SecureRandom().nextBytes(it) }
+            .joinToString("") { "%02x".format(it.toInt() and 255) }
+        private const val MAX_HANDLE_COUNTER = 9007199254740991L
+        private var issuedCounter = 0L
+        private var latestIssued: String? = null
+        private var lastConsumed: String? = null
     }
     private var owner: IndexWorkerOwner? = null
     private var handle: String? = null
@@ -54,15 +62,33 @@ internal class ExperimentalIndexBridge(
             else exact.revokeAll { error -> if(error == null) result.success(null) else failure(result, true) }
             return
         }
+        if(call.method == "claimHandle") {
+            try {
+                check(!destroyed && owner == null && !closing && active.isEmpty())
+                val locator = call.argument<String>("enrollment") ?: error("Missing enrollment")
+                require(locator.matches(Regex("[0-9a-f]{32}")))
+                val selected = call.argument<ByteArray>("store")?.copyOf() ?: error("Missing store")
+                try {
+                    require(selected.size == 16 && selected.any { it != 0.toByte() })
+                    authorize(locator, selected) // Current native root, no worker/file/key IO.
+                } finally { selected.fill(0) }
+                check(issuedCounter < MAX_HANDLE_COUNTER) { "Index handles exhausted" }
+                val issued = processPrefix + (++issuedCounter).toString(16).padStart(16, '0')
+                latestIssued = issued
+                result.success(issued)
+            } catch(_: Exception) { failure(result) }
+            return
+        }
         if(call.method == "open") {
             // Own/wipe the codec transfer even for rejected admission.
             val key = call.argument<Any>("key") as? ByteArray
             try {
                 check(!destroyed && owner == null && !closing)
-                require(key != null && key.size == 32)
                 val token = call.argument<String>("handle") ?: error("Missing index handle")
                 require(token.matches(Regex("[0-9a-f]{32}")) && !token.matches(Regex("0{32}")))
-                check(active.isEmpty() && !seen.contains(token) && seen.size < 4096)
+                check(active.isEmpty() && token == latestIssued && token != lastConsumed)
+                lastConsumed = token // Every valid claim is one-use, including failed open attempts.
+                require(key != null && key.size == 32)
                 val locator = call.argument<String>("enrollment") ?: error("Missing enrollment")
                 require(locator.matches(Regex("[0-9a-f]{32}")))
                 val selected = call.argument<ByteArray>("store")?.copyOf() ?: error("Missing store")
@@ -72,7 +98,7 @@ internal class ExperimentalIndexBridge(
                 val scope = locator + selected.joinToString("") { "%02x".format(it.toInt() and 255) }
                 val created = IndexWorkerOwner(context, current + 1, scope, ::checkCurrent)
                 owner = created // Before bind or any asynchronous/key transfer.
-                handle = token; seen.add(token); active[token] = this
+                handle = token; active[token] = this
                 created.open(locator, key) { error ->
                     // A drained callback from a closed owner must never revoke
                     // a replacement admitted by the external close consumer.

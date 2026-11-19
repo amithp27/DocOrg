@@ -57,7 +57,7 @@ private class Worker : Binder() {
         return true
     }
 }
-private class Binding(val worker: Worker = Worker()) : Context() {
+private class Binding(var worker: Worker = Worker()) : Context() {
     var connection: ServiceConnection? = null; var registered = false
     var binds = 0; var unbinds = 0; var bindThrow = false; var bindFalse = false
     var unbindFailures = 0; var killOnUnbind = false
@@ -188,7 +188,7 @@ private fun runOwnerCases() {
 }
 
 fun main() {
-    try { runOwnerCases(); runBridgeCases() } catch (failure: Throwable) { failure.printStackTrace(); kotlin.system.exitProcess(1) }
+    try { runOwnerCases(); runBridgeCases(); runHandleCases() } catch (failure: Throwable) { failure.printStackTrace(); kotlin.system.exitProcess(1) }
 }
 
 private class BridgeResult: MethodChannel.Result {
@@ -198,13 +198,21 @@ private class BridgeResult: MethodChannel.Result {
     override fun notImplemented() { count++; absent = true }
 }
 private val fixtureHandles = mutableMapOf<MethodChannel,String>()
-private var nextFixtureHandle = 1
 private fun freshHandle(channel: MethodChannel): String {
-    val value = (nextFixtureHandle++).toString(16).padStart(32,'0'); fixtureHandles[channel] = value; return value
+    val reply = BridgeResult()
+    channel.handler!!.onMethodCall(MethodCall("claimHandle", mapOf(
+        "enrollment" to "1".repeat(32), "store" to ByteArray(16) { 2 })), reply)
+    check(reply.count == 1 && reply.error == null && reply.value is String) { "Native claim failed" }
+    val value = reply.value as String
+    fixtureHandles[channel] = value
+    return value
 }
 private fun invoke(channel: MethodChannel, method: String, vararg args: Pair<String,Any>): BridgeResult {
     val values = mapOf(*args).toMutableMap()
-    if(!values.containsKey("handle")) values["handle"] = fixtureHandles[channel] ?: freshHandle(channel)
+    if(!values.containsKey("handle") && method != "claimHandle") {
+        if(method == "open" && !fixtureHandles.containsKey(channel)) freshHandle(channel)
+        values["handle"] = fixtureHandles[channel] ?: "0".repeat(32)
+    }
     val result = BridgeResult(); channel.handler!!.onMethodCall(MethodCall(method, values), result); return result
 }
 private fun runBridgeCases() {
@@ -213,7 +221,9 @@ private fun runBridgeCases() {
     run {
         val binding = Binding(); val channel = MethodChannel()
         val bridge = ExperimentalIndexBridge(binding, channel, { _, _ -> error("Generated denied root") }, { _, _, _ -> false })
-        val bytes = key(); val reply = invoke(channel, "open", *arguments(bytes))
+        val denied = invoke(channel, "claimHandle", "enrollment" to "1".repeat(32), "store" to ByteArray(16) { 2 })
+        requireCase(denied.error != null && binding.binds == 0, "claim requires root authority")
+        val bytes = key(); val reply = invoke(channel, "open", "handle" to "0".repeat(31) + "1", *arguments(bytes))
         requireCase(reply.count == 1 && reply.error == "index_unavailable" && bytes.all { it == 0.toByte() } && binding.binds == 0, "root admission before key bind")
         bridge.destroy { check(it == null) }; cases++
     }
@@ -298,4 +308,106 @@ private fun runBridgeCases() {
         replacement.destroy { check(it == null) };bridge.destroy { check(it == null) };cases++
     }
     println("PASS_INDEX_BRIDGE cases=$cases native_binder=NOT_RUN")
+}
+
+/** Production bridge/owner calls on generated host shims, not Android Binder. */
+private fun runHandleCases() {
+    var cases = 0
+    fun arguments(bytes: ByteArray = key()) = arrayOf<Pair<String,Any>>(
+        "key" to bytes, "enrollment" to "1".repeat(32), "store" to ByteArray(16) { 2 })
+    val firstBinding = Binding(); val firstChannel = MethodChannel()
+    val firstBridge = ExperimentalIndexBridge(firstBinding, firstChannel, { _, _ -> 1 }, { _, _, _ -> true })
+    val secondBinding = Binding(); val secondChannel = MethodChannel()
+    val secondBridge = ExperimentalIndexBridge(secondBinding, secondChannel, { _, _ -> 1 }, { _, _, _ -> true })
+    fun reject(channel: MethodChannel, token: String, bytes: ByteArray = key()) {
+        val result = invoke(channel, "open", "handle" to token, *arguments(bytes))
+        requireCase(result.count == 1 && result.error != null && bytes.all { it == 0.toByte() }, "rejected handle wipes transferred key")
+    }
+    fun openClose(channel: MethodChannel, binding: Binding, token: String) {
+        binding.worker = Worker()
+        val bytes = key()
+        val opened = invoke(channel, "open", "handle" to token, *arguments(bytes))
+        requireCase(bytes.all { it == 0.toByte() }, "admitted key wiped synchronously")
+        binding.connect(); pump { opened.count == 1 }
+        requireCase(opened.error == null && binding.worker.opens == 1, "actual bridge/owner full open acknowledged")
+        val closed = invoke(channel, "close", "handle" to token); pump { closed.count == 1 }
+        requireCase(closed.error == null && !binding.worker.isBinderAlive && !binding.registered, "actual exact close joined")
+    }
+    // No caller-generated token can acquire the process-wide ownership slot.
+    reject(firstChannel, "0".repeat(31) + "1"); cases++
+    val older = freshHandle(firstChannel)
+    val newer = freshHandle(secondChannel)
+    requireCase(older.take(16) == newer.take(16) &&
+        newer.takeLast(16).toLong(16) == older.takeLast(16).toLong(16) + 1,
+        "two bridge instances share monotonic process issuance")
+    requireCase(firstBinding.binds == 0 && secondBinding.binds == 0, "claim owns no worker/file/binding")
+    reject(firstChannel, older)
+    reject(secondChannel, (if(newer[0] == '0') "1" else "0") + newer.drop(1))
+    reject(secondChannel, newer.take(16) + (newer.takeLast(16).toLong(16) + 1).toString(16).padStart(16,'0'))
+    openClose(secondChannel, secondBinding, newer)
+    reject(secondChannel, newer); cases++
+    val malformed = freshHandle(firstChannel)
+    reject(firstChannel, malformed, ByteArray(31) { 9 })
+    reject(firstChannel, malformed) // Invalid key still consumed this exact claim.
+    cases++
+    // A dropped claim response allocates no slot and cannot block a fresh claim.
+    var dropped: String? = null
+    firstChannel.handler!!.onMethodCall(MethodCall("claimHandle", mapOf(
+        "enrollment" to "1".repeat(32), "store" to ByteArray(16) { 2 })), object: MethodChannel.Result {
+        override fun success(value: Any?) { dropped = value as String }
+        override fun error(code: String, message: String?, details: Any?) { error(code) }
+        override fun notImplemented() { error("claim unsupported") }
+    })
+    requireCase(dropped != null && firstBinding.binds == 0, "lost claim reply owns no resource")
+    val replacement = freshHandle(secondChannel)
+    reject(firstChannel, dropped!!)
+    secondBinding.worker = Worker()
+    val pending = invoke(secondChannel, "open", "handle" to replacement, *arguments())
+    secondBinding.connect(); pump { pending.count == 1 }; check(pending.error == null)
+    val staleClose = invoke(firstChannel, "close", "handle" to dropped!!)
+    requireCase(staleClose.error == null && secondBinding.worker.isBinderAlive, "stale claim close cannot revoke fresh owner")
+    val blockedClaim = invoke(firstChannel, "claimHandle", "enrollment" to "1".repeat(32), "store" to ByteArray(16) { 2 })
+    requireCase(blockedClaim.error != null && secondBinding.worker.isBinderAlive, "active exact owner blocks new claim")
+    val joined = invoke(secondChannel, "close", "handle" to replacement); pump { joined.count == 1 }; check(joined.error == null)
+    cases++
+    run {
+        var allowed = true
+        val binding = Binding(); val channel = MethodChannel()
+        val bridge = ExperimentalIndexBridge(binding, channel,
+            { _, _ -> check(allowed) { "Generated root changed after claim" }; 1 }, { _, _, _ -> allowed })
+        val token = freshHandle(channel)
+        allowed = false
+        reject(channel, token)
+        requireCase(binding.binds == 0, "open rechecks native root after key-free claim")
+        allowed = true
+        reject(channel, token) // Rejected root attempt consumed the one-use claim.
+        bridge.destroy { check(it == null) }
+        cases++
+    }
+    var last = fixtureHandles.values.maxBy { it.takeLast(16).toLong(16) }
+    // More than 10,000 real claim/open/connect/OPEN-ACK/close/worker-death joins.
+    // Calls go through compiled ExperimentalIndexBridge and IndexWorkerOwner.
+    for (i in 0 until 10001) {
+        val channel = if(i % 2 == 0) firstChannel else secondChannel
+        val binding = if(i % 2 == 0) firstBinding else secondBinding
+        val token = freshHandle(channel)
+        requireCase(token.take(16) == last.take(16) &&
+            token.takeLast(16).toLong(16) > last.takeLast(16).toLong(16), "never-reused process handle")
+        openClose(channel, binding, token)
+        last = token
+    }
+    cases++
+    // Advance only forward to the finite safe-integer boundary. No production
+    // reset/test API is exposed, and this JVM exits after the exhaustion check.
+    val counter = ExperimentalIndexBridge::class.java.getDeclaredField("issuedCounter").apply { isAccessible = true }
+    counter.setLong(null, 9007199254740990L)
+    val maximum = freshHandle(firstChannel)
+    requireCase(maximum.takeLast(16).toLong(16) == 9007199254740991L, "maximum counter issued exactly once")
+    openClose(firstChannel, firstBinding, maximum)
+    val exhausted = invoke(secondChannel, "claimHandle", "enrollment" to "1".repeat(32), "store" to ByteArray(16) { 2 })
+    requireCase(exhausted.error != null && counter.getLong(null) == 9007199254740991L, "counter exhaustion fails closed without wrap")
+    reject(firstChannel, maximum); cases++
+    firstBridge.destroy { check(it == null) }; secondBridge.destroy { check(it == null) }
+    requireCase(cases == 7, "all handle boundary groups")
+    println("PASS_INDEX_HANDLES cases=$cases cycles=10001 native_binder=NOT_RUN process_death=SIMULATED")
 }

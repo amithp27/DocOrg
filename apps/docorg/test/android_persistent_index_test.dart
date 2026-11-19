@@ -15,13 +15,20 @@ Uint8List _cookie() => Uint8List.fromList([1, 2, 3]);
 // Keeps references to the adapter's OWN buffers for ownership assertions. Real
 // Flutter codecs make additional copies; their erasure is deliberately unclaimed.
 final class _Channel extends MethodChannel {
-  _Channel(this.respond) : super('docsafe.test.index');
+  _Channel(this.respond, {this.claim}) : super('docsafe.test.index');
+  final FutureOr<Object?> Function(Map<dynamic, dynamic>)? claim;
+  static int _nextHandle = 0;
   final FutureOr<Object?> Function(String, Map<dynamic, dynamic>) respond;
   final calls = <(String, Map<dynamic, dynamic>)>[];
   @override
   Future<T?> invokeMethod<T>(String method, [dynamic arguments]) async {
     final args = Map<dynamic, dynamic>.from(arguments as Map);
     calls.add((method, args));
+    if (method == 'claimHandle') {
+      return (await (claim == null
+          ? '1234567890abcdef${(++_nextHandle).toRadixString(16).padLeft(16, '0')}'
+          : claim!(args))) as T?;
+    }
     return (await respond(method, args)) as T?;
   }
 
@@ -165,8 +172,8 @@ void main() {
       await port.close();
       expect(key, everyElement(0));
       expect(owned, everyElement(0));
-      expect(channel.calls.map((c) => c.$1), ['open', 'close']);
-      expect(channel.calls.first.$2['handle'], channel.calls.last.$2['handle']);
+      expect(channel.calls.map((c) => c.$1), ['claimHandle', 'open', 'close']);
+      expect(channel.calls.firstWhere((c) => c.$1 == 'open').$2['handle'], channel.calls.last.$2['handle']);
     },
   );
 
@@ -201,7 +208,7 @@ void main() {
     await expectLater(port.open(key), throwsFormatException);
     expect(key, everyElement(0));
     await port.close();
-    expect(channel.calls.map((c) => c.$1), ['open', 'close']);
+    expect(channel.calls.map((c) => c.$1), ['claimHandle', 'open', 'close']);
   });
 
   test('nonnull close reply retains exact owner for explicit retry', () async {
@@ -215,7 +222,7 @@ void main() {
     await expectLater(port.close(), throwsFormatException);
     await port.close();
     expect(attempts, 2);
-    expect(channel.calls.first.$2['handle'], channel.calls.last.$2['handle']);
+    expect(channel.calls.firstWhere((c) => c.$1 == 'open').$2['handle'], channel.calls.last.$2['handle']);
   });
 
   test(
@@ -254,10 +261,10 @@ void main() {
       final query = ExperimentalIndexQuery();
       expect((await first.query(_cookie(), query)).rows, isEmpty);
       await first.close();
-      final handle = channel.calls.first.$2['handle'] as String;
+      final handle = channel.calls.firstWhere((c) => c.$1 == 'open').$2['handle'] as String;
       expect(handle, matches(RegExp(r'^[0-9a-f]{32}$')));
       expect(handle, isNot('0' * 32));
-      expect(channel.calls.every((c) => c.$2['handle'] == handle), isTrue);
+      expect(channel.calls.where((c) => c.$1 != 'claimHandle').every((c) => c.$2['handle'] == handle), isTrue);
       expect(snapshots.map((s) => s['code']), [3, 4, 6, 7, 8, 9]);
       expect(snapshots[0]['first'], _cookie());
       expect(snapshots[0]['second'], [4]);
@@ -322,7 +329,7 @@ void main() {
           throwsArgumentError,
         );
       }
-      expect(channel.calls.map((c) => c.$1), ['open']);
+      expect(channel.calls.map((c) => c.$1), ['claimHandle', 'open']);
       expect(await port.flush(), 0);
       await port.close();
     },
@@ -527,7 +534,7 @@ void main() {
       final closing = port.close()..then((_) => done = true);
       expect(identical(closing, port.close()), isTrue);
       await Future<void>.delayed(Duration.zero);
-      expect(channel.calls.map((c) => c.$1), ['open', 'close']);
+      expect(channel.calls.map((c) => c.$1), ['claimHandle', 'open', 'close']);
       expect(done, isFalse);
       gate.complete(null);
       await opening;
@@ -585,7 +592,7 @@ void main() {
     });
     final port = _port(channel);
     await port.open(_key());
-    final handle = channel.calls.first.$2['handle'];
+    final handle = channel.calls.firstWhere((c) => c.$1 == 'open').$2['handle'];
     await expectLater(port.close(), throwsA(isA<PlatformException>()));
     final replacement = _key();
     await expectLater(port.open(replacement), throwsStateError);
@@ -594,7 +601,7 @@ void main() {
     await port.close();
     await port.close();
     expect(closes, 2);
-    expect(channel.calls.every((c) => c.$2['handle'] == handle), isTrue);
+    expect(channel.calls.where((c) => c.$1 != 'claimHandle').every((c) => c.$2['handle'] == handle), isTrue);
   });
 
   test('failed native close still waits for an outstanding data reply before retry', () async {
@@ -670,8 +677,8 @@ void main() {
         await port.close();
         expect(closes, 2);
         expect(
-          channel.calls.every(
-            (call) => call.$2['handle'] == channel.calls.first.$2['handle'],
+          channel.calls.where((call) => call.$1 != 'claimHandle').every(
+            (call) => call.$2['handle'] == channel.calls.firstWhere((c) => c.$1 == 'open').$2['handle'],
           ),
           true,
         );
@@ -700,7 +707,7 @@ void main() {
       await tester.pump();
     },
   );
-  test('old late callbacks cannot stop a different instance nonce', () async {
+  test('old late callbacks cannot stop a different instance handle', () async {
     final firstOpen = Completer<Object?>(), entered = Completer<void>();
     var opens = 0;
     final channel = _Channel((method, args) {
@@ -744,6 +751,116 @@ void main() {
     },
   );
 
+  test('claim is bound and key-free before the exact known-handle key transfer', () async {
+    const issued = 'abcdef12345678900000000000000001';
+    final channel = _Channel(_normal, claim: (args) {
+      expect(args.keys.toSet(), {'enrollment', 'store'});
+      expect(args['enrollment'], _enrollment);
+      expect(args['store'], _store());
+      return issued;
+    });
+    final port = _port(channel), key = _key();
+    await port.open(key);
+    expect(key, everyElement(0));
+    expect(channel.calls.map((c) => c.$1), ['claimHandle', 'open']);
+    expect(channel.calls.last.$2['handle'], issued);
+    expect(channel.calls.last.$2['key'] as Uint8List, everyElement(0));
+    await port.close();
+  });
+
+  for (final invalid in [null, true, '', '0' * 32, 'A' * 32, '1' * 31, '1' * 33]) {
+    test('malformed native claim fails locally without open/close: $invalid', () async {
+      final channel = _Channel(_normal, claim: (_) => invalid);
+      final port = _port(channel), key = _key();
+      await expectLater(port.open(key), throwsStateError);
+      await port.close();
+      expect(key, everyElement(0));
+      expect(channel.calls.map((c) => c.$1), ['claimHandle']);
+    });
+  }
+
+  test('unsupported old native claim protocol fails closed before key transfer', () async {
+    final channel = _Channel(_normal, claim: (_) => throw MissingPluginException('old native'));
+    final port = _port(channel), key = _key();
+    await expectLater(port.open(key), throwsStateError);
+    await port.close();
+    expect(key, everyElement(0));
+    expect(channel.calls.map((c) => c.$1), ['claimHandle']);
+  });
+
+  test('close during claim waits locally and a late handle can never send a key', () async {
+    final entered = Completer<void>(), gate = Completer<Object?>();
+    final channel = _Channel(_normal, claim: (_) {
+      entered.complete();
+      return gate.future;
+    });
+    final port = _port(channel), key = _key();
+    final opening = expectLater(port.open(key), throwsStateError);
+    expect(key, everyElement(0));
+    await entered.future;
+    port.revoke();
+    var done = false;
+    final closing = port.close()..then((_) => done = true);
+    expect(identical(closing, port.close()), isTrue);
+    await Future<void>.delayed(Duration.zero);
+    expect(done, isFalse);
+    expect(channel.calls.map((c) => c.$1), ['claimHandle']);
+    gate.complete('1234567890abcdef0000000000000001');
+    await opening;
+    await closing;
+    expect(done, isTrue);
+    expect(channel.calls.map((c) => c.$1), ['claimHandle']);
+  });
+
+  testWidgets('lost claim times out locally and late reply cannot open after replacement', (tester) async {
+    final lost = Completer<Object?>();
+    var claims = 0;
+    const freshHandle = '1234567890abcdef0000000000000002';
+    final channel = _Channel(_normal, claim: (_) => ++claims == 1 ? lost.future : freshHandle);
+    final old = _port(channel), key = _key();
+    final opening = expectLater(old.open(key), throwsStateError);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 7));
+    await opening;
+    await old.close();
+    expect(key, everyElement(0));
+    expect(channel.calls.map((c) => c.$1), ['claimHandle']);
+    final fresh = _port(channel);
+    await fresh.open(_key());
+    lost.complete('1234567890abcdef0000000000000001');
+    await tester.pump();
+    expect(channel.calls.where((c) => c.$1 == 'open').single.$2['handle'], freshHandle);
+    expect(await fresh.flush(), 0);
+    await fresh.close();
+    expect(channel.calls.where((c) => c.$1 == 'close').single.$2['handle'], freshHandle);
+  });
+
+  test('replacement survives a cancelled old claim without any old native close', () async {
+    final gate = Completer<Object?>(), entered = Completer<void>();
+    var claims = 0;
+    const freshHandle = '1234567890abcdef0000000000000002';
+    final channel = _Channel(_normal, claim: (_) {
+      if (++claims == 1) {
+        entered.complete();
+        return gate.future;
+      }
+      return freshHandle;
+    });
+    final old = _port(channel);
+    final opening = expectLater(old.open(_key()), throwsStateError);
+    await entered.future;
+    final closing = old.close();
+    final fresh = _port(channel);
+    await fresh.open(_key());
+    gate.complete('1234567890abcdef0000000000000001');
+    await opening;
+    await closing;
+    expect(channel.calls.where((c) => c.$1 == 'close'), isEmpty);
+    expect(channel.calls.where((c) => c.$1 == 'open').single.$2['handle'], freshHandle);
+    expect(await fresh.flush(), 0);
+    await fresh.close();
+  });
+
   test('actual Flutter codec channel uses exact new namespace and no handler replacement', () async {
     const channel = MethodChannel(
       ExperimentalAndroidPersistentIndex.channelName,
@@ -753,6 +870,7 @@ void main() {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
+      if (call.method == 'claimHandle') return '1234567890abcdef0000000000000001';
       return call.method == 'command' ? {'status': 0, 'bytes': null} : null;
     });
     try {
@@ -764,7 +882,7 @@ void main() {
       expect(await port.flush(), 0);
       await port.close();
       expect(channel.name, 'docsafe.experimental.index');
-      expect(calls.map((c) => c.method), ['open', 'command', 'close']);
+      expect(calls.map((c) => c.method), ['claimHandle', 'open', 'command', 'close']);
     } finally {
       messenger.setMockMethodCallHandler(channel, null);
     }

@@ -1,6 +1,5 @@
 // Disposable debug metadata index. No root keys, paths or vault authority.
 import 'dart:async';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
@@ -14,13 +13,13 @@ final class ExperimentalAndroidPersistentIndex
     MethodChannel? channel,
   }) : _enrollment = _enrollmentId(enrollment),
        _store = _storeId(storeId),
-       _channel = channel ?? const MethodChannel(channelName),
-       _handle = _nonce();
+       _channel = channel ?? const MethodChannel(channelName);
 
   static const channelName = 'docsafe.experimental.index';
   static const _cleanupTimeout = Duration(seconds: 6);
   final MethodChannel _channel;
-  final String _enrollment, _handle;
+  final String _enrollment;
+  String? _handle;
   final Uint8List _store;
   final Set<Uint8List> _buffers = {};
   bool _openedOnce = false, _nativeStarted = false, _ready = false;
@@ -41,17 +40,6 @@ final class ExperimentalAndroidPersistentIndex
       throw ArgumentError('Index store identity');
     }
     return Uint8List.fromList(value);
-  }
-
-  static String _nonce() {
-    final random = Random.secure();
-    for (var attempt = 0; attempt < 4; attempt++) {
-      final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-      if (bytes.any((b) => b != 0)) {
-        return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-      }
-    }
-    throw StateError('Index handle unavailable');
   }
 
   static void _wipe(Uint8List bytes) => bytes.fillRange(0, bytes.length, 0);
@@ -114,9 +102,22 @@ final class ExperimentalAndroidPersistentIndex
       final owned = transfer;
       return _operation<void>((generation) async {
         try {
-          _nativeStarted = true; // Includes failed/late/uncertain admission.
           Object? reply;
           try {
+            // Claim is key-free and allocates no worker/ownership slot. A lost
+            // reply is locally bounded; no open may resume after revocation.
+            final claimed = await _channel.invokeMethod<Object?>('claimHandle', {
+              'enrollment': _enrollment,
+              'store': _store,
+            }).timeout(_cleanupTimeout);
+            _fresh(generation);
+            if (claimed is! String ||
+                !RegExp(r'^[0-9a-f]{32}$').hasMatch(claimed) ||
+                RegExp(r'^0{32}$').hasMatch(claimed)) {
+              throw const FormatException('Index handle claim reply');
+            }
+            _handle = claimed;
+            _nativeStarted = true; // Failed/late open still needs exact close.
             reply = await _channel.invokeMethod<Object?>('open', {
               'handle': _handle,
               'enrollment': _enrollment,
@@ -344,7 +345,7 @@ final class ExperimentalAndroidPersistentIndex
 
   Future<void> _ensureClose() {
     if (_closed) return Future.value();
-    if (!_nativeStarted) {
+    if (!_nativeStarted && _pending == null) {
       _closed = true;
       return Future.value();
     }
@@ -358,11 +359,13 @@ final class ExperimentalAndroidPersistentIndex
       StackTrace? trace;
       try {
         // Send stop BEFORE waiting for open/command replies: native cancellation
-        // may be precisely what releases those replies. Never replace the nonce.
-        final reply = await _channel
-            .invokeMethod<Object?>('close', {'handle': _handle})
-            .timeout(_cleanupTimeout);
-        if (reply != null) throw const FormatException('Index close reply');
+        // may be precisely what releases those replies. Never replace the handle.
+        if (_nativeStarted) {
+          final reply = await _channel
+              .invokeMethod<Object?>('close', {'handle': _handle})
+              .timeout(_cleanupTimeout);
+          if (reply != null) throw const FormatException('Index close reply');
+        }
       } catch (error, stack) {
         failure = error;
         trace = stack;
@@ -373,7 +376,7 @@ final class ExperimentalAndroidPersistentIndex
         failure ??= error;
         trace ??= stack;
       }
-      // Timeout is NOT release: keep the exact pending barrier/nonce and clear
+      // Timeout is NOT release: keep the exact pending barrier/handle and clear
       // only the attempt latch on failure so explicit retry remains possible.
       if (failure != null) Error.throwWithStackTrace(failure, trace!);
       _closed = true;
