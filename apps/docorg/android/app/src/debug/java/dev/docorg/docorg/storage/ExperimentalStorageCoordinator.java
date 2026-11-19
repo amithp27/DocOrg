@@ -184,6 +184,8 @@ public final class ExperimentalStorageCoordinator {
         private final FileLock lock;
         private final DirectorySync sync;
         private boolean closed;
+        private Object packedBarrier;
+        private final java.util.Set<Object> packedPins = new java.util.HashSet<>();
         private int readers;
         private int snapshots;
         private ObjectWrite activeWriter;
@@ -197,10 +199,86 @@ public final class ExperimentalStorageCoordinator {
             this.channel = channel; this.lock = lock; this.sync = sync;
         }
 
-        private void check() throws IOException {
+        private void checkIdentity() throws IOException {
             if (closed || !lock.isValid() || !rootKey.equals(identity(root, true)) ||
                     !lockKey.equals(identity(root.resolve("coordinator.lock"), false)))
                 throw new IOException("Storage lease invalid");
+        }
+
+        private void check() throws IOException {
+            checkIdentity();
+            if(packedBarrier!=null)throw new IOException("Exclusive packed-layout barrier active");
+            // Legacy APIs cannot enumerate/read an authenticated packed namespace.
+            // Refuse it instead of silently omitting packed-only or orphan bytes.
+            if(Files.exists(root.resolve("layout.enc"),LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Packed layout requires its generation reader");
+        }
+        /** Explicit future packed-session admission check. Caller must already
+         * authenticate the enrolled packed capability/layout in Core. This only
+         * checks native lock/path/liveness and never enables ordinary old APIs. */
+        public synchronized void checkPackedAdmission(ActiveSession session) throws IOException {
+            checkIdentity();checkSession(session);checkIdentity();checkSession(session);
+        }
+        synchronized void beginPackedBarrier(Object owner,ActiveSession session) throws IOException {
+            checkIdentity();checkSession(session);
+            if(owner==null || packedBarrier!=null || readers!=0 || snapshots!=0 || activeWriter!=null || preservationTarget!=null)
+                throw new IOException("Packed-layout dependencies active");
+            packedBarrier=owner;
+        }
+        synchronized void endPackedBarrier(Object owner) throws IOException {
+            checkIdentity();if(packedBarrier!=owner)throw new IOException("Foreign packed-layout owner");packedBarrier=null;
+        }
+        synchronized void pinPackedGeneration(Object owner,ActiveSession session) throws IOException {
+            checkIdentity();checkSession(session);
+            if(owner==null || packedBarrier!=null || activeWriter!=null || preservationTarget!=null || !packedPins.add(owner))
+                throw new IOException("Packed generation unavailable");
+            snapshots++;
+        }
+        synchronized void releasePackedGeneration(Object owner) throws IOException {
+            checkIdentity();if(!packedPins.remove(owner))throw new IOException("Foreign generation pin");snapshots--;
+        }
+        synchronized void checkPackedScope(Object owner,ActiveSession session) throws IOException {
+            checkIdentity();checkSession(session);
+            if(packedBarrier!=owner && !packedPins.contains(owner))throw new IOException("Packed scope revoked");
+            checkIdentity();checkSession(session);
+        }
+        synchronized Path packedRoot(Object owner) throws IOException {
+            checkIdentity();if(packedBarrier!=owner && !packedPins.contains(owner))throw new IOException("Foreign packed scope");return root;
+        }
+        synchronized void syncPackedDirectory(Object owner,ActiveSession session) throws IOException {
+            checkPackedScope(owner,session);sync.sync(root);checkPackedScope(owner,session);
+        }
+        interface PackedLayoutControl {
+            byte[] read(Path path) throws IOException;
+            Path stagedPath() throws IOException;
+            void renaming();
+        }
+        /** Native layout-only CAS. Core must first authenticate BOTH complete
+         * representations with the identical logical head. No retirement here. */
+        synchronized void commitPackedLayout(Object owner,byte[] expectedLayout,byte[] expectedHead,
+                byte[] nextLayout,ActiveSession session,PackedLayoutControl control,Checkpoint checkpoint) throws IOException {
+            checkPackedScope(owner,session);
+            if(packedBarrier!=owner || expectedHead==null || expectedHead.length!=129 || nextLayout==null ||
+                    nextLayout.length<1 || nextLayout.length>MAX_HEAD_BYTES ||
+                    (expectedLayout!=null && (expectedLayout.length<1 || expectedLayout.length>MAX_HEAD_BYTES)))
+                throw new IOException("Invalid packed layout CAS");
+            if(!Arrays.equals(expectedLayout,control.read(root.resolve("layout.enc"))) ||
+                    !Arrays.equals(expectedHead,control.read(root.resolve("head.enc"))))throw new IOException("Stale packed layout/head");
+            Path pending=control.stagedPath();
+            if(!root.equals(pending.getParent()) || !pending.getFileName().toString().matches("[0-9a-f]{32}\\.pending"))
+                throw new IOException("Foreign layout staging");
+            identity(pending,false);
+            if(!Arrays.equals(nextLayout,control.read(pending)))throw new IOException("Layout staging differs");
+            checkpoint.reach("layout_before_rename");checkPackedScope(owner,session);
+            // Recheck BOTH under the SAME exclusive native monitor/barrier.
+            if(!Arrays.equals(expectedLayout,control.read(root.resolve("layout.enc"))) ||
+                    !Arrays.equals(expectedHead,control.read(root.resolve("head.enc"))))throw new IOException("Stale packed layout/head");
+            control.renaming();
+            Files.move(pending,root.resolve("layout.enc"),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            checkpoint.reach("layout_renamed");sync.sync(root);checkpoint.reach("layout_directory_synced");
+            checkPackedScope(owner,session);
+            if(!Arrays.equals(nextLayout,control.read(root.resolve("layout.enc"))) ||
+                    !Arrays.equals(expectedHead,control.read(root.resolve("head.enc"))))throw new IOException("Layout CAS readback differs");
         }
 
         /** Validate descriptor/path identity for a sibling owner under this lease. */
@@ -661,6 +739,8 @@ public final class ExperimentalStorageCoordinator {
                     if (++count > ExperimentalPagedObjectInventory.MAX_OBJECTS + MAX_TEMPORARY_FILES + 2)
                         throw new IOException("Recovery directory limit");
                     String name = entry.getFileName().toString();
+                    if(name.equals("layout.enc") || name.matches("[0-9a-f]{32}\\.pack"))
+                        throw new IOException("Packed candidates require explicit reconciliation");
                     if (name.matches("[0-9a-f]{32}\\.(stage|pending)")) {
                         if(candidates.size() >= MAX_TEMPORARY_FILES)throw new IOException("Recovery temporary-file budget");
                         identity(entry, false);
@@ -679,7 +759,8 @@ public final class ExperimentalStorageCoordinator {
         @Override public synchronized void close() throws IOException {
             if (closed) return;
             // Retain process admission if identity/close fails. Restart required.
-            check();
+            checkIdentity();
+            if(packedBarrier!=null)throw new IOException("Packed-layout owner still active");
             if (readers != 0 || snapshots != 0 || activeWriter != null || preservationTarget != null) throw new IOException("Snapshot readers/target active");
             lock.release();
             channel.close();
