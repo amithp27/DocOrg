@@ -42,6 +42,10 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         var reader: InputStream? = null
         var preservation: ExperimentalPreservationBridgeOwner? = null
         var readBytes = 0L
+        // Bounded to this exact source opening. Exhaustion permanently closes
+        // migration admission for it; a new opening starts with a fresh budget.
+        val migrationAdmissionReceipts = linkedMapOf<String, Boolean>()
+        var migrationAdmissionClosed = false
     }
     private val current = AtomicReference<Session?>()
     private val migration = AtomicReference<ExperimentalMigrationPair<Session>?>()
@@ -54,10 +58,6 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         var uncertainAcquire = false
     }
     private var migrationAllocation: MigrationAllocation? = null
-    private val migrationAllocationNonces = linkedSetOf<String>()
-    // IO-ordered receipt only: false means the actual open was rejected before
-    // target resources were possible. It grants NO source/target authority.
-    private val migrationAdmissionReceipts = linkedMapOf<String, Pair<String, Boolean>>()
     private val allocationRejectionPending = AtomicBoolean(false)
     private val allocationCleanupPending = AtomicBoolean(false)
     private val pending = AtomicBoolean(false)
@@ -415,22 +415,38 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     }
     private fun recordMigrationAttempt(call: MethodCall): String {
         val sourceToken = token(call)
+        val source = current.get() ?: throw IOException("Source opening unavailable")
+        check(source.token == sourceToken)
         val nonce = call.argument<String>("attempt") ?: UUID.randomUUID().toString().replace("-", "")
         check(nonce.matches(Regex("[0-9a-f]{32}")) && nonce.any { it != '0' })
-        check(migrationAllocationNonces.size < 16 && migrationAllocationNonces.add(nonce))
-        migrationAdmissionReceipts[nonce] = Pair(sourceToken, false)
+        check(!source.migrationAdmissionClosed) { "Source migration admission closed" }
+        if(source.migrationAdmissionReceipts.size >= 16) {
+            // Publish the no-future-allocation proof BEFORE refusing this 17th
+            // request, including ordinary-busy rejection recording above.
+            source.migrationAdmissionClosed = true
+            throw IOException("Source migration receipt capacity exhausted")
+        }
+        check(!source.migrationAdmissionReceipts.containsKey(nonce))
+        source.migrationAdmissionReceipts[nonce] = false
         return nonce
     }
     private fun finishMigrationAllocation(call: MethodCall) {
         val nonce = call.argument<String>("attempt") ?: throw IOException("Allocation nonce required")
         check(nonce.matches(Regex("[0-9a-f]{32}")) && nonce.any { it != '0' })
-        val receipt = migrationAdmissionReceipts[nonce] ?: throw IOException("Unknown allocation attempt")
-        check(receipt.first == token(call))
-        // This callback runs behind actual open/rejection IO. No resources were
-        // admitted, so exact ACK must not close another allocation/source pin.
-        if(!receipt.second) return
-        val owned = migrationAllocation ?: throw IOException("Unknown allocation")
-        check(owned.nonce == nonce && token(call) == owned.source.token)
+        val suppliedSource = token(call)
+        val owned = migrationAllocation
+        if(owned == null || owned.nonce != nonce || owned.source.token != suppliedSource) {
+            val source = current.get() ?: throw IOException("Unknown source opening")
+            check(source.token == suppliedSource)
+            val receipt = source.migrationAdmissionReceipts[nonce]
+            check(receipt != true) { "Replaced resource allocation" }
+            if(receipt == false) return // Actual prior ordered no-resource refusal.
+            // At exhaustion ONLY, an unknown nonce is also provably resource-free:
+            // this source cannot ever admit that queued/future attempt. This ACK
+            // closes no handles and grants no root/source/target authority.
+            check(source.migrationAdmissionClosed) { "Unknown allocation attempt" }
+            return
+        }
         if(owned.finished) return // Exact joined receipt; never touches a new source.
         check(current.get() === owned.source)
         check(!owned.uncertainAcquire) { "Unjoined acquire failure" }
@@ -478,7 +494,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         check(migrationAllocation?.finished != false)
         val allocation = MigrationAllocation(source, nonce)
         migrationAllocation = allocation // BEFORE directory/acquire/publication IO.
-        migrationAdmissionReceipts[nonce] = Pair(source.token, true)
+        source.migrationAdmissionReceipts[nonce] = true
         Files.createDirectory(root) // Fresh-only, never overwrite/reuse even headless data.
         fixtures[id] = root
         preservationFixtures.add(source.fixture); preservationFixtures.add(id)

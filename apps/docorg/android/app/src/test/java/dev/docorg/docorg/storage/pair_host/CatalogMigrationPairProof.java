@@ -175,6 +175,36 @@ public final class CatalogMigrationPairProof {
             Map<String,Object> secondTarget=Map.of("token",second.get("token"),"pair",second.get("pair"));
             run(activity,"beginPreservation",secondTarget);
             run(activity,"beginPreservationWrite",new HashMap<>(secondTarget){{put("id",object);}});
+            // Exhaust this exact source opening while its real pair/writer is
+            // still live. Rejected attempts must not consume that resource owner.
+            Map<String,Boolean> receipts=(Map<String,Boolean>)field(current,"migrationAdmissionReceipts");
+            int nextNonce=1000;
+            while(receipts.size()<16) {
+                String rejectedNonce=String.format("%032x",nextNonce++);
+                refuse(()->run(activity,"openMigrationPair",Map.of("token",sourceToken,"attempt",rejectedNonce)));
+            }
+            check(receipts.size()==16&&!((Boolean)field(current,"migrationAdmissionClosed")));
+            String overflowNonce=String.format("%032x",2000),futureNonce=String.format("%032x",2001);
+            Map<String,Object> overflow=Map.of("token",sourceToken,"attempt",overflowNonce);
+            refuse(()->run(activity,"finishMigrationAllocation",overflow)); // Unknown before fence => refusal.
+            Object livePair=((AtomicReference<?>)field(activity,"migration")).get();
+            refuse(()->run(activity,"openMigrationPair",overflow)); // 17th establishes fence BEFORE refusal.
+            check((Boolean)field(current,"migrationAdmissionClosed"));
+            check(receipts.size()==16&&!receipts.containsKey(overflowNonce));
+            run(activity,"finishMigrationAllocation",overflow);run(activity,"finishMigrationAllocation",overflow);
+            check(((AtomicReference<?>)field(activity,"migration")).get()==livePair);
+            Object liveTarget=field(field(activity,"migrationAllocation"),"target");
+            check(field(liveTarget,"writer")!=null&&!((AtomicBoolean)field(current,"cancelled")).get());
+            Map<String,Object> futureRequest=Map.of("token",sourceToken,"attempt",futureNonce);
+            run(activity,"finishMigrationAllocation",futureRequest); // Closed-source proof, no future allocation possible.
+            refuse(()->run(activity,"openMigrationPair",futureRequest));
+            check(receipts.size()==16&&((AtomicReference<?>)field(activity,"migration")).get()==livePair);
+            refuse(()->run(activity,"finishMigrationAllocation",Map.of("token",String.format("%032x",9999),"attempt",futureNonce)));
+            refuse(()->run(activity,"finishMigrationAllocation",firstAllocation)); // Never substitute proof for a stale RESOURCE owner.
+            run(activity,"finishMigrationAllocation",Map.of("token",sourceToken,"attempt","00000000000000000000000000000073"));
+            check(((AtomicReference<?>)field(activity,"migration")).get()==null);
+            check(Arrays.equals((byte[])run(activity,"head",Map.of("token",sourceToken)),head));
+            refuse(()->run(activity,"openMigrationPair",futureRequest)); // Fence remains after original pair retirement.
             Field io=CatalogBridgeProbeActivity.class.getDeclaredField("io");io.setAccessible(true);io.set(activity,new Handler(Looper.getMainLooper()));
             Method revoke=CatalogBridgeProbeActivity.class.getDeclaredMethod("revokeSession");revoke.setAccessible(true);revoke.invoke(activity);
             refuse(()->run(activity,"head",Map.of("token",sourceToken,"pair",second.get("pair"))));
@@ -185,6 +215,24 @@ public final class CatalogMigrationPairProof {
             check(Files.exists(root.resolve("docsafe-catalog-proof-"+second.get("fixture")).resolve(object+".enc")));
             refuse(()->run(activity,"cleanup",Map.of("fixture",source.get("fixture"))));
             refuse(()->run(activity,"cleanup",Map.of("fixture",second.get("fixture"))));
+            // A genuinely new source opening receives a fresh bounded budget.
+            // Exercise the SAME helper used by main's busy-rejection path.
+            epoch.set(0);foreground.set(true);
+            Map<String,String> reopened=(Map<String,String>)run(activity,"reopen",Map.of("fixture",source.get("fixture")));
+            String freshToken=reopened.get("token");
+            Object freshSession=((AtomicReference<?>)field(activity,"current")).get();
+            Map<String,Boolean> freshReceipts=(Map<String,Boolean>)field(freshSession,"migrationAdmissionReceipts");
+            check(!freshToken.equals(sourceToken)&&freshReceipts.isEmpty()&&!((Boolean)field(freshSession,"migrationAdmissionClosed")));
+            Method admission=CatalogBridgeProbeActivity.class.getDeclaredMethod("recordMigrationAttempt",MethodCall.class);admission.setAccessible(true);
+            for(int n=3000;n<3016;n++)admission.invoke(activity,new MethodCall("openMigrationPair",Map.of("token",freshToken,"attempt",String.format("%032x",n))));
+            check(freshReceipts.size()==16&&!((Boolean)field(freshSession,"migrationAdmissionClosed")));
+            Map<String,Object> busyOverflow=Map.of("token",freshToken,"attempt",String.format("%032x",3016));
+            refuse(()->admission.invoke(activity,new MethodCall("openMigrationPair",busyOverflow)));
+            check((Boolean)field(freshSession,"migrationAdmissionClosed"));
+            run(activity,"finishMigrationAllocation",busyOverflow);
+            check(freshReceipts.size()==16&&Arrays.equals((byte[])run(activity,"head",Map.of("token",freshToken)),head));
+            run(activity,"close",Map.of("token",freshToken));
+
         } finally {
             Looper.MAIN.shutdownNow();
             try(java.util.stream.Stream<Path> paths=Files.walk(root)) {
