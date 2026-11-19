@@ -38,8 +38,9 @@ changes. Preserve new index Java/JNI/proof/builder files. Android worker service
 not manifest-wired or runtime admitted. The home More action changed to the existing
 DocSafeIconAction after its previous gate; needs targeted widget/analyzer rerun.
 
-Next: collect guarded JNI regression runner90578, compile Android worker against SDK36
-and add deterministic revocation-result tests; resolve findings before integrating
+JNI regression90578 and SDK36/ownership5786 are terminal PASS; both findings resolved
+and independent copied-source QA passed. Arm64 build21234 is terminal success, no
+runtime admission. Next: integrate
 native bridge, derived index key, source-bound async controller paging and Android lib.
 Commit independently validated slices separately from unadmitted service source.
 Then complete streaming mutation/history verification, native enrollment adoption,
@@ -63,7 +64,7 @@ SQL rows and selected View proofs cannot authorize publication/restore.
 ## Resources and specialists
 
 No emulator/phone/preview launched today. Last completed host jobs released guard;
-runner90578 was started for changed JNI tests, terminal result must be collected.
+runners90578/5786/21234 are terminal; shared heavy lease released.
 Scoped reviewers/QA have finite completed assignments; do not restart completed
 password-backup review or recurring audits. Inactive index-engine worktree is clean,
 unused and must not be mistaken for a live writer. Local commits are not off-device

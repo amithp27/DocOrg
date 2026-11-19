@@ -40,3 +40,23 @@ portable DTO/query codec and bounded asynchronous controller adapter. Keep cache
 outside the authoritative object store and backups. Never package the old proof entry
 point or expose native pointers to Java/client callers. No dependency, manifest or
 Keystore-policy change is included in this engine checkpoint.
+
+## JNI and worker seam
+
+Actual host JNI gate `index-jni-20261119T021250Z` passed key transfer/rejection wiping,
+Unicode/literal/relations, malformed framing and all text-role scalar UTF-8 rejection,
+encrypted reopen/admission and partial-build refusal. Artifacts hashed before execution.
+`index-service-20261119T021502Z` compiled actual worker against SDK36 and ran five host
+ownership/revocation cases. Result registration, deadline revocation and reply
+serialization share ownership; STOP acknowledgement is never a death receipt.
+Scoped reviewer resolved two P2 findings. Independent QA reran both gates on exact
+isolated source copies: `index-seam-independent-20261119-attempt2` under the existing
+QA worktree.19inputs matched,25service and8JNI artifacts stable before/after.
+Setup-only first attempt retained; all heavy children terminal. Host control stubs do
+not certify Binder, private-process death, root-generation admission or app integration.
+
+New source-built arm64 candidate `index-android-20261119T021923Z` compiles418 pinned
+LTC sources excluding RNG fallback, SQLCipher, owned sodium entropy, engine and JNI;
+exports ten JNI methods plus JNI_OnLoad,16KiB LOAD alignment checked. Runtime not
+admitted and no application packaging/configuration changed. The initializer sets up
+owned entropy before SQL calls; all plaintext document authority stays outside index.

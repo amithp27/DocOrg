@@ -1,0 +1,1 @@
+{ global: Java_dev_docorg_docorg_index_NativeIndex_*; local: *; };

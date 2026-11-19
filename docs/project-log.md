@@ -1881,3 +1881,10 @@ host output/revocation ownership cases PASS. Scoped reviewer confirms both P2s r
 register output before Future retains it; hold busy through delivery; serialize reply
 under revocation monitor; validate all text. Real Binder/process death/root admission
 and APK packaging NOT_RUN. Independent targeted QA is assigned; no managed writer.
+
+Independent JNI/service QA complete: exact isolated copies,19matchedinputs,
+25service/8JNI artifacts stable; SDK36+5hostownership and actualJNI PASS.
+Evidence `.local/worktrees/s24-workflow-qa-20261117/.local/verification/index-seam-independent-20261119-attempt2/report.md`.
+Fresh arm64 source build `index-android-20261119T021923Z` succeeded:418LTC, SQLCipher,
+owned sodium entropy,11exports,16KiB LOAD alignment. Separate build-only candidate;
+Android runtime/app integration NOT_RUN. Runners terminal, no emulator/phone touched.
