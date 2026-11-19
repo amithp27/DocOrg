@@ -25,9 +25,14 @@ internal class ExperimentalIndexBridge(
             .joinToString("") { "%02x".format(it.toInt() and 255) }
         private const val MAX_HANDLE_COUNTER = 9007199254740991L
         private var issuedCounter = 0L
-        private var latestIssued: String? = null
+        private class Claim(val token: String, val issuer: Any, val enrollment: String,
+            val store: ByteArray, val generation: Long)
+        private var latestClaim: Claim? = null
         private var lastConsumed: String? = null
+        private fun clearClaim() { latestClaim?.store?.fill(0); latestClaim = null }
     }
+    // Opaque identity only: the process claim never retains an Activity/bridge.
+    private val issuer = Any()
     private var owner: IndexWorkerOwner? = null
     private var handle: String? = null
     private var destroyed = false
@@ -70,12 +75,13 @@ internal class ExperimentalIndexBridge(
                 val selected = call.argument<ByteArray>("store")?.copyOf() ?: error("Missing store")
                 try {
                     require(selected.size == 16 && selected.any { it != 0.toByte() })
-                    authorize(locator, selected) // Current native root, no worker/file/key IO.
+                    val current = authorize(locator, selected) // No worker/file/key IO.
+                    check(issuedCounter < MAX_HANDLE_COUNTER) { "Index handles exhausted" }
+                    val issued = processPrefix + (++issuedCounter).toString(16).padStart(16, '0')
+                    clearClaim()
+                    latestClaim = Claim(issued, issuer, locator, selected.copyOf(), current)
+                    result.success(issued)
                 } finally { selected.fill(0) }
-                check(issuedCounter < MAX_HANDLE_COUNTER) { "Index handles exhausted" }
-                val issued = processPrefix + (++issuedCounter).toString(16).padStart(16, '0')
-                latestIssued = issued
-                result.success(issued)
             } catch(_: Exception) { failure(result) }
             return
         }
@@ -86,28 +92,34 @@ internal class ExperimentalIndexBridge(
                 check(!destroyed && owner == null && !closing)
                 val token = call.argument<String>("handle") ?: error("Missing index handle")
                 require(token.matches(Regex("[0-9a-f]{32}")) && !token.matches(Regex("0{32}")))
-                check(active.isEmpty() && token == latestIssued && token != lastConsumed)
-                lastConsumed = token // Every valid claim is one-use, including failed open attempts.
-                require(key != null && key.size == 32)
-                val locator = call.argument<String>("enrollment") ?: error("Missing enrollment")
-                require(locator.matches(Regex("[0-9a-f]{32}")))
-                val selected = call.argument<ByteArray>("store")?.copyOf() ?: error("Missing store")
-                require(selected.size == 16 && selected.any { it != 0.toByte() })
-                val current = authorize(locator, selected)
-                enrollment = locator; store = selected; generation = current
-                val scope = locator + selected.joinToString("") { "%02x".format(it.toInt() and 255) }
-                val created = IndexWorkerOwner(context, current + 1, scope, ::checkCurrent)
-                owner = created // Before bind or any asynchronous/key transfer.
-                handle = token; active[token] = this
-                created.open(locator, key) { error ->
-                    // A drained callback from a closed owner must never revoke
-                    // a replacement admitted by the external close consumer.
-                    if(owner !== created) { failure(result); return@open }
-                    if(error == null) {
-                        try { checkCurrent(); result.success(null) }
-                        catch(_: Exception) { revokeAll { cleanup -> failure(result, cleanup != null) } }
-                    } else revokeAll { cleanup -> failure(result, cleanup != null) }
-                }
+                val claim = latestClaim
+                check(active.isEmpty() && claim != null && token == claim.token && token != lastConsumed)
+                lastConsumed = token // One use, including malformed/foreign/stale attempts.
+                latestClaim = null
+                try {
+                    require(key != null && key.size == 32)
+                    check(claim.issuer === issuer) { "Foreign claim issuer" }
+                    val locator = call.argument<String>("enrollment") ?: error("Missing enrollment")
+                    require(locator == claim.enrollment)
+                    val selected = call.argument<ByteArray>("store")?.copyOf() ?: error("Missing store")
+                    require(selected.size == 16 && selected.contentEquals(claim.store))
+                    val current = authorize(locator, selected)
+                    check(current == claim.generation) { "Claim authorization generation changed" }
+                    enrollment = locator; store = selected; generation = current
+                    val scope = locator + selected.joinToString("") { "%02x".format(it.toInt() and 255) }
+                    val created = IndexWorkerOwner(context, current + 1, scope, ::checkCurrent)
+                    owner = created // Before bind or any asynchronous/key transfer.
+                    handle = token; active[token] = this
+                    created.open(locator, key) { error ->
+                        // A drained callback from a closed owner must never revoke
+                        // a replacement admitted by the external close consumer.
+                        if(owner !== created) { failure(result); return@open }
+                        if(error == null) {
+                            try { checkCurrent(); result.success(null) }
+                            catch(_: Exception) { revokeAll { cleanup -> failure(result, cleanup != null) } }
+                        } else revokeAll { cleanup -> failure(result, cleanup != null) }
+                    }
+                } finally { claim.store.fill(0) }
             } catch(_: Exception) { failure(result, owner != null) }
             finally { key?.fill(0) }
             return
@@ -136,6 +148,7 @@ internal class ExperimentalIndexBridge(
      * On timeout retain the owner and allow an explicit close retry. */
     fun revokeAll(complete: (Exception?) -> Unit) {
         check(Looper.myLooper() == Looper.getMainLooper())
+        if(latestClaim?.issuer === issuer) clearClaim()
         closing = true
         val previous = owner
         if(previous == null) { closing = false; complete(null); return }

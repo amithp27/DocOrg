@@ -292,11 +292,11 @@ private fun runBridgeCases() {
         val first = invoke(channel, "open", *arguments()); binding.connect(); pump { first.count == 1 }
         val old = fixtureHandles[channel]!!
         val closed = invoke(channel,"close"); pump { closed.count == 1 }
-        val newHandle = freshHandle(channel)
         // The fake worker stands for a newly started native process after exact death.
         val nextBinding = Binding()
-        val nextChannel = MethodChannel(); fixtureHandles[nextChannel] = newHandle
+        val nextChannel = MethodChannel()
         val replacement = ExperimentalIndexBridge(nextBinding, nextChannel, { _, _ -> 1 }, { _, _, _ -> true })
+        freshHandle(nextChannel)
         val next = invoke(nextChannel,"open",*arguments()); nextBinding.connect(); pump { next.count == 1 }; check(next.error == null)
         val stale = invoke(nextChannel,"command","handle" to old,"code" to IndexWire.QUERY)
         requireCase(stale.error != null, "stale handle cannot query replacement")
@@ -384,6 +384,35 @@ private fun runHandleCases() {
         bridge.destroy { check(it == null) }
         cases++
     }
+    run {
+        var liveGeneration = 7L
+        val binding = Binding(); val channel = MethodChannel()
+        val bridge = ExperimentalIndexBridge(binding, channel, { _, _ -> liveGeneration }, { _, _, g -> g == liveGeneration })
+        val issued = freshHandle(channel)
+        liveGeneration++ // authorize still succeeds; claim generation must fence it.
+        reject(channel, issued)
+        requireCase(binding.binds == 0, "pure generation change refuses before allocation")
+        val wrongStore = freshHandle(channel)
+        val storeKey = key()
+        val foreignStore = invoke(channel, "open", "handle" to wrongStore,
+            "key" to storeKey, "enrollment" to "1".repeat(32), "store" to ByteArray(16) { 3 })
+        requireCase(foreignStore.error != null && storeKey.all { it == 0.toByte() }, "claim store binding refuses/wipes")
+        val wrongEnrollment = freshHandle(channel)
+        val locatorKey = key()
+        val foreignLocator = invoke(channel, "open", "handle" to wrongEnrollment,
+            "key" to locatorKey, "enrollment" to "2".repeat(32), "store" to ByteArray(16) { 2 })
+        requireCase(foreignLocator.error != null && locatorKey.all { it == 0.toByte() }, "claim locator binding refuses/wipes")
+        val crossBridge = freshHandle(channel)
+        reject(firstChannel, crossBridge)
+        requireCase(binding.binds == 0 && firstBinding.registered == false, "claim cannot move between live bridge instances")
+        val ownUnused = freshHandle(channel)
+        bridge.revokeAll { check(it == null) }
+        reject(channel, ownUnused)
+        val replacementClaim = freshHandle(firstChannel)
+        bridge.destroy { check(it == null) }
+        openClose(firstChannel, firstBinding, replacementClaim)
+        cases++
+    }
     var last = fixtureHandles.values.maxBy { it.takeLast(16).toLong(16) }
     // More than 10,000 real claim/open/connect/OPEN-ACK/close/worker-death joins.
     // Calls go through compiled ExperimentalIndexBridge and IndexWorkerOwner.
@@ -408,6 +437,6 @@ private fun runHandleCases() {
     requireCase(exhausted.error != null && counter.getLong(null) == 9007199254740991L, "counter exhaustion fails closed without wrap")
     reject(firstChannel, maximum); cases++
     firstBridge.destroy { check(it == null) }; secondBridge.destroy { check(it == null) }
-    requireCase(cases == 7, "all handle boundary groups")
+    requireCase(cases == 8, "all handle boundary groups")
     println("PASS_INDEX_HANDLES cases=$cases cycles=10001 native_binder=NOT_RUN process_death=SIMULATED")
 }
