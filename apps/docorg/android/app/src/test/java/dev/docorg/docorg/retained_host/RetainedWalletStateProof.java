@@ -21,6 +21,54 @@ public final class RetainedWalletStateProof {
     }
     static byte[] head(){byte[] b=new byte[129];System.arraycopy(new byte[]{'D','S','W','H',2},0,b,0,5);System.arraycopy(id(3),0,b,5,16);return b;}
     static ExperimentalRetainedWalletStateReader reader(Path root)throws Exception{return new ExperimentalRetainedWalletStateReader(root,id(2),id(4),p->{});}
+    interface ExactClose {void close(java.nio.channels.FileChannel exact)throws IOException;}
+    static Object rawField(Object owner,String name)throws ReflectiveOperationException {
+        java.lang.reflect.Field field=owner.getClass().getDeclaredField(name);field.setAccessible(true);return field.get(owner);
+    }
+    static void rawHook(ExperimentalStorageCoordinator.Lease lease,Runnable afterFinalIo,ExactClose close)throws ReflectiveOperationException {
+        java.lang.reflect.Field field=lease.getClass().getDeclaredField("rawControlIo");field.setAccessible(true);
+        Object hook=java.lang.reflect.Proxy.newProxyInstance(lease.getClass().getClassLoader(),new Class<?>[]{field.getType()},(proxy,method,args)->{
+            if(method.getName().equals("finalMetadataIo")){afterFinalIo.run();return null;}
+            if(method.getName().equals("close")){close.close((java.nio.channels.FileChannel)args[0]);return null;}
+            throw new AssertionError("Unexpected raw-control test hook");
+        });field.set(lease,hook);
+    }
+    static void finalRawBoundaries(Path root)throws Exception {
+        Files.createDirectory(root);Files.write(root.resolve("head.enc"),head());
+        for(boolean atClose:new boolean[]{false,true})for(boolean cancel:new boolean[]{false,true}) {
+            try(var lease=ExperimentalStorageCoordinator.acquire(root,p->{})) {
+                java.util.concurrent.atomic.AtomicBoolean live=new java.util.concurrent.atomic.AtomicBoolean(true);
+                int[] closes={0};Runnable revoke=()->{if(cancel)lease.requestCancellation();else live.set(false);};
+                rawHook(lease,()->{if(!atClose)revoke.run();},exact->{exact.close();closes[0]++;if(atClose)revoke.run();});
+                refuses(()->lease.readUntrustedHeadControl(()->{if(!live.get())throw new IOException("late metadata owner revoked");}));
+                check(closes[0]==1&&rawField(lease,"rawControlInput")==null);
+            }
+        }
+        var lease=ExperimentalStorageCoordinator.acquire(root,p->{});
+        java.util.concurrent.atomic.AtomicBoolean fail=new java.util.concurrent.atomic.AtomicBoolean(true);
+        java.util.concurrent.atomic.AtomicReference<java.nio.channels.FileChannel> exact=new java.util.concurrent.atomic.AtomicReference<>();
+        try {
+            rawHook(lease,()->{},channel->{exact.compareAndSet(null,channel);check(exact.get()==channel);if(fail.get())throw new IOException("exact raw close failed");channel.close();});
+            refuses(()->lease.readUntrustedHeadControl(()->{}));
+            check(exact.get()!=null&&exact.get().isOpen()&&rawField(lease,"rawControlInput")==exact.get());
+            refuses(()->lease.readUntrustedHeadControl(()->{}));refuses(lease::close);
+            check(rawField(lease,"rawControlInput")==exact.get()&&exact.get().isOpen());
+            fail.set(false);lease.close();check(!exact.get().isOpen()&&rawField(lease,"rawControlInput")==null);
+        }finally{fail.set(false);lease.close();}
+        check(Arrays.equals(Files.readAllBytes(root.resolve("head.enc")),head()));
+    }
+    static void retainedV2FinalDelivery(Path root)throws Exception {
+        var r=reader(root);int[] closes={0};boolean[] installed={false};
+        try {
+            refuses(()->r.read(null,()->{
+                try {
+                    var lease=(ExperimentalStorageCoordinator.Lease)rawField(r,"storeLease");
+                    if(lease!=null&&!installed[0]){rawHook(lease,()->{},exact->{exact.close();closes[0]++;});installed[0]=true;}
+                    if(lease!=null&&closes[0]==2&&!((Boolean)rawField(lease,"rawControlReading")))throw new IOException("revoked after second raw read");
+                }catch(ReflectiveOperationException error){throw new IOException(error);}
+            }));check(closes[0]==2);
+        }finally{r.close();}
+    }
     static void rawControlCases(Path root)throws Exception {
         Files.createDirectory(root);Path path=root.resolve("head.enc");byte[] expected=head();
         Path opaqueSource=root.resolve(hex(8)+".enc");byte[] source={9,8,7};Files.write(opaqueSource,source);
@@ -133,6 +181,7 @@ public final class RetainedWalletStateProof {
             }
             try(var lease=ExperimentalStorageCoordinator.acquire(store,p->{})){refuses(lease::readHead);refuses(lease::checkOwnership);refuses(()->lease.readObject(hex(8)));}
             try(var busy=ExperimentalStorageCoordinator.acquire(store,p->{});var r=reader(root)){refuses(()->r.read(null,()->{}));}
+            retainedV2FinalDelivery(root);
             Files.write(enrollment.resolve("head.enc"),record());
             try(var r=reader(root)){refuses(()->r.read(null,()->{}));} // v1 keeps strict packed refusal.
             Files.write(enrollment.resolve("head.enc"),version2);
@@ -159,7 +208,7 @@ public final class RetainedWalletStateProof {
             }
             failed.close();
             try(var r=reader(root)){check(r.read(null,()->{}).record().length==223);}
-            rawControlCases(root.resolve("raw-control-cases"));
+            rawControlCases(root.resolve("raw-control-cases"));finalRawBoundaries(root.resolve("raw-final-boundaries"));
         } finally {
             try(var paths=Files.walk(root)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.delete(p);}
         }

@@ -185,6 +185,22 @@ public final class ExperimentalStorageCoordinator {
         private final DirectorySync sync;
         private boolean closed,rawControlReading;
         private FileChannel rawControlInput;
+        /** Private debug-host fault seam; never a scope/authentication substitute. */
+        private interface RawControlIo {
+            void finalMetadataIo() throws IOException;
+            void close(FileChannel exact) throws IOException;
+        }
+        private RawControlIo rawControlIo=new RawControlIo(){
+            public void finalMetadataIo()throws IOException{}
+            public void close(FileChannel exact)throws IOException{exact.close();}
+        };
+        private void closeRawControlInput()throws IOException {
+            if(rawControlInput!=null){
+                rawControlIo.close(rawControlInput);
+                if(rawControlInput.isOpen())throw new IOException("Raw control close did not join exact channel");
+                rawControlInput=null;
+            }
+        }
         private Object packedBarrier;
         private Object packedSession;
         private boolean packedMutating;
@@ -384,46 +400,48 @@ public final class ExperimentalStorageCoordinator {
             if(metadataOwner==null || rawControlReading || rawControlInput!=null || packedBarrier!=null || packedSession!=null ||
                     packedMutating || readers!=0 || snapshots!=0 || !packedPins.isEmpty() || activeWriter!=null || preservationTarget!=null)
                 throw new IOException("Metadata control owner/dependencies unavailable");
-            rawControlReading=true;Throwable failure=null;
+            rawControlReading=true;
             try {
-                checkSession(metadataOwner);checkIdentity();Path path=root.resolve("head.enc");
-                if(!Files.exists(path,LinkOption.NOFOLLOW_LINKS)) {
-                    checkSession(metadataOwner);checkIdentity();
-                    if(Files.exists(path,LinkOption.NOFOLLOW_LINKS))throw new IOException("Metadata head appeared");
-                    return null;
-                }
-                Object key=identity(path,false);
-                BasicFileAttributes before=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
-                long length=before.size();if(length<1 || length>MAX_HEAD_BYTES)throw new IOException("Metadata head bounds");
-                rawControlInput=FileChannel.open(path,StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS);
-                byte[] result=new byte[(int)length];ByteBuffer bytes=ByteBuffer.wrap(result);
-                if(rawControlInput.size()!=length)throw new IOException("Metadata head length changed");
-                while(bytes.hasRemaining()) {
-                    checkSession(metadataOwner);checkIdentity();
-                    if(rawControlInput.read(bytes)<=0)throw new IOException("Metadata head truncated/nonprogressing");
-                }
-                if(rawControlInput.read(ByteBuffer.allocate(1))!=-1)throw new IOException("Metadata head grew");
-                checkSession(metadataOwner);checkIdentity();
-                // Re-read the SAME descriptor to refuse in-place same-size changes
-                // during callbacks/IO, then check path identity and metadata again.
-                rawControlInput.position(0);ByteBuffer confirm=ByteBuffer.allocate((int)length);
-                while(confirm.hasRemaining())if(rawControlInput.read(confirm)<=0)throw new IOException("Metadata head changed during confirmation");
-                if(!Arrays.equals(result,confirm.array()) || rawControlInput.read(ByteBuffer.allocate(1))!=-1)throw new IOException("Metadata head bytes changed");
-                checkSession(metadataOwner);checkIdentity();
-                BasicFileAttributes after=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
-                if(!key.equals(identity(path,false)) || !key.equals(before.fileKey()) || after.size()!=length ||
-                        !before.lastModifiedTime().equals(after.lastModifiedTime()) || rawControlInput.size()!=length)
-                    throw new IOException("Metadata head identity/size changed");
-                return result;
-            }catch(IOException|RuntimeException|Error error){failure=error;throw error;}
-            finally {
+                Throwable failure=null;byte[] result=null;
                 try {
-                    if(rawControlInput!=null) {
-                        try{rawControlInput.close();rawControlInput=null;}
-                        catch(IOException|RuntimeException cleanup){if(failure!=null)failure.addSuppressed(cleanup);else throw cleanup;}
+                    checkSession(metadataOwner);checkIdentity();Path path=root.resolve("head.enc");
+                    if(!Files.exists(path,LinkOption.NOFOLLOW_LINKS)) {
+                        checkSession(metadataOwner);checkIdentity();
+                        if(Files.exists(path,LinkOption.NOFOLLOW_LINKS))throw new IOException("Metadata head appeared");
+                    }else {
+                        Object key=identity(path,false);
+                        BasicFileAttributes before=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+                        long length=before.size();if(length<1 || length>MAX_HEAD_BYTES)throw new IOException("Metadata head bounds");
+                        rawControlInput=FileChannel.open(path,StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS);
+                        result=new byte[(int)length];ByteBuffer bytes=ByteBuffer.wrap(result);
+                        if(rawControlInput.size()!=length)throw new IOException("Metadata head length changed");
+                        while(bytes.hasRemaining()) {
+                            checkSession(metadataOwner);checkIdentity();
+                            if(rawControlInput.read(bytes)<=0)throw new IOException("Metadata head truncated/nonprogressing");
+                        }
+                        if(rawControlInput.read(ByteBuffer.allocate(1))!=-1)throw new IOException("Metadata head grew");
+                        checkSession(metadataOwner);checkIdentity();
+                        // Confirm the same descriptor and final path/size metadata.
+                        rawControlInput.position(0);ByteBuffer confirm=ByteBuffer.allocate((int)length);
+                        while(confirm.hasRemaining())if(rawControlInput.read(confirm)<=0)throw new IOException("Metadata head changed during confirmation");
+                        if(!Arrays.equals(result,confirm.array()) || rawControlInput.read(ByteBuffer.allocate(1))!=-1)throw new IOException("Metadata head bytes changed");
+                        checkSession(metadataOwner);checkIdentity();
+                        BasicFileAttributes after=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+                        if(!key.equals(identity(path,false)) || !key.equals(before.fileKey()) || after.size()!=length ||
+                                !before.lastModifiedTime().equals(after.lastModifiedTime()) || rawControlInput.size()!=length)
+                            throw new IOException("Metadata head identity/size changed");
                     }
-                }finally{rawControlReading=false;}
-            }
+                    rawControlIo.finalMetadataIo();
+                }catch(IOException|RuntimeException|Error error){failure=error;throw error;}
+                finally {
+                    try{closeRawControlInput();}
+                    catch(IOException|RuntimeException cleanup){if(failure!=null)failure.addSuppressed(cleanup);else throw cleanup;}
+                }
+                // Successful delivery is AFTER actual descriptor cleanup and all
+                // native metadata IO. checkSession checks cancellation after its
+                // callback too; no bytes escape if final IO/close revoked ownership.
+                checkIdentity();checkSession(metadataOwner);return result;
+            }finally{rawControlReading=false;}
         }
 
         /**
@@ -836,7 +854,7 @@ public final class ExperimentalStorageCoordinator {
             // Retain process admission if identity/close fails. Restart required.
             checkIdentity();
             if(rawControlReading)throw new IOException("Metadata control read still active");
-            if(rawControlInput!=null){rawControlInput.close();rawControlInput=null;}
+            closeRawControlInput();
             if(packedBarrier!=null || packedSession!=null)throw new IOException("Packed-layout owner/session still active");
             if (readers != 0 || snapshots != 0 || activeWriter != null || preservationTarget != null) throw new IOException("Snapshot readers/target active");
             lock.release();

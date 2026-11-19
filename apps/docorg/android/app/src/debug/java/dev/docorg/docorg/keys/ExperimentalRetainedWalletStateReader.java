@@ -63,6 +63,7 @@ public final class ExperimentalRetainedWalletStateReader implements AutoCloseabl
             head=storeLease.readUntrustedHeadControl(active);
             registry.checkDirectory(enrollmentRoot);active.check();
             if(!Arrays.equals(head,storeLease.readUntrustedHeadControl(active)))throw new IOException("Retained metadata head changed before delivery");
+            registry.checkDirectory(enrollmentRoot);active.check();
         }else {
             storeLease.checkOwnership();active.check();head=storeLease.readHead();
             storeLease.checkOwnership();registry.checkDirectory(enrollmentRoot);active.check();
