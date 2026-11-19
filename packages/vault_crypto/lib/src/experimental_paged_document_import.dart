@@ -479,12 +479,24 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
       rethrow;
     }
     owner.check();
-    return ExperimentalImportedDocument._(
-      documentId,
-      name,
-      created,
-      plainBytes,
+    final result = ExperimentalImportedDocument._(
+      documentId, name, created, plainBytes,
     );
+    if (appendOwner != null && replacing == null) {
+      // Decode only the changed leaf after exact publication. Saved timestamps
+      // and file metadata may be canonicalized by the record codec; input
+      // objects must not stand in for the actual authenticated saved row.
+      final savedProjection = await appendOwner.withDocument(
+        documentId, (saved) async => ExperimentalImportProjectionRow._(saved),
+      );
+      owner.check();
+      result._pendingProjection = _ImportProjectionFacts(
+        store, _projectionOwnerTokens[appendOwner] ??= Object(),
+        vault, previous, appendOwner.head,
+        appendOwner.recordCount, savedProjection,
+      );
+    }
+    return result;
   } catch (error) {
     appendOwner?.close();
     failure = error;

@@ -11,6 +11,7 @@ import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
 
 import 'experimental_stream_decryption.dart';
+import 'experimental_document_import.dart';
 import 'experimental_recovery_registry.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_catalog.dart';
@@ -41,6 +42,12 @@ final class ExperimentalStoredDocument {
       personIds = Set.unmodifiable(doc.personIds),
       fileCount = doc.assets.length,
       _payloads = [for (final asset in doc.assets) asset.payloadId];
+  ExperimentalStoredDocument._import(ExperimentalImportProjectionRow row)
+    : _id = row.documentId, name = row.name, kind = row.kind,
+      customTypeName = row.customTypeName, createdAtUtc = row.createdAtUtc,
+      updatedAtUtc = row.updatedAtUtc, personIds = row.personIds,
+      _payloads = row.payloadIds, _fileMetadata = row.fileMetadata,
+      _storedSizes = row.storedSizes, fileCount = row.payloadIds.length;
   final Uint8List _id;
   final List<Uint8List> _payloads;
   final String name;
@@ -78,10 +85,13 @@ final class ExperimentalDocumentList {
     List<ExperimentalStoredDocument> docs,
     this.household,
     this.trips,
-    this.recovery,
-  ) : _head = Uint8List.fromList(head),
+    this.recovery, {
+    bool newestFirst = true,
+  }) : _newestFirst = newestFirst,
+       _head = Uint8List.fromList(head),
       documents = List.unmodifiable(docs);
   final Uint8List _head;
+  final bool _newestFirst;
   final List<ExperimentalStoredDocument> documents;
   final ExperimentalPrivateHousehold? household;
   final ExperimentalPrivateTrips? trips;
@@ -89,6 +99,41 @@ final class ExperimentalDocumentList {
 
   /// Bind a destructive action to the exact encrypted revision the UI reviewed.
   Uint8List get head => Uint8List.fromList(_head);
+}
+
+/// Apply one typed import receipt to a complete prior listing. Any divergence
+/// refuses projection; the caller must reconcile the already committed source.
+ExperimentalDocumentList applyExperimentalImportProjection({
+  required ExperimentalDocumentList previous,
+  required ExperimentalImportProjectionReceipt receipt,
+  required ExperimentalSyntheticCiphertextStore store,
+  required ExperimentalPagedAppendOwner owner,
+  required Uint8List vaultId,
+  required Uint8List committedHead,
+}) {
+  receipt.requireContext(store: store, owner: owner, vaultId: vaultId,
+      committedHead: committedHead);
+  final ids = <String>{};
+  if (_hex(previous.head) != _hex(receipt.beforeHead) ||
+      previous.documents.length + 1 != receipt.recordCount ||
+      previous.documents.any((doc) => !ids.add(_hex(doc.documentId))) ||
+      ids.contains(_hex(receipt.row.documentId)))
+    throw StateError('Import projection baseline diverged');
+  final added = ExperimentalStoredDocument._import(receipt.row);
+  int compare(ExperimentalStoredDocument a, ExperimentalStoredDocument b) {
+    final time = a.createdAtUtc.compareTo(b.createdAtUtc);
+    final order = time != 0 ? time : _hex(a.documentId).compareTo(_hex(b.documentId));
+    return previous._newestFirst ? -order : order;
+  }
+  final documents = previous.documents.toList();
+  var position = 0;
+  while (position < documents.length && compare(documents[position], added) < 0) {
+    position++;
+  }
+  documents.insert(position, added);
+  return ExperimentalDocumentList._(committedHead, documents,
+      previous.household, previous.trips, previous.recovery,
+      newestFirst: previous._newestFirst);
 }
 
 final class _Discard implements ExperimentalPlaintextQuarantine {
@@ -352,6 +397,7 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
         household,
         receipt.metadata.trips,
         receipt.metadata.recovery,
+        newestFirst: newestFirst,
       );
     }
     final snapshot = await session.readCurrent(
@@ -394,6 +440,7 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
       household,
       snapshot.trips,
       snapshot.recovery,
+      newestFirst: newestFirst,
     );
   } finally {
     session.close();

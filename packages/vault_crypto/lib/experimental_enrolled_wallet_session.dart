@@ -1040,6 +1040,33 @@ final class ExperimentalEnrolledWalletSession {
     ),
   );
 
+  /// Optional metadata-only projection under the same live append lease.
+  Future<ExperimentalDocumentList?> projectImportedDocument({
+    required ExperimentalDocumentList previous,
+    required ExperimentalImportedDocument imported,
+  }) => _run(() async {
+    final receipt = imported.projectionReceipt;
+    if (receipt == null) return null;
+    final owner = _appendOwner;
+    if (owner == null) throw StateError('Import projection owner unavailable');
+    final epoch = _sessionEpoch;
+    void check() {
+      _check();
+      if (epoch != _sessionEpoch || !identical(owner, _appendOwner))
+        throw StateError('Import projection session changed');
+      owner.checkCurrent();
+    }
+    check();
+    await owner.requireImportContext(store: _store, vaultId: _vault,
+        head: receipt.afterHead);
+    check();
+    final actual = await _store.readHead();
+    check();
+    if (actual == null) throw StateError('Import projection head unavailable');
+    return applyExperimentalImportProjection(previous: previous, receipt: receipt,
+        store: _store, owner: owner, vaultId: _vault, committedHead: actual);
+  });
+
   Future<ExperimentalImportedDocument> importDocument({
     required Stream<Uint8List> plaintext,
     required String sourceDisplayName,

@@ -30,11 +30,87 @@ final class ExperimentalImportedDocument {
     this.createdAtUtc,
     this.plaintextBytes,
   );
+  ExperimentalImportProjectionReceipt? _projection;
+  _ImportProjectionFacts? _pendingProjection;
+
+  /// Metadata projection only; never a publication or backup proof.
+  ExperimentalImportProjectionReceipt? get projectionReceipt => _projection;
   final Uint8List _id;
   final String name;
   final DateTime createdAtUtc;
   final int plaintextBytes;
   Uint8List get documentId => Uint8List.fromList(_id);
+}
+
+/// Bounded key-free metadata copied from the exact saved record.
+final class ExperimentalImportProjectionRow {
+  ExperimentalImportProjectionRow._(ExperimentalCatalogDocument doc)
+    : _id = doc.documentId,
+      name = doc.name,
+      kind = doc.kind,
+      customTypeName = doc.customTypeName,
+      createdAtUtc = doc.createdAtUtc,
+      updatedAtUtc = doc.updatedAtUtc,
+      personIds = Set.unmodifiable(doc.personIds),
+      _payloads = [for (final asset in doc.assets) asset.payloadId],
+      fileMetadata = List.unmodifiable([for (final asset in doc.assets) asset.fileMetadata]),
+      storedSizes = List.unmodifiable([for (final asset in doc.assets) asset.ciphertextBytes]);
+  final Uint8List _id;
+  final List<Uint8List> _payloads;
+  final String name;
+  final ExperimentalDocumentKind kind;
+  final String? customTypeName;
+  final DateTime createdAtUtc;
+  final DateTime? updatedAtUtc;
+  final Set<String> personIds;
+  final List<ExperimentalDocumentFileMetadata?> fileMetadata;
+  final List<int> storedSizes;
+  Uint8List get documentId => Uint8List.fromList(_id);
+  List<Uint8List> get payloadIds => [for (final id in _payloads) Uint8List.fromList(id)];
+}
+
+// Weak owner lookup: receipts retain an opaque token, never the key-owning
+// append owner. A later seed/lease cannot inherit this projection capability.
+final _projectionOwnerTokens = Expando<Object>('import projection owner');
+
+final class _ImportProjectionFacts {
+  _ImportProjectionFacts(this.store, this.ownerToken, Uint8List vault,
+      Uint8List before, Uint8List after, this.recordCount, this.row)
+    : vault = Uint8List.fromList(vault), before = Uint8List.fromList(before),
+      after = Uint8List.fromList(after);
+  final ExperimentalSyntheticCiphertextStore store;
+  final Object ownerToken;
+  final Uint8List vault, before, after;
+  final int recordCount;
+  final ExperimentalImportProjectionRow row;
+}
+
+/// Unforgeable evidence for one unchanged-metadata append import. Retains no
+/// content key, catalog record or root. Application requires the live owner.
+final class ExperimentalImportProjectionReceipt {
+  ExperimentalImportProjectionReceipt._(this._facts);
+  final _ImportProjectionFacts _facts;
+  Uint8List get beforeHead => Uint8List.fromList(_facts.before);
+  Uint8List get afterHead => Uint8List.fromList(_facts.after);
+  int get recordCount => _facts.recordCount;
+  ExperimentalImportProjectionRow get row => _facts.row;
+  void requireContext({required ExperimentalSyntheticCiphertextStore store,
+      required ExperimentalPagedAppendOwner owner, required Uint8List vaultId,
+      required Uint8List committedHead}) {
+    bool same(Uint8List a, Uint8List b) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (a[i] != b[i]) return false;
+      }
+      return true;
+    }
+    if (!identical(store, _facts.store) ||
+        !identical(_projectionOwnerTokens[owner], _facts.ownerToken) ||
+        !same(vaultId, _facts.vault) || !same(committedHead, _facts.after) ||
+        !same(owner.head, _facts.after) || owner.recordCount != recordCount)
+      throw StateError('Foreign import projection context');
+    owner.checkCurrent();
+  }
 }
 
 String _hex(Uint8List id) =>
@@ -195,6 +271,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
   final vault = Uint8List.fromList(vaultId);
   if (vault.length != 16 || vault.every((b) => b == 0) || rootKey.length != 32)
     throw ArgumentError('Vault context bounds');
+  ExperimentalImportedDocument? pagedResult;
   ExperimentalWalletCatalogSession? oldKeys, candidateKeys;
   SecureKey? content;
   var active = true, publicationAttempted = false;
@@ -291,6 +368,7 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
           checkCurrent: check,
         );
         publicationAttempted = true;
+        pagedResult = result;
         return result;
       } on ExperimentalPagedImportCleanupRequired catch (error) {
         if (error.publicationMayHaveOccurred) {
@@ -607,6 +685,11 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
             store.onRevoked = previousRevocation;
         }
       }
+    }
+    final pending = pagedResult?._pendingProjection;
+    if (pending != null) {
+      pagedResult!._projection = ExperimentalImportProjectionReceipt._(pending);
+      pagedResult._pendingProjection = null;
     }
   }
 }

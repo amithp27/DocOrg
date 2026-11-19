@@ -20,6 +20,8 @@ import 'package:vault_core/experimental_persistent_index.dart';
 import 'package:vault_core/vault_core.dart' show OperationEpoch;
 
 import 'experimental_enrolled_wallet_session.dart';
+import 'experimental_document_import.dart';
+import 'experimental_synthetic_store_probe.dart' show ExperimentalCommitOutcomeUnknown;
 import 'experimental_archive_acquisition.dart';
 import 'experimental_archive_export.dart';
 import 'experimental_recovery_candidate.dart';
@@ -186,23 +188,7 @@ final class ExperimentalWalletController {
         final id = doc.documentId
             .map((b) => b.toRadixString(16).padLeft(2, '0'))
             .join();
-        index.upsert(
-          ExperimentalMetadataRecord(
-            document: ExperimentalDocumentDraft(
-              id: id,
-              kind: doc.kind,
-              name: doc.name,
-              personIds: doc.personIds,
-            ),
-            createdAtUtc: doc.createdAtUtc,
-            typeLabel: doc.customTypeName ?? doc.kind.displayLabel,
-            typeSearchAliases: [
-              if (doc.customTypeName == null &&
-                  _typeSearchLabels[doc.kind] != null)
-                _typeSearchLabels[doc.kind]!,
-            ],
-          ),
-        );
+        _upsertDocument(index, doc);
         _indexedDocuments[id] = doc;
       }
       _metadataIndex = index;
@@ -212,6 +198,43 @@ final class ExperimentalWalletController {
       _indexedDocuments.clear();
       rethrow;
     }
+  }
+
+  void _upsertDocument(
+    ExperimentalMetadataIndex index,
+    ExperimentalStoredDocument doc,
+  ) {
+    final id = doc.documentId
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    index.upsert(
+      ExperimentalMetadataRecord(
+        document: ExperimentalDocumentDraft(
+          id: id,
+          kind: doc.kind,
+          name: doc.name,
+          personIds: doc.personIds,
+        ),
+        createdAtUtc: doc.createdAtUtc,
+        typeLabel: doc.customTypeName ?? doc.kind.displayLabel,
+        typeSearchAliases: [
+          if (doc.customTypeName == null && _typeSearchLabels[doc.kind] != null)
+            _typeSearchLabels[doc.kind]!,
+        ],
+      ),
+    );
+  }
+
+  void _indexImported(ExperimentalStoredDocument doc) {
+    final index = _metadataIndex;
+    if (index == null) throw StateError('Import metadata index unavailable');
+    _upsertDocument(index, doc);
+    final id = doc.documentId
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    _indexedDocuments[id] = doc;
+    // Persistent SQL projection still uses its existing authenticated rebuild.
+    _persistent?.sourceChanged();
   }
 
   void _filter() {
@@ -466,17 +489,30 @@ final class ExperimentalWalletController {
     _persistent?.sourceChanging();
     ExperimentalExportReceipt? archiveReceipt;
     ExperimentalOriginalCopyReceipt? originalReceipt;
+    ExperimentalImportedDocument? importedReceipt;
     try {
       _notify();
       _check(generation);
+      final previousListing = _listing;
       final result = await work(session);
+      if (result is ExperimentalImportedDocument) importedReceipt = result;
       if (result is ExperimentalExportReceipt) archiveReceipt = result;
       if (result is ExperimentalOriginalCopyReceipt) originalReceipt = result;
       _check(generation);
-      final listing = await session.documents();
+      final projected = result is ExperimentalImportedDocument && previousListing != null
+          ? await session.projectImportedDocument(previous: previousListing, imported: result)
+          : null;
+      _check(generation);
+      final listing = projected ?? await session.documents();
       _check(generation);
       _listing = listing;
-      _indexListing();
+      if (projected != null && result is ExperimentalImportedDocument) {
+        final id = result.documentId;
+        _indexImported(listing.documents.singleWhere((doc) =>
+            base64Encode(doc.documentId) == base64Encode(id)));
+      } else {
+        _indexListing();
+      }
       _filter();
       _phase = ExperimentalWalletPhase.ready;
       _notify();
@@ -512,6 +548,9 @@ final class ExperimentalWalletController {
           ),
           trace,
         );
+      }
+      if (importedReceipt != null && error is! ExperimentalCommitOutcomeUnknown) {
+        Error.throwWithStackTrace(ExperimentalCommitOutcomeUnknown(error), trace);
       }
       rethrow; // No automatic publication retry or assumed rollback.
     } finally {
@@ -683,7 +722,7 @@ final class ExperimentalWalletController {
     final people = Set<String>.of(personIds),
         known = Set<String>.of(knownPeople);
     return _operation((session) async {
-      await session.importDocument(
+      return session.importDocument(
         plaintext: plaintext,
         sourceDisplayName: sourceDisplayName,
         friendlyName: friendlyName,
@@ -695,7 +734,7 @@ final class ExperimentalWalletController {
         knownPeople: known,
         reviewedHead: head,
       );
-    }, cancelInput: cancelSource);
+    }, cancelInput: cancelSource).then<void>((_) {});
   }
 
   Future<void> replaceDocumentAsset({
