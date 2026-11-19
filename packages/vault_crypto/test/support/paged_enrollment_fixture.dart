@@ -1,0 +1,40 @@
+// Generated source fixture only: bypasses production migration/adoption gates.
+import 'package:sodium/sodium_sumo.dart';
+import 'package:vault_core/experimental_private_household.dart';
+import 'package:vault_crypto/experimental_wallet_catalog.dart';
+
+import 'enrollment_memory_port.dart';
+import 'paged_snapshot_fixture.dart';
+
+Future<void> seedPagedEnrollment(MemoryPort memory, int count) async {
+  final sodium = await SodiumSumoInit.init(),
+      fixture = PagedFixture(sodium),
+      root = sodium.secureCopy(memory.root!),
+      writer = ExperimentalPagedWalletSession.open(
+        sodium: sodium,
+        rootKey: root,
+        vaultId: pagedId(1),
+      ),
+      store = await memory.openStore(create: false);
+  try {
+    final docs = await fixture.documents(count),
+        candidate = writer.buildSnapshot(
+          documents: docs,
+          createdAtUtc: DateTime.utc(2026),
+          nextObjectId: fixture.nextId,
+          household: ExperimentalPrivateHousehold(
+            profile: ExperimentalPrivateProfile(
+              officialName: 'Generated Owner',
+            ),
+          ),
+        );
+    await fixture.installPayloads(store);
+    await fixture.install(store, candidate);
+    await store.commitHead(await store.readHead(), candidate.head);
+  } finally {
+    writer.close();
+    root.dispose();
+    fixture.close();
+    await store.close();
+  }
+}

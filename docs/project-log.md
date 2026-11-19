@@ -1812,3 +1812,32 @@ Evidence: `.local/worktrees/s24-workflow-qa-20261117/.local/verification/paged-d
 QA session6002 terminal exit0; all heavy runners terminated and shared lock released.
 Learning candidate: new browser crypto tests must reuse the established local sodium
 HTML bootstrap before execution. No shared skill/policy changes or recurring review.
+
+
+### 19 November — streamed projection and actual home paging
+
+Explicit user authorization: complete storage/search, recovery and full acceptance
+while away5–6hours. Usage tracking remains off. No completion guarantee substituted
+for evidence. Root continues primary implementation; managed dispatch prepare refused
+installed STOPPED permission. No EXECUTION/policy change, writer launch or bypass.
+Unstarted index-engine-v1 contract/worktree preserved; root writes new C engine in
+primary, not that inactive branch. Read-only native map/review/QA jobs are finite.
+
+Changed paged metadata listing to stream a single record-page lease into key-free
+DTO batches; validate complete identity/reference graph and exact head before issuing
+projection receipt. No original payload reads. Resource count is bounded. Read gate
+`wallet-projection-20261119T005156Z`: analyzer/31VM/31ChromePASS; includes4,097 generated
+files' metadata with disposed input keys, cancellation, incomplete sink and budgets.
+
+Controller no longer drains all cursors synchronously. First50 results, bounded
+continuations yield; duplicate requests coalesce; query/sort/index/lock revoke stale
+append. Home near-end scroll and localized More control request subsequent pages.
+Guard initially deferred competing job; later admitted normal pressure/no heavy tools.
+First app analyzer stopped on17style infos (2new +15previous native-pair style);
+automated fixes limited to those two diagnostic codes. No runtime semantic native change.
+`wallet-paging-20261119T010014Z`: app/core analyzerPASS,32VM/3Chrome/15widgetsPASS.
+Scoped source review no confirmed P1/P2. Independent QA3VM +1real-widget-scrollPASS,
+368inputs stable, no skips. QA reporting parser corrected hidden loading events from
+existing logs, no rerun. Evidence `.local/worktrees/s24-workflow-qa-20261117/.local/verification/wallet-paging-independent-20261119/`.
+Native persistent index, lazy selected-asset access, native migration/adoption,
+compaction and full stress/recovery matrix remain pending; app guards unchanged.

@@ -1294,6 +1294,18 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
     }
   }
 
+  void _loadNextSearchPage() {
+    if (!mounted ||
+        wallet.phase != ExperimentalWalletPhase.ready ||
+        _searchScope == 'trips' ||
+        _searchScope == 'user' ||
+        !wallet.hasMoreDocuments ||
+        wallet.loadingMoreDocuments) {
+      return;
+    }
+    unawaited(_safely(wallet.loadMoreDocuments));
+  }
+
   List<Widget> _results(List<ExperimentalPrivateTrip> trips, bool ready) {
     final rows = <({DateTime date, String id, Widget child})>[];
     if (_searchScope == 'user') {
@@ -1416,6 +1428,17 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
       final order = time != 0 ? time : a.id.compareTo(b.id);
       return wallet.newestFirst ? -order : order;
     });
+    if (rows.isEmpty && wallet.hasMoreDocuments && _searchScope != 'trips') {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _loadNextSearchPage(),
+      );
+      return const [
+        Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
+    }
     if (rows.isEmpty) {
       return [
         Padding(
@@ -1532,226 +1555,260 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 112),
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          container: true,
-                          excludeSemantics: true,
-                          button: true,
-                          label: 'DocSafe, refresh wallet',
-                          onTap: ready && !_refreshingHome
-                              ? _refreshHome
-                              : null,
-                          child: Tooltip(
-                            message: 'Refresh wallet',
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: ready && !_refreshingHome
-                                    ? _refreshHome
-                                    : null,
-                                borderRadius: BorderRadius.circular(14),
-                                child: Row(
-                                  children: [
-                                    const DocSafeMark(),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: LayoutBuilder(
-                                        builder: (context, constraints) =>
-                                            constraints.maxWidth < 70
-                                            ? const SizedBox.shrink()
-                                            : const FittedBox(
-                                                fit: BoxFit.scaleDown,
-                                                alignment: Alignment.centerLeft,
-                                                child: Text(
-                                                  'DocSafe',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 22,
-                                                    fontWeight: FontWeight.w800,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (notification.depth == 0 &&
+                      notification.metrics.extentAfter < 320) {
+                    _loadNextSearchPage();
+                  }
+                  return false;
+                },
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 112),
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            container: true,
+                            excludeSemantics: true,
+                            button: true,
+                            label: 'DocSafe, refresh wallet',
+                            onTap: ready && !_refreshingHome
+                                ? _refreshHome
+                                : null,
+                            child: Tooltip(
+                              message: 'Refresh wallet',
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: ready && !_refreshingHome
+                                      ? _refreshHome
+                                      : null,
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Row(
+                                    children: [
+                                      const DocSafeMark(),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: LayoutBuilder(
+                                          builder: (context, constraints) =>
+                                              constraints.maxWidth < 70
+                                              ? const SizedBox.shrink()
+                                              : const FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  alignment:
+                                                      Alignment.centerLeft,
+                                                  child: Text(
+                                                    'DocSafe',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 22,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      DocSafeIconAction(
-                        key: const ValueKey('reminderCenter'),
-                        icon: Icons.notifications_none_rounded,
-                        label: 'Reminders',
-                        tooltip: 'Reminders',
-                        onPressed: ready
-                            ? () => Navigator.push<void>(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => DocSafeReminderCenterPage(
-                                    wallet: wallet,
-                                    revision: _revision,
-                                    onOpenDocument: _open,
-                                    onOpenTrip: (trip) => _trip(trip),
+                        DocSafeIconAction(
+                          key: const ValueKey('reminderCenter'),
+                          icon: Icons.notifications_none_rounded,
+                          label: 'Reminders',
+                          tooltip: 'Reminders',
+                          onPressed: ready
+                              ? () => Navigator.push<void>(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => DocSafeReminderCenterPage(
+                                      wallet: wallet,
+                                      revision: _revision,
+                                      onOpenDocument: _open,
+                                      onOpenTrip: (trip) => _trip(trip),
+                                    ),
                                   ),
-                                ),
-                              )
-                            : null,
-                      ),
-                      DocSafeIconAction(
-                        icon: Icons.person_outline_rounded,
-                        label: 'User',
-                        tooltip: 'User',
-                        onPressed: () => Navigator.push<void>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ExperimentalEnrolledAccountPage(
-                              workflowLocking: widget.workflowLocking,
-                              wallet: wallet,
-                              revision: _revision,
-                              uploadPhoto: widget.sourceIntakeAvailable
-                                  ? _photo
-                                  : null,
-                              pickPortrait: widget.sourceIntakeAvailable
-                                  ? _pickPortrait
-                                  : null,
-                              storePortrait: widget.sourceIntakeAvailable
-                                  ? _storePortrait
-                                  : null,
-                              recoveryServices: widget.recoveryServices,
-                              authenticationOwnsFocus:
-                                  widget.authenticationOwnsFocus,
+                                )
+                              : null,
+                        ),
+                        DocSafeIconAction(
+                          icon: Icons.person_outline_rounded,
+                          label: 'User',
+                          tooltip: 'User',
+                          onPressed: () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ExperimentalEnrolledAccountPage(
+                                workflowLocking: widget.workflowLocking,
+                                wallet: wallet,
+                                revision: _revision,
+                                uploadPhoto: widget.sourceIntakeAvailable
+                                    ? _photo
+                                    : null,
+                                pickPortrait: widget.sourceIntakeAvailable
+                                    ? _pickPortrait
+                                    : null,
+                                storePortrait: widget.sourceIntakeAvailable
+                                    ? _storePortrait
+                                    : null,
+                                recoveryServices: widget.recoveryServices,
+                                authenticationOwnsFocus:
+                                    widget.authenticationOwnsFocus,
+                              ),
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (widget.showDevelopmentNotice ||
+                        widget.developerInputPilot)
+                      DocSafeText(
+                        widget.developerInputPilot
+                            ? 'Developer test · fictional files only'
+                            : 'Development · Generated documents only',
+                        style: const TextStyle(fontSize: 11, color: muted),
                       ),
+                    const SizedBox(height: 16),
+                    if (hasMetadata) ...[
+                      _WalletSearchTools(
+                        wallet: wallet,
+                        controller: _search,
+                        scope: _searchScope,
+                        onScopeChanged: (value) =>
+                            setState(() => _searchScope = value),
+                      ),
+                      const SizedBox(height: 20),
+                      if (wallet.phase == ExperimentalWalletPhase.working)
+                        const LinearProgressIndicator(),
+                      ..._results(trips, ready),
+                      if (wallet.hasMoreDocuments &&
+                          _searchScope != 'trips' &&
+                          _searchScope != 'user')
+                        Center(
+                          child: wallet.loadingMoreDocuments
+                              ? const Padding(
+                                  padding: EdgeInsets.all(16),
+                                  child: SizedBox.square(
+                                    dimension: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                )
+                              : TextButton.icon(
+                                  onPressed: ready ? _loadNextSearchPage : null,
+                                  icon: const Icon(Icons.expand_more_rounded),
+                                  label: Text(
+                                    MaterialLocalizations.of(context)
+                                        .moreButtonTooltip,
+                                  ),
+                                ),
+                        ),
+                    ] else ...[
+                      const SizedBox(height: 64),
+                      const DocSafeText(
+                        'Your wallet is locked',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      if (wallet.phase == ExperimentalWalletPhase.unlocking ||
+                          wallet.phase == ExperimentalWalletPhase.locking)
+                        const Center(child: CircularProgressIndicator()),
+                      if (wallet.phase == ExperimentalWalletPhase.blocked)
+                        Center(
+                          child: DocSafeIconAction(
+                            icon: Icons.refresh_rounded,
+                            label: 'Retry',
+                            tooltip: 'Retry wallet release',
+                            onPressed: () => _safely(wallet.lock),
+                          ),
+                        ),
                     ],
-                  ),
-                  const SizedBox(height: 16),
-                  if (widget.showDevelopmentNotice ||
-                      widget.developerInputPilot)
-                    DocSafeText(
-                      widget.developerInputPilot
-                          ? 'Developer test · fictional files only'
-                          : 'Development · Generated documents only',
-                      style: const TextStyle(fontSize: 11, color: muted),
-                    ),
-                  const SizedBox(height: 16),
-                  if (hasMetadata) ...[
-                    _WalletSearchTools(
-                      wallet: wallet,
-                      controller: _search,
-                      scope: _searchScope,
-                      onScopeChanged: (value) =>
-                          setState(() => _searchScope = value),
-                    ),
-                    const SizedBox(height: 20),
-                    if (wallet.phase == ExperimentalWalletPhase.working)
-                      const LinearProgressIndicator(),
-                    ..._results(trips, ready),
-                  ] else ...[
-                    const SizedBox(height: 64),
-                    const DocSafeText(
-                      'Your wallet is locked',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
+                    if (_downloadGuidance != null ||
+                        _OriginalDownloadSlot.owner?.phase ==
+                            ExperimentalUserOriginalPhase.cleanupRequired)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 24),
+                        child: Column(
+                          children: [
+                            DocSafeText(
+                              _downloadGuidance ??
+                                  'Finish closing the previous Download.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: muted),
+                            ),
+                            if (_OriginalDownloadSlot.owner?.isBusy == true)
+                              DocSafeIconAction(
+                                icon: Icons.refresh_rounded,
+                                label: 'Retry',
+                                tooltip: 'Finish closing Download',
+                                onPressed: _cancelDownload,
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    if (wallet.phase == ExperimentalWalletPhase.unlocking ||
-                        wallet.phase == ExperimentalWalletPhase.locking)
-                      const Center(child: CircularProgressIndicator()),
-                    if (wallet.phase == ExperimentalWalletPhase.blocked)
-                      Center(
-                        child: DocSafeIconAction(
-                          icon: Icons.refresh_rounded,
-                          label: 'Retry',
-                          tooltip: 'Retry wallet release',
-                          onPressed: () => _safely(wallet.lock),
+                    if (_inputProblem)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 24),
+                        child: Column(
+                          children: [
+                            DocSafeText(
+                              _inputGuidance ?? 'Could not finish document input. Reopen the wallet to check saved documents.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: muted),
+                            ),
+                            if (_intake?.isBusy == true)
+                              DocSafeIconAction(
+                                icon: Icons.refresh_rounded,
+                                label: 'Retry',
+                                tooltip: 'Finish closing document input',
+                                onPressed: () async {
+                                  try {
+                                    await _intake!.cancel();
+                                    if (mounted) {
+                                      setState(() => _inputProblem = false);
+                                    }
+                                  } catch (_) {
+                                    /* Retain retry. */
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                    if (wallet.problem != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 24),
+                        child: DocSafeText(
+                          wallet.problem ==
+                                  ExperimentalWalletProblem.cleanupFailed
+                              ? 'Wallet locked. Finish releasing the previous session before trying again.'
+                              : wallet.problem ==
+                                    ExperimentalWalletProblem.historyCapacity
+                              ? 'This wallet needs a storage update. Your existing files have been kept.'
+                              : wallet.problem ==
+                                    ExperimentalWalletProblem.unsupportedFormat
+                              ? 'This wallet needs a compatible version of DocSafe. Your files have been kept.'
+                              : 'Could not finish. Unlock again to check your saved wallet.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: muted),
                         ),
                       ),
                   ],
-                  if (_downloadGuidance != null ||
-                      _OriginalDownloadSlot.owner?.phase ==
-                          ExperimentalUserOriginalPhase.cleanupRequired)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Column(
-                        children: [
-                          DocSafeText(
-                            _downloadGuidance ??
-                                'Finish closing the previous Download.',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: muted),
-                          ),
-                          if (_OriginalDownloadSlot.owner?.isBusy == true)
-                            DocSafeIconAction(
-                              icon: Icons.refresh_rounded,
-                              label: 'Retry',
-                              tooltip: 'Finish closing Download',
-                              onPressed: _cancelDownload,
-                            ),
-                        ],
-                      ),
-                    ),
-                  if (_inputProblem)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Column(
-                        children: [
-                          DocSafeText(
-                            _inputGuidance ?? 'Could not finish document input. Reopen the wallet to check saved documents.',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: muted),
-                          ),
-                          if (_intake?.isBusy == true)
-                            DocSafeIconAction(
-                              icon: Icons.refresh_rounded,
-                              label: 'Retry',
-                              tooltip: 'Finish closing document input',
-                              onPressed: () async {
-                                try {
-                                  await _intake!.cancel();
-                                  if (mounted) {
-                                    setState(() => _inputProblem = false);
-                                  }
-                                } catch (_) {
-                                  /* Retain retry. */
-                                }
-                              },
-                            ),
-                        ],
-                      ),
-                    ),
-                  if (wallet.problem != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: DocSafeText(
-                        wallet.problem ==
-                                ExperimentalWalletProblem.cleanupFailed
-                            ? 'Wallet locked. Finish releasing the previous session before trying again.'
-                            : wallet.problem ==
-                                  ExperimentalWalletProblem.historyCapacity
-                            ? 'This wallet needs a storage update. Your existing files have been kept.'
-                            : wallet.problem ==
-                                  ExperimentalWalletProblem.unsupportedFormat
-                            ? 'This wallet needs a compatible version of DocSafe. Your files have been kept.'
-                            : 'Could not finish. Unlock again to check your saved wallet.',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: muted),
-                      ),
-                    ),
-                ],
+                ),
               ),
             ),
           ),

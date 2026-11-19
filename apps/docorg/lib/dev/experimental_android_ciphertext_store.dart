@@ -47,7 +47,7 @@ final class ExperimentalAndroidCiphertextStore
     final expected = storeId == null ? null : _id(storeId);
     _pairOpening = true; // Keep uncertainty owned until source close/cancel.
     final reply = await _call<Map<dynamic, dynamic>>('openMigrationPair', {
-      if (enrollment != null) 'enrollment': enrollment,
+      'enrollment': ?enrollment,
       if (storeId != null) 'store': Uint8List.fromList(storeId),
     });
     final fixture = reply?['fixture'],
@@ -585,8 +585,9 @@ final class ExperimentalAndroidPreservationSource
   final ExperimentalAndroidCiphertextStore _store;
   void _check() {
     _store._check();
-    if (!identical(_store._source, this) || _store._pairOpening)
+    if (!identical(_store._source, this) || _store._pairOpening) {
       throw StateError('Source pin closed or pair opening');
+    }
   }
 
   @override
@@ -630,8 +631,9 @@ final class _AndroidPreservationTarget
   final ExperimentalAndroidCiphertextStore _store;
   void _check() {
     _store._check();
-    if (!identical(_store._target, this))
+    if (!identical(_store._target, this)) {
       throw StateError('Target phase closed');
+    }
   }
 
   @override
@@ -676,8 +678,9 @@ final class _CiphertextDispatcher {
         channel.name,
       ), () => _CiphertextDispatcher(channel));
   void register(ExperimentalAndroidCiphertextStore owner) {
-    if (_owners.containsKey(owner._token))
+    if (_owners.containsKey(owner._token)) {
       throw StateError('Duplicate native session token');
+    }
     if (_owners.isEmpty) {
       channel.setMethodCallHandler((call) async {
         if (call.method == 'revoked' && call.arguments is String) {

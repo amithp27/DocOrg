@@ -17,6 +17,8 @@ import 'experimental_wallet_catalog.dart';
 import 'experimental_history_budget.dart';
 import 'experimental_storage_compatibility.dart';
 
+part 'src/experimental_wallet_projection.dart';
+
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
@@ -294,6 +296,61 @@ Future<ExperimentalDocumentList> readExperimentalWalletDocuments({
   final session = _Session(store, registerKeyRevocation);
   try {
     session.begin();
+    final observed = await store.readHead();
+    session.check();
+    if (observed != null && observed.length == 129 && observed[4] == 2) {
+      final projected = <ExperimentalStoredDocument>[];
+      final receipt = await _projectPagedWallet(
+        sodium: sodium,
+        rootKey: rootKey,
+        vaultId: vaultId,
+        head: Uint8List.fromList(observed),
+        session: session,
+        recordLimit: 100000,
+        consumeBatch: (batch) async => projected.addAll(batch),
+      );
+      final household = receipt.metadata.household;
+      if (household != null) {
+        labels
+          ..clear()
+          ..addAll(household.people);
+        if (personId != null && !labels.containsKey(personId))
+          throw StateError('Unknown family member');
+      }
+      final selected =
+          projected
+              .where(
+                (doc) =>
+                    (personId == null || doc.personIds.contains(personId)) &&
+                    (doc.name.toLowerCase().contains(normalized) ||
+                        (doc.customTypeName?.toLowerCase().contains(
+                              normalized,
+                            ) ??
+                            false) ||
+                        doc.personIds.any(
+                          (id) => (labels[id] ?? '').toLowerCase().contains(
+                            normalized,
+                          ),
+                        )),
+              )
+              .toList()
+            ..sort((a, b) {
+              final time = a.createdAtUtc.compareTo(b.createdAtUtc);
+              final order = time != 0
+                  ? time
+                  : _hex(a._id).compareTo(_hex(b._id));
+              return newestFirst ? -order : order;
+            });
+      session.check();
+      await session.requireHead(receipt.head);
+      return ExperimentalDocumentList._(
+        receipt.head,
+        selected,
+        household,
+        receipt.metadata.trips,
+        receipt.metadata.recovery,
+      );
+    }
     final snapshot = await session.readCurrent(
       sodium: sodium,
       rootKey: rootKey,

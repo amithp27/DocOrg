@@ -4,6 +4,20 @@ part of '../experimental_wallet_catalog.dart';
 /// This does NOT establish global record/payload uniqueness, metadata links,
 /// retained-history completeness or permission to publish/backup a snapshot.
 /// Use complete snapshot verification for those operations.
+final class ExperimentalPagedReadMetadata {
+  ExperimentalPagedReadMetadata._(
+    this.household,
+    this.trips,
+    this.recovery,
+    this._identities,
+  );
+  final ExperimentalPrivateHousehold? household;
+  final ExperimentalPrivateTrips? trips;
+  final ExperimentalRecoveryRegistry? recovery;
+  final Set<String> _identities;
+  Set<String> get reservedIdentities => Set.unmodifiable(_identities);
+}
+
 final class ExperimentalPagedReadDirectory {
   ExperimentalPagedReadDirectory._(
     this._session,
@@ -55,6 +69,58 @@ final class ExperimentalPagedReadDirectory {
         !_session._sodium.memcmp(actual, _head)) {
       throw StateError('Read directory head changed');
     }
+  }
+
+  /// Key-free metadata only; no record/global-reference completeness proof.
+  Future<ExperimentalPagedReadMetadata> readMetadata() async {
+    _check();
+    await _requireHead();
+    ExperimentalPrivateHousehold? household;
+    ExperimentalPrivateTrips? trips;
+    ExperimentalRecoveryRegistry? recovery;
+    final identities = {..._reserved};
+    for (final ref in _root.references.where((r) => r.kind.wire >= 4)) {
+      final bytes = await _session._readPage(
+        ref.objectId,
+        ref.ciphertextBytes,
+        _source.readObject,
+      );
+      _check();
+      switch (ref.kind) {
+        case ExperimentalPagedObjectKind.household:
+          household = _session.openHousehold(ref, bytes);
+        case ExperimentalPagedObjectKind.trips:
+          trips = _session.openTrips(ref, bytes);
+        case ExperimentalPagedObjectKind.recovery:
+          recovery = _session.openRecovery(ref, bytes);
+        default:
+          throw const FormatException('Unexpected directory metadata');
+      }
+    }
+    if (recovery != null &&
+        !_session._sodium.memcmp(recovery.vaultId, _session._vault)) {
+      throw const FormatException('Foreign directory recovery');
+    }
+    for (final entry
+        in recovery?.entries ?? <ExperimentalRecoveryRegistration>[]) {
+      if (!identities.add(_hex(entry.envelopeId)))
+        throw const FormatException('Recovery identity collision');
+      final bytes = await _session._readPage(
+        entry.envelopeId,
+        entry.recoveryEnvelope.length,
+        _source.readObject,
+      );
+      _check();
+      if (!_session._sodium.memcmp(bytes, entry.recoveryEnvelope))
+        throw const FormatException('Recovery envelope differs');
+    }
+    await _requireHead();
+    return ExperimentalPagedReadMetadata._(
+      household,
+      trips,
+      recovery,
+      Set.unmodifiable(identities),
+    );
   }
 
   /// Borrow only until callback completion. Returned DTOs must contain no keys

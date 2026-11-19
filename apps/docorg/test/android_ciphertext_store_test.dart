@@ -24,15 +24,18 @@ void main() {
       final head = Uint8List(129)..[0] = 7;
       messenger.setMockMethodCallHandler(_channel, (call) async {
         calls.add(call.method);
-        if (call.method == 'create')
+        if (call.method == 'create') {
           return {'fixture': _fixture, 'token': _token};
+        }
         expect((call.arguments as Map)['token'], _token);
-        if (call.method == 'pinPreservationSource')
+        if (call.method == 'pinPreservationSource') {
           expect((call.arguments as Map)['expected'], head);
-        if (call.method == 'enumeratePreservation')
+        }
+        if (call.method == 'enumeratePreservation') {
           return [
             {'id': '00000000000000000000000000000003', 'length': 0},
           ];
+        }
         if (call.method == 'head') return head;
         return null;
       });
@@ -69,11 +72,13 @@ void main() {
       var finishes = 0;
       messenger.setMockMethodCallHandler(_channel, (call) async {
         calls.add(call.method);
-        if (call.method == 'create')
+        if (call.method == 'create') {
           return {'fixture': _fixture, 'token': _token};
+        }
         if (call.method == 'enumerateNamespace') return [];
-        if (call.method == 'finishPreservation' && ++finishes == 1)
+        if (call.method == 'finishPreservation' && ++finishes == 1) {
           throw PlatformException(code: 'uncertain_close');
+        }
         return null;
       });
       final store = await ExperimentalAndroidCiphertextStore.open();
@@ -140,8 +145,9 @@ void main() {
       'enumeration refuses malformed/over-budget native inventory ${rows.length}',
       () async {
         messenger.setMockMethodCallHandler(_channel, (call) async {
-          if (call.method == 'create')
+          if (call.method == 'create') {
             return {'fixture': _fixture, 'token': _token};
+          }
           if (call.method == 'enumerateNamespace') return rows;
           return null;
         });
@@ -161,14 +167,16 @@ void main() {
         final entered = Completer<void>(), release = Completer<void>();
         var closes = 0;
         messenger.setMockMethodCallHandler(_channel, (call) async {
-          if (call.method == 'create')
+          if (call.method == 'create') {
             return {'fixture': _fixture, 'token': _token};
+          }
           if (call.method == method) {
             entered.complete();
             await release.future;
           }
-          if (call.method == 'close' && ++closes == 1)
+          if (call.method == 'close' && ++closes == 1) {
             throw PlatformException(code: 'close_retry');
+          }
           return null;
         });
         final store = await ExperimentalAndroidCiphertextStore.open();

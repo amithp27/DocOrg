@@ -110,12 +110,14 @@ void main() {
       if (call.method == 'create') return opened();
       if (call.method == 'openMigrationPair') return paired();
       final args = call.arguments as Map;
-      if (call.method != 'cancel' && call.method != 'close')
+      if (call.method != 'cancel' && call.method != 'close') {
         expect(args['pair'], pairToken);
-      if (call.method == 'enumeratePreservation')
+      }
+      if (call.method == 'enumeratePreservation') {
         return [
           {'id': '00000000000000000000000000000006', 'length': 0},
         ];
+      }
       return null;
     });
     final source = await ExperimentalAndroidCiphertextStore.open();
@@ -276,13 +278,14 @@ void main() {
       const roots = MethodChannel(ExperimentalAndroidRootCustody.channelName);
       final targetId = Uint8List(16)..[15] = 4;
       messenger.setMockMethodCallHandler(roots, (call) async {
-        if (call.method == 'wrap')
+        if (call.method == 'wrap') {
           return {
             'envelope': Uint8List(100),
             'backing': 'TEE',
             'enrollment': targetFixture,
             'store': targetId,
           };
+        }
         return null;
       });
       messenger.setMockMethodCallHandler(channel, (call) async {

@@ -1,4 +1,5 @@
 import 'support/wallet_actions.dart';
+import '../../../packages/vault_crypto/test/support/paged_enrollment_fixture.dart';
 
 import 'dart:typed_data';
 
@@ -63,6 +64,20 @@ void main() {
     personIds: {'self'},
     knownPeople: {'self'},
   );
+  testWidgets('home scroll progressively loads every paged document', (
+    tester,
+  ) async {
+    await seedPagedEnrollment(memory, 129);
+    await show(tester);
+    expect(wallet.documents.length, 50);
+    for (var page = 0; page < 25 && wallet.hasMoreDocuments; page++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -1200));
+      await tester.pumpAndSettle();
+    }
+    expect(wallet.documents.length, 129);
+    expect(wallet.hasMoreDocuments, isFalse);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'home index follows translated type labels without changing user data',
     (tester) async {

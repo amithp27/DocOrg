@@ -76,6 +76,9 @@ final class ExperimentalWalletController {
   final Map<String, ExperimentalStoredDocument> _indexedDocuments = {};
   Map<ExperimentalDocumentKind, String> _typeSearchLabels = const {};
   List<ExperimentalStoredDocument> _visible = const [];
+  ExperimentalMetadataCursor? _nextSearchPage;
+  int _searchRevision = 0;
+  bool _loadingMore = false;
   void Function()? _revoke;
   Future<void> Function()? _cancelInput;
   final _transientRevocations = <Object, void Function()>{};
@@ -89,6 +92,8 @@ final class ExperimentalWalletController {
   ExperimentalWalletPhase get phase => _phase;
   ExperimentalWalletProblem? get problem => _problem;
   List<ExperimentalStoredDocument> get documents => _visible;
+  bool get hasMoreDocuments => _nextSearchPage != null;
+  bool get loadingMoreDocuments => _loadingMore;
   ExperimentalDocumentList? get reviewedListing => _listing;
   String get query => _query;
   String? get personFilter => _personFilter;
@@ -204,24 +209,62 @@ final class ExperimentalWalletController {
         !people.containsKey(_personFilter)) {
       _personFilter = null;
     }
-    final selected = <ExperimentalStoredDocument>[];
+    ++_searchRevision;
+    _loadingMore = false;
+    _nextSearchPage = null;
     final index = _metadataIndex;
-    if (index != null) {
-      ExperimentalMetadataCursor? cursor;
-      do {
-        final page = index.search(
-          query: _query,
-          personId: _personFilter,
-          newestFirst: _newestFirst,
-          cursor: cursor,
-        );
-        selected.addAll(
-          page.records.map((record) => _indexedDocuments[record.document.id]!),
-        );
-        cursor = page.next;
-      } while (cursor != null);
+    if (index == null) {
+      _visible = const [];
+      return;
     }
-    _visible = List.unmodifiable(selected);
+    final page = index.search(
+      query: _query,
+      personId: _personFilter,
+      newestFirst: _newestFirst,
+    );
+    _visible = List.unmodifiable(
+      page.records.map((r) => _indexedDocuments[r.document.id]!),
+    );
+    _nextSearchPage = page.next;
+  }
+
+  /// One bounded scan page per request, yielding before the scan. Never drains
+  /// all continuation pages synchronously or appends results from an old query.
+  Future<void> loadMoreDocuments() async {
+    if (_disposed ||
+        (_phase != ExperimentalWalletPhase.ready &&
+            _phase != ExperimentalWalletPhase.working)) {
+      throw StateError('Wallet metadata unavailable');
+    }
+    final cursor = _nextSearchPage, index = _metadataIndex;
+    if (_loadingMore || cursor == null || index == null) return;
+    final revision = _searchRevision;
+    _loadingMore = true;
+    _notify();
+    try {
+      await Future<void>.delayed(Duration.zero);
+      if (_disposed ||
+          revision != _searchRevision ||
+          !identical(index, _metadataIndex))
+        return;
+      final page = index.search(
+        query: _query,
+        personId: _personFilter,
+        newestFirst: _newestFirst,
+        cursor: cursor,
+      );
+      if (_disposed || revision != _searchRevision) return;
+      _visible = List.unmodifiable([
+        ..._visible,
+        ...page.records.map((r) => _indexedDocuments[r.document.id]!),
+      ]);
+      _nextSearchPage = page.next;
+    } finally {
+      if (revision == _searchRevision) {
+        _loadingMore = false;
+        _notify();
+      }
+    }
   }
 
   void setQuery(String query) {
@@ -762,6 +805,9 @@ final class ExperimentalWalletController {
     _metadataIndex = null;
     _indexedDocuments.clear();
     _visible = const [];
+    _nextSearchPage = null;
+    _loadingMore = false;
+    ++_searchRevision;
     _query = '';
     _personFilter = null;
     _phase = ExperimentalWalletPhase.locking;

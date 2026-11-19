@@ -120,3 +120,23 @@ where eager snapshot opening refuses. Test-only fixtures do not establish app mi
 or capacity. The next step is a key-free projection stream and versioned finite-query
 contract, followed by the encrypted persistent adapter and controller paging. Current
 RAM search and128-record app guard are unchanged.
+
+
+## 19 November — streamed listing and finite UI pages
+
+The user explicitly reauthorized completion of storage/search, recovery and acceptance
+while away. Root continues manual implementation; managed dispatch remains STOPPED
+and was not changed. The prepared index-engine worktree/contract is unstarted.
+
+Product: retain fast universal search and years-old originals. Engineering: a streamed
+metadata traversal releases each record-page key before awaiting the projection sink;
+partial batches cannot mark a persistent cache complete. UX: first-page results and
+progressive loading keep search responsive instead of draining every cursor in one
+synchronous call. UI: retain current search/header hierarchy and append loading at the
+end of results without page jumps. No changes to document encryption or cloud scope.
+
+New code routes existing paged metadata listing through the key-free page traversal,
+checks global record/payload/metadata identities and links and rechecks the exact head
+before completion. This is metadata validation, not payload/history health or
+publication permission. Native persistent index, selected-document lazy reads,
+mutation/history scalability, compaction and full app admission remain separate work.

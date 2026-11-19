@@ -2,17 +2,20 @@
 
 ## Active resumed assignment
 
-Latest checkpoint: native pair `5e9f1ec`, paged recovery routing `988ec89`.
-Routing analyzer/164 VM/164 Chrome and main native-channel43 checks pass. Root has
-added a single-page read-directory candidate (dirty new part/tests): analyzer/nineVM
-PASS `paged-directory-20261118T160441Z`; corrected browser ninePASS
-`paged-directory-20261118T160645Z`. Scoped source review has no open findings; independent three-case VM QA passed
-with246 source/dependency inputs unchanged. No phone/build/preview changes.
+Latest19November: streamed paged metadata listing passes31VM/31Chrome incl4,097-file
+metadata reopen; controller/home finite50-result pages pass app/core analyzer,
+32VM/3Chrome/15widgets and independent3VM+1widget QA. See latest checklist/log evidence.
+No phone/APK/preview claim. App128 guard and persistent native index remain pending.
 
-Next exact action: implement a key-free streamed metadata projection and
-versioned finite query/cursor contract before native persistent-index/controller
-paging. Do not increase128-record capacity, infer full closure from partial reads, or
-claim P23/P24/P25 actual-file scale from metadata timings.
+Root now implementing persistent SQLCipher metadata engine C/header/proof/build
+helper in primary (untracked WIP); not linked into APK or admitted for real keys.
+Managed dispatch was refused by installed STOPPED gate; it was not changed. Inactive
+`.local/worktrees/docsafe-index-engine-20261119` is unused/clean, not a running writer.
+Native adoption map confirms fresh enrollment publication then exact-locator locked
+selection, source retained; close neither root custody before enrollment publication.
+Next exact action: guard-run `tools/build_index_engine.py`, diagnose new code only,
+then required review/QA and Android worker/portable adapter integration. Do not confuse
+metadata engine benchmarks with full-app P23/P24/P25 original-file acceptance.
 
 User explicitly resumed all four completion workstreams; proceed through their dependency plan without treating a checkpoint as project completion. [Plan](implementation/completion-plan-2026-11-17.md). Root is sole writer.
 

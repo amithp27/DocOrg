@@ -4,9 +4,12 @@ Last updated: 18 November 2026. This is the active local-first delivery checklis
 
 User-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Covers adversarial access, corruption/recovery, family/trip scale, multi-year history and user messages; per-case executed, partial, unsupported and pending outcomes are recorded in the [execution ledger](evidence/2026-11-10-amith-tests.md).
 
-## Current delivery ledger — 18 November
+## Current delivery ledger — 19 November
 
 This ledger supersedes historical unchecked status below; dated evidence remains historical.
+
+- [x] Key-free streamed metadata listing now routes the paged enrolled API; each page's content keys close before projection sink IO. Identity/reference/head checks and4,097-file metadata reopen pass31VM/31Chrome (`wallet-projection-20261119T005156Z`). This does not validate4,097 original-file reads or mutations.
+- [x] Controller returns50 results first, one bounded continuation per request; home scroll loads additional pages. Query/sort/index/lock invalidate late pages. App/core analyzer,32VM,3Chrome and15widget checks PASS (`wallet-paging-20261119T010014Z`); independent QA reran3controller +1home-scroll checks with368inputs unchanged. This is finite UI paging over the session index; native encrypted persistent indexing and active capacity admission remain pending.
 
 - [x] A2 generated129-file snapshot/publication/reopen/edit proof, >64KiB record metadata and native coordinator restart. Runner `paged-records-20261118T004310Z`:68VM/68Chrome,1native and859cryptoPASS/10opt-inSKIP. Not active-app capacity acceptance.
 - [x] Grouped archivev2 codec boundaries/corruption/replay/EOF/cancellation on VM/Chrome: `paged-archive-20261118T004857Z`. Transport proof only.
