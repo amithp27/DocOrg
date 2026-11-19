@@ -35,9 +35,89 @@ final class DigestResult implements Sink<Digest> {
 /// Actual native file bytes, with explicit test-only continuous lease supplied
 /// by LeasedStore. This is NOT Android native lease admission or OS root custody.
 final class MeasuredNative implements ExperimentalSyntheticCiphertextStore {
-  MeasuredNative(this.inner, this.initialLogicalBytes);
+  MeasuredNative(this.inner, this.initialLogicalBytes, this.testOwnedEvidence) {
+    final owned = testOwnedEvidence.resolveSymbolicLinksSync();
+    if (owned != testOwnedEvidence.absolute.path ||
+        inner.root.resolveSymbolicLinksSync() != '$owned/store' ||
+        inner.fixtures.resolveSymbolicLinksSync() != '$owned/staging' ||
+        inner.root.absolute.path != '$owned/store' ||
+        inner.fixtures.absolute.path != '$owned/staging') {
+      throw StateError(
+        'Native transport cleanup requires exact test-owned paths',
+      );
+    }
+    stagingPath = '$owned/staging';
+  }
   final NativeStore inner;
   final int initialLogicalBytes;
+  final Directory testOwnedEvidence;
+  late final String stagingPath;
+  int sidecarsDeleted = 0,
+      sidecarBytesDeleted = 0,
+      sidecarsRetainedOnCleanupError = 0,
+      peakInFlightSidecarBytes = 0;
+
+  Future<void> requireOwnedStaging() async {
+    if (await FileSystemEntity.type(
+              testOwnedEvidence.path,
+              followLinks: false,
+            ) !=
+            FileSystemEntityType.directory ||
+        await FileSystemEntity.type(stagingPath, followLinks: false) !=
+            FileSystemEntityType.directory ||
+        await FileSystemEntity.type(inner.root.path, followLinks: false) !=
+            FileSystemEntityType.directory ||
+        await testOwnedEvidence.resolveSymbolicLinks() !=
+            testOwnedEvidence.absolute.path ||
+        await inner.fixtures.resolveSymbolicLinks() != stagingPath ||
+        await inner.root.resolveSymbolicLinks() !=
+            '${testOwnedEvidence.absolute.path}/store') {
+      throw StateError('Test-owned native/staging directory identity changed');
+    }
+  }
+
+  Future<void> removeAcknowledgedSidecar(
+    String canonicalId,
+    String expectedSha,
+    int bytes,
+  ) async {
+    // Only the exact file created by this install is eligible. Never enumerate
+    // files for cleanup, touch store/, pending files or unrelated/uncertain bytes.
+    await requireOwnedStaging();
+    final path = '$stagingPath/$canonicalId.cipher',
+        file = File('$stagingPath/$canonicalId.cipher');
+    if (await FileSystemEntity.type(path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        await file.resolveSymbolicLinks() != path) {
+      throw StateError(
+        'Acknowledged transport sidecar is not a canonical regular file',
+      );
+    }
+    final before = await file.stat();
+    if (before.size != bytes ||
+        (await sha256.bind(file.openRead()).first).toString() != expectedSha) {
+      throw StateError(
+        'Acknowledged transport sidecar differs from installed stream; retained',
+      );
+    }
+    final after = await file.stat();
+    await requireOwnedStaging();
+    if (await FileSystemEntity.type(path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        await file.resolveSymbolicLinks() != path ||
+        before.size != after.size ||
+        before.modified != after.modified ||
+        before.changed != after.changed ||
+        before.mode != after.mode) {
+      throw StateError(
+        'Transport sidecar changed during verification; retained',
+      );
+    }
+    await file.delete();
+    sidecarsDeleted++;
+    sidecarBytesDeleted += bytes;
+  }
+
   int reads = 0,
       readBytes = 0,
       headReads = 0,
@@ -70,14 +150,33 @@ final class MeasuredNative implements ExperimentalSyntheticCiphertextStore {
 
   @override
   Future<void> installObject(Uint8List id, Stream<Uint8List> bytes) async {
+    if (id.length != 16) throw StateError('Noncanonical transport object ID');
+    final canonicalId = pagedHex(id);
+    if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(canonicalId))
+      throw StateError('Invalid transport ID');
+    await requireOwnedStaging();
+    final sidecar = '$stagingPath/$canonicalId.cipher';
+    if (await FileSystemEntity.type(sidecar, followLinks: false) !=
+        FileSystemEntityType.notFound) {
+      throw StateError(
+        'Existing or uncertain transport sidecar retained; refusing replacement',
+      );
+    }
+    var inFlightBytes = 0;
     final result = DigestResult();
     final observed = sha256.startChunkedConversion(result);
     Stream<Uint8List> consume() async* {
       await for (final chunk in bytes) {
         writeBytes += chunk.length;
-        // Root+staging each retain ciphertext. Reserve32MiB inside the1GiB
-        // artifact budget for journals/results/classes/logs and head fixtures.
-        if (2 * (initialLogicalBytes + writeBytes) + 32 * 1024 * 1024 >
+        inFlightBytes += chunk.length;
+        peakInFlightSidecarBytes = max(peakInFlightSidecarBytes, inFlightBytes);
+        // Canonical immutable bytes remain forever; only the current transport
+        // sidecar overlaps. Reserve32MiB for journals/results/classes/logs/heads.
+        // Few seed-copy sidecars remain accounted by the initial-byte allowance.
+        if (2 * initialLogicalBytes +
+                writeBytes +
+                inFlightBytes +
+                32 * 1024 * 1024 >
             1024 * 1024 * 1024) {
           throw StateError('Declared1GiB artifact budget reached');
         }
@@ -92,7 +191,17 @@ final class MeasuredNative implements ExperimentalSyntheticCiphertextStore {
       observed.close();
     }
     installs++;
-    immutableSha256['${pagedHex(id)}.enc'] = result.value!.toString();
+    final installedSha = result.value!.toString();
+    immutableSha256['$canonicalId.enc'] = installedSha;
+    // NativeStore returns only after an INSTALLED ACK. The Java worker closes
+    // its staging InputStream before that ACK, after native file/directory fsync.
+    // No finally cleanup: every failed/uncertain install retains its sidecar.
+    try {
+      await removeAcknowledgedSidecar(canonicalId, installedSha, inFlightBytes);
+    } catch (_) {
+      sidecarsRetainedOnCleanupError++;
+      rethrow;
+    }
   }
 
   @override
@@ -112,14 +221,24 @@ final class MeasuredNative implements ExperimentalSyntheticCiphertextStore {
     'installed_objects': installs,
     'installed_bytes': writeBytes,
     'commits': commits,
+    'acked_transport_sidecars_deleted': sidecarsDeleted,
+    'acked_transport_bytes_deleted': sidecarBytesDeleted,
+    'sidecars_retained_on_cleanup_error': sidecarsRetainedOnCleanupError,
+    'peak_inflight_transport_bytes': peakInFlightSidecarBytes,
   };
 }
 
 final class NativeEnrollmentTestPort implements ExperimentalEnrollmentRootPort {
-  NativeEnrollmentTestPort(this.memory, this.openNative, this.initialBytes);
+  NativeEnrollmentTestPort(
+    this.memory,
+    this.openNative,
+    this.initialBytes,
+    this.testOwnedEvidence,
+  );
   final MemoryPort memory;
   final Future<NativeStore> Function() openNative;
   final int initialBytes;
+  final Directory testOwnedEvidence;
   final stores = <LeasedStore>[];
   final measured = <MeasuredNative>[];
   @override
@@ -131,7 +250,11 @@ final class NativeEnrollmentTestPort implements ExperimentalEnrollmentRootPort {
     required bool create,
   }) async {
     if (create) throw StateError('Seed is already created; never recreate');
-    final monitor = MeasuredNative(await openNative(), initialBytes),
+    final monitor = MeasuredNative(
+          await openNative(),
+          initialBytes,
+          testOwnedEvidence,
+        ),
         store = LeasedStore(monitor);
     measured.add(monitor);
     stores.add(store);
@@ -192,6 +315,8 @@ void main() {
           'import_timing': 'public importDocument only, including stream encryption/native installs/publication; external hash/JSONL/milestone queries excluded',
           'loop_timing': 'includes generated plaintext/hash/journal/milestone reads as well as imports',
           'lease': 'LeasedStore TEST shim backed by one actual private JavaCoordinator owner; not production native append admission',
+          'transport_sidecar_cleanup': 'Only exact fresh test-owned staging/<canonical-id>.cipher after native INSTALLED ACK and regular/non-symlink/path/size/SHA256/stability checks; failures retained. Canonical store, unknown and pending bytes never deleted; initial seed sidecars retained. Cleanup included in public-import timing.',
+          'preserved_prior_failure': 'native-append-scale-20261119T090233815679Z remains unchanged; observed1GiB failureat8448 was duplicate retained transport bytes',
           'read_counts': 'logical Dart source reads/bytes plus native file sizes; OS physical I/O not attributed',
         },
         'not_run': [
@@ -299,7 +424,18 @@ void main() {
         report['initial_immutable_files_sha256'] = Map<String, String>.of(
           expectedImmutable,
         );
-        port = NativeEnrollmentTestPort(memory, open, initialBytes);
+        final retainedTransportSentinels = <String, String>{};
+        for (final entry in {
+          'unknown-do-not-delete.cipher': [9, 8, 7],
+          'ffffffffffffffffffffffffffffffff.pending': [4, 2],
+        }.entries) {
+          final file = File('${staging.path}/${entry.key}');
+          await file.writeAsBytes(entry.value, flush: true);
+          retainedTransportSentinels[entry.key] = sha256
+              .convert(entry.value)
+              .toString();
+        }
+        port = NativeEnrollmentTestPort(memory, open, initialBytes, evidence);
         session = await ExperimentalEnrolledWalletSession.unlock(
           port: port,
           locator: memory.enrollmentId!,
@@ -416,6 +552,31 @@ void main() {
         report['cold_first_import_us'] = latencies.first;
         report['steady_imports'] = summary(latencies.sublist(1));
         report['final_import_counters'] = monitor.counters();
+        expect(monitor.sidecarsDeleted, monitor.installs);
+        expect(monitor.sidecarBytesDeleted, monitor.writeBytes);
+        final stagingHashes = await fileHashes(staging);
+        final seedSidecars = {
+          for (final e in memory.data!.files.entries)
+            '${e.key}.cipher': sha256.convert(e.value).toString(),
+        };
+        expect({
+          for (final e in stagingHashes.entries)
+            if (e.key.endsWith('.cipher') &&
+                e.key != 'unknown-do-not-delete.cipher')
+              e.key: e.value,
+        }, seedSidecars);
+        expect({
+          for (final name in retainedTransportSentinels.keys)
+            name: stagingHashes[name],
+        }, retainedTransportSentinels);
+        report['transport_cleanup'] = {
+          'acked_sidecars_deleted': monitor.sidecarsDeleted,
+          'acked_transport_bytes_deleted': monitor.sidecarBytesDeleted,
+          'peak_inflight_sidecar_bytes': monitor.peakInFlightSidecarBytes,
+          'retained_seed_sidecars': seedSidecars.length,
+          'unknown_pending_sentinels_unchanged': true,
+          'canonical_vault_files_deleted': 0,
+        };
         report['lease_admissions'] = leased.admissions;
         expectedImmutable.addAll(monitor.immutableSha256);
         expect(leased.admissions, greaterThanOrEqualTo(10000));
@@ -599,7 +760,9 @@ void main() {
         );
         if (cleanupFailure != null)
           throw StateError('Sequential append cleanup failed:$cleanupFailure');
-        // Every prior source object, head receipt, native staging file and failure is retained.
+        // All canonical source objects/history/head receipts and failed or uncertain
+        // transport files remain. Only exact acknowledged transport sidecars
+        // were eligible for the checked cleanup above; unknown/pending bytes stay.
       }
     },
     skip: Platform.environment['DOCSAFE_NATIVE_APPEND'] != 'true'
