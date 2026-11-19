@@ -1,0 +1,123 @@
+{
+  "review_candidate": "1feb58d81547bde3fff1ff3c453e39f11596585b",
+  "review_scope": [
+    "experimental_wallet_controller.dart enableAppend constructor/unlock forwarding",
+    "enrolled_wallet_main.dart flag to controller and creation constructor",
+    "wallet_creation_page.dart existing retained creation factory forwarding",
+    "Android app Gradle paged pilot flags/guards",
+    "experimental_paged_controller_pilot_test.dart two behavioral states"
+  ],
+  "static_review": {
+    "P1": [],
+    "P2": [
+      {
+        "criterion": "debug-only flag must reject aggregate release/profile task graphs",
+        "trigger": ":app:assemble with paged flag true",
+        "actual": "requested name contains no release/profile; current guard has no full-task-graph check",
+        "expected": "refuse any release/profile task in graph",
+        "status": "OPEN_SOURCE_CONFIRMED_EXECUTION_NOT_RUN",
+        "owner": "root implementing actual task graph guard"
+      }
+    ]
+  },
+  "controller_tests": {
+    "adequate_for": "enableAppend false/true reaches actual import and lease admission;130 docs retained;searchable",
+    "runtime": "NOT_RUN by this QA author",
+    "limitations": "Memory enrollment/store;does not prove app creation/native admission"
+  },
+  "gradle_gate": {
+    "status": "NOT_RUN",
+    "runner": "tools/check_paged_app_pilot.py",
+    "cases": 15,
+    "oracles": "actual AGP BuildConfig observed via fresh init script for positive/false;exact paged guard message+nonzero exit for negatives",
+    "scope": "offline configuration+dry-run; no compilation/install"
+  },
+  "coverage": {
+    "unit": "APPLICABLE: controller forwarding tests;runtime root-owned",
+    "ui": "NOT_RUN: no widget/phone claim",
+    "ux": "NOT_APPLICABLE: opt-in plumbing, no workflow design change",
+    "functional": "APPLICABLE: flag parse/defaults and append import paths",
+    "feature": "NOT_RUN: full installed app acceptance",
+    "stress": "NOT_APPLICABLE: finite configuration matrix",
+    "performance": "NOT_APPLICABLE to pilot forwarding;prior longevity separately reconciled",
+    "interop": "APPLICABLE: Flutter defines to real Gradle/AGP configuration",
+    "scale": "NOT_APPLICABLE to flags;prior native longevity limited component evidence"
+  },
+  "longevity_reconciliation": {
+    "report": ".local/verification/native-longevity-20261119T073149814162Z/report.json",
+    "report_sha256": "046efe75836ceb4d625a0965e9907dda730e6be56f0edb912f22f13e4818a48c",
+    "executed_head": "de7e835e4ba158299d4b1e0b449bc71deae3e73f",
+    "reported_status": "PASS_NATIVE_COMPONENT_ONLY",
+    "provenance": "Root observed guarded execution; QA inspected saved report, logs/source hashes and independently recomputed recorded percentile summaries without reexecuting benchmark",
+    "all_steps_exit0_and_groups_closed": true,
+    "source_unchanged_during_run": true,
+    "current_source_differences_after_run": [],
+    "manifest_hash_matches": true,
+    "preserved_file_hash_maps_equal": true,
+    "phase_summaries": [
+      {
+        "years": 5,
+        "phase": "cold_process",
+        "metadata_records": 10000,
+        "selected_plaintext_hashes": 128,
+        "first_usable_ms": 371.075,
+        "query_p95_ms": 0.303,
+        "selected_p95_ms": 7.641
+      },
+      {
+        "years": 5,
+        "phase": "warm",
+        "metadata_records": 10000,
+        "selected_plaintext_hashes": 128,
+        "first_usable_ms": 267.863,
+        "query_p95_ms": 0.301,
+        "selected_p95_ms": 7.614
+      },
+      {
+        "years": 10,
+        "phase": "cold_process",
+        "metadata_records": 10000,
+        "selected_plaintext_hashes": 128,
+        "first_usable_ms": 342.541,
+        "query_p95_ms": 0.304,
+        "selected_p95_ms": 7.626
+      },
+      {
+        "years": 10,
+        "phase": "warm",
+        "metadata_records": 10000,
+        "selected_plaintext_hashes": 128,
+        "first_usable_ms": 263.6,
+        "query_p95_ms": 0.306,
+        "selected_p95_ms": 8.965
+      }
+    ],
+    "unique_original_plaintext_bytes": 41236672,
+    "encrypted_original_bytes": 41816672,
+    "encrypted_metadata_both_profiles_bytes": 3384311,
+    "fixture_preparation_seconds": 77.080039,
+    "total_gate_seconds": 97.234859125,
+    "full_integrity_originals_per_profile": [
+      10000,
+      10000
+    ],
+    "limitations": [
+      "full app P24/P25 admission",
+      "old-schema migration",
+      "native fresh-destination paged backup/restore (separate stage)",
+      "10k sequential imports",
+      "physical-device latency/power loss",
+      "edits/clock changes under live app",
+      "date-filter query API (unavailable in reference RAM index)",
+      "OS cache uncontrolled;cold means JVM/reader reopen",
+      "512 selected plaintext hash observations repeat128IDs;not10000 plaintext SHA checks",
+      "RAM index;not native persistent pagination",
+      "one workload run,no comparative baseline or statistical speedup",
+      "native peakRSS/live-key counter UNMEASURED;hard reader keyBudget128"
+    ],
+    "observed_log": "native.stdout.log registers one named workload and finishes +1 All tests passed;native.stderr.log time-l reports95.72s real/15.85s user/19.18s sys and656130048maximumRSS;resource figures scoped to logged command,not combined process peak",
+    "source_identity_note": "Report Git HEAD was de7e835;recorded source hashes match current primary files and supply exact executed input identity despite possible WIP at execution."
+  },
+  "owned_resources": "No processes started;no fixture/appsource changes;finite handoff to root",
+  "learning_candidate": "none"
+}
