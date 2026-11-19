@@ -405,6 +405,6 @@ class IndexBridgeRuntimeProbeActivity : Activity() {
         override fun encodeErrorEnvelope(code: String, message: String?, details: Any?): ByteBuffer = actual.encodeErrorEnvelope(code,message,details)
         override fun encodeErrorEnvelopeWithStacktrace(code: String, message: String?, details: Any?, stacktrace: String?): ByteBuffer =
             actual.encodeErrorEnvelopeWithStacktrace(code,message,details,stacktrace)
-        override fun decodeEnvelope(envelope: ByteBuffer): Any? = actual.decodeEnvelope(envelope)
+        override fun decodeEnvelope(envelope: ByteBuffer): Any = actual.decodeEnvelope(envelope)
     }
 }

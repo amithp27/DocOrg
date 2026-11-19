@@ -57,7 +57,8 @@ Future<ExperimentalRetainedCut> verifyExperimentalRetainedHistory({
   required Stream<Uint8List> Function(Uint8List id) readObject,
   required void Function() checkActive,
   required void Function(void Function()? revoke) registerKeyRevocation,
-  void Function(Future<void> Function() close, bool retain)? registerVerificationCleanup,
+  void Function(Future<void> Function() close, bool retain)?
+  registerVerificationCleanup,
 }) async {
   if (head.length != ExperimentalWalletCatalogSession.headBytes)
     throw ArgumentError('History head bounds');
@@ -82,11 +83,14 @@ Future<ExperimentalRetainedCut> verifyExperimentalRetainedHistory({
       () => keys?.close(),
       () => payloadVerifier?.close(),
     ]) {
-      try { close(); } catch (error, stack) {
-        failure ??= error; trace ??= stack;
+      try {
+        close();
+      } catch (error, stack) {
+        failure ??= error;
+        trace ??= stack;
       }
     }
-    if (failure != null) Error.throwWithStackTrace(failure!, trace!);
+    if (failure != null) Error.throwWithStackTrace(failure, trace!);
   }
 
   void check() {

@@ -283,7 +283,8 @@ final class ExperimentalRetainedPayloadVerifier {
   final Uint8List _vault, _salt;
   final Stream<Uint8List> Function(Uint8List) _read;
   final void Function() _checkScope;
-  final void Function(Future<void> Function() close, bool retain)? registerVerificationCleanup;
+  final void Function(Future<void> Function() close, bool retain)?
+  registerVerificationCleanup;
   final _verified = <String>{};
   SecureKey? _temporaryKey;
   bool _revoked = false, _busy = false;
@@ -434,6 +435,7 @@ final class ExperimentalCatalogOpeningCleanupRequired implements Exception {
     _key.dispose();
     _released = true;
   }
+
   @override
   String toString() => 'Catalog key setup requires retained cleanup';
 }
@@ -1143,7 +1145,8 @@ final class ExperimentalWalletCatalogSession {
     required bool keepOnSuccess,
     void Function()? extraCheck,
     void Function(void Function()? revoke)? registerReplay,
-    void Function(Future<void> Function() close, bool retain)? registerVerificationCleanup,
+    void Function(Future<void> Function() close, bool retain)?
+    registerVerificationCleanup,
   }) => _verifyCatalogAssetBytes(
     sodium: _sodium,
     vault: _vault,

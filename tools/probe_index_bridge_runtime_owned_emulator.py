@@ -342,8 +342,22 @@ def main():
                     emulator.terminate()
                     try: emulator.wait(timeout=5)
                     except subprocess.TimeoutExpired: emulator.kill(); emulator.wait(timeout=5)
-                code, absence = adb('get-state',allow_failure=True)
-                if code == 0 or 'not found' not in absence:
+                # ADB may briefly retain an offline transport after the actual
+                # owned Popen has joined. Require observed serial absence rather
+                # than treating a transient offline result as either success or
+                # a permanently unknown teardown. Never affect another device.
+                transport_absent = False
+                for attempt in range(15):
+                    observed = subprocess.run([str(ADB), 'devices', '-l'],
+                        text=True, capture_output=True, timeout=5)
+                    rows = observed.stdout.splitlines()
+                    valid = observed.returncode == 0 and rows and rows[0].strip() == 'List of devices attached'
+                    if valid and not any(row.split() and row.split()[0] == SERIAL for row in rows[1:]):
+                        transport_absent = True
+                        state['transport_absence_observation'] = observed.stdout
+                        break
+                    time.sleep(0.5)
+                if not transport_absent:
                     raise RuntimeError('Owned emulator process ended but transport absence unknown')
                 state['owned_emulator_stopped'] = True
         except BaseException as error:

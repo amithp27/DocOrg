@@ -1,3 +1,4 @@
+import java.nio.charset.StandardCharsets;
 import dev.docorg.docorg.storage.ExperimentalStorageCoordinator;
 import dev.docorg.docorg.storage.ExperimentalCiphertextPack;
 import dev.docorg.docorg.storage.ExperimentalPackedLayoutOwner;
@@ -49,7 +50,7 @@ public final class PackedLayoutProof {
             ok(Arrays.equals(proposed.logicalHead(),head),"Core callback bound to exact proposed head");
         }
         CoreLayout next(ExperimentalPackedLayoutOwner owner,int generation)throws IOException {
-            return new CoreLayout(STORE,("synthetic opaque Core layout "+generation).getBytes(java.nio.charset.StandardCharsets.UTF_8),head,owner.candidatePacks());
+            return new CoreLayout(STORE,("synthetic opaque Core layout "+generation).getBytes(StandardCharsets.UTF_8),head,owner.candidatePacks());
         }
         CoreLayout publish(int generation)throws Exception {
             ExperimentalPackedLayoutOwner owner=new ExperimentalPackedLayoutOwner(lease,LIVE);
@@ -107,7 +108,7 @@ public final class PackedLayoutProof {
             }finally{reader.close();}
             ExperimentalPackedLayoutOwner nextOwner=new ExperimentalPackedLayoutOwner(reopened,LIVE);CoreLayout next;
             try {
-                nextOwner.start(selected,id(100006));nextOwner.build();next=new CoreLayout(STORE,"fresh lease opaque Core layout".getBytes(java.nio.charset.StandardCharsets.UTF_8),original.head,nextOwner.candidatePacks());
+                nextOwner.start(selected,id(100006));nextOwner.build();next=new CoreLayout(STORE,"fresh lease opaque Core layout".getBytes(StandardCharsets.UTF_8),original.head,nextOwner.candidatePacks());
                 ExperimentalPackedLayoutOwner.PublicationProof proof=nextOwner.verifyForPublication(next,original::verify);
                 nextOwner.commit(proof,s->{});
             }finally{nextOwner.close();}
@@ -376,7 +377,7 @@ public final class PackedLayoutProof {
                     byte[] expected=n==1?new byte[0]:new byte[]{(byte)n,(byte)(n>>>8),(byte)255};
                     ok(Arrays.equals(Files.readAllBytes(root.resolve(id(n)+".enc")),expected),"halt retained every exact loose/orphan/zero source byte");
                 }
-                byte[] layout=("synthetic opaque Core layout 400000").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                byte[] layout=("synthetic opaque Core layout 400000").getBytes(StandardCharsets.UTF_8);
                 ExperimentalStorageCoordinator.Lease lease=ExperimentalStorageCoordinator.acquire(root,PackedLayoutProof::sync);
                 try {
                     if(step.equals("layout_staged_synced")) {

@@ -41,6 +41,7 @@ final class PreferenceStore implements ExperimentalSyntheticCiphertextStore {
     await allowRead?.future;
     yield* inner.readObject(id);
   }
+
   @override
   Future<Uint8List?> readHead() => inner.readHead();
   @override
@@ -71,16 +72,24 @@ final class PreferencePort implements ExperimentalEnrollmentRootPort {
   @override
   Uint8List? get storeId => memory.storeId;
   @override
-  Future<ExperimentalSyntheticCiphertextStore> openStore({required bool create}) async =>
-      store = PreferenceStore(await memory.openStore(create: create), pagedHex(storeId!));
+  Future<ExperimentalSyntheticCiphertextStore> openStore({
+    required bool create,
+  }) async => store = PreferenceStore(
+    await memory.openStore(create: create),
+    pagedHex(storeId!),
+  );
   @override
-  Future<Uint8List> loadEnrollment(String locator) => memory.loadEnrollment(locator);
+  Future<Uint8List> loadEnrollment(String locator) =>
+      memory.loadEnrollment(locator);
   @override
-  Future<Uint8List> unwrap(Uint8List bytes, Uint8List vault) => memory.unwrap(bytes, vault);
+  Future<Uint8List> unwrap(Uint8List bytes, Uint8List vault) =>
+      memory.unwrap(bytes, vault);
   @override
-  Future<Uint8List> wrap(Uint8List bytes, Uint8List vault) => memory.wrap(bytes, vault);
+  Future<Uint8List> wrap(Uint8List bytes, Uint8List vault) =>
+      memory.wrap(bytes, vault);
   @override
-  Future<void> publishEnrollment(Uint8List bytes) => memory.publishEnrollment(bytes);
+  Future<void> publishEnrollment(Uint8List bytes) =>
+      memory.publishEnrollment(bytes);
   @override
   Future<void> cancel() => memory.cancel();
   @override
@@ -92,34 +101,51 @@ final class PartialKdf implements Kdf {
   final Kdf inner;
   FaultKey? key;
   @override
-  SecureKey deriveFromKey({required SecureKey masterKey, required String context,
-      required BigInt subkeyId, required int subkeyLen}) {
+  SecureKey deriveFromKey({
+    required SecureKey masterKey,
+    required String context,
+    required BigInt subkeyId,
+    required int subkeyLen,
+  }) {
     if (key != null) throw StateError('Generated second derivation failure');
-    return key = FaultKey(inner.deriveFromKey(masterKey: masterKey,
-      context: context, subkeyId: subkeyId, subkeyLen: subkeyLen))..failClose = true;
+    return key = FaultKey(
+      inner.deriveFromKey(
+        masterKey: masterKey,
+        context: context,
+        subkeyId: subkeyId,
+        subkeyLen: subkeyLen,
+      ),
+    )..failClose = true;
   }
+
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw StateError('Unexpected KDF');
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('Unexpected KDF');
 }
+
 final class PartialCrypto implements CryptoSumo {
   PartialCrypto(this.kdf);
   @override
   final Kdf kdf;
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw StateError('Unexpected crypto');
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('Unexpected crypto');
 }
+
 final class PartialSdk implements SodiumSumo {
   PartialSdk(Kdf kdf) : crypto = PartialCrypto(kdf);
   @override
   final CryptoSumo crypto;
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw StateError('Unexpected SDK');
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('Unexpected SDK');
 }
 
 final class ConsumerFault {
   bool failClose = true;
   int closeAttempts = 0;
 }
+
 final class OwnedConsumer implements GenericHashConsumer {
   OwnedConsumer(this.inner, this.fault);
   final GenericHashConsumer inner;
@@ -137,6 +163,7 @@ final class OwnedConsumer implements GenericHashConsumer {
     return inner.close();
   }
 }
+
 final class OwnedHash implements GenericHash {
   OwnedHash(this.inner, this.fault);
   final GenericHash inner;
@@ -148,10 +175,13 @@ final class OwnedHash implements GenericHash {
   GenericHashConsumer createConsumer({int? outLen, SecureKey? key}) =>
       OwnedConsumer(inner.createConsumer(outLen: outLen, key: key), fault);
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw StateError('Unexpected hash');
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('Unexpected hash');
 }
+
 final class OwnedCrypto implements CryptoSumo {
-  OwnedCrypto(this.inner, ConsumerFault fault) : genericHash = OwnedHash(inner.genericHash, fault);
+  OwnedCrypto(this.inner, ConsumerFault fault)
+    : genericHash = OwnedHash(inner.genericHash, fault);
   final CryptoSumo inner;
   @override
   final GenericHash genericHash;
@@ -164,10 +194,13 @@ final class OwnedCrypto implements CryptoSumo {
   @override
   Auth get auth => inner.auth;
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw StateError('Unexpected crypto');
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('Unexpected crypto');
 }
+
 final class OwnedSdk implements SodiumSumo {
-  OwnedSdk(this.inner, ConsumerFault fault) : crypto = OwnedCrypto(inner.crypto, fault);
+  OwnedSdk(this.inner, ConsumerFault fault)
+    : crypto = OwnedCrypto(inner.crypto, fault);
   final SodiumSumo inner;
   @override
   final CryptoSumo crypto;
@@ -180,7 +213,8 @@ final class OwnedSdk implements SodiumSumo {
   @override
   bool memcmp(Uint8List a, Uint8List b) => inner.memcmp(a, b);
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw StateError('Unexpected SDK');
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('Unexpected SDK');
 }
 
 void main() {
@@ -193,14 +227,24 @@ void main() {
   var writes = 0, metadataCloses = 0;
   bool dropWrite = false, failMetadataClose = false;
   Future<void> Function()? onPublish;
-  setUpAll(() async { sodium = await SodiumSumoInit.init(); });
+  setUpAll(() async {
+    sodium = await SodiumSumoInit.init();
+  });
   setUp(() async {
     memory = MemoryPort();
-    await prepareSyntheticDeviceEnrollment(port: memory, registerKeyRevocation: (_) {});
+    await prepareSyntheticDeviceEnrollment(
+      port: memory,
+      registerKeyRevocation: (_) {},
+    );
     port = PreferencePort(memory);
     sdk = AdoptionSdk(sodium);
-    session = null; journal = null; writes = 0; metadataCloses = 0;
-    dropWrite = false; failMetadataClose = false; onPublish = null;
+    session = null;
+    journal = null;
+    writes = 0;
+    metadataCloses = 0;
+    dropWrite = false;
+    failMetadataClose = false;
+    onPublish = null;
   });
   tearDown(() async {
     failMetadataClose = false;
@@ -212,66 +256,110 @@ void main() {
     }
     memory.dispose();
   });
-  Future<ExperimentalEnrolledWalletSession> open({SodiumSumo? override}) async => session =
-      await ExperimentalEnrolledWalletSession.unlock(port: port,
-        locator: memory.enrollmentId!, registerKeyRevocation: (_) {}, sodiumOverride: override ?? sdk);
-  ExperimentalEnrolledPreferencePorts ports() => ExperimentalEnrolledPreferencePorts(
-    readSelection: () async => journal == null ? null : Uint8List.fromList(journal!),
-    publishSelection: (before, proposed) async {
-      writes++;
-      expect(before, journal);
-      await onPublish?.call();
-      if (!dropWrite) journal = Uint8List.fromList(proposed);
-    },
-    closeMetadataCallbacks: () async {
-      metadataCloses++;
-      if (failMetadataClose) throw StateError('Generated metadata close failure');
-    },
-    controlTimeout: const Duration(milliseconds: 100),
-    now: () => DateTime.utc(2026));
-  Future<ExperimentalWalletPreferenceResult> publish(ExperimentalWalletSelectionKind kind) =>
-      session!.publishPreferredWallet(kind: kind, ports: ports());
+  Future<ExperimentalEnrolledWalletSession> open({
+    SodiumSumo? override,
+  }) async => session = await ExperimentalEnrolledWalletSession.unlock(
+    port: port,
+    locator: memory.enrollmentId!,
+    registerKeyRevocation: (_) {},
+    sodiumOverride: override ?? sdk,
+  );
+  ExperimentalEnrolledPreferencePorts ports() =>
+      ExperimentalEnrolledPreferencePorts(
+        readSelection: () async =>
+            journal == null ? null : Uint8List.fromList(journal!),
+        publishSelection: (before, proposed) async {
+          writes++;
+          expect(before, journal);
+          await onPublish?.call();
+          if (!dropWrite) journal = Uint8List.fromList(proposed);
+        },
+        closeMetadataCallbacks: () async {
+          metadataCloses++;
+          if (failMetadataClose)
+            throw StateError('Generated metadata close failure');
+        },
+        controlTimeout: const Duration(milliseconds: 100),
+        now: () => DateTime.utc(2026),
+      );
+  Future<ExperimentalWalletPreferenceResult> publish(
+    ExperimentalWalletSelectionKind kind,
+  ) => session!.publishPreferredWallet(kind: kind, ports: ports());
   ExperimentalWalletSelectionRecord authenticatedRecord() {
     final root = sodium.secureCopy(memory.root!);
     try {
-      return ExperimentalWalletSelection.open(sodium: sodium, rootKey: root,
-        encoded: journal!, expectedTarget: ExperimentalWalletSelectionTarget(
-          locator: pagedId(2), vaultId: pagedId(1), storeId: memory.storeId!,
-          enrollmentSha256: Uint8List.fromList(crypto.sha256.convert(memory.record!).bytes)),
-        checkActive: () {}).record;
-    } finally { root.dispose(); }
+      return ExperimentalWalletSelection.open(
+        sodium: sodium,
+        rootKey: root,
+        encoded: journal!,
+        expectedTarget: ExperimentalWalletSelectionTarget(
+          locator: pagedId(2),
+          vaultId: pagedId(1),
+          storeId: memory.storeId!,
+          enrollmentSha256: Uint8List.fromList(
+            crypto.sha256.convert(memory.record!).bytes,
+          ),
+        ),
+        checkActive: () {},
+      ).record;
+    } finally {
+      root.dispose();
+    }
   }
 
-  test('CREATE publishes actual authenticated legacy genesis and no root escapes', () async {
-    await open();
-    final result = await publish(ExperimentalWalletSelectionKind.create);
-    expect(result.selection, journal);
-    final hint = ExperimentalWalletSelection.inspect(journal!);
-    expect(hint.target.storeId, memory.storeId);
-    expect(hint.target.enrollmentSha256, crypto.sha256.convert(memory.record!).bytes);
-    expect(authenticatedRecord().kind, ExperimentalWalletSelectionKind.create);
-    expect(writes, 1); expect(metadataCloses, 1);
-    expect(sdk.tracked.root!.releases, 0);
-    await session!.close();
-    expect(sdk.tracked.root!.releases, 1);
-  });
-  test('CREATE refuses populated and non-genesis legacy wallets before CAS', () async {
-    final s = await open();
-    await s.importDocument(plaintext: Stream.value(Uint8List.fromList([1, 2])),
-      sourceDisplayName: 'generated.pdf', kind: ExperimentalDocumentKind.custom,
-      personIds: {'self'}, knownPeople: {'self'});
-    final snapshot = await s.documents();
-    await s.deleteDocument(documentId: snapshot.documents.single.documentId,
-      reviewedHead: snapshot.head);
-    await expectLater(publish(ExperimentalWalletSelectionKind.create), throwsStateError);
-    expect(writes, 0);
-  });
+  test(
+    'CREATE publishes actual authenticated legacy genesis and no root escapes',
+    () async {
+      await open();
+      final result = await publish(ExperimentalWalletSelectionKind.create);
+      expect(result.selection, journal);
+      final hint = ExperimentalWalletSelection.inspect(journal!);
+      expect(hint.target.storeId, memory.storeId);
+      expect(
+        hint.target.enrollmentSha256,
+        crypto.sha256.convert(memory.record!).bytes,
+      );
+      expect(
+        authenticatedRecord().kind,
+        ExperimentalWalletSelectionKind.create,
+      );
+      expect(writes, 1);
+      expect(metadataCloses, 1);
+      expect(sdk.tracked.root!.releases, 0);
+      await session!.close();
+      expect(sdk.tracked.root!.releases, 1);
+    },
+  );
+  test(
+    'CREATE refuses populated and non-genesis legacy wallets before CAS',
+    () async {
+      final s = await open();
+      await s.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([1, 2])),
+        sourceDisplayName: 'generated.pdf',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      final snapshot = await s.documents();
+      await s.deleteDocument(
+        documentId: snapshot.documents.single.documentId,
+        reviewedHead: snapshot.head,
+      );
+      await expectLater(
+        publish(ExperimentalWalletSelectionKind.create),
+        throwsStateError,
+      );
+      expect(writes, 0);
+    },
+  );
   for (final count in [0, 2]) {
     test('paged full traversal admits RESTORE with $count records', () async {
       await seedPagedEnrollment(memory, count, historySnapshots: 2);
       await open();
       await publish(ExperimentalWalletSelectionKind.restore);
-      expect(writes, 1); expect(journal, isNotNull);
+      expect(writes, 1);
+      expect(journal, isNotNull);
     });
   }
   test('paged CREATE accepts only empty genesis', () async {
@@ -280,135 +368,242 @@ void main() {
     await publish(ExperimentalWalletSelectionKind.create);
     expect(writes, 1);
   });
-  test('RESTORE treats prior unrelated-root selection as opaque SHA predecessor', () async {
-    await open();
-    final unrelated = sodium.secureRandom(32);
-    try {
-      journal = ExperimentalWalletSelection.seal(sodium: sodium, rootKey: unrelated,
-        record: ExperimentalWalletSelectionRecord(operationId: pagedId(20),
-          predecessorSha256: Uint8List(32),
-          target: ExperimentalWalletSelectionTarget(locator: pagedId(22),
-            vaultId: pagedId(23), storeId: pagedId(24),
-            enrollmentSha256: Uint8List(32)..[0] = 25),
-          kind: ExperimentalWalletSelectionKind.restore, createdAtUtc: DateTime.utc(2025)));
-      final before = Uint8List.fromList(journal!);
-      await publish(ExperimentalWalletSelectionKind.restore);
-      final record = authenticatedRecord();
-      expect(record.predecessorSha256, crypto.sha256.convert(before).bytes);
-      expect(record.guards, isEmpty);
-    } finally { unrelated.dispose(); }
-  });
-  test('retained deleted payload corruption refuses RESTORE before CAS', () async {
-    final s = await open();
-    await s.importDocument(plaintext: Stream.value(Uint8List.fromList([9, 8])),
-      sourceDisplayName: 'generated.pdf', kind: ExperimentalDocumentKind.custom,
-      personIds: {'self'}, knownPeople: {'self'});
-    final snapshot = await s.documents(), doc = snapshot.documents.single;
-    await s.deleteDocument(documentId: doc.documentId, reviewedHead: snapshot.head);
-    memory.data!.files[pagedHex(doc.payloadIds.single)]![30] ^= 1;
-    await expectLater(publish(ExperimentalWalletSelectionKind.restore), throwsA(anything));
-    expect(writes, 0);
-  });
+  test(
+    'RESTORE treats prior unrelated-root selection as opaque SHA predecessor',
+    () async {
+      await open();
+      final unrelated = sodium.secureRandom(32);
+      try {
+        journal = ExperimentalWalletSelection.seal(
+          checkActive: () {},
+          sodium: sodium,
+          rootKey: unrelated,
+          record: ExperimentalWalletSelectionRecord(
+            operationId: pagedId(20),
+            predecessorSha256: Uint8List(32),
+            target: ExperimentalWalletSelectionTarget(
+              locator: pagedId(22),
+              vaultId: pagedId(23),
+              storeId: pagedId(24),
+              enrollmentSha256: Uint8List(32)..[0] = 25,
+            ),
+            kind: ExperimentalWalletSelectionKind.restore,
+            createdAtUtc: DateTime.utc(2025),
+          ),
+        );
+        final before = Uint8List.fromList(journal!);
+        await publish(ExperimentalWalletSelectionKind.restore);
+        final record = authenticatedRecord();
+        expect(record.predecessorSha256, crypto.sha256.convert(before).bytes);
+        expect(record.guards, isEmpty);
+      } finally {
+        unrelated.dispose();
+      }
+    },
+  );
+  test(
+    'retained deleted payload corruption refuses RESTORE before CAS',
+    () async {
+      final s = await open();
+      await s.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([9, 8])),
+        sourceDisplayName: 'generated.pdf',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+      );
+      final snapshot = await s.documents(), doc = snapshot.documents.single;
+      await s.deleteDocument(
+        documentId: doc.documentId,
+        reviewedHead: snapshot.head,
+      );
+      memory.data!.files[pagedHex(doc.payloadIds.single)]![30] ^= 1;
+      await expectLater(
+        publish(ExperimentalWalletSelectionKind.restore),
+        throwsA(anything),
+      );
+      expect(writes, 0);
+    },
+  );
   test('legacy untracked history refuses RESTORE', () async {
     final root = sodium.secureCopy(memory.root!);
-    final keys = ExperimentalWalletCatalogSession.open(sodium: sodium,
-      rootKey: root, vaultId: pagedId(1));
+    final keys = ExperimentalWalletCatalogSession.open(
+      sodium: sodium,
+      rootKey: root,
+      vaultId: pagedId(1),
+    );
     try {
-      final untracked = keys.seal(snapshotId: pagedId(40), catalogId: pagedId(41), documents: []);
+      final untracked = keys.seal(
+        snapshotId: pagedId(40),
+        catalogId: pagedId(41),
+        documents: [],
+      );
       memory.data!.files[pagedHex(pagedId(41))] = untracked.catalog;
       memory.data!.head = untracked.head;
-    } finally { keys.close(); root.dispose(); }
+    } finally {
+      keys.close();
+      root.dispose();
+    }
     await open();
-    await expectLater(publish(ExperimentalWalletSelectionKind.restore),
-      throwsA(isA<ExperimentalLegacyHistoryUnavailable>()));
+    await expectLater(
+      publish(ExperimentalWalletSelectionKind.restore),
+      throwsA(isA<ExperimentalLegacyHistoryUnavailable>()),
+    );
     expect(writes, 0);
   });
-  test('unknown CAS has read-only reconciliation and blocks blind second publish', () async {
-    await open(); dropWrite = true;
-    await expectLater(publish(ExperimentalWalletSelectionKind.restore),
-      throwsA(isA<ExperimentalWalletPreferenceNeedsReconciliation>()));
-    await expectLater(publish(ExperimentalWalletSelectionKind.restore), throwsStateError);
-    journal = session!.preferenceCheckpoint!.proposedSelection;
-    await session!.reconcilePreferredWallet();
-    expect(writes, 1); expect(metadataCloses, 1);
-  });
-  test('metadata cleanup failure retains root and exact owner until close ACK', () async {
-    await open(); failMetadataClose = true;
-    await expectLater(publish(ExperimentalWalletSelectionKind.create),
-      throwsA(isA<ExperimentalEnrolledPreferenceCleanupRequired>()));
-    expect(writes, 1); expect(sdk.tracked.root!.releases, 0);
-    await expectLater(session!.close(), throwsA(isA<ExperimentalEnrolledPreferenceCleanupRequired>()));
-    expect(sdk.tracked.root!.releases, 0);
-    failMetadataClose = false;
-    await session!.close();
-    expect(sdk.tracked.root!.releases, 1); expect(writes, 1);
-  });
-  test('cancel joins store and actual stalled verification before root release', () async {
-    await seedPagedEnrollment(memory, 1); await open();
-    port.store.readEntered = Completer<void>(); port.store.allowRead = Completer<void>();
-    final pending = publish(ExperimentalWalletSelectionKind.restore);
-    final rejected = expectLater(pending, throwsA(anything));
-    await port.store.readEntered!.future;
-    port.store.failClose = true;
-    await expectLater(session!.close(), throwsA(isA<ExperimentalEnrolledPreferenceCleanupRequired>()));
-    expect(sdk.tracked.root!.releases, 0); expect(metadataCloses, 0);
-    port.store.failClose = false;
-    await session!.close(); await rejected;
-    expect(sdk.tracked.root!.releases, 1); expect(writes, 0);
-  });
-  test('target head authentication rejects a different root before CAS', () async {
-    await seedPagedEnrollment(memory, 1);
-    // A public head with the same vault ID is still bound to the actual root.
-    memory.data!.head![128] ^= 1;
-    await expectLater(open(), throwsA(anything));
-    // Failed opening cleanup owns the store itself; no live Session was returned.
-    expect(writes, 0);
-  });
-  test('known publication followed by changed head remains explicit uncertainty', () async {
-    await open();
-    onPublish = () async { memory.data!.head![128] ^= 1; };
-    await expectLater(publish(ExperimentalWalletSelectionKind.restore),
-      throwsA(isA<ExperimentalWalletPreferenceNeedsReconciliation>()));
-    expect(writes, 1);
-    expect(session!.preferenceCheckpoint!.publishedKnown, isTrue);
-    await expectLater(session!.reconcilePreferredWallet(),
-      throwsA(isA<ExperimentalWalletPreferenceNeedsReconciliation>()));
-    expect(writes, 1);
-  });
+  test(
+    'unknown CAS has read-only reconciliation and blocks blind second publish',
+    () async {
+      await open();
+      dropWrite = true;
+      await expectLater(
+        publish(ExperimentalWalletSelectionKind.restore),
+        throwsA(isA<ExperimentalWalletPreferenceNeedsReconciliation>()),
+      );
+      await expectLater(
+        publish(ExperimentalWalletSelectionKind.restore),
+        throwsStateError,
+      );
+      journal = session!.preferenceCheckpoint!.proposedSelection;
+      await session!.reconcilePreferredWallet();
+      expect(writes, 1);
+      expect(metadataCloses, 1);
+    },
+  );
+  test(
+    'metadata cleanup failure retains root and exact owner until close ACK',
+    () async {
+      await open();
+      failMetadataClose = true;
+      await expectLater(
+        publish(ExperimentalWalletSelectionKind.create),
+        throwsA(isA<ExperimentalEnrolledPreferenceCleanupRequired>()),
+      );
+      expect(writes, 1);
+      expect(sdk.tracked.root!.releases, 0);
+      await expectLater(
+        session!.close(),
+        throwsA(isA<ExperimentalEnrolledPreferenceCleanupRequired>()),
+      );
+      expect(sdk.tracked.root!.releases, 0);
+      failMetadataClose = false;
+      await session!.close();
+      expect(sdk.tracked.root!.releases, 1);
+      expect(writes, 1);
+    },
+  );
+  test(
+    'cancel joins store and actual stalled verification before root release',
+    () async {
+      await seedPagedEnrollment(memory, 1);
+      await open();
+      port.store.readEntered = Completer<void>();
+      port.store.allowRead = Completer<void>();
+      final pending = publish(ExperimentalWalletSelectionKind.restore);
+      final rejected = expectLater(pending, throwsA(anything));
+      await port.store.readEntered!.future;
+      port.store.failClose = true;
+      await expectLater(
+        session!.close(),
+        throwsA(isA<ExperimentalEnrolledPreferenceCleanupRequired>()),
+      );
+      expect(sdk.tracked.root!.releases, 0);
+      expect(metadataCloses, 0);
+      port.store.failClose = false;
+      await session!.close();
+      await rejected;
+      expect(sdk.tracked.root!.releases, 1);
+      expect(writes, 0);
+    },
+  );
+  test(
+    'target head authentication rejects a different root before CAS',
+    () async {
+      await seedPagedEnrollment(memory, 1);
+      // A public head with the same vault ID is still bound to the actual root.
+      memory.data!.head![128] ^= 1;
+      await expectLater(open(), throwsA(anything));
+      // Failed opening cleanup owns the store itself; no live Session was returned.
+      expect(writes, 0);
+    },
+  );
+  test(
+    'known publication followed by changed head remains explicit uncertainty',
+    () async {
+      await open();
+      onPublish = () async {
+        memory.data!.head![128] ^= 1;
+      };
+      await expectLater(
+        publish(ExperimentalWalletSelectionKind.restore),
+        throwsA(isA<ExperimentalWalletPreferenceNeedsReconciliation>()),
+      );
+      expect(writes, 1);
+      expect(session!.preferenceCheckpoint!.publishedKnown, isTrue);
+      await expectLater(
+        session!.reconcilePreferredWallet(),
+        throwsA(isA<ExperimentalWalletPreferenceNeedsReconciliation>()),
+      );
+      expect(writes, 1);
+    },
+  );
   test('migrate kind refuses before metadata IO', () async {
     await open();
-    await expectLater(publish(ExperimentalWalletSelectionKind.migrate), throwsArgumentError);
-    expect(writes, 0); expect(metadataCloses, 0);
+    await expectLater(
+      publish(ExperimentalWalletSelectionKind.migrate),
+      throwsArgumentError,
+    );
+    expect(writes, 0);
+    expect(metadataCloses, 0);
   });
-  test('failed exact hash consumer close retains root until real close succeeds', () async {
-    await seedPagedEnrollment(memory, 1);
-    final fault = ConsumerFault();
-    await open(override: OwnedSdk(sdk, fault));
-    await expectLater(publish(ExperimentalWalletSelectionKind.restore),
-      throwsA(isA<ExperimentalEnrolledPreferenceCleanupRequired>()));
-    expect(fault.closeAttempts, greaterThan(0));
-    expect(sdk.tracked.root!.releases, 0); expect(writes, 0);
-    await expectLater(session!.close(),
-      throwsA(isA<ExperimentalEnrolledPreferenceCleanupRequired>()));
-    expect(sdk.tracked.root!.releases, 0);
-    fault.failClose = false;
-    await session!.close();
-    expect(sdk.tracked.root!.releases, 1);
-  });
-  test('partial catalog derivation retains failed key disposal for exact retry', () {
-    final root = sodium.secureRandom(32), kdf = PartialKdf(sodium.crypto.kdf);
-    try {
+  test(
+    'failed exact hash consumer close retains root until real close succeeds',
+    () async {
+      await seedPagedEnrollment(memory, 1);
+      final fault = ConsumerFault();
+      await open(override: OwnedSdk(sdk, fault));
+      await expectLater(
+        publish(ExperimentalWalletSelectionKind.restore),
+        throwsA(isA<ExperimentalEnrolledPreferenceCleanupRequired>()),
+      );
+      expect(fault.closeAttempts, greaterThan(0));
+      expect(sdk.tracked.root!.releases, 0);
+      expect(writes, 0);
+      await expectLater(
+        session!.close(),
+        throwsA(isA<ExperimentalEnrolledPreferenceCleanupRequired>()),
+      );
+      expect(sdk.tracked.root!.releases, 0);
+      fault.failClose = false;
+      await session!.close();
+      expect(sdk.tracked.root!.releases, 1);
+    },
+  );
+  test(
+    'partial catalog derivation retains failed key disposal for exact retry',
+    () {
+      final root = sodium.secureRandom(32), kdf = PartialKdf(sodium.crypto.kdf);
       try {
-        ExperimentalWalletCatalogSession.open(sodium: PartialSdk(kdf),
-          rootKey: root, vaultId: pagedId(1));
-        fail('Expected retained partial opening owner');
-      } on ExperimentalCatalogOpeningCleanupRequired catch (error) {
-        expect(kdf.key!.closes, 1);
-        expect(error.retryClose, throwsStateError);
+        try {
+          ExperimentalWalletCatalogSession.open(
+            sodium: PartialSdk(kdf),
+            rootKey: root,
+            vaultId: pagedId(1),
+          );
+          fail('Expected retained partial opening owner');
+        } on ExperimentalCatalogOpeningCleanupRequired catch (error) {
+          expect(kdf.key!.closes, 1);
+          expect(error.retryClose, throwsStateError);
+          kdf.key!.failClose = false;
+          error.retryClose();
+          error.retryClose();
+          expect(kdf.key!.closes, 3);
+        }
+      } finally {
         kdf.key!.failClose = false;
-        error.retryClose(); error.retryClose();
-        expect(kdf.key!.closes, 3);
+        kdf.key!.dispose();
+        root.dispose();
       }
-    } finally { kdf.key!.failClose = false; kdf.key!.dispose(); root.dispose(); }
-  });
+    },
+  );
 }
