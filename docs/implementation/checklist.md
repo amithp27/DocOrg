@@ -1,5 +1,17 @@
 # DocSafe implementation checklist
 
+## Latest checkpoint — 19 November
+
+- [x] Portable10k original reads, full streaming closure, one-leaf import/edit/delete/metadata and paged backup/restore; focused VM/Chrome and scoped independent QA pass.
+- [x] Complete source VM regressions:985crypto/152core/530app PASS, with10/2existing intentional skips; measured local traversal optimization enabled.
+- [x] Opt-in paged fresh-wallet creation verified; legacy default preserved.
+- [ ] Native persistent index client lifecycle/Binder/root+key/controller integration; current client host harness in progress.
+- [ ] Native migration/adoption, history128/object/preservation limits and genuine compaction.
+- [ ] Full integrated native/crash/lowspace/upgrade/downgrade/accessibility and S/P stress/performance acceptance. No newAPK/phone/preview today.
+
+Historical entries below retain their dated evidence; this checkpoint does not mark
+older unchecked product/release scenarios complete.
+
 Last updated: 18 November 2026. This is the active local-first delivery checklist; [project log](../project-log.md) contains actual commands and results. A checked item means only the explicitly described proof is complete, not that its parent milestone is accepted.
 
 User-requested acceptance scenarios: [Amith's tests](amiths_tests.md). Covers adversarial access, corruption/recovery, family/trip scale, multi-year history and user messages; per-case executed, partial, unsupported and pending outcomes are recorded in the [execution ledger](evidence/2026-11-10-amith-tests.md).

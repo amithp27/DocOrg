@@ -1940,3 +1940,47 @@ cleanup fault to actual beforeCommit boundary; preserves uncertain publication a
 retryable key-cleanup assertions. Generated memory archive~2.8MB; timings are component
 samples, not native or full P24/P25 acceptance. Review/independent recovery QA pending.
 No phone/APK/preview update, managed dispatch or active guard increase.
+
+### 19 November — application core routing, creation and measured history optimization
+
+Import/reupload now uses baseline full traversal, key-free selected facts, lazy page
+packing and complete installed traversal; no original record-page keys survive provider
+IO. Gate `paged-intake-streaming-20261119T025020Z`: analyzer30VM/30Chrome PASS including
+10k→10001 import/reupload/all prior bytes and3history verification. Independent8VM/
+2Chrome PASS with326frozeninputs; derived-key cleanup test adapters now observe actual
+keys remaining at the commit boundary, preserving both failure outcomes.
+
+Profile/family/trip/reminder/document rewrites now use full key-free baseline metadata
+and one borrowed record leaf for targeted edits. Complete candidate checks reject global
+orphans, including owners in untouched leaves. Reuse baseline metadata identity to retain
+unchanged page references (initial3vs4-object regression caught and fixed). Expanded
+`paged-metadata-streaming-20261119T025826Z`: analyzer29VM/29Chrome PASS,10k six-historyCRUD,
+512-leaf branch split, whole-branch removal and UTF8byte-budget split. Independent6VM/
+2Chrome PASS,331inputs stable, including newly independently executed untouched-leaf
+orphan refusal; source/proof/publication scoped review no confirmed findings.
+
+Opt-in paged new-wallet creation keeps legacy default, fully verifies initial head2,
+closes target store then publishes enrollment. Gate `paged-creation-20261119T030733Z`:
+analyzer17VM/17Chrome PASS; independent4VM/1Chrome PASS. Corrupt readback, late wrap
+cancel and uncertain enrollment receipt preserve exact owned wallet/cleanup. Native
+app flag/adoption remains off/pending; no existing enrollment modified.
+
+Traversal-local payload memo uses domain+vault/doc/payload/content-key fingerprint,
+strict descriptor consistency, full first-context authentication and cleanup, per-page
+anchor/live checks, local wiped maps. No persistent or cross-invocation proof reuse.
+Architect approved immutable-source assumption; scoped review no findings. Gate
+`paged-memo-20261119T031452Z`: analyzer56VM/56Chrome; independent5VM/5Chrome PASS.
+Measured fixed10k two-byte originals/sixheads, warmup+5interleaved pairs, fresh sessions:
+VM median12,806,058us→7,795,390us (ratio0.6087267); payload reads60k→10k, bytes3.6MB→0.6MB.
+Root benchmark031641Z data/method/arithmetic independently checked, no timing rerun.
+This is memory-provider exploratory throughput, not native/photo/p95 acceptance.
+Enabled default after those gates; separate full regression
+`storage-regression-20261119T033022Z`: analyzersPASS,985crypto/10existing opt-inSKIP,
+152corePASS,530app/2intentionalSKIP; input hashes stable. Prior scoped QA used explicit
+candidate=true with defaultoff; final default flip is covered by the full root gate.
+
+New native IndexWorkerOwner Kotlin client is unadmitted source. Initial SDK compile
+032632Z passed; lifecycle review found3P2 callback/pre-BOOT/throwing-consumer issues.
+Remediation +11case host control harness now in progress, runner70828. No manifest,
+root-bridge/index-key/controller cache admission or Android runtime claim yet.
+All previous heavy runners terminal; no emulator/phone/preview/build today.

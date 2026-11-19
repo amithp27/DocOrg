@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:vault_crypto/experimental_device_enrollment.dart';
 import 'package:vault_crypto/experimental_wallet_creation.dart';
+import 'package:vault_crypto/experimental_enrolled_wallet_session.dart';
+import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_crypto/experimental_wallet_controller.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
@@ -340,6 +342,108 @@ void main() {
       expect(creation.isBusy, false);
       expect(port.memory.wraps, 1);
       expect(port.memory.record, isNotNull);
+    },
+  );
+  test('paged creation reopens through enrolled API, imports and edits without legacy conversion', () async {
+    creation = ExperimentalWalletCreation(port: port, pagedStorage: true);
+    final locator = await creation.create();
+    var session = await ExperimentalEnrolledWalletSession.unlock(
+      port: port.memory,
+      locator: locator,
+      registerKeyRevocation: (_) {},
+    );
+    try {
+      var listing = await session.documents();
+      expect(listing.head[4], 2);
+      expect(listing.documents, isEmpty);
+      final added = await session.importDocument(
+        plaintext: Stream.value(Uint8List.fromList([1, 2, 3])),
+        sourceDisplayName: 'Generated.bin',
+        kind: ExperimentalDocumentKind.custom,
+        personIds: {'self'},
+        knownPeople: {'self'},
+        reviewedHead: listing.head,
+      );
+      listing = await session.documents();
+      expect(listing.documents.single.documentId, added.documentId);
+      await session.renameDocument(
+        documentId: added.documentId,
+        reviewedHead: listing.head,
+        name: 'Generated renamed',
+      );
+      await session.close();
+      session = await ExperimentalEnrolledWalletSession.unlock(
+        port: port.memory,
+        locator: locator,
+        registerKeyRevocation: (_) {},
+      );
+      listing = await session.documents();
+      expect(listing.head[4], 2);
+      expect(listing.documents.single.name, 'Generated renamed');
+      expect(
+        port.events,
+        containsAllInOrder(['install', 'commit', 'store-close', 'publish']),
+      );
+    } finally {
+      await session.close();
+    }
+  });
+  test(
+    'paged creation refuses corrupt readback without publishing enrollment',
+    () async {
+      creation = ExperimentalWalletCreation(port: port, pagedStorage: true);
+      port.corrupt = true;
+      await expectLater(
+        creation.create(),
+        throwsA(isA<ExperimentalWalletCreationFailure>()),
+      );
+      expect(port.events, isNot(contains('commit')));
+      expect(port.memory.record, isNull);
+      expect(port.memory.transfer, everyElement(0));
+    },
+  );
+  test('paged late wrap cancellation never opens or publishes', () async {
+    creation = ExperimentalWalletCreation(port: port, pagedStorage: true);
+    port.wrapGate = Completer<void>();
+    final running = creation.create(),
+        refused = expectLater(
+          running,
+          throwsA(isA<ExperimentalWalletCreationFailure>()),
+        );
+    await port.wrapEntered.future;
+    await creation.cancel();
+    await refused;
+    expect(port.store, isNull);
+    expect(port.memory.record, isNull);
+    expect(port.memory.transfer, everyElement(0));
+  });
+  test(
+    'paged enrollment receipt loss retains the exact reopenable wallet',
+    () async {
+      creation = ExperimentalWalletCreation(port: port, pagedStorage: true);
+      port.publishThenFail = true;
+      await expectLater(
+        creation.create(),
+        throwsA(
+          isA<ExperimentalWalletCreationFailure>().having(
+            (error) => error.publicationMayHaveCommitted,
+            'publication uncertainty',
+            true,
+          ),
+        ),
+      );
+      expect(port.memory.record, isNotNull);
+      expect(port.memory.wraps, 1);
+      final session = await ExperimentalEnrolledWalletSession.unlock(
+        port: port.memory,
+        locator: port.enrollmentId!,
+        registerKeyRevocation: (_) {},
+      );
+      try {
+        expect((await session.documents()).head[4], 2);
+      } finally {
+        await session.close();
+      }
     },
   );
 }

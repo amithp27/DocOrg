@@ -16,12 +16,59 @@ import 'experimental_verified_stream_replay_test.dart' show FaultKey;
 import 'experimental_paged_wallet_read_test.dart' show ReadStore;
 import 'support/paged_snapshot_fixture.dart';
 
+final class ImportFaultKdf implements Kdf {
+  ImportFaultKdf(this.inner, this.keys);
+  final Kdf inner;
+  final List<FaultKey> keys;
+  @override
+  SecureKey deriveFromKey({
+    required SecureKey masterKey,
+    required String context,
+    required BigInt subkeyId,
+    required int subkeyLen,
+  }) {
+    final key = FaultKey(
+      inner.deriveFromKey(
+        masterKey: masterKey,
+        context: context,
+        subkeyId: subkeyId,
+        subkeyLen: subkeyLen,
+      ),
+    );
+    keys.add(key);
+    return key;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) =>
+      throw StateError('Unexpected import KDF');
+}
+
+final class ImportFaultCrypto implements CryptoSumo {
+  ImportFaultCrypto(this.inner, List<FaultKey> keys)
+    : kdf = ImportFaultKdf(inner.kdf, keys);
+  final CryptoSumo inner;
+  @override
+  final Kdf kdf;
+  @override
+  GenericHash get genericHash => inner.genericHash;
+  @override
+  Aead get aeadXChaCha20Poly1305IETF => inner.aeadXChaCha20Poly1305IETF;
+  @override
+  SecretStream get secretStream => inner.secretStream;
+  @override
+  dynamic noSuchMethod(Invocation i) =>
+      throw StateError('Unexpected import crypto');
+}
+
 final class ImportFaultSodium implements SodiumSumo {
-  ImportFaultSodium(this.inner);
+  ImportFaultSodium(this.inner) {
+    crypto = ImportFaultCrypto(inner.crypto, keys);
+  }
   final SodiumSumo inner;
   final keys = <FaultKey>[];
   @override
-  CryptoSumo get crypto => inner.crypto;
+  late final CryptoSumo crypto;
   @override
   Randombytes get randombytes => inner.randombytes;
   @override
@@ -319,4 +366,58 @@ void main() {
       expect((await listing()).documents, hasLength(4));
     },
   );
+  test('import and reupload in 10000-document wallet retain every original and history', () async {
+    await prepare(count: 10000);
+    final original = {
+      for (final e in store.inner.objects.entries)
+        e.key: Uint8List.fromList(e.value),
+    };
+    final result = await add(Stream.value(Uint8List.fromList([17, 18, 19])));
+    var current = await listing();
+    expect(current.documents, hasLength(10001));
+    final added = current.documents.singleWhere(
+      (doc) => pagedHex(doc.documentId) == pagedHex(result.documentId),
+    );
+    final firstPayload = added.payloadIds.single;
+    await replaceExperimentalDocumentAsset(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      store: store,
+      plaintext: Stream.value(Uint8List.fromList([20, 21])),
+      documentId: added.documentId,
+      payloadId: firstPayload,
+      reviewedHead: current.head,
+      registerKeyRevocation: (_) {},
+    );
+    current = await listing();
+    expect(current.documents, hasLength(10001));
+    final replacement = current.documents.singleWhere(
+      (doc) => pagedHex(doc.documentId) == pagedHex(result.documentId),
+    );
+    expect(replacement.name, added.name);
+    expect(replacement.createdAtUtc, added.createdAtUtc);
+    expect(replacement.payloadIds.single, isNot(firstPayload));
+    expect(store.inner.objects.containsKey(pagedHex(firstPayload)), isTrue);
+    for (final e in original.entries)
+      expect(store.inner.objects[e.key], e.value);
+    final fresh = ExperimentalPagedWalletSession.open(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      keyBudget: 128,
+    );
+    try {
+      final proof = await fresh.verifyTraversal(
+        head: current.head,
+        publishedHead: current.head,
+        source: store,
+        checkCurrent: () {},
+      );
+      expect(proof.recordCount, 10001);
+      expect(proof.historySnapshots, 3);
+    } finally {
+      fresh.close();
+    }
+  }, timeout: Timeout(Duration(minutes: 2)));
 }

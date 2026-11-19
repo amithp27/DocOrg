@@ -77,6 +77,7 @@ extension ExperimentalPagedTraversalOperations
     required void Function() checkCurrent,
     int historyLimit = 128,
     int objectLimit = 1000000,
+    bool deduplicatePayloads = true,
     SecureKey? legacyRootKey,
     // Registers only the extra borrowed-root legacy-anchor key owner. The paged
     // session remains caller-owned; checkCurrent runs at each payload boundary.
@@ -155,156 +156,228 @@ extension ExperimentalPagedTraversalOperations
       };
     }
 
-    await pin();
-    var current = frozen, count = 0, recordCount = 0;
-    Uint8List? parent;
-    late final ExperimentalPagedReadMetadata latestMetadata;
-    while (true) {
-      check();
-      if (++count > historyLimit)
-        throw const FormatException('Traversal history budget');
-      final directory = await _openReadDirectory(
-        head: current,
-        publishedHead: anchor,
-        source: source,
-        checkCurrent: check,
-      );
+    final verifiedPayloads = <String, Uint8List>{};
+    Uint8List binding(
+      ExperimentalCatalogDocument doc,
+      ExperimentalCatalogAsset asset,
+    ) {
+      final input = Uint8List(88);
       try {
-        final authenticated = openHead(current);
-        if (!roots.add(_hex(authenticated.objectId)) ||
-            !snapshots.add(_hex(authenticated.snapshotId)))
-          throw const FormatException('Traversal cyclic history');
-        role(_hex(authenticated.snapshotId), 'snapshot');
-        final metadata = await directory.readMetadata();
-        check();
-        final people = metadata.household?.personIds ?? {'self'},
-            used = {...metadata.reservedIdentities},
-            kinds = <String, ExperimentalDocumentKind>{};
-        for (final object in directory._objects) add(object);
-        final registrations =
-            metadata.recovery?.entries ?? <ExperimentalRecoveryRegistration>[];
-        recovery(registrations);
-        for (final entry in registrations)
-          add(
-            ExperimentalPagedClosureObject._(
-              ExperimentalPagedClosureKind.envelope,
-              entry.envelopeId,
-              entry.recoveryEnvelope.length,
-              entry.digest,
-            ),
-          );
-        var records = 0;
-        Uint8List? previous;
-        for (var page = 0; page < directory.pageCount; page++) {
-          await directory.withRecordPage(page, (opened) async {
-            for (final doc in opened.documents) {
-              final id = _hex(doc._id);
-              if (!used.add(id) ||
-                  (previous != null &&
-                      _recordIdCompare(previous!, doc._id) >= 0))
-                throw const FormatException(
-                  'Traversal document identity/order',
-                );
-              previous = Uint8List.fromList(doc._id);
-              role(id, 'document');
-              kinds[id] = doc.kind;
-              if (doc.personIds.isEmpty || !people.containsAll(doc.personIds))
-                throw const FormatException('Traversal dangling owner');
-              metadata.household?.requireReferences([doc.personIds]);
-              for (final asset in doc.assets) {
-                if (!used.add(_hex(asset._id)))
-                  throw const FormatException('Traversal payload collision');
-                add(
-                  ExperimentalPagedClosureObject._(
-                    ExperimentalPagedClosureKind.payload,
-                    asset._id,
-                    asset.ciphertextBytes,
-                    asset._digest,
-                  ),
-                );
-              }
-              records++;
-            }
-            for (final doc in opened.documents) {
-              for (final asset in doc.assets) {
-                await _verifyCatalogAssetBytes(
-                  sodium: _sodium,
-                  vault: _vault,
-                  checkActive: opened._keys.checkActive,
-                  extraCheck: check,
-                  doc: doc,
-                  asset: asset,
-                  readCiphertext: source.readObject,
-                  quarantine: _VerificationSink(_RetainedDiscard()),
-                  keepOnSuccess: false,
-                );
-              }
-            }
-            check();
-          });
-          check();
-        }
-        if (records != directory.recordCount)
-          throw const FormatException('Traversal record count');
-        try {
-          metadata.household?.profile.preferences?.requireDocuments(kinds);
-          metadata.trips?.requireReferences(
-            people: people,
-            documents: kinds.keys.toSet(),
-          );
-        } on StateError {
-          throw const FormatException('Traversal dangling metadata reference');
-        }
-        if (count == 1) {
-          latestMetadata = metadata;
-          recordCount = records;
-          parent = directory._root.parentHead;
-        }
-        final older = directory._root.parentHead;
-        if (older == null) break;
-        if (older[4] == 1) {
-          if (legacyRootKey == null)
-            throw const FormatException('Traversal needs legacy root');
-          final legacy = await verifyLegacyAnchor(
-            rootKey: legacyRootKey,
-            head: older,
-            source: source,
-            checkCurrent: check,
-            registerKeyRevocation: registerKeyRevocation,
-          );
-          check();
-          if (count + legacy.snapshotCount > historyLimit)
-            throw const FormatException('Traversal mixed history budget');
-          for (final id in legacy._snapshots)
-            if (!snapshots.add(id))
-              throw const FormatException('Traversal repeated mixed snapshot');
-          for (final entry in legacy._roles.entries)
-            role(entry.key, entry.value);
-          recovery(legacy._latestRecovery);
-          for (final object in legacy.objects) add(object);
-          count += legacy.snapshotCount;
-          break;
-        }
-        if (older[4] != 2)
-          throw const FormatException('Traversal unsupported parent');
-        current = Uint8List.fromList(older);
+        input.setRange(0, 8, const [
+          68,
+          83,
+          80,
+          86,
+          70,
+          89,
+          48,
+          49,
+        ]); // DSPVFY01
+        input.setRange(8, 24, _vault);
+        input.setRange(24, 40, doc._id);
+        input.setRange(40, 56, asset._id);
+        asset._key.runUnlockedSync((secret) {
+          if (secret.length != 32)
+            throw const FormatException('Payload binding key bounds');
+          input.setRange(56, 88, secret);
+        });
+        return _sodium.crypto.genericHash(message: input, outLen: 32);
       } finally {
-        directory.close();
+        input.fillRange(0, input.length, 0);
       }
     }
-    await pin();
-    check();
-    return ExperimentalVerifiedPagedTraversal._(
-      this,
-      source,
-      frozen,
-      anchor,
-      parent,
-      count,
-      recordCount,
-      latestMetadata,
-      objects.values.toList(),
-      roles,
-    );
+
+    try {
+      await pin();
+      var current = frozen, count = 0, recordCount = 0;
+      Uint8List? parent;
+      late final ExperimentalPagedReadMetadata latestMetadata;
+      while (true) {
+        check();
+        if (++count > historyLimit)
+          throw const FormatException('Traversal history budget');
+        final directory = await _openReadDirectory(
+          head: current,
+          publishedHead: anchor,
+          source: source,
+          checkCurrent: check,
+        );
+        try {
+          final authenticated = openHead(current);
+          if (!roots.add(_hex(authenticated.objectId)) ||
+              !snapshots.add(_hex(authenticated.snapshotId)))
+            throw const FormatException('Traversal cyclic history');
+          role(_hex(authenticated.snapshotId), 'snapshot');
+          final metadata = await directory.readMetadata();
+          check();
+          final people = metadata.household?.personIds ?? {'self'},
+              used = {...metadata.reservedIdentities},
+              kinds = <String, ExperimentalDocumentKind>{};
+          for (final object in directory._objects) add(object);
+          final registrations =
+              metadata.recovery?.entries ??
+              <ExperimentalRecoveryRegistration>[];
+          recovery(registrations);
+          for (final entry in registrations)
+            add(
+              ExperimentalPagedClosureObject._(
+                ExperimentalPagedClosureKind.envelope,
+                entry.envelopeId,
+                entry.recoveryEnvelope.length,
+                entry.digest,
+              ),
+            );
+          var records = 0;
+          Uint8List? previous;
+          for (var page = 0; page < directory.pageCount; page++) {
+            await directory.withRecordPage(page, (opened) async {
+              for (final doc in opened.documents) {
+                final id = _hex(doc._id);
+                if (!used.add(id) ||
+                    (previous != null &&
+                        _recordIdCompare(previous!, doc._id) >= 0))
+                  throw const FormatException(
+                    'Traversal document identity/order',
+                  );
+                previous = Uint8List.fromList(doc._id);
+                role(id, 'document');
+                kinds[id] = doc.kind;
+                if (doc.personIds.isEmpty || !people.containsAll(doc.personIds))
+                  throw const FormatException('Traversal dangling owner');
+                metadata.household?.requireReferences([doc.personIds]);
+                for (final asset in doc.assets) {
+                  if (!used.add(_hex(asset._id)))
+                    throw const FormatException('Traversal payload collision');
+                  add(
+                    ExperimentalPagedClosureObject._(
+                      ExperimentalPagedClosureKind.payload,
+                      asset._id,
+                      asset.ciphertextBytes,
+                      asset._digest,
+                    ),
+                  );
+                }
+                records++;
+              }
+              for (final doc in opened.documents) {
+                for (final asset in doc.assets) {
+                  check();
+                  opened._keys.checkActive();
+                  Uint8List? fingerprint;
+                  try {
+                    if (deduplicatePayloads) {
+                      fingerprint = binding(doc, asset);
+                      check();
+                      opened._keys.checkActive();
+                      final previous = verifiedPayloads[_hex(asset._id)];
+                      if (previous != null) {
+                        // Object kind/length/digest were checked by add() above.
+                        if (!_sodium.memcmp(previous, fingerprint))
+                          throw const FormatException(
+                            'Retained payload crypto context changed',
+                          );
+                        check();
+                        opened._keys.checkActive();
+                        continue;
+                      }
+                    }
+                    await _verifyCatalogAssetBytes(
+                      sodium: _sodium,
+                      vault: _vault,
+                      checkActive: opened._keys.checkActive,
+                      extraCheck: check,
+                      doc: doc,
+                      asset: asset,
+                      readCiphertext: source.readObject,
+                      quarantine: _VerificationSink(_RetainedDiscard()),
+                      keepOnSuccess: false,
+                    );
+
+                    check();
+                    opened._keys.checkActive();
+                    if (fingerprint != null) {
+                      verifiedPayloads[_hex(asset._id)] = fingerprint;
+                      fingerprint = null;
+                    }
+                  } finally {
+                    fingerprint?.fillRange(0, fingerprint.length, 0);
+                  }
+                }
+              }
+              check();
+            });
+            check();
+          }
+          if (records != directory.recordCount)
+            throw const FormatException('Traversal record count');
+          try {
+            metadata.household?.profile.preferences?.requireDocuments(kinds);
+            metadata.trips?.requireReferences(
+              people: people,
+              documents: kinds.keys.toSet(),
+            );
+          } on StateError {
+            throw const FormatException(
+              'Traversal dangling metadata reference',
+            );
+          }
+          if (count == 1) {
+            latestMetadata = metadata;
+            recordCount = records;
+            parent = directory._root.parentHead;
+          }
+          final older = directory._root.parentHead;
+          if (older == null) break;
+          if (older[4] == 1) {
+            if (legacyRootKey == null)
+              throw const FormatException('Traversal needs legacy root');
+            final legacy = await verifyLegacyAnchor(
+              rootKey: legacyRootKey,
+              head: older,
+              source: source,
+              checkCurrent: check,
+              registerKeyRevocation: registerKeyRevocation,
+            );
+            check();
+            if (count + legacy.snapshotCount > historyLimit)
+              throw const FormatException('Traversal mixed history budget');
+            for (final id in legacy._snapshots)
+              if (!snapshots.add(id))
+                throw const FormatException(
+                  'Traversal repeated mixed snapshot',
+                );
+            for (final entry in legacy._roles.entries)
+              role(entry.key, entry.value);
+            recovery(legacy._latestRecovery);
+            for (final object in legacy.objects) add(object);
+            count += legacy.snapshotCount;
+            break;
+          }
+          if (older[4] != 2)
+            throw const FormatException('Traversal unsupported parent');
+          current = Uint8List.fromList(older);
+        } finally {
+          directory.close();
+        }
+      }
+      await pin();
+      check();
+      return ExperimentalVerifiedPagedTraversal._(
+        this,
+        source,
+        frozen,
+        anchor,
+        parent,
+        count,
+        recordCount,
+        latestMetadata,
+        objects.values.toList(),
+        roles,
+      );
+    } finally {
+      for (final fingerprint in verifiedPayloads.values)
+        fingerprint.fillRange(0, fingerprint.length, 0);
+      verifiedPayloads.clear();
+    }
   }
 }

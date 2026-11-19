@@ -424,4 +424,107 @@ void main() {
       expect(store.commits, 0);
     },
   );
+  test('10000 document metadata CRUD retains profile, owners, trips and complete history', () async {
+    await prepare(count: 10000);
+    var listing = await read();
+    final original = {
+      for (final e in store.inner.objects.entries)
+        e.key: Uint8List.fromList(e.value),
+    };
+    final family = listing.household!.add(
+      ExperimentalFamilyMember(id: 'family', name: 'Generated Family'),
+    );
+    await updateExperimentalPrivateHousehold(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      store: store,
+      expectedHead: listing.head,
+      household: family,
+      registerKeyRevocation: (_) {},
+    );
+    listing = await read();
+    expect(listing.household!.people['family'], 'Generated Family');
+    await renameExperimentalDocument(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      store: store,
+      expectedHead: listing.head,
+      documentId: pagedId(1000),
+      name: 'Generated family archive',
+      personIds: {'family'},
+      registerKeyRevocation: (_) {},
+    );
+    listing = await read(person: 'family');
+    expect(listing.documents.single.name, 'Generated family archive');
+    final trip = ExperimentalPrivateTrip(
+      id: pagedHex(pagedId(700)),
+      name: 'Generated historical trip',
+      createdAtUtc: DateTime.utc(2026),
+      updatedAtUtc: DateTime.utc(2026),
+      travelerIds: {'family'},
+      documentIds: {pagedHex(pagedId(1000))},
+    );
+    await putExperimentalPrivateTrip(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      store: store,
+      expectedHead: listing.head,
+      trip: trip,
+      registerKeyRevocation: (_) {},
+    );
+    listing = await read();
+    expect(listing.trips!.trips.single.documentIds, {pagedHex(pagedId(1000))});
+    await deleteExperimentalDocument(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      store: store,
+      expectedHead: listing.head,
+      documentId: pagedId(1000),
+      registerKeyRevocation: (_) {},
+    );
+    listing = await read();
+    expect(listing.documents, hasLength(9999));
+    expect(listing.trips!.trips.single.documentIds, isEmpty);
+    await deleteExperimentalPrivateTrip(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      store: store,
+      expectedHead: listing.head,
+      tripId: trip.id,
+      registerKeyRevocation: (_) {},
+    );
+    listing = await read();
+    expect(listing.trips!.trips, isEmpty);
+    for (final e in original.entries)
+      expect(store.inner.objects[e.key], e.value);
+    final fresh = ExperimentalPagedWalletSession.open(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      keyBudget: 128,
+    );
+    try {
+      final proof = await fresh.verifyTraversal(
+        head: listing.head,
+        publishedHead: listing.head,
+        source: store,
+        checkCurrent: () {},
+      );
+      expect(proof.recordCount, 9999);
+      expect(proof.historySnapshots, 6);
+      expect(
+        proof.objects.where(
+          (o) => o.kind == ExperimentalPagedClosureKind.payload,
+        ),
+        hasLength(10000),
+      );
+    } finally {
+      fresh.close();
+    }
+  }, timeout: Timeout(Duration(minutes: 4)));
 }

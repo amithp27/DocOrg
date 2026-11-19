@@ -18,6 +18,7 @@ import 'experimental_history_budget.dart';
 import 'experimental_storage_compatibility.dart';
 
 part 'src/experimental_wallet_projection.dart';
+part 'src/experimental_paged_metadata_rewrite.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -138,6 +139,7 @@ final class _Session {
   void check() {
     if (!active) throw StateError('Wallet operation revoked');
     keys?.checkActive();
+    paged?.checkActive();
     candidate?.checkActive();
   }
 
@@ -420,6 +422,7 @@ Future<void> deleteExperimentalDocument({
     store: store,
     expectedHead: expectedHead,
     registerKeyRevocation: registerKeyRevocation,
+    selectedDocumentId: selected,
     rewrite: (documents, household, trips) {
       final remaining = documents
           .where((doc) => !sodium.memcmp(doc.documentId, selected))
@@ -472,6 +475,7 @@ Future<void> renameExperimentalDocument({
     store: store,
     expectedHead: expectedHead,
     registerKeyRevocation: registerKeyRevocation,
+    selectedDocumentId: Uint8List.fromList(documentId),
     rewrite: (documents, household, trips) {
       if (!documents.any((doc) => _hex(doc.documentId) == id))
         throw StateError('Document changed');
@@ -683,12 +687,16 @@ Future<void> _rewriteExperimentalWallet({
   required Uint8List expectedHead,
   required void Function(void Function()? revoke) registerKeyRevocation,
   required _CatalogRewrite rewrite,
+  Uint8List? selectedDocumentId,
   ExperimentalRecoveryRegistry Function(ExperimentalRecoveryRegistry?)?
   rewriteRecovery,
 }) async {
   if (expectedHead.length != ExperimentalWalletCatalogSession.headBytes)
     throw ArgumentError('Metadata context bounds');
-  final expected = Uint8List.fromList(expectedHead);
+  final expected = Uint8List.fromList(expectedHead),
+      selected = selectedDocumentId == null
+          ? null
+          : Uint8List.fromList(selectedDocumentId);
   final session = _Session(store, registerKeyRevocation);
   var publicationAttempted = false;
   try {
@@ -705,6 +713,7 @@ Future<void> _rewriteExperimentalWallet({
         session: session,
         expected: expected,
         rewrite: rewrite,
+        selectedDocumentId: selected,
         rewriteRecovery: rewriteRecovery,
         beforePublication: () => publicationAttempted = true,
       );
@@ -814,103 +823,3 @@ Future<void> _rewriteExperimentalWallet({
   }
 }
 
-Future<void> _rewritePagedWallet({
-  required SodiumSumo sodium,
-  required SecureKey rootKey,
-  required Uint8List vaultId,
-  required _Session session,
-  required Uint8List expected,
-  required _CatalogRewrite rewrite,
-  ExperimentalRecoveryRegistry Function(ExperimentalRecoveryRegistry?)?
-  rewriteRecovery,
-  required void Function() beforePublication,
-}) async {
-  final opened = await session.readCurrent(
-    sodium: sodium,
-    rootKey: rootKey,
-    vaultId: vaultId,
-  );
-  session.check();
-  if (!_sameHead(opened.head, expected))
-    throw StateError('Wallet changed; refresh before change');
-  final keys = session.paged!, snapshot = session.pagedSnapshot!;
-  void register(void Function()? callback) {
-    session.budgetRevocation = callback;
-    if (!session.active) callback?.call();
-  }
-
-  final previous = await keys.verifySnapshot(
-    snapshot,
-    legacyRootKey: rootKey,
-    registerKeyRevocation: register,
-  );
-  session.check();
-  if (previous.historySnapshots >= 128)
-    throw const ExperimentalHistoryCapacityReached();
-  final replacement = rewrite(opened.documents, opened.household, opened.trips);
-  final registry = rewriteRecovery == null
-      ? opened.recovery
-      : rewriteRecovery(opened.recovery);
-  final occupied = {
-    for (final object in previous.objects) _hex(object.objectId),
-  };
-  Uint8List next() {
-    session.check();
-    final id = sodium.randombytes.buf(16);
-    if (!occupied.add(_hex(id)))
-      throw StateError('New metadata identity collision');
-    return id;
-  }
-
-  final candidate = keys.mutateSnapshot(
-    snapshot: snapshot,
-    documents: replacement.documents,
-    household: replacement.household,
-    replaceHousehold: true,
-    trips: replacement.trips,
-    replaceTrips: true,
-    recovery: registry,
-    replaceRecovery: true,
-    updatedAtUtc: DateTime.now().toUtc(),
-    nextObjectId: next,
-  );
-  for (final object in candidate.objects) {
-    await session.store.installObject(
-      object.objectId,
-      Stream.value(object.ciphertext),
-    );
-    session.check();
-  }
-  final installed = await keys.openSnapshot(
-    head: candidate.head,
-    source: session.store,
-  );
-  session.check();
-  try {
-    final proof = await keys.verifySnapshot(
-      installed,
-      legacyRootKey: rootKey,
-      registerKeyRevocation: register,
-    );
-    session.check();
-    await session.requireHead(expected);
-    try {
-      await keys.publishSnapshot(
-        proof,
-        store: session.store,
-        expectedHead: expected,
-        checkCurrent: session.check,
-      );
-      beforePublication();
-    } on ExperimentalCommitOutcomeUnknown {
-      beforePublication();
-      rethrow;
-    }
-    session.check();
-  } finally {
-    installed.close();
-  }
-}
-
-bool _sameHead(Uint8List a, Uint8List b) =>
-    a.length == b.length && _hex(a) == _hex(b);

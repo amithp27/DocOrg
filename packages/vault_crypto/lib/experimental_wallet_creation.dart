@@ -37,11 +37,19 @@ final class ExperimentalWalletCreationFailure implements Exception {
 /// Native creation remains responsible for actual hardware authentication,
 /// exclusive reservation and crash-safe nonoverwriting publication.
 final class ExperimentalWalletCreation {
-  ExperimentalWalletCreation({required this.port, this.onChanged});
+  ExperimentalWalletCreation({
+    required this.port,
+    this.onChanged,
+    this.pagedStorage = false,
+  });
+
+  /// Explicit staged format selection; existing enrollment bytes are untouched.
+  final bool pagedStorage;
   final ExperimentalEnrollmentRootPort port;
   final void Function()? onChanged;
   ExperimentalSyntheticCiphertextStore? _store;
   ExperimentalWalletCatalogSession? _keys;
+  ExperimentalPagedWalletSession? _paged;
   SecureKey? _root;
   Uint8List? _transfer;
   Future<String>? _running;
@@ -71,6 +79,7 @@ final class ExperimentalWalletCreation {
   void _check() {
     if (_cancelled) throw StateError('Wallet creation revoked');
     _keys?.checkActive();
+    _paged?.checkActive();
   }
 
   ExperimentalWalletCreationFailure _failure(bool cleanup) =>
@@ -89,6 +98,12 @@ final class ExperimentalWalletCreation {
     try {
       _keys?.close();
       _keys = null;
+    } catch (error) {
+      errors.add(error);
+    }
+    try {
+      _paged?.close();
+      _paged = null;
     } catch (error) {
       errors.add(error);
     }
@@ -134,6 +149,43 @@ final class ExperimentalWalletCreation {
     }
     _busy = true;
     return _running = _create();
+  }
+
+  Future<void> _createPagedHead(SodiumSumo sodium, Uint8List vault) async {
+    _check();
+    final keys = _paged = ExperimentalPagedWalletSession.open(
+      sodium: sodium,
+      rootKey: _root!,
+      vaultId: vault,
+    );
+    final candidate = keys.buildSnapshot(
+      documents: const [],
+      createdAtUtc: DateTime.now().toUtc(),
+      nextObjectId: () => sodium.randombytes.buf(16),
+    );
+    for (final object in candidate.objects) {
+      await _store!.installObject(
+        object.objectId,
+        Stream.value(object.ciphertext),
+      );
+      _check();
+    }
+    _state(ExperimentalWalletCreationPhase.checking);
+    _check();
+    final complete = await keys.verifyTraversal(
+      head: candidate.head,
+      publishedHead: null,
+      source: _store!,
+      checkCurrent: _check,
+    );
+    _check();
+    await keys.publishTraversal(
+      complete,
+      store: _store!,
+      expectedHead: null,
+      checkCurrent: _check,
+    );
+    _check();
   }
 
   Future<String> _create() async {
@@ -203,44 +255,54 @@ final class ExperimentalWalletCreation {
       if (await _store!.readHead() != null)
         throw StateError('Existing store retained');
       _check();
-      _keys = ExperimentalWalletCatalogSession.open(
-        sodium: sodium,
-        rootKey: _root!,
-        vaultId: vault,
-      );
-      final sealed = _keys!.seal(
-        historyGenesis: true,
-        snapshotId: sodium.randombytes.buf(16),
-        catalogId: sodium.randombytes.buf(16),
-        documents: [],
-      );
-      final head = _keys!.openHead(sealed.head);
-      await _store!.installObject(head.catalogId, Stream.value(sealed.catalog));
-      _check();
-      _state(ExperimentalWalletCreationPhase.checking);
-      _check();
-      final bytes = BytesBuilder();
-      await for (final part in _store!.readObject(head.catalogId)) {
+      if (pagedStorage) {
+        await _createPagedHead(sodium, vault);
+      } else {
+        _keys = ExperimentalWalletCatalogSession.open(
+          sodium: sodium,
+          rootKey: _root!,
+          vaultId: vault,
+        );
+        final sealed = _keys!.seal(
+          historyGenesis: true,
+          snapshotId: sodium.randombytes.buf(16),
+          catalogId: sodium.randombytes.buf(16),
+          documents: [],
+        );
+        final head = _keys!.openHead(sealed.head);
+        await _store!.installObject(
+          head.catalogId,
+          Stream.value(sealed.catalog),
+        );
         _check();
-        if (part.isEmpty ||
-            part.length > 65536 ||
-            bytes.length + part.length >
-                ExperimentalWalletCatalogSession.maxPlaintextBytes + 93) {
-          throw const FormatException('Initial catalog bounds');
+        _state(ExperimentalWalletCreationPhase.checking);
+        _check();
+        final bytes = BytesBuilder();
+        await for (final part in _store!.readObject(head.catalogId)) {
+          _check();
+          if (part.isEmpty ||
+              part.length > 65536 ||
+              bytes.length + part.length >
+                  ExperimentalWalletCatalogSession.maxPlaintextBytes + 93) {
+            throw const FormatException('Initial catalog bounds');
+          }
+          bytes.add(part);
         }
-        bytes.add(part);
+        _check();
+        final opened = _keys!.openCatalog(head, bytes.takeBytes());
+        final proof = await _keys!.verifyAll(
+          opened,
+          readCiphertext: _store!.readObject,
+          createQuarantine: () =>
+              throw StateError('Unexpected new-wallet payload'),
+        );
+        _check();
+        await _store!.commitHead(
+          null,
+          _keys!.headForCommit(proof, sealed.head),
+        );
+        _check();
       }
-      _check();
-      final opened = _keys!.openCatalog(head, bytes.takeBytes());
-      final proof = await _keys!.verifyAll(
-        opened,
-        readCiphertext: _store!.readObject,
-        createQuarantine: () =>
-            throw StateError('Unexpected new-wallet payload'),
-      );
-      _check();
-      await _store!.commitHead(null, _keys!.headForCommit(proof, sealed.head));
-      _check();
       await _store!.close();
       _store = null;
       _check();

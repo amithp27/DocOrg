@@ -18,11 +18,33 @@ final class ExperimentalPagedImportCleanupRequired implements Exception {
   String toString() => 'Document import requires retained cleanup';
 }
 
+// Key-free replacement facts; original asset keys are borrowed only inside the
+// later mutation callback, never retained while the new file is being read.
+final class _PagedReplacementMetadata {
+  _PagedReplacementMetadata(ExperimentalCatalogDocument record)
+    : documentId = record.documentId,
+      name = record.name,
+      kind = record.kind,
+      customTypeName = record.customTypeName,
+      createdAtUtc = record.createdAtUtc,
+      updatedAtUtc = record.updatedAtUtc,
+      personIds = record.personIds,
+      payloadIds = [for (final asset in record.assets) asset.payloadId];
+  final Uint8List documentId;
+  final String name;
+  final String? customTypeName;
+  final ExperimentalDocumentKind kind;
+  final DateTime createdAtUtc;
+  final DateTime? updatedAtUtc;
+  final Set<String> personIds;
+  final List<Uint8List> payloadIds;
+}
+
 final class _PagedImportOwner {
   _PagedImportOwner(this.externalCheck);
   final void Function() externalCheck;
   ExperimentalPagedWalletSession? keys;
-  ExperimentalOpenedPagedSnapshot? previous, installed;
+  ExperimentalPagedReadDirectory? previous;
   SecureKey? content;
   void Function()? child;
   bool active = true;
@@ -48,10 +70,6 @@ final class _PagedImportOwner {
     attempt(() {
       child?.call();
       child = null;
-    });
-    attempt(() {
-      installed?.close();
-      installed = null;
     });
     attempt(() {
       previous?.close();
@@ -138,17 +156,19 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
       vaultId: vault,
     );
     owner.check();
-    owner.previous = await owner.keys!.openSnapshot(
+    final proof = await owner.keys!.verifyTraversal(
+      head: previous,
+      publishedHead: previous,
+      source: store,
+      checkCurrent: owner.check,
+      legacyRootKey: rootKey,
+      registerKeyRevocation: child,
+    );
+    owner.previous = await owner.keys!.openReadDirectory(
       head: previous,
       source: store,
+      checkCurrent: owner.check,
     );
-    owner.check();
-    final snapshot = owner.previous!,
-        proof = await owner.keys!.verifySnapshot(
-          owner.previous!,
-          legacyRootKey: rootKey,
-          registerKeyRevocation: child,
-        );
     owner.check();
     if (proof.historySnapshots >= 128 || proof.objects.length + 8 >= 16384)
       throw const ExperimentalHistoryCapacityReached();
@@ -159,33 +179,28 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
         retainedBytes -
         1024 * 1024;
     if (room < 1) throw const ExperimentalHistoryCapacityReached();
-    final docs = snapshot.documents;
-    ExperimentalCatalogDocument? replacing;
+    _PagedReplacementMetadata? replacing;
     if (replacementDocument != null) {
-      final matches = docs
-          .where((d) => sodium.memcmp(d.documentId, replacementDocument))
-          .toList();
-      if (matches.length != 1)
-        throw StateError('Reviewed document unavailable');
-      replacing = matches.single;
-      if (replacing.assets
-              .where((a) => sodium.memcmp(a.payloadId, replacementPayload!))
+      replacing = await owner.previous!.withDocument(
+        replacementDocument,
+        (record) async => _PagedReplacementMetadata(record),
+      );
+      owner.check();
+      if (replacing!.payloadIds
+              .where((id) => sodium.memcmp(id, replacementPayload!))
               .length !=
-          1)
+          1) {
         throw StateError('Reviewed document file unavailable');
+      }
     }
-    if (replacing == null && docs.length >= 100000)
+    if (replacing == null && proof.recordCount >= 100000)
       throw const ExperimentalHistoryCapacityReached();
     final name = replacing?.name ?? newMetadata!.name,
         kind = replacing?.kind ?? newMetadata!.kind,
         people = replacing?.personIds ?? newMetadata!.people;
-    if (!(snapshot.household?.personIds ?? {'self'}).containsAll(people))
+    if (!(proof.metadata.household?.personIds ?? {'self'}).containsAll(people))
       throw StateError('Unknown document owner');
-    final used = {
-      _hex(vault),
-      for (final o in proof.objects) _hex(o.objectId),
-      for (final d in docs) _hex(d.documentId),
-    };
+    final used = {_hex(vault), ...proof.identityRoles.keys};
     Uint8List fresh() {
       owner.check();
       for (var attempt = 0; attempt < 8; attempt++) {
@@ -196,7 +211,7 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
     }
 
     final documentId = replacing?.documentId ?? fresh(), payloadId = fresh();
-    var household = snapshot.household;
+    var household = proof.metadata.household;
     if (reminder != null) {
       if (replacing != null || !kind.supportsDocumentReminder)
         throw ArgumentError('Reminder requires new eligible document');
@@ -232,6 +247,7 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
     ExperimentalCatalogDocument record(
       ExperimentalCatalogAsset asset,
       DateTime created,
+      ExperimentalCatalogDocument? originalRecord,
     ) => ExperimentalCatalogDocument(
       documentId: documentId,
       name: name,
@@ -240,32 +256,25 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
       createdAtUtc: created,
       updatedAtUtc: updated,
       personIds: people,
-      assets: replacing == null
+      assets: originalRecord == null
           ? [asset]
           : [
-              for (final original in replacing.assets)
+              for (final original in originalRecord.assets)
                 if (sodium.memcmp(original.payloadId, replacementPayload!))
                   asset
                 else
                   original,
             ],
     );
-    List<ExperimentalCatalogDocument> records(
-      ExperimentalCatalogDocument value,
-    ) => [
-      for (final old in docs)
-        if (replacing != null && sodium.memcmp(old.documentId, documentId))
-          value
-        else
-          old,
-      if (replacing == null) value,
-    ];
-    ExperimentalPagedSnapshotCandidate candidate(
+    Future<ExperimentalPagedSnapshotCandidate> candidate(
       ExperimentalCatalogAsset asset,
       DateTime created,
-    ) => owner.keys!.mutateSnapshot(
-      snapshot: snapshot,
-      documents: records(record(asset, created)),
+    ) => owner.keys!.mutateDirectory(
+      directory: owner.previous!,
+      baseline: proof,
+      documentId: documentId,
+      allowInsert: replacing == null,
+      change: (current) => record(asset, created, current),
       household: household,
       replaceHousehold: true,
       updatedAtUtc: DateTime.now().toUtc(),
@@ -273,7 +282,7 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
     );
     // Preflight exact record fields/page bounds before reading a potentially250MiB
     // source. Preview ciphertext is neither installed nor a publication proof.
-    candidate(
+    await candidate(
       ExperimentalCatalogAsset(
         payloadId: payloadId,
         ciphertextBytes: 1,
@@ -333,7 +342,7 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
       if (!hashClosed) await hash.close();
     }
     final created = replacing?.createdAtUtc ?? (now ?? DateTime.now)().toUtc();
-    final sealed = candidate(
+    final sealed = await candidate(
       ExperimentalCatalogAsset(
         payloadId: payloadId,
         ciphertextBytes: cipherBytes,
@@ -354,19 +363,17 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
       );
       owner.check();
     }
-    owner.installed = await owner.keys!.openSnapshot(
+    final complete = await owner.keys!.verifyTraversal(
       head: sealed.head,
+      publishedHead: previous,
       source: store,
-    );
-    owner.check();
-    final complete = await owner.keys!.verifySnapshot(
-      owner.installed!,
+      checkCurrent: owner.check,
       legacyRootKey: rootKey,
       registerKeyRevocation: child,
     );
     owner.check();
     try {
-      await owner.keys!.publishSnapshot(
+      await owner.keys!.publishTraversal(
         complete,
         store: store,
         expectedHead: previous,

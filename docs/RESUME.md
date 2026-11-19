@@ -1,77 +1,66 @@
 # Resume DocSafe — 19 November 2026
 
-## Active objective and boundaries
+## Objective, authority and safeguards
 
-User requests completion of scalable storage/search, recovery resilience and full
-acceptance, continuing across checkpoints. Root is sole writer. Local-only, generated
-fixtures only, no cloud/accounts/spending/publication or destructive device resets.
-No quota tracking. Serialize every heavy job through `tools/resource_job.py`; preserve
-TripMate and user processes. Installed managed dispatcher remains STOPPED; manual
-project-specific work is authorized, no managed writer/SDK was launched.
+Complete scalable encrypted storage/search, recovery resilience and full acceptance;
+continue across checkpoints. Root sole manual writer. User explicitly authorized this
+project; managed dispatcher stays STOPPED, no managed writer/SDK/policy changes.
+Local-only, fictional/generated fixtures, no cloud/accounts/spending/publish or device
+resets. Preserve source, all enrollments/history/unknown objects. No quota tracking.
+All heavy work through PRIMARY tools/resource_job.py with one worker and shared lease;
+never bypass memory deferral or stop TripMate/user processes. Progress at least60s.
 
-## Current implementation and evidence
+## Verified latest core
 
-- `dab0abc`: key-free streamed metadata projection, finite 50-result controller/home
-  paging. `wallet-projection-20261119T005156Z`:31VM/31Chrome; paging gate
-  `wallet-paging-20261119T010014Z`:32VM/3Chrome/15widgets plus independent3VM/1widget.
-- `5599719`: authenticated single-page read directory. `988ec89`: enrolled v1/v2
-  backup/restore routing and retryable retained cleanup. `5e9f1ec`: native source/target
-  migration pair. App migration/adoption orchestration is still pending.
-- `1cd62fe`: persistent SQLCipher C metadata engine. Host final gate
-  `index-engine-20261119T012143Z`:1k/10k plus updates/delete, exact query plans,
-  wrong-key/tamper, low-space budget and deliberate process79/reopen0. Independent
-  compiled1k and process/reopen QA passed. Not Android integration or app capacity.
-- Dirty tested lazy View: selected record page/original verification without opening
-  every content key. `lazy-originals-20261119T012511Z`:25VM/25Chrome plus two10k-file
-  five-/ten-year generated MemoryPort cases per platform; 24 hash samples per case,
-  oldest fresh reopen. Independent3directoryVM+1ten-yearVM passed. No native/P24/P25
-  full acceptance claim. Download replay and mutations still eager.
-- Dirty JNI transfer/packet seam: real JVM/native gate
-  `index-jni-20261119T015236Z` passed, artifacts hashed before execution. Scoped review
-  found strict UTF-8 and worker result-revocation gaps. Fixes and adversarial regression
-  additions are in progress; rerun result not yet recorded here.
+Latest accepted source adds finite home paging, key-free full metadata projection,
+lazy private View, complete streaming history/publication proof, one-leaf mutation,
+actual enrolled import/reupload and all metadata CRUD, full paged backup/restore, and
+opt-in head2 new-wallet creation. Default creation remainslegacy; native adoption
+is not delivered. Old source/history bytes remain intact. Large fixtures are generated
+single/multiple-snapshot datasets, not10k sequential user uploads or mobile acceptance.
 
-## Active source and exact next action
+Full `storage-regression-20261119T033022Z`: analyzers,985cryptoPASS/10opt-inSKIP,
+152corePASS,530appPASS/2intentionalSKIP; source hashes stable. Focused VM/Chrome +
+independent copied-source QA passed for import(30/30),metadata/branches(29/29),
+backup(41/41),creation(17/17),fulltraversal(51/51) and memo(56/56). See projectlog for
+actual copied-source scopes and revisions. Old successful tests are not claims for
+new untested source.
 
-HEAD6e5f34b includes complete streaming traversal/publication plus prior selected View, JNI/worker and arm64 build helper.
-Dirty complete traversal/publication/directory changes and tests pass root gate
-`paged-traversal-20261119T023244Z`: analyzer51VM/51Chrome, including full10000-original
-verification under128 key budget, mixed legacy, retired roles and failed cleanup.
-Scoped reviewer and independent8VM/5Chrome QA passed the traversal/publication slice.
-Latest dirty backup routing uses streaming proof metadata; gate024345Z analyzer41VM/
-41Chrome including10000-original full roundtrip PASS. Recovery review/QA assigned;
-production backup/traversal sources frozen until their input hashes are captured.
+Traversal-local memo default nowON, only under exact immutable-source lease. It
+binds domain/vault/doc/payload/key, checks descriptors, fully authenticates first
+context, wipes local fingerprints, never persists/exports/reuses across calls. Fixed
+10k two-byte originals/sixheads5interleaved pairs: median12.806s→7.795s, reads60k→10k.
+Memory-provider observations only; no photo/mobile/p95 claim. Existing history128,
+object-budget and native preservation limits still need deliberate completion.
 
-Untracked `experimental_paged_directory_mutation.dart` is now a wired library candidate,
-not yet app-routed. Gate023834Z10VM/10Chrome + independent10VM/2Chrome PASS; allocator
-P2 fixed and remediation reviewed. Exact next action: collect recovery QA copy-ready,
-add crossbranch/byte-budget mutation cases, then integrate import/metadata caller paths. It must
-consume full baseline identity roles and full candidate verification before publication.
-Do not raise app128/history guards or treat cache rows/selected View as authority.
-Then integrate source-bound native index adapter and migration/adoption, history
-compaction and recovery/acceptance. Full completion is not claimed.
+## Active native slice and exact next action
 
-## Architecture constraints
+Persistent SQLCipher C engine +actual hostJNI and worker-source SDK/ownership proofs
+pass; fresharm64 build has11exports/16KiBalignment. Not packaged/admitted into app.
+New untracked IndexWorkerOwner.kt client +tools/check_index_owner.py and host fixtures
+are WIP. SDK032632Z compiled; reviewer found3P2 lost-open/pre-BOOT/consumer callback
+issues. Fixes and process-slot retention are now present. Runner70828 is executing
+SDK compile +11host lifecycle cases: collect terminal result and diagnose only concrete
+failures. Root fullDart runner34812 is terminalPASS; other QA invocations completed.
+No emulator/phone/preview/service launched today.
 
-- Index cache is disposable, outside backup; derives a separate key, never receives R0.
-  Exact source cookie/count/complete admission precedes query; source publication must
-  succeed before updating its cache. Client observes exact worker death before reuse.
-- Native adoption uses fresh enrollment/store, full preservation migration then exact
-  new locator selection. Keep source. Do not close either root custody before new
-  enrollment publication; release source/target pair before global root cancellation.
-- Actual history reclamation needs an authenticated checkpoint/archive format. Copying
-  objects alone is not compaction. Do not drop parents or infer authority from SQL.
-- Latest source has not been rebuilt into APK or localhost today. Existing 128-record
-  app guard remains. Full app acceptance remains incomplete.
+Next after lifecycle fixes: native Binder/process/root-generation/index-key/portable
+projection+controller cache integration and tests. Then native enrollment migration/
+adoption, safe history/compaction/resource limits, interrupted/crash/lowspace and full
+S01–S10/P01–P25/10k5-/10-year/upgrade/downgrade/accessibility acceptance. App128 guard
+and source-local creation rollout must not be advertised resolved until integrated
+native tests pass. Do not use SQL or View receipts as publication authority.
 
-## Resources and specialists
+## Architecture reminders
 
-No emulator/phone/preview launched today. Last completed host jobs released guard;
-runners90578/5786/21234 are terminal; shared heavy lease released.
-Scoped reviewers/QA have finite completed assignments; do not restart completed
-password-backup review or recurring audits. Inactive index-engine worktree is clean,
-unused and must not be mistaken for a live writer. Local commits are not off-device
-backups. See project log/checklist for older evidence.
+Index is disposable outside backups, separately derived key, noR0. Exact source cookie
+/count/complete admission, finite queries and observed worker death before replacement.
+Full streamed metadata receipt must succeed before cache complete; save source first,
+cache failure cannot undo/misreport successful save. Native adoption uses fresh root
+reservation/store and full source-preserving copy, then new enrollment publication and
+exact-locator selection. Close neither root custody before publication; release pair
+and oldsource store before fresh root custody's global cancellation. Failures retain
+all copies for reconciliation. Copy alone is not historical compaction.
 
 ## Current delivery
 
@@ -81,19 +70,7 @@ Normal-auth developer APK source `5adcf93`: `build/DocSafe-android-debug.apk`, 7
 
 Phone session `.local/verification/phone-ui-20261117T152642Z`: isolated test-auth candidate source34eaaa0 installed separately and independently exercised. Original USB stay-awake0 saved,7 used during tests, then0 restored/read back. Test-auth package `dev.docorg.docorg.workflowtest` is now disabled-user, with all enrollments/files retained. No active phone automation/build. Future tests must explicitly re-enable that owned test package; do not reset/uninstall unknown prior contents. User can review/disconnect the phone.
 
-## Completed and verified in this slice
 
-- Date-driven document reminders; no redundant switch. Trip timing dropdown, consistent Dates/Tasks/Traveller IDs cards, year-bearing dates, scoped autosave blocking without search recoloring.
-- Centered Recovery cards, quiet cancellations/no extra Unlock or modal-background progress; brighter champagne and neutral disabled tokens. Caption size11.5 only on the three Recovery cards.
-- One-calendar start/end range in a bounded rounded popup; selected interval remains highlighted.7 planning checks passed at320/390px and100/200%text,23 Recovery checks passed,75 expanded layout captures passed. Normal phone accessibility bounds confirm inset calendar controls and cancellation returns home without Save; normal screenshots remain protected/black.
-- Prior full-app gate510PASS/2intentionalSKIP; nine-language/200% renders, analyzer/native compilation and focused restore checks passed. Independent visual review found no confirmed layout issue in46 inspected captures. These are not complete accessibility/native/full-app acceptance.
-- S24 follow-up: pickerCancel/wrongPasswordCancel retain unlocked old wallet; positive separate restore proves native archive survives old-root release. Trip range/timing, task create/edit/complete, trip Select cancellation and Urdu RTL spotcheck passed. [Physical report](implementation/physical-followup-2026-11-17.md) records all NOT_RUN criteria and input observations.
-
-
-## Remaining acceptance
-
-Persistent native app indexing/adoption, scalable mutations and history/compaction;
-complete native recovery crash/low-space/upgrade/downgrade matrix; full S01–S10/P01–P25,
-10k native historical originals, accessibility and outstanding native workflows.
-iOS adapters and persistent web vault remain separate platform work. Keep no-upgrade
-macOS policy; do not repeat blocked Swift asset generation without new evidence.
+Local commits/checkpoints are not off-device backups. iOS and persistent web vault
+remain separate platform work; no macOS upgrade. Do not restart completed password
+review, recurring security audits or finished specialists. Use finite new assignments.

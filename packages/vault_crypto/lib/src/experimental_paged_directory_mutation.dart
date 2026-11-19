@@ -39,7 +39,9 @@ extension ExperimentalPagedDirectoryMutation on ExperimentalPagedWalletSession {
       throw ArgumentError('Directory mutation arguments');
     await directory._requireHead();
     check();
-    final metadata = await directory.readMetadata();
+    // The complete baseline already authenticates these immutable current
+    // values. Preserve identity so unchanged metadata references stay shared.
+    final metadata = baseline.metadata;
     check();
     final people = replaceHousehold || household != null
             ? household

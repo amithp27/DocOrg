@@ -236,6 +236,24 @@ final class ExperimentalPagedReadDirectory {
     );
   }
 
+  /// Select one record using authenticated directory ranges. Callback results
+  /// must be key-free; its page lease is closed before this future returns.
+  Future<T> withDocument<T>(
+    Uint8List documentId,
+    Future<T> Function(ExperimentalCatalogDocument document) read,
+  ) {
+    final id = _copyCatalogId(documentId);
+    _check();
+    return withRecordPage(_pageFor(id), (page) async {
+      final found = page.documents
+          .where((doc) => _session._sodium.memcmp(doc._id, id))
+          .toList();
+      if (found.length != 1)
+        throw const FormatException('Unknown directory document');
+      return read(found.single);
+    });
+  }
+
   /// Borrow only until callback completion. Returned DTOs must contain no keys
   /// or lease-dependent objects. A stale head never returns a callback result.
   Future<T> withRecordPage<T>(

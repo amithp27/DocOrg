@@ -20,12 +20,15 @@ Files and personal metadata are encrypted at rest. Search uses unlocked metadata
 
 ## Current status — 19 November 2026
 
-**Latest source:** document lists now load in finite pages, and private viewing decrypts only the selected record page and original file. Generated memory-store tests retrieve original hashes from 10,000 encrypted files across five-/ten-year timelines after reopening. A persistent SQLCipher metadata engine passes host tests; Android worker/adapter integration, scalable mutations/history/compaction and full recovery/acceptance remain pending. [Current checklist](docs/implementation/checklist.md).
+**Latest source:** finite document lists, selected-page private viewing, single-page
+mutations and streamed backup/restore pass generated 10,000-document tests on VM and
+browser. The complete VM regression passes985crypto,152core and530app checks, with
+existing intentional skips. New paged-wallet creation is opt-in; native migration,
+persistent app indexing and history compaction are still pending. Current app/legacy
+capacity guards remain. [Current checklist](docs/implementation/checklist.md).
 
-The storage core also verifies all 10,000 originals with one record page’s keys, and
-passes a 10,000-document encrypted backup/restore/fresh-reopen test on VM and browser.
-These generated memory-store results do not raise the Android app’s current capacity
-or replace native crash, low-storage and release acceptance.
+These generated memory-store results do not replace mobile, crash/low-storage,
+upgrade/downgrade or full stress/performance acceptance.
 
 **Installed preview:** the regular APK is still 17 November source `5adcf93`; these 19 November changes have not been installed or rebuilt on localhost. Earlier complete regression 896 crypto / 513 app applies to its 18 November tested source, not every subsequent change. Latest focused results and exact limits are in the project log.
 
