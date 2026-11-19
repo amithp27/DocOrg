@@ -21,6 +21,62 @@ public final class RetainedWalletStateProof {
     }
     static byte[] head(){byte[] b=new byte[129];System.arraycopy(new byte[]{'D','S','W','H',2},0,b,0,5);System.arraycopy(id(3),0,b,5,16);return b;}
     static ExperimentalRetainedWalletStateReader reader(Path root)throws Exception{return new ExperimentalRetainedWalletStateReader(root,id(2),id(4),p->{});}
+    static void rawControlCases(Path root)throws Exception {
+        Files.createDirectory(root);Path path=root.resolve("head.enc");byte[] expected=head();
+        Path opaqueSource=root.resolve(hex(8)+".enc");byte[] source={9,8,7};Files.write(opaqueSource,source);
+        try(var lease=ExperimentalStorageCoordinator.acquire(root,p->{})) {
+            check(lease.readUntrustedHeadControl(()->{})==null);
+            Files.write(path,expected);
+            try(var writer=lease.beginObject(hex(9),()->{},s->{})){refuses(()->lease.readUntrustedHeadControl(()->{}));}
+            try(var pin=lease.pinSnapshot(expected)){refuses(()->lease.readUntrustedHeadControl(()->{}));}
+            try(var object=lease.readObject(hex(8))){refuses(()->lease.readUntrustedHeadControl(()->{}));}
+            byte[] layout={6,5,4};Files.write(root.resolve("layout.enc"),layout);
+            // An unopenable document path proves metadata never inventories or
+            // resolves the object namespace, including unrelated symlinks.
+            Path trap=root.resolve(hex(10)+".enc");Files.createSymbolicLink(trap,root.resolve("missing-object-target"));
+            refuses(lease::readHead);refuses(lease::checkOwnership);
+            byte[] copy=lease.readUntrustedHeadControl(()->{});check(Arrays.equals(copy,expected));copy[0]=0;
+            check(Arrays.equals(lease.readUntrustedHeadControl(()->{}),expected));
+            refuses(()->lease.readUntrustedHeadControl(null));
+            for(int revokeAt:new int[]{1,3,4}) {
+                int[] calls={0};refuses(()->lease.readUntrustedHeadControl(()->{if(++calls[0]==revokeAt)throw new IOException("metadata owner revoked");}));
+                check(calls[0]==revokeAt);
+            }
+            int[] deniedDocumentCalls={0};
+            check(Arrays.equals(lease.readUntrustedHeadControl(()->{
+                try{lease.readObject(hex(8));throw new AssertionError("Metadata read enabled document IO");}
+                catch(IOException expectedRefusal){deniedDocumentCalls[0]++;}
+            }),expected));check(deniedDocumentCalls[0]>0);
+            for(int size:new int[]{0,128,ExperimentalStorageCoordinator.MAX_HEAD_BYTES+1}) {
+                Files.write(path,new byte[size]);
+                if(size==128)check(lease.readUntrustedHeadControl(()->{}).length==128); // Opaque transport; reader owns schema checks.
+                else refuses(()->lease.readUntrustedHeadControl(()->{}));
+            }
+            Files.write(path,expected);Path target=root.resolve("synthetic-target");Files.write(target,expected);Files.delete(path);Files.createSymbolicLink(path,target);
+            refuses(()->lease.readUntrustedHeadControl(()->{}));Files.delete(path);Files.write(path,expected);
+            int[] truncated={0};refuses(()->lease.readUntrustedHeadControl(()->{if(++truncated[0]==2)Files.write(path,new byte[1]);}));
+            check(Files.size(path)==1);Files.write(path,expected);
+            int[] changed={0};byte[] different=expected.clone();different[128]^=1;
+            refuses(()->lease.readUntrustedHeadControl(()->{if(++changed[0]==3)Files.write(path,different);}));
+            check(Arrays.equals(Files.readAllBytes(path),different));Files.write(path,expected);
+            int[] replaced={0};
+            refuses(()->lease.readUntrustedHeadControl(()->{if(++replaced[0]==4){
+                Path replacement=root.resolve("replacement-head");Files.write(replacement,different);Files.move(replacement,path,StandardCopyOption.REPLACE_EXISTING);
+            }}));
+            check(Arrays.equals(Files.readAllBytes(path),different));Files.write(path,expected);
+            check(Arrays.equals(lease.readUntrustedHeadControl(()->{}),expected));
+            refuses(lease::readHead);refuses(lease::checkOwnership);
+            check(Arrays.equals(Files.readAllBytes(opaqueSource),source));check(Arrays.equals(Files.readAllBytes(root.resolve("layout.enc")),layout));
+            check(Files.isSymbolicLink(trap)&&!Files.exists(root.resolve("missing-object-target")));
+        }
+        try(var lease=ExperimentalStorageCoordinator.acquire(root,p->{})) {
+            lease.requestCancellation();refuses(()->lease.readUntrustedHeadControl(()->{}));
+        }
+        try(var lease=ExperimentalStorageCoordinator.acquire(root,p->{})) {
+            int[] calls={0};refuses(()->lease.readUntrustedHeadControl(()->{if(++calls[0]==3)lease.requestCancellation();}));
+            check(calls[0]==3);check(Arrays.equals(Files.readAllBytes(path),expected));
+        }
+    }
     public static void main(String[] ignored)throws Exception {
         Path root=Files.createTempDirectory("retained-state-").toRealPath();
         Path enrollment=root.resolve("docsafe-enrollment-proof-"+hex(2)),store=root.resolve("docsafe-enrolled-store-"+hex(4));
@@ -71,7 +127,15 @@ public final class RetainedWalletStateProof {
             // Metadata transport accepts public v2 syntax only; opaque body/Root
             // authentication and document access remain outside this proof.
             byte[] opaqueLayout={8,7,6,5};Files.write(store.resolve("layout.enc"),opaqueLayout);
-            try(var r=reader(root)){refuses(()->r.read(null,()->{}));}
+            try(var r=reader(root)){
+                var state=r.read(null,()->{});check(Arrays.equals(state.record(),version2));check(Arrays.equals(state.head(),head()));
+                byte[] copy=state.head();copy[0]=0;check(state.head()[0]=='D');
+            }
+            try(var lease=ExperimentalStorageCoordinator.acquire(store,p->{})){refuses(lease::readHead);refuses(lease::checkOwnership);refuses(()->lease.readObject(hex(8)));}
+            try(var busy=ExperimentalStorageCoordinator.acquire(store,p->{});var r=reader(root)){refuses(()->r.read(null,()->{}));}
+            Files.write(enrollment.resolve("head.enc"),record());
+            try(var r=reader(root)){refuses(()->r.read(null,()->{}));} // v1 keeps strict packed refusal.
+            Files.write(enrollment.resolve("head.enc"),version2);
             check(Arrays.equals(Files.readAllBytes(store.resolve("layout.enc")),opaqueLayout));
             check(Arrays.equals(Files.readAllBytes(store.resolve("head.enc")),head()));
             check(Arrays.equals(Files.readAllBytes(enrollment.resolve("head.enc")),version2));
@@ -95,6 +159,7 @@ public final class RetainedWalletStateProof {
             }
             failed.close();
             try(var r=reader(root)){check(r.read(null,()->{}).record().length==223);}
+            rawControlCases(root.resolve("raw-control-cases"));
         } finally {
             try(var paths=Files.walk(root)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.delete(p);}
         }

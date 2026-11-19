@@ -56,12 +56,17 @@ public final class ExperimentalRetainedWalletStateReader implements AutoCloseabl
         if(record==null||record.length!=ExperimentalEnrollmentRegistry.RECORD_BYTES)throw new IOException("Missing retained enrollment publication");
         active.check();registry.checkDirectory(enrollmentRoot);
         storeLease=ExperimentalStorageCoordinator.acquire(storeRoot,sync);
-        // Existing checkOwnership/readHead intentionally refuse layout.enc.
-        // Packed metadata needs a separate bounded read-only lease control
-        // primitive; DSER2 syntax does not grant packed document admission.
-        storeLease.checkOwnership();active.check();
-        byte[] head=storeLease.readHead();
-        storeLease.checkOwnership();registry.checkDirectory(enrollmentRoot);active.check();
+        byte[] head;
+        if(record[4]==2) {
+            // Public v2 syntax selects untrusted control transport only. Core must
+            // later authenticate record/head/guards before any packed document IO.
+            head=storeLease.readUntrustedHeadControl(active);
+            registry.checkDirectory(enrollmentRoot);active.check();
+            if(!Arrays.equals(head,storeLease.readUntrustedHeadControl(active)))throw new IOException("Retained metadata head changed before delivery");
+        }else {
+            storeLease.checkOwnership();active.check();head=storeLease.readHead();
+            storeLease.checkOwnership();registry.checkDirectory(enrollmentRoot);active.check();
+        }
         if(head==null||head.length!=129||head[0]!='D'||head[1]!='S'||head[2]!='W'||head[3]!='H'||
                 (head[4]!=1&&head[4]!=2)||!Arrays.equals(Arrays.copyOfRange(head,5,21),snapshot.reservation.vaultId()))
             throw new IOException("Missing/malformed/unsupported retained head");
