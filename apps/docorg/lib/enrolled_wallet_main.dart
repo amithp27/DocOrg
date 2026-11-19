@@ -134,8 +134,9 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
           const bool.fromEnvironment('DOCSAFE_PERSISTENT_INDEX_PILOT')
           ? () {
               final store = _custody?.storeId;
-              if (store == null)
+              if (store == null) {
                 throw StateError('Index requires an authenticated store');
+              }
               return ExperimentalAndroidPersistentIndex(
                 enrollment: locator,
                 storeId: store,
