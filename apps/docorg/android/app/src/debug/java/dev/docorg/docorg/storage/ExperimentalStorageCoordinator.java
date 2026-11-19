@@ -34,6 +34,7 @@ public final class ExperimentalStorageCoordinator {
     // Matches the portable candidate's 250MiB + bounded secretstream framing.
     public static final long MAX_PRESERVATION_OBJECT_BYTES = 262228106L;
     public static final int MAX_PRESERVATION_OBJECTS = 4096;
+    public static final int MAX_TEMPORARY_FILES = 4096;
     public static final long MAX_PRESERVATION_BYTES = 8L * 1024 * 1024 * 1024;
 
     public static final class PreservationObject {
@@ -639,21 +640,31 @@ public final class ExperimentalStorageCoordinator {
          * candidate identities before deleting any. Proof callback can lie.
          */
         public synchronized int recoverTemporary(ActiveSession verifyCommitted) throws IOException {
-            check(); verifyCommitted.check(); check();
+            check();
+            if(cancelled.get())throw new IOException("Recovery session cancelled");
+            verifyCommitted.check(); check();
+            if(cancelled.get())throw new IOException("Recovery session cancelled");
             if (readers != 0 || snapshots != 0 || activeWriter != null || preservationTarget != null) throw new IOException("Snapshot readers/target active");
             java.util.List<Path> candidates = new java.util.ArrayList<>();
             int count = 0;
             try (DirectoryStream<Path> entries = Files.newDirectoryStream(root)) {
                 for (Path entry : entries) {
-                    if (++count > 4096) throw new IOException("Recovery directory limit");
+                    check();
+                    if(cancelled.get())throw new IOException("Recovery session cancelled");
+                    if (++count > ExperimentalPagedObjectInventory.MAX_OBJECTS + MAX_TEMPORARY_FILES + 2)
+                        throw new IOException("Recovery directory limit");
                     String name = entry.getFileName().toString();
                     if (name.matches("[0-9a-f]{32}\\.(stage|pending)")) {
+                        if(candidates.size() >= MAX_TEMPORARY_FILES)throw new IOException("Recovery temporary-file budget");
                         identity(entry, false);
                         candidates.add(entry);
                     }
                 }
             }
-            for (Path entry : candidates) { check(); Files.delete(entry); }
+            for (Path entry : candidates) {
+                check();if(cancelled.get())throw new IOException("Recovery session cancelled");
+                Files.delete(entry);
+            }
             sync.sync(root);
             return candidates.size();
         }
