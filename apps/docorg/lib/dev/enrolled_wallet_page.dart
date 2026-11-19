@@ -1704,13 +1704,13 @@ class _WalletState extends State<ExperimentalEnrolledWalletPage>
                                     ),
                                   ),
                                 )
-                              : TextButton.icon(
+                              : DocSafeIconAction(
                                   onPressed: ready ? _loadNextSearchPage : null,
-                                  icon: const Icon(Icons.expand_more_rounded),
-                                  label: Text(
-                                    MaterialLocalizations.of(context)
-                                        .moreButtonTooltip,
-                                  ),
+                                  icon: Icons.expand_more_rounded,
+                                  label: MaterialLocalizations.of(context)
+                                      .moreButtonTooltip,
+                                  tooltip: MaterialLocalizations.of(context)
+                                      .moreButtonTooltip,
                                 ),
                         ),
                     ] else ...[

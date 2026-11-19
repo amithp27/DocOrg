@@ -30,6 +30,8 @@ final class PagedFixture {
   Future<List<ExperimentalCatalogDocument>> documents(
     int count, {
     bool wideNames = false,
+    DateTime Function(int)? createdAtUtcFor,
+    Uint8List Function(int)? plaintextFor,
   }) async {
     final docs = <ExperimentalCatalogDocument>[];
     for (var i = 0; i < count; i++) {
@@ -44,7 +46,9 @@ final class PagedFixture {
           documentId: pagedId(1000 + i),
           payloadId: pagedId(100000 + i),
         ),
-        plaintext: Stream.value(Uint8List.fromList([i % 256, (i + 1) % 256])),
+        plaintext: Stream.value(
+          plaintextFor?.call(i) ?? Uint8List.fromList([i % 256, (i + 1) % 256]),
+        ),
         checkActive: () {},
       )) {
         bytes.add(chunk);
@@ -57,7 +61,7 @@ final class PagedFixture {
           name: wideNames ? List.filled(120, '𐀀').join() : 'Generated $i',
           kind: ExperimentalDocumentKind.custom,
           customTypeName: 'Generated proof',
-          createdAtUtc: DateTime.utc(2020),
+          createdAtUtc: createdAtUtcFor?.call(i) ?? DateTime.utc(2020),
           updatedAtUtc: DateTime.utc(2026, 11, 17),
           personIds: {'self'},
           assets: [

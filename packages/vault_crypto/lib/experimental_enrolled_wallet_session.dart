@@ -1432,23 +1432,27 @@ final class ExperimentalEnrolledWalletSession {
             vaultId: _vault,
           );
           _check();
-          final snapshot = await paged.openSnapshot(head: head, source: _store);
-          _check();
-          final proof = await paged.verifyAsset(
-            snapshot,
-            documentId: selectedDocument,
-            payloadId: selectedPayload,
-            readCiphertext: _store.readObject,
-            createQuarantine: staging,
+          final directory = await paged.openReadDirectory(
+            head: head,
+            source: _store,
+            checkCurrent: _check,
           );
-          _check();
-          paged.requireVerifiedAsset(
-            proof,
-            snapshot,
-            documentId: selectedDocument,
-            payloadId: selectedPayload,
-            quarantine: view!._quarantine,
-          );
+          try {
+            final proof = await directory.verifyAsset(
+              documentId: selectedDocument,
+              payloadId: selectedPayload,
+              createQuarantine: staging,
+            );
+            _check();
+            directory.requireVerifiedAsset(
+              proof,
+              documentId: selectedDocument,
+              payloadId: selectedPayload,
+              quarantine: view!._quarantine,
+            );
+          } finally {
+            directory.close();
+          }
         } else {
           keys = ExperimentalWalletCatalogSession.open(
             sodium: _sodium,

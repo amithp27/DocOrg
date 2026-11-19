@@ -1,31 +1,73 @@
-# Resume DocSafe — 18 November 2026
+# Resume DocSafe — 19 November 2026
 
-## Active resumed assignment
+## Active objective and boundaries
 
-Latest19November: streamed paged metadata listing passes31VM/31Chrome incl4,097-file
-metadata reopen; controller/home finite50-result pages pass app/core analyzer,
-32VM/3Chrome/15widgets and independent3VM+1widget QA. See latest checklist/log evidence.
-No phone/APK/preview claim. App128 guard and persistent native index remain pending.
+User requests completion of scalable storage/search, recovery resilience and full
+acceptance, continuing across checkpoints. Root is sole writer. Local-only, generated
+fixtures only, no cloud/accounts/spending/publication or destructive device resets.
+No quota tracking. Serialize every heavy job through `tools/resource_job.py`; preserve
+TripMate and user processes. Installed managed dispatcher remains STOPPED; manual
+project-specific work is authorized, no managed writer/SDK was launched.
 
-Root now implementing persistent SQLCipher metadata engine C/header/proof/build
-helper in primary (untracked WIP); not linked into APK or admitted for real keys.
-Managed dispatch was refused by installed STOPPED gate; it was not changed. Inactive
-`.local/worktrees/docsafe-index-engine-20261119` is unused/clean, not a running writer.
-Native adoption map confirms fresh enrollment publication then exact-locator locked
-selection, source retained; close neither root custody before enrollment publication.
-Next exact action: guard-run `tools/build_index_engine.py`, diagnose new code only,
-then required review/QA and Android worker/portable adapter integration. Do not confuse
-metadata engine benchmarks with full-app P23/P24/P25 original-file acceptance.
+## Current implementation and evidence
 
-User explicitly resumed all four completion workstreams; proceed through their dependency plan without treating a checkpoint as project completion. [Plan](implementation/completion-plan-2026-11-17.md). Root is sole writer.
+- `dab0abc`: key-free streamed metadata projection, finite 50-result controller/home
+  paging. `wallet-projection-20261119T005156Z`:31VM/31Chrome; paging gate
+  `wallet-paging-20261119T010014Z`:32VM/3Chrome/15widgets plus independent3VM/1widget.
+- `5599719`: authenticated single-page read directory. `988ec89`: enrolled v1/v2
+  backup/restore routing and retryable retained cleanup. `5e9f1ec`: native source/target
+  migration pair. App migration/adoption orchestration is still pending.
+- `1cd62fe`: persistent SQLCipher C metadata engine. Host final gate
+  `index-engine-20261119T012143Z`:1k/10k plus updates/delete, exact query plans,
+  wrong-key/tamper, low-space budget and deliberate process79/reopen0. Independent
+  compiled1k and process/reopen QA passed. Not Android integration or app capacity.
+- Dirty tested lazy View: selected record page/original verification without opening
+  every content key. `lazy-originals-20261119T012511Z`:25VM/25Chrome plus two10k-file
+  five-/ten-year generated MemoryPort cases per platform; 24 hash samples per case,
+  oldest fresh reopen. Independent3directoryVM+1ten-yearVM passed. No native/P24/P25
+  full acceptance claim. Download replay and mutations still eager.
+- Dirty JNI transfer/packet seam: real JVM/native gate
+  `index-jni-20261119T015236Z` passed, artifacts hashed before execution. Scoped review
+  found strict UTF-8 and worker result-revocation gaps. Fixes and adversarial regression
+  additions are in progress; rerun result not yet recorded here.
 
-A1 legacy fixtures and private codec extraction complete. A2 source-bound snapshot/ancestry/payload verification, three-page rename and129actual-file publication/reopen now pass analyzer,68VM/68Chrome,1native coordinator restart and859full-crypto/10opt-inSKIP (`paged-records-20261118T004310Z`). Current128-record app guards remain; this is not app adoption or phone capacity acceptance. Two bounded-review findings were fixed and remediation rechecked; reviewer completed. Latest metadata/history additions have developer test evidence, with independent integration QA still required.
+## Uncommitted work and exact next action
 
-User steering also fixes duplicate Save actions: calendar uses Done; trip footer Save hidden with space reserved while popup route is current. README now includes explicit password/hint/change/backup/restore instructions and technical key diagram. These latest source changes are not yet in the installed source5adcf93APK. Localhost preview was rebuilt with the Done/hidden-footer fix; installed APK still predates it. README diagrams were rendered and inspected; documentation review corrections are applied.
+Preserve README/checklist/log, lazy-directory/session and historical fixture/test
+changes. Preserve new index Java/JNI/proof/builder files. Android worker service is
+not manifest-wired or runtime admitted. The home More action changed to the existing
+DocSafeIconAction after its previous gate; needs targeted widget/analyzer rerun.
 
-## Authority and resources
+Next: collect guarded JNI regression runner90578, compile Android worker against SDK36
+and add deterministic revocation-result tests; resolve findings before integrating
+native bridge, derived index key, source-bound async controller paging and Android lib.
+Commit independently validated slices separately from unadmitted service source.
+Then complete streaming mutation/history verification, native enrollment adoption,
+history-preserving compaction and integrated recovery/acceptance matrix. Do not merely
+raise 128-record/history guards. Full snapshots/proofs remain publication authority;
+SQL rows and selected View proofs cannot authorize publication/restore.
 
-Use bounded authorized implementation/validation assignments and finite closeout under the updated shared workflow policy. This completed batch is saved; project completion is not claimed. Local-only; no Google/Apple accounts, cloud uploads, spending or publication. Root is the sole product writer. No quota tracking, periodic security audits or background daemon. Use fictional data. Preserve user data, existing enrollments and unrelated edits. Heavy jobs use `python3 tools/resource_job.py -- ...`, one test worker, no overlapping TripMate/build/emulator/browser workloads. Never bypass memory deferrals or stop another project's processes.
+## Architecture constraints
+
+- Index cache is disposable, outside backup; derives a separate key, never receives R0.
+  Exact source cookie/count/complete admission precedes query; source publication must
+  succeed before updating its cache. Client observes exact worker death before reuse.
+- Native adoption uses fresh enrollment/store, full preservation migration then exact
+  new locator selection. Keep source. Do not close either root custody before new
+  enrollment publication; release source/target pair before global root cancellation.
+- Actual history reclamation needs an authenticated checkpoint/archive format. Copying
+  objects alone is not compaction. Do not drop parents or infer authority from SQL.
+- Latest source has not been rebuilt into APK or localhost today. Existing 128-record
+  app guard remains. Full app acceptance remains incomplete.
+
+## Resources and specialists
+
+No emulator/phone/preview launched today. Last completed host jobs released guard;
+runner90578 was started for changed JNI tests, terminal result must be collected.
+Scoped reviewers/QA have finite completed assignments; do not restart completed
+password-backup review or recurring audits. Inactive index-engine worktree is clean,
+unused and must not be mistaken for a live writer. Local commits are not off-device
+backups. See project log/checklist for older evidence.
 
 ## Current delivery
 
@@ -43,30 +85,11 @@ Phone session `.local/verification/phone-ui-20261117T152642Z`: isolated test-aut
 - Prior full-app gate510PASS/2intentionalSKIP; nine-language/200% renders, analyzer/native compilation and focused restore checks passed. Independent visual review found no confirmed layout issue in46 inspected captures. These are not complete accessibility/native/full-app acceptance.
 - S24 follow-up: pickerCancel/wrongPasswordCancel retain unlocked old wallet; positive separate restore proves native archive survives old-root release. Trip range/timing, task create/edit/complete, trip Select cancellation and Urdu RTL spotcheck passed. [Physical report](implementation/physical-followup-2026-11-17.md) records all NOT_RUN criteria and input observations.
 
-## Paging work — candidate, not application capacity
 
-Canonical root/branch manifests plus isolated encryption were saved at34eaaa0. Latest source adds authenticated head2, separate `DSPHED01` key, exact live-session proof ownership, root/snapshot/reference checks and joined retryable cleanup of both keys/partial setup. No native publication, descendant closure, record/metadata pages, migration or app adoption.
+## Remaining acceptance
 
-`.local/verification/paged-cipher-20261117T155426Z`: analyzerPASS,34VMPASS/34ChromePASS, source hashes stable. Fixed Python BLAKE2b vectors interoperate with both runtimes; tests cover tampering with recomputed digest, branch/foreign-proof refusal, snapshot disagreement, revocation and disposal/derivation failures. Bounded read-only review found no confirmed defects. Review hash53dd8bed… differs from final1d5a3fac… only by removing an analyzer-redundant nonnull assertion; root reconstructed the exact hash. Reviewer ran no tests. See [paging contract](implementation/authoritative-paged-storage.md).
-
-**ActiveA4:** portable legacy/paged metadata reads, localized metadata CRUD, streaming import/replace, private view and verified original copy are implemented below existing enrolled API. Focused `paged-read-20261118T153450Z`: analyzer,76VM/76ChromePASS; bounded source/remediation review findings resolved. Current app128guard remains; no native migration/adoption or persistent index yet.
-
-**Next exact actions:** checkpoint these tested portable changes; integrate independently reviewed native preservation adaptere4aa013 after verifying clean isolated worktree and result identity. Root native candidate gate`native-preservation-candidate-20261118T153640Z`Flutter22PASS/KotlinPASS; workerJava20PASS. Then define/implement bounded native source+target pair/shared Dart dispatcher (single-current bridge cannot migrate simultaneously). Continue recovery-candidate/backup/password archivev2 routing and fresh enrollment adoption, then persistent query paging/lazy-key ownership and full acceptance.
-
-Native worktree: `.local/worktrees/docsafe-preservation-8e3dae0c`, branch`work/a4-preservation-8e3dae0c`, commit`e4aa0135fb1c5e722c4f97d98f4f805921cadc9f`, contract`implementation/contracts/android-preservation-adapter-v1.md`SHA8e3dae0c…. Worker/result JSON and blocked-prerequisite logs are retained there; worker is completed. New ordinary publication refuses replacing a legacy head directly, requiring isolated preservation migration. One added regression for that refusal is prepared but not yet executed in the read-focused gate.
-
-## Still pending
-
-1. Application-integrated persistent paging/indexing, complete retained history, preservation migrations/compaction and upgrade/downgrade/low-space/crash matrix.
-2. Full new-format backup inventory/archive/isolated restore, complete verified closure and uncertainty handling before adoption.
-3. Remaining native CRUD/link/camera/notification arrival and all-language persistence; task semantic-row/drag-handle hit observations OBS02/03 need triage. Native follow-up is partial, not every-button acceptance.
-4. Full user S01–S10/P01–P25 stress/performance/scale/soak and independent release gates; store COMP01–COMP17 dispositions. Google/Apple login is removed, not pending.
-5. iOS native adapters/runtime and persistent web vault are separate platform work. This Mac remains macOS14.5; no upgrade authorized.
-
-Final Swift icon-regeneration repeat is BLOCKED by installed Swift/SDK incompatibility with both available15.2/14.5 SDK interfaces. Failed before execution, leaving tested assets unchanged. Do not keep retrying without new toolchain evidence. Android/web builds and analyzers pass independently. Native-speaker language review and release signing/owner store prerequisites remain open.
-
-Check [implementation checklist](implementation/checklist.md), [project log](project-log.md), [user tests](implementation/amiths_tests.md) and [policy gaps](research/2026-11-13/store-compliance-gap-review.md). Local commits are not off-device backups.
-
-## Current checkpoint — 18 November
-
-A3 test/regression/QA gates completed; root continuesA4 within active user authorization. No background worker/emulator/phone process. Requested preview remains stopped, not rebuilt by this gate. No new skill lessons promoted. Do not repeat successful unchanged gates; run targeted tests for new repository changes, then required integration gates. Preserve current app guards, existing wallets/history and all prior evidence. Local checkpoints are not off-device backups.
+Persistent native app indexing/adoption, scalable mutations and history/compaction;
+complete native recovery crash/low-space/upgrade/downgrade matrix; full S01–S10/P01–P25,
+10k native historical originals, accessibility and outstanding native workflows.
+iOS adapters and persistent web vault remain separate platform work. Keep no-upgrade
+macOS policy; do not repeat blocked Swift asset generation without new evidence.

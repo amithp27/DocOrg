@@ -1,4 +1,6 @@
 // Generated source fixture only: bypasses production migration/adoption gates.
+import 'dart:typed_data';
+
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
@@ -6,7 +8,12 @@ import 'package:vault_crypto/experimental_wallet_catalog.dart';
 import 'enrollment_memory_port.dart';
 import 'paged_snapshot_fixture.dart';
 
-Future<void> seedPagedEnrollment(MemoryPort memory, int count) async {
+Future<void> seedPagedEnrollment(
+  MemoryPort memory,
+  int count, {
+  DateTime Function(int)? createdAtUtcFor,
+  Uint8List Function(int)? plaintextFor,
+}) async {
   final sodium = await SodiumSumoInit.init(),
       fixture = PagedFixture(sodium),
       root = sodium.secureCopy(memory.root!),
@@ -17,7 +24,11 @@ Future<void> seedPagedEnrollment(MemoryPort memory, int count) async {
       ),
       store = await memory.openStore(create: false);
   try {
-    final docs = await fixture.documents(count),
+    final docs = await fixture.documents(
+          count,
+          createdAtUtcFor: createdAtUtcFor,
+          plaintextFor: plaintextFor,
+        ),
         candidate = writer.buildSnapshot(
           documents: docs,
           createdAtUtc: DateTime.utc(2026),

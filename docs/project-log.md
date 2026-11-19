@@ -1841,3 +1841,43 @@ Scoped source review no confirmed P1/P2. Independent QA3VM +1real-widget-scrollP
 existing logs, no rerun. Evidence `.local/worktrees/s24-workflow-qa-20261117/.local/verification/wallet-paging-independent-20261119/`.
 Native persistent index, lazy selected-asset access, native migration/adoption,
 compaction and full stress/recovery matrix remain pending; app guards unchanged.
+
+
+### 19 November — persistent metadata engine and historical private views
+
+New C SQLCipher engine/header + host proof/builder implement encrypted persisted
+metadata, complete/source-cookie/count admission, relational field/trigram search,
+keyset paging, updates/delete, bounded rows/deadline and joined BUSY close. Root manual
+source only; no JNI/service/app dependency or index-key transfer admitted yet. Pinned
+CommonCrypto host source checks reused. Core review P2 (deadline after final callback)
+fixed; actual EXPLAIN exposed outer scan, fixed candidate-first join and cursor OR.
+Final `index-engine-20261119T012143Z`:1k/10k metadata each1k updatesPASS, tampered/wrong-key
+refusal, low-space budget, deliberate child79 and reopen0PASS. Independent compiled1k
++process/reopen QA PASS; source/object/binary stable. Raw reopen/first-sample metrics are
+not cold launch or p95; see native-index-engine-2026-11-19.md. All heavy jobs terminal.
+
+Lazy selected View now authenticates root/metadata, selected page/owner/payload and exact
+quarantine, then checks head before activation. Proof has no snapshot publication or
+backup authority. Freeze caller IDs before callbacks; keys close before proof return.
+`lazy-originals-20261119T012511Z`: analyzer/25VM/25Chrome +two10k-original five/ten-year
+MemoryPort retrieval cases perplatformPASS. Independent original byte hash oracle,
+24oldest/boundary/random selections percase, fresh enrolled reopen and exact date order.
+VM view p95~7–8ms; Chrome~3–4ms, memory provider only. Full native P24/P25, migration,
+backup/restore, Download replay and stress acceptance remain pending. Scoped source
+review found noP1/P2; no new combined lazy-view disposal/IO cancellation injection yet.
+
+Lazy-view/historical traversal independent QA:3directory VM +1ten-year10k VM PASS,
+251 inputs stable; no independent native/provider claim. Home More now uses existing
+icon/caption component; targeted `tools/flutterw test --no-pub --concurrency=1
+ test/enrolled_wallet_page_test.dart --plain-name 'home scroll progressively loads every paged document'`
+PASS19Nov. Initial direct SDK invocation failed native asset compilation because it
+selected CommandLineTools; corrected to existing pinned Xcode wrapper, no toolchain
+change. No full suite repeated for this component-only adjustment.
+
+JNI remediation `index-jni-20261119T021250Z` actual host JVM/native PASS: every text
+role refuses malformed scalar UTF-8, keys wiped on transfer/rejection, source/artifact
+hashes stable. Android worker `index-service-20261119T021502Z`: SDK36 compile and five
+host output/revocation ownership cases PASS. Scoped reviewer confirms both P2s resolved:
+register output before Future retains it; hold busy through delivery; serialize reply
+under revocation monitor; validate all text. Real Binder/process death/root admission
+and APK packaging NOT_RUN. Independent targeted QA is assigned; no managed writer.

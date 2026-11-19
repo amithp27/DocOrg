@@ -4,6 +4,19 @@ part of '../experimental_wallet_catalog.dart';
 /// This does NOT establish global record/payload uniqueness, metadata links,
 /// retained-history completeness or permission to publish/backup a snapshot.
 /// Use complete snapshot verification for those operations.
+/// Selection/quarantine authentication only, never a complete-snapshot proof.
+final class ExperimentalVerifiedDirectoryAsset {
+  ExperimentalVerifiedDirectoryAsset._(
+    this._directory,
+    this._document,
+    this._payload,
+    this._quarantine,
+  );
+  final ExperimentalPagedReadDirectory _directory;
+  final Uint8List _document, _payload;
+  final ExperimentalPlaintextQuarantine _quarantine;
+}
+
 final class ExperimentalPagedReadMetadata {
   ExperimentalPagedReadMetadata._(
     this.household,
@@ -68,6 +81,100 @@ final class ExperimentalPagedReadDirectory {
         actual.length != _head.length ||
         !_session._sodium.memcmp(actual, _head)) {
       throw StateError('Read directory head changed');
+    }
+  }
+
+  int _pageFor(Uint8List document) {
+    var low = 0, high = _pages.length - 1;
+    while (low <= high) {
+      final middle = (low + high) ~/ 2, ref = _pages[middle];
+      if (_recordIdCompare(document, ref.firstRecordId) < 0) {
+        high = middle - 1;
+      } else if (_recordIdCompare(document, ref.lastRecordId) > 0) {
+        low = middle + 1;
+      } else {
+        return middle;
+      }
+    }
+    throw const FormatException('Unknown directory document');
+  }
+
+  Future<ExperimentalVerifiedDirectoryAsset> verifyAsset({
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required ExperimentalPlaintextQuarantine Function() createQuarantine,
+  }) async {
+    final document = _copyCatalogId(documentId),
+        payload = _copyCatalogId(payloadId);
+    _check();
+    final metadata = await readMetadata();
+    final people = metadata.household?.personIds ?? {'self'};
+    if (metadata.reservedIdentities.contains(_hex(document)) ||
+        metadata.reservedIdentities.contains(_hex(payload))) {
+      throw const FormatException('Directory selection identity collision');
+    }
+    _VerificationSink? sink;
+    try {
+      await withRecordPage(_pageFor(document), (page) async {
+        final docs = page.documents
+            .where((d) => _session._sodium.memcmp(d._id, document))
+            .toList();
+        if (docs.length != 1)
+          throw const FormatException('Unknown directory document');
+        if (!people.containsAll(docs.single.personIds))
+          throw const FormatException('Directory selected owner missing');
+        final assets = docs.single.assets
+            .where((a) => _session._sodium.memcmp(a._id, payload))
+            .toList();
+        if (assets.length != 1)
+          throw const FormatException('Unknown directory payload');
+        sink = _VerificationSink(createQuarantine());
+        _check();
+        await _verifyCatalogAssetBytes(
+          sodium: _session._sodium,
+          vault: _session._vault,
+          checkActive: () {
+            _check();
+            page._keys.checkActive();
+          },
+          doc: docs.single,
+          asset: assets.single,
+          readCiphertext: _source.readObject,
+          quarantine: sink!,
+          keepOnSuccess: true,
+        );
+      });
+      _check();
+      return ExperimentalVerifiedDirectoryAsset._(
+        this,
+        document,
+        payload,
+        sink!.inner,
+      );
+    } catch (_) {
+      await sink?.discard();
+      rethrow;
+    }
+  }
+
+  void requireVerifiedAsset(
+    ExperimentalVerifiedDirectoryAsset proof, {
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required ExperimentalPlaintextQuarantine quarantine,
+  }) {
+    if (documentId.length != 16 || payloadId.length != 16)
+      throw StateError('Directory asset identity bounds');
+    final document = Uint8List.fromList(documentId),
+        payload = Uint8List.fromList(payloadId);
+    _check();
+    if (!identical(proof._directory, this) ||
+        !identical(proof._quarantine, quarantine) ||
+        documentId.length != 16 ||
+        payloadId.length != 16 ||
+        !_session._sodium.memcmp(proof._document, document) ||
+        !_session._sodium.memcmp(proof._payload, payload)) {
+      throw StateError('Foreign directory asset proof');
     }
   }
 

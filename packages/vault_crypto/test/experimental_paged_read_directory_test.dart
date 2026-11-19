@@ -5,6 +5,7 @@ import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
 
+import 'experimental_paged_assets_test.dart' show Sink;
 import 'experimental_paged_records_test.dart' show CopyFaultSodium;
 import 'experimental_paged_wallet_read_test.dart' show ReadStore;
 import 'support/paged_snapshot_fixture.dart';
@@ -25,6 +26,7 @@ void main() {
         createdAtUtc: DateTime.utc(2026),
         nextObjectId: fixture.nextId,
       );
+      await fixture.installPayloads(store);
       await fixture.install(store, candidate);
       // Test-only source fixture, not a publication/adoption proof.
       await store.commitHead(null, candidate.head);
@@ -48,6 +50,99 @@ void main() {
     checkCurrent: () {},
   );
 
+  test('selected original uses one page and binds exact IDs, directory and quarantine', () async {
+    final directory = await open(),
+        sink = Sink(),
+        document = pagedId(1000),
+        payload = pagedId(100000);
+    final expectedDocument = Uint8List.fromList(document),
+        expectedPayload = Uint8List.fromList(payload);
+    final proof = await directory.verifyAsset(
+      documentId: document,
+      payloadId: payload,
+      createQuarantine: () {
+        document[15] ^= 1;
+        payload[15] ^= 1;
+        return sink;
+      },
+    );
+    expect(sink.bytes, [0, 1]);
+    directory.requireVerifiedAsset(
+      proof,
+      documentId: expectedDocument,
+      payloadId: expectedPayload,
+      quarantine: sink,
+    );
+    expect(
+      () => directory.requireVerifiedAsset(
+        proof,
+        documentId: document,
+        payloadId: payload,
+        quarantine: sink,
+      ),
+      throwsStateError,
+    );
+    expect(
+      () => directory.requireVerifiedAsset(
+        proof,
+        documentId: expectedDocument,
+        payloadId: expectedPayload,
+        quarantine: Sink(),
+      ),
+      throwsStateError,
+    );
+    directory.close();
+    expect(
+      () => directory.requireVerifiedAsset(
+        proof,
+        documentId: expectedDocument,
+        payloadId: expectedPayload,
+        quarantine: sink,
+      ),
+      throwsStateError,
+    );
+  });
+  test(
+    'head changes while decrypting selected original discard staged bytes',
+    () async {
+      final directory = await open(),
+          sink = Sink(),
+          old = Uint8List.fromList(store.inner.head!);
+      store.beforeRead = () async {
+        if (store.readIds.last == pagedHex(pagedId(100000)))
+          store.inner.head = Uint8List.fromList(old)..[20] ^= 1;
+      };
+      await expectLater(
+        directory.verifyAsset(
+          documentId: pagedId(1000),
+          payloadId: pagedId(100000),
+          createQuarantine: () => sink,
+        ),
+        throwsStateError,
+      );
+      expect(sink.bytes, isEmpty);
+      expect(sink.discards, 1);
+      store.inner.head = old;
+      directory.close();
+    },
+  );
+  test('missing selected document never allocates plaintext staging', () async {
+    final directory = await open();
+    var calls = 0;
+    await expectLater(
+      directory.verifyAsset(
+        documentId: pagedId(9999),
+        payloadId: pagedId(100000),
+        createQuarantine: () {
+          calls++;
+          return Sink();
+        },
+      ),
+      throwsFormatException,
+    );
+    expect(calls, 0);
+    directory.close();
+  });
   test('directory reads no record pages or payloads, then leases all 129 records within 128-key budget', () async {
     final directory = await open(), initialReads = store.readIds.toSet();
     expect(directory.recordCount, 129);
