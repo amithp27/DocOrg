@@ -13,6 +13,7 @@ import dev.docorg.docorg.keys.ExperimentalLocalRootPolicy
 import dev.docorg.docorg.keys.ExperimentalEnrollmentRegistry
 import dev.docorg.docorg.keys.ExperimentalRetainedWalletStateReader
 import dev.docorg.docorg.keys.ExperimentalWalletSelectionJournal
+import dev.docorg.docorg.keys.ExperimentalPendingWalletSelection
 import dev.docorg.docorg.storage.ExperimentalStorageCoordinator
 import java.io.IOException
 import java.nio.file.LinkOption
@@ -45,6 +46,7 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     internal val isIsolatedWorkflowTest get() = isolatedWorkflowAuth
     private class SelectionOwner(val identity: Any) {
         var journal: ExperimentalWalletSelectionJournal? = null
+        var pendingHint: ExperimentalPendingWalletSelection? = null
         var reader: ExperimentalRetainedWalletStateReader? = null
         var running = true
     }
@@ -277,6 +279,8 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
             selected.reader = null
             selected.journal?.close()
             selected.journal = null // Release only after successful descriptor close.
+            selected.pendingHint?.close()
+            selected.pendingHint = null
         } catch(error: Exception) { failure = error }
         synchronized(selectionMonitor) {
             selected.running = false
@@ -394,6 +398,107 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
             }
         }
     }
+    /** Untrusted cold metadata only. WRITE requires this exact fresh unpublished
+     * reservation; CLEAR affects only exact hint bytes, never a wallet/enrollment. */
+    private fun pendingSelection(call: MethodCall, result: MethodChannel.Result) {
+        val writing = call.method == "stagePendingWalletSelection"
+        val clearing = call.method == "clearPendingWalletSelection"
+        var next = ByteArray(0)
+        var expected: ByteArray? = null
+        var record: ByteArray? = null
+        var target: Owned? = null
+        try {
+            if(writing) {
+                check(resumed)
+                val args = call.arguments as? Map<*, *> ?: error("Pending arguments")
+                require(args.containsKey("expected") && args["expected"] == null)
+                next = bytes(call,"next",ExperimentalPendingWalletSelection.RECORD_BYTES)
+                record = bytes(call,"record",223)
+                ExperimentalPendingWalletSelection.validate(next)
+                val locator = ExperimentalPendingWalletSelection.locator(next)
+                val store = ExperimentalPendingWalletSelection.store(next)
+                authorizeStore(locator,store,true)
+                val item = owned.values.single { it.enrollment == locator }
+                check(!item.published && item.registry != null && item.reservation != null &&
+                    !enrollmentAttempts.containsKey(id(item.keyId)))
+                ExperimentalPendingWalletSelection.verifyRecord(next,record,
+                    item.reservation.enrollmentId(),item.vault,item.keyId)
+                target = item
+            } else if(clearing) {
+                expected = bytes(call,"expected",ExperimentalPendingWalletSelection.RECORD_BYTES)
+                ExperimentalPendingWalletSelection.validate(expected)
+            }
+        } catch(_: ExperimentalPendingWalletSelection.UnsupportedFormat) {
+            next.fill(0); expected?.fill(0); record?.fill(0)
+            result.error("pending_selection_format_unsupported","Preserve pending wallet review",null); return
+        } catch(_: Exception) {
+            next.fill(0); expected?.fill(0); record?.fill(0)
+            result.error("pending_selection_invalid_request","Pending wallet request rejected",null); return
+        }
+        val selected = reserveSelection()
+        if(selected == null) {
+            next.fill(0); expected?.fill(0); record?.fill(0)
+            result.error("selection_cleanup_pending","Metadata owner retained",null); return
+        }
+        val p = Pending(result,generation,next); p.selectionExpected = expected
+        pending = p // Before all journal IO and root cancellation.
+        val targetRecord = record
+        val targetItem = target
+        worker.execute {
+            val (proposed,prior) = synchronized(p) { Pair(p.input.copyOf(),p.selectionExpected?.copyOf()) }
+            var value: ByteArray? = null; var failure: Exception? = null
+            fun current() { check(!destroyed && generation == p.generation) { "Pending metadata revoked" } }
+            try {
+                current()
+                val root = activity.noBackupFilesDir.canonicalFile.toPath().resolve("docsafe-pending-wallet-selection")
+                var journal: ExperimentalPendingWalletSelection? = null
+                if(Files.exists(root,LinkOption.NOFOLLOW_LINKS) || writing) {
+                    if(!Files.exists(root,LinkOption.NOFOLLOW_LINKS)) { Files.createDirectory(root); syncDirectory(root.parent) }
+                    check(Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS) && root == root.toRealPath())
+                    journal = ExperimentalPendingWalletSelection.open(root,::syncDirectory)
+                    selected.pendingHint = journal
+                }
+                val active = ExperimentalStorageCoordinator.ActiveSession { current() }
+                when {
+                    writing -> {
+                        val item = checkNotNull(targetItem)
+                        val verify = ExperimentalStorageCoordinator.ActiveSession {
+                            current(); check(resumed)
+                            val locator = ExperimentalPendingWalletSelection.locator(proposed)
+                            check(owned[id(item.keyId)] === item && !item.published &&
+                                authorizeStore(locator,ExperimentalPendingWalletSelection.store(proposed),true) == p.generation &&
+                                !enrollmentAttempts.containsKey(id(item.keyId)))
+                            val reservation = checkNotNull(item.reservation)
+                            val state = item.registry!!.load()
+                            check(state.record() == null && state.generationStarted &&
+                                state.reservation.enrollmentId().contentEquals(reservation.enrollmentId()) &&
+                                state.reservation.storeId().contentEquals(reservation.storeId()) &&
+                                state.reservation.vaultId().contentEquals(item.vault) &&
+                                state.reservation.keyId().contentEquals(item.keyId))
+                            ExperimentalPendingWalletSelection.verifyRecord(proposed,checkNotNull(targetRecord),
+                                reservation.enrollmentId(),item.vault,item.keyId)
+                        }
+                        journal!!.stage(null,proposed,active,verify,{})
+                    }
+                    clearing -> { checkNotNull(journal).clear(checkNotNull(prior),active,{}) }
+                    else -> { value = journal?.load(); p.selectionReply = value }
+                }
+                current()
+            } catch(error: Exception) { failure = error }
+            proposed.fill(0); prior?.fill(0); targetRecord?.fill(0)
+            val cleanup = finishSelection(selected)
+            val error = cleanup ?: failure
+            activity.runOnUiThread {
+                try {
+                    if(error == null) finish(p,null,value?.copyOf())
+                    else finish(p,if(cleanup != null) "selection_cleanup_pending"
+                        else if(error is ExperimentalPendingWalletSelection.UnsupportedFormat) "pending_selection_format_unsupported"
+                        else if(writing || clearing) "pending_selection_uncertain" else "pending_selection_unavailable")
+                } finally { value?.fill(0); p.selectionReply = null; p.input.fill(0); p.selectionExpected?.fill(0) }
+            }
+        }
+    }
+
     /** Selection cleanup only, including a failed owner from a replaced Activity.
      * Never change this bridge's pending authentication, generation or stores. */
     private fun retryWalletSelectionCleanup(result: MethodChannel.Result) {
@@ -502,6 +607,9 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         }
         if (Build.VERSION.SDK_INT < 30) { result.error("unsupported", "This probe requires Android 11+", null); return }
         if (destroyed || pending != null) { result.error("busy", "Root operation unavailable", null); return }
+        if(call.method in listOf("readPendingWalletSelection","stagePendingWalletSelection","clearPendingWalletSelection")) {
+            pendingSelection(call,result); return
+        }
         if(call.method == "readRetainedWalletState") { readRetainedWalletState(call, result); return }
         if(call.method == "reconcileEnrollmentPublication") { reconcileEnrollmentPublication(call, result); return }
         if(call.method == "readWalletSelection" || call.method == "publishWalletSelection") {
