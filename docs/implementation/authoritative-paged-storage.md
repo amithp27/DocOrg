@@ -334,3 +334,19 @@ until the native/Core path and recovery are accepted.
 
 All six are distinct from standalone pack tests. Actual Core/Android activation,
 post-pack append, backup/restore and measured reclamation remain open.
+
+### Cold packed-source guard metadata
+
+A distinct native read-only head-control primitive is authorized for retained
+DSERv2 guard metadata. It reads only bounded opaque `head.enc` under the actual
+exclusive lease, stable path/file identity and live metadata owner. It grants no
+packed layout, content, document read or write authority. Existing legacy store
+APIs continue refusing `layout.enc`. Do not misuse `checkPackedAdmission`, whose
+precondition is already-authenticated Core layout, to bootstrap an untrusted read.
+Core must subsequently authenticate enrollment/head and exact selection guard.
+
+Product: lets preserved packed sources participate in future safe upgrades.
+Engineering: separate opaque bootstrap from authenticated storage capability.
+UX: no additional routine authentication or inputs. UI: no new controls.
+Implementation and native delivery/cancellation tests remain gates, not a claim
+that packed startup/compaction has been activated in the application.

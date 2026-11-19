@@ -2304,3 +2304,64 @@ publication owner active tocloseknownstartupgap. No normalAPK/phone/localhostcha
   required at unchanged budgets; prior8448/9658runs FAIL, not capacity evidence.
 - PreferenceSession candidate21ea447 awaiting independent review/runtime. No
   ordinary app/APK/phone/localhost update; all three user objectives still open.
+
+### 19 November 15:46 — native bridge and portable gates accepted
+
+- Actual-codec/Binder/JNI/SQLCipher probe PASS:
+  `index-bridge-runtime-emulator-20261119T101548380471Z-48971/report.json`.
+  Full10k rows /200pages before and after reopen;3freshbridgecycles/3joinedworker
+  closes;8wipedkeytransfers; stale/foreign/generation/authorization refusal.
+  ActualemulatorPopenjoined and exactserial absent. Synthetic authorization only;
+  noDartengine/Rootauth/fullapp/hardwareclaim. Previousoffline-teardownFAILpreserved.
+- Portableintegratedgate101338Z PASS104VM/104Chrome/analyzerclean/unchangedsource;
+  exactownedprocessgroupsclosed. Appindexadapter57FlutterPASS.
+- Primary38126 running fresh sequential10k importbenchmark; freezeallparticipating
+  Corelibs/tests/Coordinator untilterminal. Original900swhole/800sloop/p95250ms/
+  1GiBartifactlimits unchanged. No invented PASS or weakenedcapacityguard.
+- Packed-session6ce notintegrated: P2count/bytecapacityandO(N*S)rehashperread
+  fixesongoingisolated; applicationpreferencebindingongoingisolated.
+
+### 19 November — measured follow-up, continued implementation
+
+Third native sequential benchmark101632511685Z remains frozen/running; at~760s
+8700imports, no acceptance claim. Actual new diagnostic: changed-leaf verification
+re-decrypts every unchanged sibling original, so large-photo imports can read GB
+that were already authenticated under the same immutable lease.
+
+Architect rejected a blind skip because old fact signatures OMIT content keys.
+Accepted bounded extension46c610d (isolated/reviewpending): context-bound BLAKE2b256
+key bindings, key-containing temporaries wiped, retained signature/budget/owner
+cleanup; reuse ONLY exact unchanged nonselected old-leaf facts and descriptors.
+Selected/new originals remain fully authenticated. Media corruption in reused
+siblings is detected on actual access/full health, as for untouched leaves today.
+No on-disk format or weaker AEAD change. Runtime not yet run.
+
+App preference candidate1f42 reviewed clear; runtime/entry lifecycle pending.
+Its known process-death-before-first-unlock gap drives a separate durable hint
+protocol: persist untrusted exact pending-selection metadata BEFORE enrollment
+publication, force explicit review/resume after cold start, actual Session auth/
+full closure and explicit selection confirmation before preference publication.
+A hint alone never overrides authenticated selection. Native/custody writer active
+isolated; Core hook/entry integration follow after API gates.
+
+### 19 November — finalization of focused gates, next measured run
+
+- `paged-integration-20261119T103201Z`: cleananalyzer/118VM/118Chrome PASS,
+  sourceunchanged, actualownedprocessgroupsclosed; key-boundreuse+Controllerpub.
+- `packed-layout-20261119T103330040210Z`: PASS50,833 assertions,10kobjects,3actual
+  JVMhalts. BothnewPackedSessionP2sresolved; failedclosefaulttargetcorrected to
+  actualpackedregionwithstrongerretention/retrychecks. Corecallbacksimulated,
+  Androidactivation/retirementNOT_RUN.
+- Appanalyzer initially11lints; targetedfixes, thenanalyzerclean. Lost-reply
+  widgetfixturestalledonfakeclockadmission; terminatedONLYownedflutter_tester
+  53370 andcollectedterminalFAIL, nootherprojectprocessstopped. Plainrealasync
+ 6secondtimeoutpreservesallcleanup/readback/no-repubassertions. Fresh68937
+  PASS17Flutter (4preferenceports+8discovery+5restore-entry).
+- Primary47c9fc4; heavy42230nativeappendgate103911135055Z runningoriginalbudgets,
+  allparticipatingCore/CoordinatorinputsFROZEN. Prior3rdrunFAIL9075/800s,
+  sourceunchanged/allprocessgroupsclosed. Neverprintitsrawlatencyarray again;
+  selectonlyp50/p95/max/count fields forboundedoutput.
+- QueuedreviewedNativeformat7564931, rawcontrola965+aa4ef4e andhint0a4+8ac3f82.
+  HintP2resolvedsourcerootenrollmentadmissionnowrequiresACTUALpendinghintreadback
+  afterlostACK; metadataACKaloneinsufficient. RuntimeNOT_RUN. Hook/startupwriter
+  continuesisolated; noautomaticcoldhintauthority.

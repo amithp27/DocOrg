@@ -20,9 +20,12 @@ Files and personal metadata are encrypted at rest. Search uses unlocked metadata
 
 ## Current status — 19 November 2026
 
-Latest: encrypted native index10k-row component/reopen and optional debug packaging
-pass; incremental append and enrolled import pass VM/Chrome. Native adoption and
-retained-state reconciliation are being integrated. The10k native filesystem five-/ten-year longevity benchmark passed (full integrity,
+Latest: actual Android codec/bridge/Binder/SQLCipher index verifies10k rows across
+200 pages before and after reopen, with joined worker/emulator teardown. Native
+index ownership also passes10,001 open/close cycles. Integrated portable storage
+checks pass118VM/118Chrome with a clean analyzer; Session preference recovery
+verification passes16 tests. Application restore routing and packed-store activation
+remain in progress. The10k native filesystem five-/ten-year longevity benchmark passed (full integrity,
 512 sampled plaintext-hash reads); full native recovery and app acceptance remain open. **The regular app still has the128-document guard; the three
 storage/recovery/acceptance milestones are not yet complete.** See the
 [current checklist](docs/implementation/checklist.md) and [resume state](docs/RESUME.md)

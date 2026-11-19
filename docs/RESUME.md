@@ -160,3 +160,59 @@ Coreintegration100720Z: analyzerclean,88VM/82ChromePASS+6ChromeFAIL missingrecei
 Firstaccessorhelperfixin6ae17f5 insufficient;ba601add wrapperfixawaitingreview.
 PreferenceSession21ea447 isolatedreviewpending; nativepacked-sessionwriteractive
 inwork/packed-session basead916e8, noheavy. NoAPPcapacityactivation.
+
+### Latest verified integration — 19 November 15:45 IST
+
+Primaryf6e8a55. `paged-integration-20261119T101338Z` analyzerclean +104VM/104Chrome
+PASS, sourceunchanged/allgroupsclosed. Includes16newprivateSessionpreference tests,
+11projection,13packedcodecs,19preferenceowner,27append,18appendimport. Browserbug
+fixed1b07fd3 by finalizingreceipt AFTERawaitedownedcleanup, preservingknowncommit
+uncertainty and exactweakstorecontext. Flutterpersistentindex57PASS40219.
+
+Nativebridge runtimefirst result10k/reopen/claims/keywipesPASS butwholegateFAIL
+ontransientADBofflineafteractualPopenjoin; laterps/adbdevicesempty, reconciliation
+filepreservesFAIL. Rootchangedteardownboundedexactserialabsenceobservation, rebuilt
+101433561742Z-48900. Gate81540 currentlyrunningfreshownedAVD, sharedlockheld.
+DoNOTstartanotherheavyjobuntilterminalandcleanupverified.
+
+Active isolated appwriterimport_projection bindsController/entrytoSessionpreference
+(beforefirstready, existingUnlockUX, noextrausersteps). Nativepacked_session6ce
+reviewfoundP2aggregatecapacity andO(N*S)rehashperread; writerfixingboth, notintegrated.
+NoordinaryAPK/previewupdated; actualcapacity128stillregularapp. Nextafteremulator:
+review/integratepackedsessionremedies, nativehostgate; originalbudget10ksequential
+benchmark; apppreferencebindingtests; fullregression/finalacceptance.
+
+### Current owner/next action — 19 November 15:48 IST
+
+Ownedemulator81540finishedPASS+verifiedshutdown101548380471Z-48971; noemulator
+running. Primaryheavy38126 sequential10kappendRUNNING101632511685Z. InputsFROZEN
+(allCorelib/testinputs, nativeCoordinator/proof); don'tintegrateworkersuntilterminal.
+Originalbudgetsunchanged. Metadata129checkpointPASS; laterprogresspending, nofinalclaim.
+NativepackedSession6ce +32f5337 isolatedP2remedyreviewactive; Controller/Apppreference
+writeractive. Nootherheavyjobs. Nextcollect38126, thenintegrateonlyreviewedcandidates
+andtheirfocusednative/appgates; finishactualpackedactivation/retirementandfullacceptance.
+
+### Current gate — 19 November 16:05 IST
+
+Third sequential benchmark38126 endedFAIL at9075imports/800sloop;803.552stotal,
+allfiveprocessgroupsclosed, sourceunchanged, nativeclosedtrue; artifacts576,573,440B.
+Actual result summary: p5079.346ms/p95143.998ms/max687.348ms.
+No10k/fullreopen/historyacceptance. Raw9075latenciesarelocal; doNOTprintarrays.
+
+Reviewed46c610d integrated90b423b/fmt4f1c8ce: exactcontext/keybindings allow
+unchangedinheritedpayloadreuse; noformat/AEADchange. Portablegate103201ZPASS
+118VM/118Chrome/analyzerclean/sourceunchanged/groupclosed. Apppreference1f42
+mergedmanuallye2fd097 afterautomaticreviewrejectedwholesalefileoverwrite; only
+4conflicthunksresolved, inheritedoutsidechangespreserved. Noapprovalblockremains.
+
+NativepackedSession98f08d9+791237f proofinitialFAILwrongfaultfileaftercaching.
+9117784 targetsactualpackchannel +strongerretainedcloseassertions; nativegate
+103330040210Z PASS50,833assertions/10kobjects/3actualJVMhalts. CoreMACsimulated,
+noappactivation/retirement.
+
+Currentheavy91149 app lintfix/analyzer/newpreferenceports+discovery+restore-entry
+tests. Awaitterminal beforeotherheavyjobs. Nextfresh10kbenchmarkwithreviewed
+key-boundreuse atunchangedbudgets. Nativehintwriterimport_projection active
+work/pending-selection; NativeRegistryv2writerpacked_async activework/enrollment-v2.
+Bothnoheavy. DurablehintCorehooks/startupUI andactualpackedCore/Androidactivation
+remainOPEN. CurrentnormalAPK/previewunchanged17Nov. UserthreeobjectivesOPEN.
