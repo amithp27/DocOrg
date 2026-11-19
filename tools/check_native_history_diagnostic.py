@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Read-only generated-fixture history diagnostic; 300s MEASUREMENT ONLY.
 Run in PRIMARY through resource_job.py. Never changes the original combined gate.
---self-test validates path/marker refusals without Dart/JVM/large fixture creation.
+--self-test covers metadata refusals and owned-child observer-failure cleanup.
+--capture-umask-checks runs only the small Dart capture test under022 and077.
+STRICT SAME SOURCE ONLY: baseline/candidate comparison is unsupported. Generation
+source hashes must equal current files; after production changes create a fresh
+fixture. No candidate-revision bypass exists. Original combined FAIL is preserved.
 """
 import argparse
 import datetime
@@ -12,6 +16,7 @@ from pathlib import Path
 import platform
 import signal
 import subprocess
+import sys
 import time
 from resource_job import inherited_lease_fd
 
@@ -58,6 +63,8 @@ def validate(folder):
     if (folder/'TEST-ONLY.root').stat().st_size != 32 or (folder/'TEST-ONLY.enrollment').stat().st_size != 223:
         raise ValueError('Test root/enrollment length')
     inputs = json.loads((folder/'creation-inputs.json').read_text())
+    if 'tools/check_native_history_diagnostic.py' not in inputs['inputs']:
+        raise ValueError('Generation receipt does not bind diagnostic runner')
     if inputs['repository'] != str(ROOT):
         raise ValueError('Fixture belongs to another repository path')
     for name, digest in inputs['inputs'].items():
@@ -110,7 +117,7 @@ def self_test():
         (folder/'TEST-ONLY.root').write_bytes(bytes(32))
         (folder/'TEST-ONLY.enrollment').write_bytes(bytes(223))
         (folder/'TEST-ONLY.marker').write_text(json.dumps({'marker': MARKER, 'source': str(folder)}))
-        (folder/'creation-inputs.json').write_text(json.dumps({'repository': str(ROOT), 'inputs': {}}))
+        (folder/'creation-inputs.json').write_text(json.dumps({'repository': str(ROOT), 'inputs': {'tools/check_native_history_diagnostic.py': sha(Path(__file__).resolve())}}))
         manifest = {}
         with (folder/'imports.jsonl').open('w') as ledger:
             for i in range(10000):
@@ -139,14 +146,121 @@ def self_test():
     print('PASS synthetic metadata readback and refusal cases; no encrypted-history claim')
     return 0
 
+def members(group):
+    result = subprocess.run(['/bin/ps', '-axo', 'pid=,pgid=,rss=,%cpu=,comm='], capture_output=True, text=True, timeout=5)
+    if result.returncode:
+        raise RuntimeError('Cannot observe owned group')
+    return [line.split(None, 4) for line in result.stdout.splitlines()
+        if len(line.split(None, 4)) == 5 and line.split(None, 4)[1] == str(group)]
+
+def shutdown_owned(active, group, report, observe=members, grace=5):
+    """Captured session leader/PGID only. Observation never gates shutdown."""
+    errors = []
+    def send(sig):
+        try:
+            os.killpg(group, sig)
+        except ProcessLookupError:
+            pass
+        except Exception as error:
+            errors.append('signal '+str(sig)+': '+str(error))
+    # Always attempt TERM on our session, even when ps or sampling failed.
+    send(signal.SIGTERM)
+    try:
+        active.wait(timeout=grace)
+    except subprocess.TimeoutExpired:
+        pass
+    except Exception as error:
+        errors.append('initial reap: '+str(error))
+    try:
+        remaining = observe(group)
+    except Exception as error:
+        errors.append('observe before kill: '+str(error))
+        remaining = None
+    if remaining is None or remaining:
+        send(signal.SIGKILL)
+    try:
+        report['reaped_exit'] = active.wait(timeout=grace)
+        report['direct_child_reaped'] = True
+    except Exception as error:
+        errors.append('final reap: '+str(error))
+        report['direct_child_reaped'] = False
+    # Descendants can briefly remain while the kernel reaps them; bounded proof.
+    until = time.monotonic()+grace
+    closed = False
+    while True:
+        try:
+            closed = not observe(group)
+        except Exception as error:
+            errors.append('final observation: '+str(error))
+            break
+        if closed or time.monotonic() >= until:
+            break
+        time.sleep(.1)
+    report['group_closed'] = closed and report['direct_child_reaped']
+    if errors:
+        report['shutdown_errors'] = errors
+    if not report['group_closed']:
+        report['status'] = 'BLOCKED_SHUTDOWN_UNVERIFIED'
+
+def cleanup_self_test():
+    # Real disposable, idle child; fake ps failures exercise the leak boundary.
+    for failure in [RuntimeError('injected ps failure'),
+                    subprocess.TimeoutExpired('injected ps', .01)]:
+        child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], start_new_session=True)
+        state = {'pgid': child.pid}
+        def unavailable(_):
+            raise failure
+        try:
+            shutdown_owned(child, child.pid, state, observe=unavailable, grace=.25)
+            assert child.poll() is not None, state
+            assert state['direct_child_reaped'], state
+            assert state['status'] == 'BLOCKED_SHUTDOWN_UNVERIFIED', state
+            # Independent signal-zero oracle: the actual owned session is gone.
+            try:
+                os.killpg(child.pid, 0)
+            except ProcessLookupError:
+                pass
+            else:
+                raise AssertionError('Owned test process group survived')
+            # This JSON is the same outer-report-compatible terminal evidence.
+            assert json.loads(json.dumps(state))['group_closed'] is False
+        finally:
+            try: os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError: pass
+            child.wait(timeout=5)
+    print('PASS owned idle-child ps-failure/timeout cleanup; absence remains unverified in injected observer')
+
+def capture_umask_checks():
+    lease = inherited_lease_fd()
+    for mask in ['022', '077']:
+        command = ['/bin/sh', '-c', 'umask "$1"; shift; exec "$@"',
+            'history-capture-check', mask, str(ROOT/'tools/dartw'), 'test',
+            'test/experimental_paged_history_diagnostic_test.dart', '--concurrency=1',
+            '--plain-name', 'generated fixture capture and readback rejects non-owned path']
+        child = subprocess.Popen(command, cwd=ROOT/'packages/vault_crypto',
+            pass_fds=(lease,), start_new_session=True)
+        state = {'umask': mask, 'pgid': child.pid}
+        try:
+            state['exit'] = child.wait(timeout=120)
+        finally:
+            shutdown_owned(child, child.pid, state)
+            print(json.dumps(state), flush=True)
+        if state.get('exit') != 0 or not state['group_closed']:
+            return 1
+    return 0
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('fixture', nargs='?', type=Path)
     parser.add_argument('--self-test', action='store_true')
+    parser.add_argument('--capture-umask-checks', action='store_true')
     args = parser.parse_args()
     os.umask(0o077)
     if args.self_test:
+        cleanup_self_test()
         return self_test()
+    if args.capture_umask_checks:
+        return capture_umask_checks()
     if args.fixture is None:
         parser.error('exact completed generated fixture required')
     lease = inherited_lease_fd()
@@ -155,19 +269,17 @@ def main():
     folder.mkdir(mode=0o700)
     report = {'status': 'RUNNING_MEASUREMENT_ONLY', 'fixture': str(args.fixture),
         'head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-        'inputs': inputs, 'platform': platform.platform(), 'python': platform.python_version(),
+        'generation_inputs': inputs, 'current_input_hashes': {name: sha(ROOT/name) for name in inputs['inputs']},
+        'current_diagnostic_runner_sha256': sha(Path(__file__).resolve()),
+        'revision_contract': 'STRICT_SAME_SOURCE_ONLY; no candidate mode or comparison; fresh fixture required after source changes',
+        'platform': platform.platform(), 'python': platform.python_version(),
         'workers': 1, 'deadline_seconds': DEADLINE, 'baseline': 'none',
         'warmup': 'none; one fresh reader, OS caches uncontrolled',
         'repetitions': 1, 'comparison': 'none; no speedup/statistical significance claim',
         'combined_gate_override': False, 'physical_io': 'NOT_MEASURED'}
     active = None
+    group = None
     started = time.monotonic()
-    def members(group):
-        result = subprocess.run(['/bin/ps', '-axo', 'pid=,pgid=,rss=,%cpu=,comm='], capture_output=True, text=True, timeout=5)
-        if result.returncode:
-            raise RuntimeError('Cannot observe owned group')
-        return [line.split(None, 4) for line in result.stdout.splitlines()
-            if len(line.split(None, 4)) == 5 and line.split(None, 4)[1] == str(group)]
     try:
         command = ['/usr/bin/time', '-l', str(ROOT/'tools/dartw'), 'test',
             'test/experimental_paged_history_diagnostic_test.dart', '--concurrency=1', '--reporter=expanded']
@@ -176,7 +288,8 @@ def main():
         with (folder/'stdout.log').open('w') as out, (folder/'stderr.log').open('w') as err, (folder/'resources.jsonl').open('w') as resources:
             active = subprocess.Popen(command, cwd=ROOT/'packages/vault_crypto', env=env,
                 stdout=out, stderr=err, pass_fds=(lease,), start_new_session=True)
-            report['pgid'] = active.pid
+            group = active.pid
+            report['pgid'] = group
             while active.poll() is None:
                 if time.monotonic()-started >= DEADLINE:
                     raise TimeoutError('300s measurement-only deadline; original combined gate unchanged')
@@ -190,20 +303,18 @@ def main():
         report.update(status='FAIL_DIAGNOSTIC_ONLY', error=str(error))
     finally:
         if active is not None:
-            group = active.pid
-            if members(group):
-                try: os.killpg(group, signal.SIGTERM)
+            try:
+                shutdown_owned(active, group, report)
+            except Exception as error:
+                # Last-resort shutdown is independent of all observers/reporting.
+                try: os.killpg(group, signal.SIGKILL)
                 except ProcessLookupError: pass
-                until = time.monotonic()+5
-                while members(group) and time.monotonic() < until:
-                    time.sleep(.1)
-                if members(group):
-                    try: os.killpg(group, signal.SIGKILL)
-                    except ProcessLookupError: pass
-            active.wait(timeout=5)
-            report['group_closed'] = not members(group)
-            if not report['group_closed']:
-                report['status'] = 'BLOCKED_SHUTDOWN_UNVERIFIED'
+                except Exception: pass
+                try: active.wait(timeout=5)
+                except Exception: pass
+                report.update(status='BLOCKED_SHUTDOWN_UNVERIFIED', group_closed=False,
+                    cleanup_error=str(error))
+        shutdown_blocked = report['status'] == 'BLOCKED_SHUTDOWN_UNVERIFIED'
         report['elapsed_seconds'] = time.monotonic()-started
         try:
             after, current = validate(args.fixture)
@@ -213,6 +324,8 @@ def main():
                 report['status'] = 'FAIL_SOURCE_OR_FIXTURE_CHANGED'
         except Exception as error:
             report.update(status='FAIL_SOURCE_OR_FIXTURE_CHANGED', final_validation_error=str(error))
+        if shutdown_blocked:
+            report['status'] = 'BLOCKED_SHUTDOWN_UNVERIFIED'
         (folder/'report.json').write_text(json.dumps(report, indent=2)+'\n')
         print(report['status'], folder)
     return 0 if report['status'] == 'PASS_DIAGNOSTIC_ONLY' else 1

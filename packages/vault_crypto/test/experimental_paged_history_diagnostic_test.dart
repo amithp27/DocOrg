@@ -17,14 +17,31 @@ import 'support/paged_snapshot_fixture.dart';
 const fixtureMarker = 'DOCSAFE_GENERATED_TEST_ONLY_ROOT_V1';
 
 Future<void> privateWrite(File file, List<int> bytes) async {
-  // Runner installs umask077 before Dart starts. Explicitly verify, never rely on
-  // chmod after a permissive creation window for secret material.
-  if (await file.exists()) throw StateError('Refuse existing fixture file');
+  // Empty-file creation may inherit umask022. The enclosing owned0700
+  // directory prevents access; apply0600 before opening/writing any key bytes.
+  await requireOwnedDirectory(file.parent);
+  if (await FileSystemEntity.type(file.path, followLinks: false) !=
+      FileSystemEntityType.notFound) {
+    throw StateError('Refuse existing fixture file');
+  }
+  await file.create();
+  final permissions = await Process.run('/bin/chmod', ['600', file.absolute.path]);
+  if (permissions.exitCode != 0) {
+    throw StateError('Cannot restrict empty fixture file');
+  }
+  Future<void> requirePrivateFile() async {
+    await requireOwnedDirectory(file.parent);
+    if (await FileSystemEntity.type(file.path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        await file.resolveSymbolicLinks() != file.absolute.path ||
+        ((await file.stat()).mode & 0x1ff) != 0x180) {
+      throw StateError('Exact non-symlink0600 fixture file required');
+    }
+  }
+  await requirePrivateFile();
   final handle = await file.open(mode: FileMode.writeOnly);
   try {
-    if ((file.statSync().mode & 0x1ff) != 0x180) {
-      throw StateError('Fixture file requires0600 before writing');
-    }
+    await requirePrivateFile();
     await handle.writeFrom(bytes);
     await handle.flush();
   } finally {
@@ -112,6 +129,7 @@ void main() {
       final enrollment = Uint8List(223)..[0] = 9;
       await captureGeneratedFixture(folder, root, enrollment);
       expect(await File('${folder.path}/TEST-ONLY.root').readAsBytes(), root);
+      expect((await File('${folder.path}/TEST-ONLY.root').stat()).mode & 0x1ff, 0x180);
       expect(await File('${folder.path}/TEST-ONLY.enrollment').readAsBytes(), enrollment);
       final marker = jsonDecode(await File('${folder.path}/TEST-ONLY.marker').readAsString());
       expect(marker['marker'], fixtureMarker);

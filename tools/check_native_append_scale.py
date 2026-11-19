@@ -38,7 +38,7 @@ def main():
         package/'test/experimental_paged_native_append_test.dart', package/'test/experimental_paged_history_diagnostic_test.dart', package/'test/support/paged_snapshot_fixture.dart', package/'test/support/paged_enrollment_fixture.dart', package/'test/support/enrollment_memory_port.dart', package/'test/experimental_append_import_test.dart', package/'test/experimental_paged_append_test.dart', package/'test/experimental_paged_document_import_test.dart', package/'test/experimental_verified_stream_replay_test.dart', package/'test/experimental_paged_native_longevity_test.dart',
         package/'test/experimental_isolated_restore_host_test.dart', package/'test/experimental_paged_assets_test.dart',
         ROOT/'apps/docorg/android/app/src/debug/java/dev/docorg/docorg/storage/ExperimentalStorageCoordinator.java',
-        ROOT/'tools/storage-proof/CatalogPublicationWorker.java', ROOT/'pubspec.lock', Path(__file__).resolve()])
+        ROOT/'tools/storage-proof/CatalogPublicationWorker.java', ROOT/'tools/check_native_history_diagnostic.py', ROOT/'pubspec.lock', Path(__file__).resolve()])
     state = {'status': 'RUNNING', 'scope': __doc__, 'command': __import__('sys').argv,
         'cwd': str(ROOT), 'head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
         'environment': {'platform': platform.platform(), 'python': platform.python_version(), 'workers': 1,
