@@ -18,6 +18,7 @@ final class ExperimentalAndroidPersistentIndex
        _handle = _nonce();
 
   static const channelName = 'docsafe.experimental.index';
+  static const _cleanupTimeout = Duration(seconds: 6);
   final MethodChannel _channel;
   final String _enrollment, _handle;
   final Uint8List _store;
@@ -167,8 +168,13 @@ final class ExperimentalAndroidPersistentIndex
         b = second?.call();
         final sizes = counts?.call();
         if (sizes != null) countBytes = _own(sizes.buffer.asUint8List());
-        final result = await _command(generation, code,
-          first: a, second: b, counts: sizes);
+        final result = await _command(
+          generation,
+          code,
+          first: a,
+          second: b,
+          counts: sizes,
+        );
         return result.$1;
       } finally {
         if (a != null) _release(a);
@@ -205,21 +211,30 @@ final class ExperimentalAndroidPersistentIndex
     Uint8List? ownedReply;
     try {
       _fresh(generation);
-      if (reply is! Map || reply.length != 2 ||
-          !reply.containsKey('status') || !reply.containsKey('bytes')) {
+      if (reply is! Map ||
+          reply.length != 2 ||
+          !reply.containsKey('status') ||
+          !reply.containsKey('bytes')) {
         throw const FormatException('Index command reply');
       }
       final status = reply['status'], bytes = reply['bytes'];
-      if (status is! int || status < 0 || status > 7 ||
+      if (status is! int ||
+          status < 0 ||
+          status > 7 ||
           (bytes != null && bytes is! Uint8List)) {
         throw const FormatException('Index command status');
       }
       if (code != 9) {
-        if (bytes != null) throw const FormatException('Unexpected index bytes');
+        if (bytes != null)
+          throw const FormatException('Unexpected index bytes');
         _fresh(generation);
         return (status, null);
       }
-      if (status != 0) throw StateError('Disposable index unavailable');
+      if (status != 0) {
+        if (bytes != null)
+          throw const FormatException('Unexpected failed index bytes');
+        return (status, ExperimentalIndexReply.failure(status));
+      }
       if (bytes is! Uint8List ||
           bytes.length > ExperimentalIndexCodec.maximumPacketBytes) {
         throw const FormatException('Index query reply');
@@ -237,9 +252,11 @@ final class ExperimentalAndroidPersistentIndex
   }
 
   @override
-  Future<int> begin(Uint8List cookie, {Uint8List? previousCookie}) =>
-      _status(3, first: () => _cookie(cookie),
-        second: previousCookie == null ? null : () => _cookie(previousCookie));
+  Future<int> begin(Uint8List cookie, {Uint8List? previousCookie}) => _status(
+    3,
+    first: () => _cookie(cookie),
+    second: previousCookie == null ? null : () => _cookie(previousCookie),
+  );
 
   @override
   Future<int> put(List<ExperimentalIndexEntity> batch) =>
@@ -249,21 +266,29 @@ final class ExperimentalAndroidPersistentIndex
   Future<int> flush() => _status(6);
 
   @override
-  Future<int> finish({required int documents, required int members,
-    required int trips}) => _status(7, counts: () {
+  Future<int> finish({
+    required int documents,
+    required int members,
+    required int trips,
+  }) => _status(
+    7,
+    counts: () {
       final values = [documents, members, trips];
       if (values.any((n) => n < 0 || n > 1000000)) {
         throw ArgumentError('Index completion counts');
       }
       return Int64List.fromList(values);
-    });
+    },
+  );
 
   @override
-  Future<int> admit(Uint8List cookie) => _status(8, first: () => _cookie(cookie));
+  Future<int> admit(Uint8List cookie) =>
+      _status(8, first: () => _cookie(cookie));
 
   @override
   Future<ExperimentalIndexReply> query(
-    Uint8List cookie, ExperimentalIndexQuery query,
+    Uint8List cookie,
+    ExperimentalIndexQuery query,
   ) {
     try {
       _available();
@@ -276,8 +301,13 @@ final class ExperimentalAndroidPersistentIndex
         a = _cookie(cookie);
         b = _own(ExperimentalIndexCodec.query(query));
         if (b.length > 4096) throw ArgumentError('Index query bounds');
-        final result = await _command(generation, 9,
-          first: a, second: b, query: query);
+        final result = await _command(
+          generation,
+          9,
+          first: a,
+          second: b,
+          query: query,
+        );
         return result.$2!;
       } finally {
         if (a != null) _release(a);
@@ -325,24 +355,34 @@ final class ExperimentalAndroidPersistentIndex
       try {
         // Send stop BEFORE waiting for open/command replies: native cancellation
         // may be precisely what releases those replies. Never replace the nonce.
-        final reply = await _channel.invokeMethod<Object?>('close', {
-          'handle': _handle,
-        });
+        final reply = await _channel
+            .invokeMethod<Object?>('close', {'handle': _handle})
+            .timeout(_cleanupTimeout);
         if (reply != null) throw const FormatException('Index close reply');
       } catch (error, stack) {
         failure = error;
         trace = stack;
       }
-      await pending;
+      try {
+        await pending?.timeout(_cleanupTimeout);
+      } catch (error, stack) {
+        failure ??= error;
+        trace ??= stack;
+      }
+      // Timeout is NOT release: keep the exact pending barrier/nonce and clear
+      // only the attempt latch on failure so explicit retry remains possible.
       if (failure != null) Error.throwWithStackTrace(failure!, trace!);
       _closed = true;
       _nativeStarted = false;
-    }().then((_) {
-      completion.complete();
-    }, onError: (Object error, StackTrace trace) {
-      _closing = null;
-      completion.completeError(error, trace);
-    });
+    }().then(
+      (_) {
+        completion.complete();
+      },
+      onError: (Object error, StackTrace trace) {
+        _closing = null;
+        completion.completeError(error, trace);
+      },
+    );
     return completion.future;
   }
 }
