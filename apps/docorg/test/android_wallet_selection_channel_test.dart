@@ -279,6 +279,84 @@ void main() {
     gate.complete(null); await reading; await retry; expect(joined, isTrue);
   });
 
+  for (final publish in [false, true]) {
+    for (final failedAck in [false, true]) {
+      testWidgets('lost ${publish ? 'publication' : 'read'} callback retains exact barrier after '
+          '${failedAck ? 'failed' : 'successful'} cleanup ACK timeout', (tester) async {
+        if (publish) await authenticate();
+        final gate = held<Object?>(), entered = Completer<void>();
+        var cleanupCalls = 0;
+        channel.respond = (method, args) async {
+          if (method == (publish ? 'publishWalletSelection' : 'readWalletSelection')) {
+            entered.complete(); return gate.future;
+          }
+          if (method == 'retryWalletSelectionCleanup' && ++cleanupCalls == 1 && failedAck) {
+            throw PlatformException(code: 'selection_cleanup_pending');
+          }
+          return channel.defaults(method, args);
+        };
+        final proposed = _record();
+        Object? operationFailure;
+        // Observe the old callback from registration, including errors after timeout.
+        final operation = (publish
+            ? port.publishWalletSelection(expected: null, next: proposed)
+            : port.readWalletSelection()).then<void>((_) {}, onError: (Object error) {
+          operationFailure = error;
+        });
+        await entered.future;
+        if (failedAck) {
+          await expectLater(port.retryWalletSelectionCleanup(), throwsA(isA<PlatformException>()));
+        }
+        final expired = expectLater(port.retryWalletSelectionCleanup(), throwsA(isA<TimeoutException>()));
+        await tester.pump(); await tester.pump(const Duration(seconds: 6)); await expired;
+        final before = channel.calls.length;
+        await expectLater(port.loadEnrollment(_locator), throwsStateError);
+        expect(channel.calls.length, before, reason: 'Timeout cannot release the pending owner');
+        // A fresh attempt must still join the SAME old codec callback.
+        var joined = false;
+        final retry = port.retryWalletSelectionCleanup()..then((_) => joined = true);
+        await tester.pump(); expect(joined, isFalse);
+        final cancelling = port.cancel();
+        gate.complete(publish ? null : _record().asUnmodifiableView());
+        await operation; await retry; await cancelling;
+        expect(joined, isTrue);
+        if (publish) {
+          expect(operationFailure, isA<ExperimentalWalletSelectionPublicationUncertain>());
+          final uncertain = operationFailure as ExperimentalWalletSelectionPublicationUncertain;
+          expect(uncertain.expected, isNull); expect(uncertain.next, proposed);
+          // Neither timeout nor late revocation loses the exact reconciliation fence.
+          await expectLater(port.publishWalletSelection(expected: null, next: proposed), throwsStateError);
+        } else {
+          expect(operationFailure, isA<StateError>());
+        }
+        await port.retryWalletSelectionCleanup();
+      });
+    }
+  }
+
+  for (final lostMethod in ['retryWalletSelectionCleanup', 'cancel', 'cleanup']) {
+    testWidgets('lost $lostMethod ACK times out, permits retry and observes late failure', (tester) async {
+      final gate = held<Object?>();
+      channel.respond = (method, args) => method == lostMethod
+          ? gate.future : channel.defaults(method, args);
+      final attempt = lostMethod == 'retryWalletSelectionCleanup'
+          ? port.retryWalletSelectionCleanup()
+          : lostMethod == 'cancel' ? port.cancel() : port.close();
+      final expired = expectLater(attempt, throwsA(isA<TimeoutException>()));
+      await tester.pump(); await tester.pump(const Duration(seconds: 6)); await expired;
+      channel.respond = null;
+      if (lostMethod == 'retryWalletSelectionCleanup') {
+        await port.retryWalletSelectionCleanup();
+      } else if (lostMethod == 'cancel') {
+        await port.cancel();
+      } else {
+        await port.close();
+      }
+      gate.completeError(PlatformException(code: 'late_cleanup_failure'));
+      await tester.pump(); // Timeout installed an error handler on the old ACK.
+    });
+  }
+
   test('a pending read rejects concurrent root/selection operations without queueing', () async {
     final gate = held<Uint8List?>(), entered = Completer<void>();
     channel.respond = (method, args) async {

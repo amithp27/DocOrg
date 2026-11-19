@@ -71,6 +71,19 @@ final class ExperimentalAndroidRootCustody
   Completer<void>? _selectionSettled;
   ExperimentalWalletSelectionPublicationUncertain? _uncertainSelection;
   static const walletSelectionBytes = 1716;
+  static const _cleanupTimeout = Duration(seconds: 6);
+
+  // Register every barrier/error handler immediately, including while the ACK is
+  // pending. Timeout ends this attempt only: the exact pending selection and its
+  // publication intent remain owned until the original codec callback settles.
+  Future<void> _joinCleanup(Future<Object?> acknowledgement,
+      Iterable<Future<void>?> barriers, String replyName) async {
+    final ack = acknowledgement.then<void>((reply) {
+      if (reply != null) throw FormatException(replyName);
+    });
+    await Future.wait<void>([ack, ...barriers.whereType<Future<void>>()],
+        eagerError: true).timeout(_cleanupTimeout);
+  }
   Future<void>? _cancelling, _closing, _selectionRetrying;
   bool get awaitingAuthentication => _authenticating && !_closed;
   int _generation = 0;
@@ -408,14 +421,9 @@ final class ExperimentalAndroidRootCustody
     _selectionRetrying = done.future;
     final pendingSelection = _selectionSettled?.future;
     () async {
-      Object? failure;
-      StackTrace? trace;
-      try {
-        final reply = await _channel.invokeMethod<Object?>('retryWalletSelectionCleanup');
-        if (reply != null) throw const FormatException('Selection cleanup reply');
-      } catch (error, stack) { failure = error; trace = stack; }
-      await pendingSelection;
-      if (failure != null) Error.throwWithStackTrace(failure!, trace!);
+      await _joinCleanup(
+          _channel.invokeMethod<Object?>('retryWalletSelectionCleanup'),
+          [pendingSelection], 'Selection cleanup reply');
       _selectionNeedsJoin = false;
     }().then((_) {
       _selectionRetrying = null; done.complete();
@@ -441,19 +449,11 @@ final class ExperimentalAndroidRootCustody
   Future<void> _cancelNative() async {
     final pendingSelection = _selectionSettled?.future;
     final selectionRetry = _selectionRetrying;
-    Object? failure;
-    StackTrace? trace;
     try {
-      try {
-        // Signal native cancellation before waiting for an open/publication
-        // reply; the native barrier may be what releases that pending reply.
-        final reply = await _channel.invokeMethod<Object?>('cancel');
-        if (reply != null) throw const FormatException('Root cancellation reply');
-      } catch (error, stack) { failure = error; trace = stack; }
-      await pendingSelection;
-      try { await selectionRetry; }
-      catch (error, stack) { failure ??= error; trace ??= stack; }
-      if (failure != null) Error.throwWithStackTrace(failure!, trace!);
+      // Signal native cancellation BEFORE joining captured codec/cleanup replies.
+      // A timeout retains all ownership; only this attempt's latch is cleared.
+      await _joinCleanup(_channel.invokeMethod<Object?>('cancel'),
+          [pendingSelection, selectionRetry], 'Root cancellation reply');
       _selectionNeedsJoin = false;
     } finally {
       _cancelling = null;
@@ -469,7 +469,8 @@ final class ExperimentalAndroidRootCustody
   Future<void> _release() async {
     try {
       await cancel();
-      final reply = await _channel.invokeMethod<Object?>('cleanup');
+      final reply = await _channel.invokeMethod<Object?>('cleanup')
+          .timeout(_cleanupTimeout);
       if (reply != null) throw const FormatException('Root cleanup reply');
     } catch (_) {
       _closing = null;
