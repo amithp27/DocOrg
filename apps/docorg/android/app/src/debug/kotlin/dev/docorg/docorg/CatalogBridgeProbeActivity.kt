@@ -55,6 +55,10 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     }
     private var migrationAllocation: MigrationAllocation? = null
     private val migrationAllocationNonces = linkedSetOf<String>()
+    // IO-ordered receipt only: false means the actual open was rejected before
+    // target resources were possible. It grants NO source/target authority.
+    private val migrationAdmissionReceipts = linkedMapOf<String, Pair<String, Boolean>>()
+    private val allocationRejectionPending = AtomicBoolean(false)
     private val allocationCleanupPending = AtomicBoolean(false)
     private val pending = AtomicBoolean(false)
     private val cancellationPending = AtomicBoolean(false)
@@ -235,7 +239,16 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
                 return@setMethodCallHandler
             }
             // One ordinary message in flight: bound queued ciphertext memory.
-            if (!pending.compareAndSet(false, true)) { result.error("busy", "Another bounded storage call is active", null); return@setMethodCallHandler }
+            if (!pending.compareAndSet(false, true)) {
+                if(call.method == "openMigrationPair" && allocationRejectionPending.compareAndSet(false, true)) {
+                    io.post {
+                        try { recordMigrationAttempt(call) } catch(_: Exception) { /* Unknown/malformed stays refusal. */ }
+                        allocationRejectionPending.set(false)
+                        main.post { result.error("busy", "Another bounded storage call is active", null) }
+                    }
+                } else result.error("busy", "Another bounded storage call is active", null)
+                return@setMethodCallHandler
+            }
             val epoch = foregroundEpoch.get()
             io.post {
                 var value: Any? = null
@@ -400,9 +413,22 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         migrationAllocation?.takeIf { it.pair === pair }?.finished = true
         if(closeSource) current.compareAndSet(pair.source(), null)
     }
+    private fun recordMigrationAttempt(call: MethodCall): String {
+        val sourceToken = token(call)
+        val nonce = call.argument<String>("attempt") ?: UUID.randomUUID().toString().replace("-", "")
+        check(nonce.matches(Regex("[0-9a-f]{32}")) && nonce.any { it != '0' })
+        check(migrationAllocationNonces.size < 16 && migrationAllocationNonces.add(nonce))
+        migrationAdmissionReceipts[nonce] = Pair(sourceToken, false)
+        return nonce
+    }
     private fun finishMigrationAllocation(call: MethodCall) {
         val nonce = call.argument<String>("attempt") ?: throw IOException("Allocation nonce required")
         check(nonce.matches(Regex("[0-9a-f]{32}")) && nonce.any { it != '0' })
+        val receipt = migrationAdmissionReceipts[nonce] ?: throw IOException("Unknown allocation attempt")
+        check(receipt.first == token(call))
+        // This callback runs behind actual open/rejection IO. No resources were
+        // admitted, so exact ACK must not close another allocation/source pin.
+        if(!receipt.second) return
         val owned = migrationAllocation ?: throw IOException("Unknown allocation")
         check(owned.nonce == nonce && token(call) == owned.source.token)
         if(owned.finished) return // Exact joined receipt; never touches a new source.
@@ -420,6 +446,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
     }
     private fun openMigrationPair(call: MethodCall, epoch: Long): Map<String, String> {
+        val nonce = recordMigrationAttempt(call) // BEFORE ALL fallible admission checks.
         check(migration.get() == null)
         val source = requireSession(call)
         check(source === current.get() && source.writer == null && source.reader == null)
@@ -449,12 +476,9 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         check(id != source.fixture && !fixtures.containsKey(id))
         validateSession(source)
         check(migrationAllocation?.finished != false)
-        val suppliedAttempt = call.argument<String>("attempt")
-        val nonce = suppliedAttempt ?: UUID.randomUUID().toString().replace("-", "")
-        check(nonce.matches(Regex("[0-9a-f]{32}")) && nonce.any { it != '0' })
-        check(migrationAllocationNonces.size < 16 && migrationAllocationNonces.add(nonce))
         val allocation = MigrationAllocation(source, nonce)
         migrationAllocation = allocation // BEFORE directory/acquire/publication IO.
+        migrationAdmissionReceipts[nonce] = Pair(source.token, true)
         Files.createDirectory(root) // Fresh-only, never overwrite/reuse even headless data.
         fixtures[id] = root
         preservationFixtures.add(source.fixture); preservationFixtures.add(id)

@@ -50,6 +50,18 @@ public final class CatalogMigrationPairProof {
         try {
             Map<String,String> source=(Map<String,String>)run(activity,"create",Map.of());
             String sourceToken=source.get("token");
+            Map<String,Object> headless=Map.of("token",sourceToken,"attempt","00000000000000000000000000000074");
+            Map<String,Object> future=Map.of("token",sourceToken,"attempt","00000000000000000000000000000075");
+            Object beforeAdmission=((AtomicReference<?>)field(activity,"current")).get();
+            refuse(()->run(activity,"finishMigrationAllocation",future)); // No actual prior request, never ACK.
+            refuse(()->run(activity,"openMigrationPair",headless)); // Source head absent: no target allocation.
+            run(activity,"finishMigrationAllocation",headless);run(activity,"finishMigrationAllocation",headless);
+            check(((AtomicReference<?>)field(activity,"current")).get()==beforeAdmission);
+            check(((AtomicReference<?>)field(activity,"migration")).get()==null);
+            check(run(activity,"head",Map.of("token",sourceToken))==null);
+            refuse(()->run(activity,"finishMigrationAllocation",Map.of("token","00000000000000000000000000000099","attempt","00000000000000000000000000000074")));
+            refuse(()->run(activity,"openMigrationPair",future)); // Only NOW can exact rejection be joined.
+            run(activity,"finishMigrationAllocation",future);
             Map<String,Object> sourceArgs=new HashMap<>(Map.of("token",sourceToken));
             sourceArgs.put("next",head);
             run(activity,"commit",sourceArgs);
@@ -70,10 +82,20 @@ public final class CatalogMigrationPairProof {
             ((AtomicBoolean)field(current,"cancelled")).set(true);
             Reply cancelled=deliver(activity,headCall,current,read);check(cancelled.replies==1&&"session_revoked".equals(cancelled.error));
             ((AtomicBoolean)field(current,"cancelled")).set(false);
+            Map<String,Object> rejectedTarget=Map.of("token",sourceToken,"attempt","00000000000000000000000000000076",
+                "enrollment","00000000000000000000000000000012","store",new byte[16]);
+            refuse(()->run(activity,"openMigrationPair",rejectedTarget)); // Target/root admission rejection.
+            run(activity,"finishMigrationAllocation",Map.of("token",sourceToken,"attempt","00000000000000000000000000000076"));
+            check(Arrays.equals((byte[])run(activity,"head",Map.of("token",sourceToken)),head));
             Map<String,String> target=(Map<String,String>)run(activity,"openMigrationPair",Map.of("token",sourceToken,"attempt","00000000000000000000000000000071"));
             Map<String,Object> src=Map.of("token",sourceToken,"pair",target.get("pair"));
             Map<String,Object> dst=Map.of("token",target.get("token"),"pair",target.get("pair"));
             check(((AtomicReference<?>)field(activity,"current")).get()==current);
+            Object originalPair=((AtomicReference<?>)field(activity,"migration")).get();
+            Map<String,Object> busyAttempt=Map.of("token",sourceToken,"attempt","00000000000000000000000000000077");
+            refuse(()->run(activity,"openMigrationPair",busyAttempt));
+            run(activity,"finishMigrationAllocation",busyAttempt); // No-resource receipt cannot close another owner.
+            check(((AtomicReference<?>)field(activity,"migration")).get()==originalPair);
             check(!source.get("fixture").equals(target.get("fixture")));
             check(!sourceToken.equals(target.get("token")));
             refuse(()->run(activity,"create",Map.of()));
