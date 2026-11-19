@@ -10,7 +10,7 @@ def main():
  inputs=[*package.joinpath('lib').rglob('*.dart'),*package.joinpath('test').rglob('*.dart'),Path(__file__)]
  def hashes():return {str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
  state={'status':'RUNNING','scope':__doc__,'inputs':hashes(),'steps':[]}
- tests=['experimental_enrolled_preference_test','experimental_import_projection_test','experimental_packed_layout_test','experimental_packed_device_enrollment_test','experimental_wallet_preference_test','experimental_paged_append_test','experimental_append_import_test']
+ tests=['experimental_preference_controller_test','experimental_enrolled_preference_test','experimental_import_projection_test','experimental_packed_layout_test','experimental_packed_device_enrollment_test','experimental_wallet_preference_test','experimental_paged_append_test','experimental_append_import_test']
  def run(label,args):
   with (folder/(label+'.log')).open('w') as log:
    p=subprocess.Popen([str(ROOT/'tools/dartw'),*args],cwd=package,stdout=log,stderr=subprocess.STDOUT,pass_fds=(lease,),start_new_session=True)

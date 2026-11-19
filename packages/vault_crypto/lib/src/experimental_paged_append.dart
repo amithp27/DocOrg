@@ -60,7 +60,9 @@ final class _AppendDocument {
         try {
           bindings.setRange(bindingOffset, bindingOffset + 32, binding);
           bindingOffset += 32;
-        } finally { binding.fillRange(0, binding.length, 0); }
+        } finally {
+          binding.fillRange(0, binding.length, 0);
+        }
         assets.add(
           ExperimentalPagedClosureObject._(
             ExperimentalPagedClosureKind.payload,
@@ -74,11 +76,21 @@ final class _AppendDocument {
       try {
         final signature = Uint8List(canonical.length + bindings.length)
           ..setRange(0, canonical.length, canonical)
-          ..setRange(canonical.length, canonical.length + bindings.length, bindings);
+          ..setRange(
+            canonical.length,
+            canonical.length + bindings.length,
+            bindings,
+          );
         return _AppendDocument(
-          signature, doc.kind, Set.unmodifiable(doc.personIds),
-          doc.createdAtUtc, List.unmodifiable(assets));
-      } finally { canonical.fillRange(0, canonical.length, 0); }
+          signature,
+          doc.kind,
+          Set.unmodifiable(doc.personIds),
+          doc.createdAtUtc,
+          List.unmodifiable(assets),
+        );
+      } finally {
+        canonical.fillRange(0, canonical.length, 0);
+      }
     } finally {
       writer.clear();
       bindings.fillRange(0, bindings.length, 0);
@@ -96,8 +108,10 @@ final class _AppendDocument {
 // Hash only inside the borrowed key's unlocked callback; wipe the owned input
 // even when hashing/validation fails. The returned digest is not exportable proof.
 Uint8List _appendPayloadKeyBinding(
-  SodiumSumo sodium, Uint8List vault,
-  ExperimentalCatalogDocument doc, ExperimentalCatalogAsset asset,
+  SodiumSumo sodium,
+  Uint8List vault,
+  ExperimentalCatalogDocument doc,
+  ExperimentalCatalogAsset asset,
 ) {
   final domain = utf8.encode('DocSafe append payload key v1');
   final input = Uint8List(domain.length + 80);
@@ -798,14 +812,21 @@ final class ExperimentalPagedAppendOwner {
           for (final doc in opened.documents) {
             _check();
             final id = _hex(doc._id),
-                fact = _AppendDocument.from(_session._sodium, _session._vault, doc),
+                fact = _AppendDocument.from(
+                  _session._sodium,
+                  _session._vault,
+                  doc,
+                ),
                 old = _documents[id];
             _pendingFacts.add(fact); // Before any validation/await can fail.
             _pendingFactBytes += fact.signature.length;
             if (_factBytes + _pendingFactBytes > maxFactBytes)
               throw const FormatException('Append retained fact budget');
-            final inherited = id != selected && oldIds.contains(id) &&
-                old != null && _appendSame(old.signature, fact.signature);
+            final inherited =
+                id != selected &&
+                oldIds.contains(id) &&
+                old != null &&
+                _appendSame(old.signature, fact.signature);
             if (docs.containsKey(id) ||
                 (id != selected &&
                     (!oldIds.contains(id) ||
@@ -839,12 +860,15 @@ final class ExperimentalPagedAppendOwner {
               );
               final retained = _objects[payload];
               if (inherited) {
-                if (owner != id || retained == null ||
+                if (owner != id ||
+                    retained == null ||
                     retained.kind != ExperimentalPagedClosureKind.payload ||
                     !_appendSame(retained._id, asset._id) ||
                     retained.ciphertextBytes != asset.ciphertextBytes ||
                     !_appendSame(retained._digest, asset._digest))
-                  throw const FormatException('Append inherited payload differs');
+                  throw const FormatException(
+                    'Append inherited payload differs',
+                  );
               } else {
                 await _verifyCatalogAssetBytes(
                   sodium: _session._sodium,
@@ -950,7 +974,8 @@ final class ExperimentalPagedAppendOwner {
       }
       for (final doc in proof._documents.values) {
         _factBytes += doc.signature.length;
-        if (_pendingFacts.remove(doc)) _pendingFactBytes -= doc.signature.length;
+        if (_pendingFacts.remove(doc))
+          _pendingFactBytes -= doc.signature.length;
       }
       _documents.addAll(proof._documents);
       _leafDocuments.addAll(proof._leaves);

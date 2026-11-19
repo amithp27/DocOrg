@@ -23,7 +23,8 @@ import 'experimental_enrolled_wallet_session.dart';
 import 'experimental_wallet_preference.dart';
 import 'experimental_wallet_selection.dart';
 import 'experimental_document_import.dart';
-import 'experimental_synthetic_store_probe.dart' show ExperimentalCommitOutcomeUnknown;
+import 'experimental_synthetic_store_probe.dart'
+    show ExperimentalCommitOutcomeUnknown;
 import 'experimental_archive_acquisition.dart';
 import 'experimental_archive_export.dart';
 import 'experimental_recovery_candidate.dart';
@@ -69,7 +70,9 @@ final class ExperimentalWalletPreferencePublication {
     required ExperimentalWalletSelectionKind kind,
     required ExperimentalEnrolledPreferencePorts Function() createPorts,
     required void Function(Uint8List selection) onPublished,
-  }) : _kind = kind, _createPorts = createPorts, _onPublished = onPublished {
+  }) : _kind = kind,
+       _createPorts = createPorts,
+       _onPublished = onPublished {
     if (kind == ExperimentalWalletSelectionKind.migrate)
       throw ArgumentError('Migration requires adoption');
   }
@@ -454,7 +457,8 @@ final class ExperimentalWalletController {
         ExperimentalWalletPreferenceResult result;
         try {
           result = await opened.publishPreferredWallet(
-            kind: preference._kind, ports: preference._createPorts(),
+            kind: preference._kind,
+            ports: preference._createPorts(),
           );
         } on ExperimentalWalletPreferenceNeedsReconciliation {
           // One bounded read-only reconciliation of this exact retained owner.
@@ -541,8 +545,12 @@ final class ExperimentalWalletController {
       if (result is ExperimentalExportReceipt) archiveReceipt = result;
       if (result is ExperimentalOriginalCopyReceipt) originalReceipt = result;
       _check(generation);
-      final projected = result is ExperimentalImportedDocument && previousListing != null
-          ? await session.projectImportedDocument(previous: previousListing, imported: result)
+      final projected =
+          result is ExperimentalImportedDocument && previousListing != null
+          ? await session.projectImportedDocument(
+              previous: previousListing,
+              imported: result,
+            )
           : null;
       _check(generation);
       final listing = projected ?? await session.documents();
@@ -550,8 +558,11 @@ final class ExperimentalWalletController {
       _listing = listing;
       if (projected != null && result is ExperimentalImportedDocument) {
         final id = result.documentId;
-        _indexImported(listing.documents.singleWhere((doc) =>
-            base64Encode(doc.documentId) == base64Encode(id)));
+        _indexImported(
+          listing.documents.singleWhere(
+            (doc) => base64Encode(doc.documentId) == base64Encode(id),
+          ),
+        );
       } else {
         _indexListing();
       }
@@ -591,8 +602,12 @@ final class ExperimentalWalletController {
           trace,
         );
       }
-      if (importedReceipt != null && error is! ExperimentalCommitOutcomeUnknown) {
-        Error.throwWithStackTrace(ExperimentalCommitOutcomeUnknown(error), trace);
+      if (importedReceipt != null &&
+          error is! ExperimentalCommitOutcomeUnknown) {
+        Error.throwWithStackTrace(
+          ExperimentalCommitOutcomeUnknown(error),
+          trace,
+        );
       }
       rethrow; // No automatic publication retry or assumed rollback.
     } finally {
