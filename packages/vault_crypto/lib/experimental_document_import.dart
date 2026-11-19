@@ -115,6 +115,18 @@ final class ExperimentalImportProjectionReceipt {
   }
 }
 
+// Keep these typed field accesses outside the async finally state machine.
+// dart2js can otherwise emit missing getter/setter dispatch for the nullable
+// result, although the generated document class contains only direct fields.
+// Caller invokes this synchronously only after both cleanup layers succeed.
+void _completeImportProjection(ExperimentalImportedDocument? result) {
+  if (result == null) return;
+  final pending = result._pendingProjection;
+  if (pending == null) return;
+  result._projection = ExperimentalImportProjectionReceipt._(pending);
+  result._pendingProjection = null;
+}
+
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
@@ -688,10 +700,6 @@ Future<ExperimentalImportedDocument> _writeExperimentalDocument({
         }
       }
     }
-    final pending = pagedResult?._pendingProjection;
-    if (pending != null) {
-      pagedResult!._projection = ExperimentalImportProjectionReceipt._(pending);
-      pagedResult._pendingProjection = null;
-    }
+    _completeImportProjection(pagedResult);
   }
 }
