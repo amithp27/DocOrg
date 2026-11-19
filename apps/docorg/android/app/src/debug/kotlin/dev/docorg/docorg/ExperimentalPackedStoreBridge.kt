@@ -103,10 +103,12 @@ class ExperimentalPackedStoreBridge(private val activity:FlutterActivity,
                 val owner=retained.get();val job=owner?.slot
                 if(owner==null||job==null){
                     check(handle.matches(Regex("[0-9a-f]{32}:[1-9][0-9]{0,15}")))
-                    if(handle.startsWith(instance+":")){
-                        val claimed=handle.substringAfter(":").toLong();check(claimed<=serial+1)
-                        if(claimed==serial+1)serial=claimed // Tombstone a not-yet-run open without nonce history.
-                    }
+                    // No live retained owner means ONLY this issuer can prove
+                    // consumption. A foreign unissued handle may still allocate
+                    // on another live bridge; never fabricate its cleanup ACK.
+                    check(handle.startsWith(instance+":"))
+                    val claimed=handle.substringAfter(":").toLong();check(claimed<=serial+1)
+                    if(claimed==serial+1)serial=claimed // Fence a delayed own open without nonce history.
                     result.success(null);return
                 }
                 check(job.handle==handle)

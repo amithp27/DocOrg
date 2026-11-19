@@ -56,9 +56,19 @@ public final class PackedStoreBridgeProof {
         var reservation=registry.reserve(id(11),id(12),id(13),id(900001),s->{});registry.claimKeyCreation(reservation,s->{});
         var rootChannel=new MethodChannel();var rootBridge=new ExperimentalRootKeyBridge(new FlutterActivity(),rootChannel,done->{done.invoke(null);return Unit.INSTANCE;});rootBridge.resume();
         var channel=new MethodChannel();var bridge=new ExperimentalPackedStoreBridge(new FlutterActivity(),channel,rootBridge,true);bridge.resume();
+        var foreignChannel=new MethodChannel();var foreignBridge=new ExperimentalPackedStoreBridge(new FlutterActivity(),foreignChannel,rootBridge,true);foreignBridge.resume();
         String active=null;
         try{
             authority(rootBridge,registry,reservation,true);
+            // Two live issuers: a foreign unissued cleanup must refuse, because
+            // that issuer can still accept its delayed open. No issuer history.
+            var initial=describe(channel);var foreignDescription=describe(foreignChannel);String oldIssuerHandle=handle(initial);
+            check(!initial.get("instance").equals(foreignDescription.get("instance")));
+            refused(foreignChannel,"close",args(oldIssuerHandle));
+            success(channel,"openControls",opening(initial,false));check(field(bridge,"slot")!=null);
+            // A matching LIVE foreign owner is known and may be joined exactly.
+            close(foreignChannel,oldIssuerHandle);check(field(bridge,"slot")==null);
+            refused(channel,"openControls",opening(initial,false));
             var description=describe(channel);String abandoned=handle(description);close(channel,abandoned);
             refused(channel,"openControls",opening(description,false)); // Cleanup-before-open consumes this serial.
             var staleOpened=open(channel,false);String staleHandle=(String)staleOpened.get("handle");
@@ -70,6 +80,8 @@ public final class PackedStoreBridgeProof {
             byte[] wrong=((byte[])opened.get("layout")).clone();wrong[0]^=1;
             refused(channel,"admit",Map.of("handle",active,"layout",wrong,"head",opened.get("head"),"packs",packs(selected)));
             admit(channel,opened,selected);
+            refused(foreignChannel,"close",args(oldIssuerHandle)); // Never revoke a replacement opening.
+            check(Arrays.equals((byte[])success(channel,"head",args(active)),(byte[])opened.get("head")));
             success(channel,"openRead",args(active,"object",PackedLayoutProof.id(2)));
             check(Arrays.equals((byte[])success(channel,"read",args(active)),new byte[]{2,0,(byte)255}));check(success(channel,"read",args(active))==null);
             success(channel,"closeRead",args(active));
@@ -95,8 +107,9 @@ public final class PackedStoreBridgeProof {
             var fault=new PackedLayoutProof.FaultIo();set(resources,"io",fault);
             success(channel,"openRead",args(active,"object",PackedLayoutProof.id(2)));success(channel,"read",args(active));
             fault.failName=PackedLayoutProof.id(100090)+".pack";fault.fail=true;
-            check(call(channel,"close",args(active)).error.equals("cleanup_required"));check(field(bridge,"slot")==job);
-            fault.fail=false;close(channel,active);active=null;check(fault.channels.stream().allMatch(c->c.successes==1));
+            try{check(call(channel,"close",args(active)).error.equals("cleanup_required"));check(field(bridge,"slot")==job);}
+            finally{fault.fail=false;}
+            close(channel,active);active=null;check(fault.channels.stream().allMatch(c->c.successes==1));
             // Lost successful install reply keeps the encrypted input. No ACK is fabricated.
             opened=open(channel,false);active=(String)opened.get("handle");admit(channel,opened,selected);
             success(channel,"beginInstall",args(active,"object",PackedLayoutProof.id(10)));success(channel,"writeInstall",args(active,"bytes",new byte[]{10,11}));
@@ -124,8 +137,8 @@ public final class PackedStoreBridgeProof {
             check(Arrays.equals(Files.readAllBytes(store.resolve("layout.enc")),selected.opaqueLayout()));
             try(var lease=ExperimentalStorageCoordinator.acquire(store,p->{})){PackedLayoutProof.denied(lease::readHead,"legacy packed API remains closed");}
         }finally{
-            channel.deliverHeld();if(active!=null)close(channel,active);bridge.destroy();rootBridge.destroy();
-            check(((ExecutorService)field(bridge,"io")).awaitTermination(10,TimeUnit.SECONDS));check(((ExecutorService)field(rootBridge,"worker")).awaitTermination(10,TimeUnit.SECONDS));
+            channel.deliverHeld();if(active!=null)close(channel,active);foreignBridge.destroy();bridge.destroy();rootBridge.destroy();
+            check(((ExecutorService)field(foreignBridge,"io")).awaitTermination(10,TimeUnit.SECONDS));check(((ExecutorService)field(bridge,"io")).awaitTermination(10,TimeUnit.SECONDS));check(((ExecutorService)field(rootBridge,"worker")).awaitTermination(10,TimeUnit.SECONDS));
             registry.close();Looper.MAIN.shutdown();check(Looper.MAIN.awaitTermination(10,TimeUnit.SECONDS));
             try(var files=Files.walk(root)){for(Path path:files.sorted(Comparator.reverseOrder()).toList())Files.delete(path);}
         }

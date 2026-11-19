@@ -92,6 +92,7 @@ final class ExperimentalAndroidPackedStoreOpening
   final Uint8List _store;
   final bool freshUnpublishedTarget;
   final _joined = Completer<void>();
+  Uint8List? _transferPending;
   String? _handle;
   ExperimentalUntrustedPackedControls? _controls;
   bool _started = false,
@@ -297,16 +298,32 @@ final class ExperimentalAndroidPackedStoreOpening
     try {
       await _call<void>('beginInstall', {'object': _hex(_id(id))});
       var bytes = 0;
-      await for (final packet in ciphertext) {
+      await for (final chunk in ciphertext) {
         _checkStore();
-        if (packet.isEmpty ||
-            packet.length > 65536 ||
-            bytes + packet.length > 262228106)
+        if (chunk.length > 262228106 - bytes)
           throw const FormatException('Packed ciphertext spool bounds');
-        bytes += packet.length;
-        await _call<void>('writeInstall', {
-          'bytes': Uint8List.fromList(packet),
-        });
+        bytes += chunk.length;
+        // Upstream encryption frames include authentication overhead (a full
+        // 64KiB plaintext frame becomes 65553 ciphertext bytes). Transport
+        // boundaries must not constrain those borrowed source boundaries.
+        for (var offset = 0; offset < chunk.length;) {
+          final end = chunk.length - offset > 65536
+              ? offset + 65536
+              : chunk.length;
+          final transfer = Uint8List.fromList(
+            Uint8List.sublistView(chunk, offset, end),
+          );
+          _transferPending =
+              transfer; // Retain uncertain transfer until exact join.
+          await _call<void>('writeInstall', {'bytes': transfer});
+          transfer.fillRange(
+            0,
+            transfer.length,
+            0,
+          ); // Own copy; native ACK observed.
+          if (identical(_transferPending, transfer)) _transferPending = null;
+          offset = end;
+        }
       }
       await _call<void>('finishInstall');
       await _call<void>(
@@ -355,6 +372,9 @@ final class ExperimentalAndroidPackedStoreOpening
       if (identical(_dispatcher.owners[handle], this))
         _dispatcher.owners.remove(handle);
     }
+    final transfer = _transferPending;
+    transfer?.fillRange(0, transfer.length, 0);
+    _transferPending = null;
     if (!_joined.isCompleted) _joined.complete();
     _closed = true;
     _admitted = false;

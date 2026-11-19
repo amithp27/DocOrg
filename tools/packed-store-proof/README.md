@@ -33,12 +33,20 @@ exists. This slice has no initial pack/publication RPC.
 
 One globally retained native opening bounds ownership. A native instance nonce and
 monotonic serial identify an opening before its first file IO. An exact cleanup ACK
-retires local waits for lost codec replies; close-before-open consumes that serial.
+retires local waits for lost codec replies; close-before-open consumes that issuer's
+serial. A foreign unissued cleanup refuses instead of claiming to fence another
+live issuer. A matching live retained opening can be cleaned from a replacement
+bridge; stale cleanup cannot touch a replacement opening.
 Failed channel/session/lease closes retain exact objects for retry, including across
 Activity replacement. Unknown acquisition cleanup remains explicitly retained and
 blocks replacement rather than claiming successful join.
 
-Installs receive at most 64 KiB ciphertext packets into a private cache spool, then
+Installs split arbitrary borrowed upstream ciphertext chunks into owned at-most
+64 KiB transfer copies. Full secretstream ciphertext frames can be 65,553 bytes;
+their concatenation is preserved independently of transport boundaries. Transfer
+copies clear after their native ACK, or remain retained until exact cleanup ACK;
+borrowed source bytes are never wiped by this adapter. Native receives the bounded
+packets into a private cache spool, then
 consume the closed spool synchronously on native IO. The worker never awaits Dart
 chunks. Only explicit ACK of a successful exact install removes its input. Lost or
 failed installs and lifecycle cleanup retain ciphertext spool files for later
@@ -58,7 +66,9 @@ Primary-owned validation (NOT run by the implementation worker):
 - `cd apps/docorg && flutter test --concurrency=1 test/android_packed_store_test.dart`
   (through primary resource lock), plus
   `cd packages/vault_crypto && dart test --concurrency=1 test/experimental_packed_layout_test.dart`.
-  Dart adapter uses fake channel packets and real codec receipts. This is not
+  Dart adapter uses fake channel packets and real codec receipts. A production
+  StreamPipeline two-full-frame encrypt/install/read/decrypt fixture checks exact
+  plaintext and SHA256 (existing crypto3.0.8, app test-only dependency). This is not
   Android codec or physical Keystore acceptance.
 - Analyzer and actual Activity/SDK gate including the newly registered bridge;
   existing `tools/check_migration_activity.py` compile inputs must include
