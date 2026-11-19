@@ -142,6 +142,33 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
       ? ExperimentalWalletSelectionKind.create : ExperimentalWalletSelectionKind.restore,
       pendingHint:hint,coldReview:true);
   }
+  Future<void> _returnToPendingChoices() async {
+    final controller = _controller;
+    if (controller == null || _pendingHint == null || _discovering) return;
+    setState(() => _discovering = true);
+    try {
+      // Keep the exact controller reachable until its opening/confirmation,
+      // metadata, store and Root owners have all joined. No selection mutation.
+      await controller.dispose();
+      await _custody?.close();
+      await _restoreCustody?.close();
+      if (!mounted || !identical(_controller, controller)) return;
+      setState(() {
+        _controller = null;
+        _custody = null;
+        _restoreCustody = null;
+        _hintTarget = null;
+        _failed = false;
+        _selectionGuidance = null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _selectionGuidance =
+          'Wallet review cleanup is still pending. Your choice and files were kept. Retry Back to wallet choices.');
+    } finally {
+      if (mounted) setState(() => _discovering = false);
+    }
+  }
+
   Future<void> _keepCurrentWallet() async {
     final hint=_pendingHint;
     if(hint==null || _discovering) return;
@@ -193,7 +220,9 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     final hint=await _readPendingPilot();
     if(!mounted)return;
     setState(() {_controller=null;_custody=null;_restoreCustody=null;_selection=selection;_pendingHint=hint;_hintTarget=null;});
-    if(hint!=null) {await _reviewPendingWallet();return;}
+    // A newly discovered unresolved hint returns to explicit choices. It must
+    // never redirect an old-wallet selection straight back into target review.
+    if(hint!=null) return;
     final selected=selection==null?null:ExperimentalWalletSelection.inspect(selection).target.locator
       .map((b)=>b.toRadixString(16).padLeft(2,'0')).join();
     _select(chosen,preferenceKind:selected==chosen?null:ExperimentalWalletSelectionKind.restore,
@@ -1000,6 +1029,24 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
           );
         },
       );
+      if (_pagedPilot && _pendingHint != null) {
+        return PopScope<Object?>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_returnToPendingChoices());
+          },
+          child: Column(children: [
+            SafeArea(bottom: false, child: MaterialBanner(
+              content: Text(_selectionGuidance ?? 'Review this wallet, or return to keep your current choice.'),
+              actions: [TextButton(
+                onPressed: _discovering ? null : _returnToPendingChoices,
+                child: const Text('Back to wallet choices'),
+              )],
+            )),
+            Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: wallet)),
+          ]),
+        );
+      }
       if(!_pagedPilot || (_enrollments?.length ?? 0)<2)return wallet;
       return Column(children:[
         SafeArea(bottom:false,child:MaterialBanner(content:Text(_selectionGuidance ?? 'Saved wallets are kept separately.'),
