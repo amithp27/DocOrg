@@ -130,6 +130,7 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
     if (_controller != null) return;
     final controller = ExperimentalWalletController(
       locator: locator,
+      enableAppend: const bool.fromEnvironment('DOCSAFE_PAGED_STORAGE_PILOT'),
       createPersistentIndex:
           const bool.fromEnvironment('DOCSAFE_PERSISTENT_INDEX_PILOT')
           ? () {
@@ -568,7 +569,13 @@ class _ExistingWalletState extends State<ExperimentalExistingWalletEntry>
               waitForForeground: _foreground,
             );
             custody = port;
-            return ExperimentalWalletCreation(port: port, onChanged: changed);
+            return ExperimentalWalletCreation(
+              port: port,
+              onChanged: changed,
+              pagedStorage: const bool.fromEnvironment(
+                'DOCSAFE_PAGED_STORAGE_PILOT',
+              ),
+            );
           },
         ),
       ),

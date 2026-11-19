@@ -19,9 +19,10 @@ def main():
  source=ROOT/'apps/docorg/android/app/src/debug';keys=source/'java/dev/docorg/docorg/keys';coordinator=source/'java/dev/docorg/docorg/storage/ExperimentalStorageCoordinator.java';bridge=source/'kotlin/dev/docorg/docorg/ExperimentalRootKeyBridge.kt'
  strings=source/'kotlin/dev/docorg/docorg/DocSafeInterfaceStrings.kt'
  config=ROOT/'apps/docorg/build/app/generated/source/buildConfig/debug/dev/docorg/docorg/BuildConfig.java'
- sources=[coordinator,*[keys/n for n in ['ExperimentalLocalRootEnvelope.java','ExperimentalLocalRootPolicy.java','ExperimentalEnrollmentRegistry.java','ExperimentalWalletSelectionJournal.java']],config]
+ sources=[coordinator,*[keys/n for n in ['ExperimentalLocalRootEnvelope.java','ExperimentalLocalRootPolicy.java','ExperimentalEnrollmentRegistry.java','ExperimentalWalletSelectionJournal.java','ExperimentalRetainedWalletStateReader.java']],config]
  proof=ROOT/'apps/docorg/android/app/src/test/java/dev/docorg/docorg/selection_host';base=ROOT/'tools/archive-channel-proof/stubs'
- fixtures=[*proof.rglob('*.java'),*[base/n for n in ['android/os/Build.java','android/os/Looper.java','io/flutter/plugin/common/MethodChannel.java']]]
+ retained=ROOT/'apps/docorg/android/app/src/test/java/dev/docorg/docorg/retained_host'
+ fixtures=[*proof.rglob('*.java'),*retained.rglob('*.java'),*[base/n for n in ['android/os/Build.java','android/os/Looper.java','io/flutter/plugin/common/MethodChannel.java']]]
  inputs=[*sources,bridge,strings,*fixtures,*compiler,android,flutter,lifecycle,rjar,Path(__file__).resolve()];state={'status':'RUNNING','scope':'Fresh SDK36 Root/journal compile and actual host-files; Android/auth/codec are shims','inputs':{str(p.relative_to(ROOT)):sha(p) for p in inputs},'steps':[]}
  def run(name,args,timeout=120):
   with (folder/(name+'.log')).open('w') as out:
@@ -41,6 +42,8 @@ def main():
   cp=':'.join(map(str,[kotlin,classes,android,flutter,std,annotation,lifecycle,rjar]));run('host-compile',[java/'javac','-J-Xmx96m','-cp',cp,'-d',host,*fixtures])
   state['compiled_artifacts']={str(p.relative_to(folder)):sha(p) for p in folder.rglob('*.class')}
   run('host-proof',[java/'java','-Xmx96m','-XX:ActiveProcessorCount=2','-cp',str(host)+':'+cp,'RootSelectionChannelProof'])
+  run('retained-reader-proof',[java/'java','-Xmx96m','-XX:ActiveProcessorCount=2','-cp',str(host)+':'+cp,'RetainedWalletStateProof'])
+  run('retained-channel-proof',[java/'java','-Xmx96m','-XX:ActiveProcessorCount=2','-cp',str(host)+':'+cp,'RootRetainedStateChannelProof'])
   state['artifacts_unchanged']=state['compiled_artifacts']=={str(p.relative_to(folder)):sha(p) for p in folder.rglob('*.class')};state['status']='PASS_HOST_ONLY'
  except BaseException:
   state['status']='FAIL';raise

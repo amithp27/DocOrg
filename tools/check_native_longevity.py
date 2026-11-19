@@ -85,9 +85,9 @@ def main():
             ROOT/'apps/docorg/android/app/src/debug/java/dev/docorg/docorg/storage/ExperimentalStorageCoordinator.java',
             ROOT/'tools/storage-proof/CatalogPublicationWorker.java'])
         run('analyze', [ROOT/'tools/dartw', 'analyze', 'test/experimental_paged_native_longevity_test.dart'])
-        env = dict(os.environ, DOCSAFE_LONGEVITY_EVIDENCE=str(folder), DOCSAFE_LONGEVITY_CLASSES=str(classes),
+        env = dict(os.environ, DOCSAFE_NATIVE_LONGEVITY='true', DOCSAFE_LONGEVITY_EVIDENCE=str(folder), DOCSAFE_LONGEVITY_CLASSES=str(classes),
             DOCSAFE_LONGEVITY_JAVA=str(java/'java'))
-        run('native', ['/usr/bin/time', '-l', ROOT/'tools/dartw', '-DDOCSAFE_NATIVE_LONGEVITY=true',
+        run('native', ['/usr/bin/time', '-l', ROOT/'tools/dartw',
             'test', '--concurrency=1', '--reporter=expanded', 'test/experimental_paged_native_longevity_test.dart'], env)
         result = json.loads((folder/'result.json').read_text())
         if result['status'] != 'PASS_NATIVE_COMPONENT_ONLY':

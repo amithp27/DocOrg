@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:docorg/dev/experimental_android_root_custody.dart';
 import 'package:flutter/services.dart';
@@ -34,8 +33,9 @@ final class _Channel extends MethodChannel {
   }
 
   Object? defaults(String method, Map<dynamic, dynamic> args) {
-    if (method == 'loadEnrollment')
+    if (method == 'loadEnrollment') {
       return {'record': Uint8List(223), 'store': _id(4), 'backing': 'TEE'};
+    }
     if (method == 'unwrap') return Uint8List(32)..[0] = 7;
     return null;
   }
@@ -60,7 +60,9 @@ void main() {
     port = ExperimentalAndroidRootCustody(channel: channel);
   });
   tearDown(() async {
-    for (final release in releaseHeldReplies) release();
+    for (final release in releaseHeldReplies) {
+      release();
+    }
     channel.respond = null;
     await port.close();
   });
@@ -140,8 +142,9 @@ void main() {
         await port.cancel();
       }
       channel.respond = (method, args) {
-        if (method == 'readWalletSelection')
+        if (method == 'readWalletSelection') {
           throw PlatformException(code: 'selection_format_unsupported');
+        }
         return channel.defaults(method, args);
       };
       await expectLater(port.readWalletSelection(), throwsFormatException);
@@ -187,8 +190,9 @@ void main() {
       await authenticate();
       final next = _record();
       channel.respond = (method, args) {
-        if (method == 'publishWalletSelection')
+        if (method == 'publishWalletSelection') {
           throw PlatformException(code: 'selection_uncertain');
+        }
         return channel.defaults(method, args);
       };
       ExperimentalWalletSelectionPublicationUncertain? uncertain;
@@ -231,8 +235,9 @@ void main() {
   test('null readback reconciles exact genesis prior; no reservation is automatically retried', () async {
     await authenticate();
     channel.respond = (method, args) {
-      if (method == 'publishWalletSelection')
+      if (method == 'publishWalletSelection') {
         throw PlatformException(code: 'lost_reply');
+      }
       return channel.defaults(method, args);
     };
     await expectLater(
@@ -327,10 +332,12 @@ void main() {
   test('failed retained native close is retryable and never admits replacement work', () async {
     var cancels = 0;
     channel.respond = (method, args) {
-      if (method == 'readWalletSelection')
+      if (method == 'readWalletSelection') {
         throw PlatformException(code: 'selection_cleanup_pending');
-      if (method == 'cancel' && ++cancels == 1)
+      }
+      if (method == 'cancel' && ++cancels == 1) {
         throw PlatformException(code: 'cleanup_failed');
+      }
       return channel.defaults(method, args);
     };
     await expectLater(
@@ -424,84 +431,127 @@ void main() {
 
   for (final publish in [false, true]) {
     for (final failedAck in [false, true]) {
-      testWidgets('lost ${publish ? 'publication' : 'read'} body settles but retains native fence '
-          'through ${failedAck ? 'failed' : 'successful'} cleanup ACK', (tester) async {
-        if (publish) await authenticate();
-        final old = held<Object?>(), nextRead = held<Uint8List?>();
-        final proposed = _record();
-        Uint8List? transfer;
-        channel.respond = (method, args) {
-          if (method == (publish ? 'publishWalletSelection' : 'readWalletSelection')) {
-            transfer = args['next'] as Uint8List?;
-            return old.future;
+      testWidgets(
+        'lost ${publish ? 'publication' : 'read'} body settles but retains native fence '
+        'through ${failedAck ? 'failed' : 'successful'} cleanup ACK',
+        (tester) async {
+          if (publish) await authenticate();
+          final old = held<Object?>(), nextRead = held<Uint8List?>();
+          final proposed = _record();
+          Uint8List? transfer;
+          channel.respond = (method, args) {
+            if (method ==
+                (publish ? 'publishWalletSelection' : 'readWalletSelection')) {
+              transfer = args['next'] as Uint8List?;
+              return old.future;
+            }
+            return channel.defaults(method, args);
+          };
+          Object? operationFailure;
+          final operation =
+              (publish
+                      ? port.publishWalletSelection(
+                          expected: null,
+                          next: proposed,
+                        )
+                      : port.readWalletSelection())
+                  .then<void>(
+                    (_) {},
+                    onError: (Object error) {
+                      operationFailure = error;
+                    },
+                  );
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 6));
+          await operation;
+          if (publish) {
+            expect(
+              operationFailure,
+              isA<ExperimentalWalletSelectionPublicationUncertain>(),
+            );
+            final uncertain =
+                operationFailure
+                    as ExperimentalWalletSelectionPublicationUncertain;
+            expect(uncertain.cause, isA<TimeoutException>());
+            expect(uncertain.next, proposed);
+            expect(uncertain.expected, isNull);
+            expect(transfer, everyElement(0));
+          } else {
+            expect(operationFailure, isA<TimeoutException>());
           }
-          return channel.defaults(method, args);
-        };
-        Object? operationFailure;
-        final operation = (publish
-            ? port.publishWalletSelection(expected: null, next: proposed)
-            : port.readWalletSelection()).then<void>((_) {}, onError: (Object error) {
-          operationFailure = error;
-        });
-        await tester.pump(); await tester.pump(const Duration(seconds: 6)); await operation;
-        if (publish) {
-          expect(operationFailure, isA<ExperimentalWalletSelectionPublicationUncertain>());
-          final uncertain = operationFailure as ExperimentalWalletSelectionPublicationUncertain;
-          expect(uncertain.cause, isA<TimeoutException>());
-          expect(uncertain.next, proposed); expect(uncertain.expected, isNull);
-          expect(transfer, everyElement(0));
-        } else { expect(operationFailure, isA<TimeoutException>()); }
-        final before = channel.calls.length;
-        await expectLater(port.readWalletSelection(), throwsStateError);
-        await expectLater(port.loadEnrollment(_locator), throwsStateError);
-        expect(channel.calls.length, before);
-        var cleanupCalls = 0;
-        channel.respond = (method, args) {
-          if (method == 'retryWalletSelectionCleanup' && ++cleanupCalls == 1 && failedAck) {
-            throw PlatformException(code: 'selection_cleanup_pending');
-          }
-          if (method == 'readWalletSelection') return nextRead.future;
-          return channel.defaults(method, args);
-        };
-        if (failedAck) {
-          await expectLater(port.retryWalletSelectionCleanup(), throwsA(isA<PlatformException>()));
+          final before = channel.calls.length;
           await expectLater(port.readWalletSelection(), throwsStateError);
-        }
-        await tester.runAsync(port.retryWalletSelectionCleanup);
-        final reading = port.readWalletSelection();
-        // Late old RPC completion must neither resume its finished body nor
-        // clear the NEW read's busy/settlement ownership.
-        old.completeError(PlatformException(code: 'late_old_rpc'));
-        await tester.pump();
-        await expectLater(port.readWalletSelection(), throwsStateError);
-        await expectLater(port.loadEnrollment(_locator), throwsStateError);
-        nextRead.complete(proposed.asUnmodifiableView());
-        expect(await reading, proposed);
-        if (publish) {
-          channel.respond = null;
-          await port.publishWalletSelection(expected: proposed, next: _record(operation: 9));
-        }
-      });
+          await expectLater(port.loadEnrollment(_locator), throwsStateError);
+          expect(channel.calls.length, before);
+          var cleanupCalls = 0;
+          channel.respond = (method, args) {
+            if (method == 'retryWalletSelectionCleanup' &&
+                ++cleanupCalls == 1 &&
+                failedAck) {
+              throw PlatformException(code: 'selection_cleanup_pending');
+            }
+            if (method == 'readWalletSelection') return nextRead.future;
+            return channel.defaults(method, args);
+          };
+          if (failedAck) {
+            await expectLater(
+              port.retryWalletSelectionCleanup(),
+              throwsA(isA<PlatformException>()),
+            );
+            await expectLater(port.readWalletSelection(), throwsStateError);
+          }
+          await tester.runAsync(port.retryWalletSelectionCleanup);
+          final reading = port.readWalletSelection();
+          // Late old RPC completion must neither resume its finished body nor
+          // clear the NEW read's busy/settlement ownership.
+          old.completeError(PlatformException(code: 'late_old_rpc'));
+          await tester.pump();
+          await expectLater(port.readWalletSelection(), throwsStateError);
+          await expectLater(port.loadEnrollment(_locator), throwsStateError);
+          nextRead.complete(proposed.asUnmodifiableView());
+          expect(await reading, proposed);
+          if (publish) {
+            channel.respond = null;
+            await port.publishWalletSelection(
+              expected: proposed,
+              next: _record(operation: 9),
+            );
+          }
+        },
+      );
     }
-    testWidgets('cancel joins timed ${publish ? 'publication' : 'read'} body plus native ACK', (tester) async {
-      if (publish) await authenticate();
-      final old = held<Object?>();
-      channel.respond = (method, args) =>
-          method == (publish ? 'publishWalletSelection' : 'readWalletSelection')
-              ? old.future : channel.defaults(method, args);
-      final operation = expectLater(publish
-          ? port.publishWalletSelection(expected: null, next: _record()) : port.readWalletSelection(),
-          publish ? throwsA(isA<ExperimentalWalletSelectionPublicationUncertain>()) : throwsA(isA<TimeoutException>()));
-      var joined = false;
-      final cancel = port.cancel()..then((_) => joined = true);
-      await tester.pump(); expect(joined, isFalse);
-      await tester.pump(const Duration(seconds: 6));
-      await operation; await cancel; expect(joined, isTrue);
-      channel.respond = null;
-      expect(await port.readWalletSelection(), isNull);
-      old.completeError(PlatformException(code: 'late_revoked_rpc'));
-      await tester.pump();
-    });
+    testWidgets(
+      'cancel joins timed ${publish ? 'publication' : 'read'} body plus native ACK',
+      (tester) async {
+        if (publish) await authenticate();
+        final old = held<Object?>();
+        channel.respond = (method, args) =>
+            method ==
+                (publish ? 'publishWalletSelection' : 'readWalletSelection')
+            ? old.future
+            : channel.defaults(method, args);
+        final operation = expectLater(
+          publish
+              ? port.publishWalletSelection(expected: null, next: _record())
+              : port.readWalletSelection(),
+          publish
+              ? throwsA(isA<ExperimentalWalletSelectionPublicationUncertain>())
+              : throwsA(isA<TimeoutException>()),
+        );
+        var joined = false;
+        final cancel = port.cancel()..then((_) => joined = true);
+        await tester.pump();
+        expect(joined, isFalse);
+        await tester.pump(const Duration(seconds: 6));
+        await operation;
+        await cancel;
+        expect(joined, isTrue);
+        channel.respond = null;
+        expect(await port.readWalletSelection(), isNull);
+        old.completeError(PlatformException(code: 'late_revoked_rpc'));
+        await tester.pump();
+      },
+    );
   }
 
   for (final lostMethod in [

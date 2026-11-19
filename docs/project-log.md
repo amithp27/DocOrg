@@ -1,4 +1,4 @@
-# DocOrg project log
+# DocSafe project log
 
 Last updated: 9 November 2026, Asia/Kolkata. Read this file first on every continuation, then `docs/AGENTS.md`, `docs/RESUME.md`, and the concept authorities linked from `docs/README.md`. Append dated work here; update the current state and exact next action on every session end. Actual command results belong here; parent task estimates/status remain in the plan backlog. Never store real documents, recovery secrets, credentials or signing material in this repository.
 
@@ -2142,3 +2142,25 @@ Appendwriter now owns isolated .local/worktrees/docsafe-paged-append base1250b4e
 lease/appendproof/structuralreceipt/keyfree seedfacts/tests only. No enrolledsession/
 controller/Android changes yet; all heavyjobs root-only. Nativeindex ownerbudget4096
 also noted for true10k sequentialapp work. No heavyjobactive afterpackgate terminal0.
+
+
+## 2026-11-19 — append, native metadata and longevity checkpoint
+
+Integrated b677b8f/a9f3175 opt-in append into enrolled import with exact native
+lease/head reply fencing. Analyzer +18 VM/18 Chrome pass in
+`paged-append-import-20261119T072257Z`; initial071910Z analyzer caught two redundant
+nullable operators in tests, fixed without semantic changes. Android append tests
+still pending. Independent source review clear for head-delivery and append boundaries.
+Native head gate065422Z:20 owner/18 pair/37 Activity-host cases, no phone claim.
+
+Integrated portable adoption eeeb6b0 (worker565b539), reviewed under explicit native
+callback contracts, runtime NOT_RUN. Private Session binding is active in isolated
+worktree. Native retained-state reader/exact enrollment reconciliation41d6b8c/de7e835
+reviewed, runtime NOT_RUN. No enrollment/source deletion or root-export API introduced.
+
+Native longevity3189c48 runner initially failed Dart shell-string parsing, then skipped
+because global dart -D did not reach test compilation. Corrected raw string and
+explicit VM process environment opt-in; actual run14287 now active, source hashed,
+900s deadline. Earlier failed reports preserved; no performance success claimed yet.
+Independent pack oracle45 checks and actual10k pack traversal passed; no layout/adoption
+or net space reclamation claim. No ordinary APK/phone/preview updated.

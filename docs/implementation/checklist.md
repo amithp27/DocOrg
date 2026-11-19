@@ -1,16 +1,19 @@
 # DocSafe implementation checklist
 
-## Latest checkpoint — 19 November
+## Latest checkpoint — 19 November, native integration in progress
 
-- [x] Portable10k original reads, full streaming closure, one-leaf import/edit/delete/metadata and paged backup/restore; focused VM/Chrome and scoped independent QA pass.
-- [x] Complete source VM regressions:985crypto/152core/530app PASS, with10/2existing intentional skips; measured local traversal optimization enabled.
-- [x] Opt-in paged fresh-wallet creation verified; legacy default preserved.
-- [x] Native index client SDK compile and11host lifecycle cases; bridge adds7host cases, including retained cleanup/reentrant replacement. Scoped source reviews passed; real Binder/root/controller integration remains unadmitted.
-- [x] Paged201-history ordinary edits and128legacy→130 mixed migration/edit/backup/restore;26VM/26Chrome. Recovery/lazyDownload gate55VM/55Chrome; independent6VM/2Chrome selected checks PASS.
-- [ ] Native persistent index Binder/root+derived-key/controller integration.
-- [x] Bounded native preservation inventory128rows/page and explicit larger target/copy budgets; actual10khostfile inventory/copy,44VM42Chrome33Flutter20owner and32compiledActivitypair-route checks PASS with scoped independent QA. No physical migration/adoption claim.
-- [ ] Native migration/adoption, remaining operational object limits and genuine compaction. Legacy history128 limit remains; paged operational bound is separate.
-- [ ] Full integrated native/crash/lowspace/upgrade/downgrade/accessibility and S/P stress/performance acceptance. No newAPK/phone/preview today.
+- [x] Frozen full regression1,021 crypto/164 core/578 app;12 intentional skips.
+- [x] Real isolated Android encrypted index10k rows/reopen/paging/wrong-key/cleanup;
+  optional debug app packaging and dependency guards. Default OFF; not product admission.
+- [x] Selection MAC and native journal CAS/restart; bounded metadata-channel cleanup.
+- [x] Incremental append25 VM/25 Chrome and enrolled imports18 VM/18 Chrome.
+- [x] Complete history/migration/paged backup components; source-preserving native inventory.
+- [x] Standalone native pack10k objects and independent structural oracle.
+- [ ] Native adoption Session/startup routing and actual app capacity admission.
+- [ ] Scale-safe mutation/index updates, authenticated packed layout and compaction.
+- [ ] Recovery crash/low-space/native adoption and complete new-storage backup acceptance.
+- [ ] Native10k five-/ten-year longevity gate (running); full S/P, compatibility,
+  accessibility and final integrated regression. Component tests do not close this item.
 
 Historical entries below retain their dated evidence; this checkpoint does not mark
 older unchecked product/release scenarios complete.

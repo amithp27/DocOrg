@@ -97,8 +97,9 @@ final class ExperimentalAndroidCiphertextStore
     Uint8List expectedHead,
   ) async {
     final lease = appendLease as _AndroidAppendLease;
-    if (!identical(lease, exactLease) || expectedHead.length != 129)
+    if (!identical(lease, exactLease) || expectedHead.length != 129) {
       throw StateError('Foreign append lease/head bounds');
+    }
     final expected = Uint8List.fromList(expectedHead);
     try {
       lease.checkCurrent();
@@ -107,10 +108,12 @@ final class ExperimentalAndroidCiphertextStore
       // must also revalidate root/session ownership (separate native route gate).
       final actual = await readHead();
       lease.checkCurrent();
-      if (actual == null || actual.length != expected.length)
+      if (actual == null || actual.length != expected.length) {
         throw StateError('Append head changed');
-      for (var i = 0; i < expected.length; i++)
+      }
+      for (var i = 0; i < expected.length; i++) {
         if (actual[i] != expected[i]) throw StateError('Append head changed');
+      }
     } catch (_) {
       lease.invalid = true;
       rethrow;
@@ -695,8 +698,9 @@ final class _AndroidAppendLease implements ExperimentalAppendLease {
         store._token != token ||
         store._generation != generation ||
         !identical(store._pair?.source, pairSource) ||
-        (pairSource != null && pairSource!._generation != sourceGeneration))
+        (pairSource != null && pairSource!._generation != sourceGeneration)) {
       throw StateError('Append opening lease revoked');
+    }
   }
 }
 

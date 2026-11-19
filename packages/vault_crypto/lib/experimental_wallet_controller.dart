@@ -62,12 +62,14 @@ final class ExperimentalWalletController {
     required this.locator,
     required this.createPort,
     this.createPersistentIndex,
+    this.enableAppend = false,
   }) {
     if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator)) {
       throw ArgumentError('Exact enrollment locator required');
     }
   }
   final String locator;
+  final bool enableAppend;
   final ExperimentalEnrollmentRootPort Function() createPort;
   final ExperimentalPersistentIndexPort Function()? createPersistentIndex;
   _PersistentController? _persistent;
@@ -101,8 +103,8 @@ final class ExperimentalWalletController {
   ExperimentalWalletPhase get phase => _phase;
   ExperimentalWalletProblem? get problem => _problem;
   List<ExperimentalStoredDocument> get documents => _visible;
-  bool get hasMoreDocuments => usingPersistentIndex
-      ? _persistent!.hasMore : _nextSearchPage != null;
+  bool get hasMoreDocuments =>
+      usingPersistentIndex ? _persistent!.hasMore : _nextSearchPage != null;
   bool get loadingMoreDocuments => _loadingMore;
   ExperimentalDocumentList? get reviewedListing => _listing;
   String get query => _query;
@@ -366,6 +368,7 @@ final class ExperimentalWalletController {
       final opened = await ExperimentalEnrolledWalletSession.unlock(
         port: _port!,
         locator: locator,
+        enableAppend: enableAppend,
         registerKeyRevocation: (callback) {
           if (generation == _generation && !_disposed) {
             _revoke = callback;
@@ -391,7 +394,8 @@ final class ExperimentalWalletController {
       }
       _session = opened;
       _persistent = createPersistentIndex == null
-          ? null : _PersistentController(this, opened, generation);
+          ? null
+          : _PersistentController(this, opened, generation);
       final listing = await opened.documents();
       _check(generation);
       _listing = listing;

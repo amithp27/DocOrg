@@ -1,107 +1,76 @@
 # Resume DocSafe — 19 November 2026
 
-## Objective, authority and safeguards
+## Active objective and safeguards
 
-Complete scalable encrypted storage/search, recovery resilience and full acceptance;
-continue across checkpoints. Root sole manual writer. User explicitly authorized this
-project; managed dispatcher stays STOPPED, no managed writer/SDK/policy changes.
-Local-only, fictional/generated fixtures, no cloud/accounts/spending/publish or device
-resets. Preserve source, all enrollments/history/unknown objects. No quota tracking.
-All heavy work through PRIMARY tools/resource_job.py with one worker and shared lease;
-never bypass memory deferral or stop TripMate/user processes. Progress at least60s.
+Complete scalable encrypted storage/search, recovery resilience and acceptance across
+checkpoints. User authorized this manual project work; managed dispatcher stays STOPPED.
+No quota monitoring, spending, cloud, OS upgrade, source deletion or device reset.
+Generated fixtures only. Heavy work serialized through PRIMARY `tools/resource_job.py`;
+inspect processes/memory first and never stop TripMate or user processes.
 
-## Verified latest core
+## Verified increments
 
-Latest accepted source adds finite home paging, key-free full metadata projection,
-lazy private View, complete streaming history/publication proof, one-leaf mutation,
-actual enrolled import/reupload and all metadata CRUD, full paged backup/restore, and
-opt-in head2 new-wallet creation. Default creation remainslegacy; native adoption
-is not delivered. Old source/history bytes remain intact. Large fixtures are generated
-single/multiple-snapshot datasets, not10k sequential user uploads or mobile acceptance.
+- Full frozen regression `storage-regression-20261119T053510Z`: clean analyzers,
+  1,021 crypto /164 core /578 app PASS;12 intentional skips. This precedes newer
+  selection, append and adoption changes: final integrated regression still required.
+- Real isolated Android Binder/SQLCipher index:10,000 rows,200x50 pages before/after
+  reopen, wrong key/cookie refusal and joined cleanup (`index-runtime-emulator-
+  20261119T052149983786Z`). Optional debug arm64 app packaging/negative dependency
+  guards pass; default OFF. No normal APK or phone updated today.
+- Selection MAC:11 VM/11 Chrome; actual Dart records→native journal,8 injected faults
+  and4 actual JVM halt/restart boundaries. Selection channel SDK/51 host cases and21
+  Flutter cases pass. New retained-state reader/reconciliation needs runtime checks.
+- Incremental append proof25 VM/25 Chrome; actual enrolled append import18 VM/18
+  Chrome (`paged-append-import-20261119T072257Z`). Optional owner, default OFF;
+  lease/head/revocation/key cleanup enforced. Android lease Flutter tests pending.
+- Native head delivery20 owner/18 pair/37 compiled Activity host cases PASS
+  (`migration-activity-20261119T065422Z`), independent source review clear.
+- Native pack candidate10,000 objects/20,076 assertions plus independent45 oracle
+  checks PASS. Standalone pack ONLY: no authenticated layout/adoption/reclaim claim.
+- Supported Amith native workloads462 generated imports/seven cases PASS; P18/P19
+  unsupported150-record legacy workloads explicitly skipped. Not full S/P acceptance.
 
-Full `storage-regression-20261119T033022Z`: analyzers,985cryptoPASS/10opt-inSKIP,
-152corePASS,530appPASS/2intentionalSKIP; source hashes stable. Focused VM/Chrome +
-independent copied-source QA passed for import(30/30),metadata/branches(29/29),
-backup(41/41),creation(17/17),fulltraversal(51/51) and memo(56/56). See projectlog for
-actual copied-source scopes and revisions. Old successful tests are not claims for
-new untested source.
+## Current source and assignments
 
-Traversal-local memo default nowON, only under exact immutable-source lease. It
-binds domain/vault/doc/payload/key, checks descriptors, fully authenticates first
-context, wipes local fingerprints, never persists/exports/reuses across calls. Fixed
-10k two-byte originals/sixheads5interleaved pairs: median12.806s→7.795s, reads60k→10k.
-Memory-provider observations only; no photo/mobile/p95 claim. Existing history128,
-object-budget and native preservation limits still need deliberate completion.
+HEAD de7e835 includes opt-in append/session integration, standalone longevity gate,
+portable adoption orchestration, native untrusted retained metadata reads and exact
+original enrollment-publication reconciliation. Formatting/runner refinements dirty.
+Orchestration reviewed, runtime pending. Retained reader reviewed, runtime pending.
 
-## Active slice and exact next action
+Root owns integration and all heavy execution. At checkpoint, native longevity runner
+exec session14287 is active (`native-longevity-*`):900s bounded generated10k native
+filesystem five-/ten-year component test, no emulator/browser. Do not mutate measured
+core sources until terminal. Earlier runners37584/34469 ended FAIL (parse/opt-in runner
+setup), not benchmark acceptance; preserve reports. All owned emulators are joined.
 
-Optional controller0cfa92f and Android adapter4d5ba8b/e7e8581 integrated. Root
-protocol12VM/12Chrome051608Z, key10VM/10Chrome051641Z, controller VM/Chrome051708Z
-and45Flutter adapter checks PASS. Portable protocol/key sources remain untracked
-pending exact staging; preserve them. Adapter remediation reviewed no P1/P2.
-New enrolled key purposeDSIDX001 never transfersR0 to index; opening cache does not
-block authoritative CRUD. Default app factory remainsnull; native admission pending.
+`native_pack_codec` owns isolated `.local/worktrees/docsafe-adoption-session`, branch
+`work/adoption-session`, baseeeeb6b0: private actual EnrolledSession adoption binding,
+no root getter; sourceStore ACK before targetRoot cleanup, failed ownership retained.
+Other specialist assignments completed; no recurring reviews/idle polling required.
 
-Real Binder/native10k runtime gate052149983786Z PASS incl verifiedcleanup. Optional
-app bridge/Rootjoin/factory/debugarm64packaging wired, defaultOFF; APKpackage052636Z
-and actualGradlepositive/index+sodiumrefusalguards052828Z PASS. No normalAPK/phone/
-localhost updated. Native indexC/registry/runtime/appwiring dirty pending checkpoint.
+Exact next action: collect14287 result; fix any concrete failure; run adoption VM/Chrome,
+retained-state native SDK/host and Flutter gates; integrate/review Session binding.
+Then actual app startup selection/adoption, default-off paged creation/append/index
+admission, scalable mutation/index deltas, authenticated pack layout/transport and
+remaining recovery/full acceptance. All three user objectives remain OPEN.
 
-Fullfrozenregression053510Z PASS:1021crypto/164core/578app,12explicitSKIPtotal,
-cleananalyzers/sourcehashesstable. Baseline449c66f+factorybraces beforecodec0950317.
-Selectioncodec0950317 reviewed; formatted/test-only nullable assertionfixed inWIP.
-054320Z analyzer11VM/11ChromePASS,054444Z Dart→Java3kindinterop plus8injected journal
-faults/4actual JVMhalt/restartsPASS. Allremaincomponents, noAndroidadoption claim.
+## Boundaries that must remain visible
 
-Worker /root/android_preservation_adapter actively owns .local/worktrees/docsafe-
-selection-channel base449c66f: Root selectionread/pub +Dartadapter/newtests only.
-No startup/adoption/primaryedits/heavyjobs. Collect, review androot-execute checks.
-Roothas noheavyjobactive (full19503andinterop86316terminal0); allownedemulatorsjoined,
-phoneunavailable, no normalAPK/preview updated. PrimaryHEAD1250b4e (2620f59codec/interopcheckpoint), plus dirty pack proof/helper/docs. Stage exactverifiedpaths only. Next: native channelintegration,
-authenticated selectionrouting/sourceguard validation, actual adoption; then incremental
-append/capacity and actualcompaction/fullacceptance. All3userobjectives stillopen.
+The delivered regular app still uses128-document prototype admission. Core larger
+fixtures and an isolated native index do not remove this limit. Controller currently
+rebuilds full projection on mutation; sequential10k imports not accepted. Native index
+owner nonce registry has4096 lifetime cap needing deliberate scale handling. Legacy
+history128 remains; paged history/migration/backup component coverage exceeds it.
 
-Architectureproposal records session-local incrementalappend proof under explicit
-immutablelease andexactlineage; no crossoperationproofreuse implemented. Fullbackup/
-restorealwaysrereadclosure. Actualcompaction requiresversionedpack/switch/retirement
-ornewauthenticatedhistorycheckpoint; copyingdoesnotreclaim. Nativeindexadmission,
-migration/adoption,compaction andfullS/P/crash/lowspace/upgrade/accessibility remainopen.
+Adoption must authenticate selection after unwrap and verify every retained source
+guard on entry/resume/before mutation. No malformed/multiple/partial wallet fallback.
+Same R0 is rewrapped into a fresh enrollment/store; all source bytes/history/unknown
+objects stay. Pair joins before enrollment publication; actual sourceStore joins
+before any root port global cancellation. Unknown outcomes remain reconciliation.
 
-## Architecture reminders
+Physical compaction needs authenticated layout+enrollment version/old-reader refusal,
+opaque preservation transport and generation ownership. Keeping source and replacement
+is not guaranteed net space reclamation. Standalone pack is not a production store.
 
-Index is disposable outside backups, separately derived key, noR0. Exact source cookie
-/count/complete admission, finite queries and observed worker death before replacement.
-Full streamed metadata receipt must succeed before cache complete; save source first,
-cache failure cannot undo/misreport successful save. Native adoption uses fresh root
-reservation/store and full source-preserving copy, then new enrollment publication and
-exact-locator selection. Close neither root custody before publication; release pair
-and oldsource store before fresh root custody's global cancellation. Failures retain
-all copies for reconciliation. Copy alone is not historical compaction.
-
-## Current delivery
-
-UI commits: `db93a0a`, recovery caption `e146997`, compact calendar `5adcf93`. The separate authenticated paging candidate is not connected to active wallets.
-
-Normal-auth developer APK source `5adcf93`: `build/DocSafe-android-debug.apk`, 73,529,141 bytes, SHA256 `ff1f9030ecaf80eef9bc73ba906871a28a730b4baeca970a3a5e41b8dba40c11`. Installed-r on S24 RZCXA0ZBSNL/API36 and replaced the exact Downloads APK; installed/local/Downloads hashes match. No reset/uninstall/data deletion. Entry authentication retained; no test-auth flag in normal APK. App left at home. Localhost8765 rebuilt with the compact calendar and larger recovery labels.
-
-Phone session `.local/verification/phone-ui-20261117T152642Z`: isolated test-auth candidate source34eaaa0 installed separately and independently exercised. Original USB stay-awake0 saved,7 used during tests, then0 restored/read back. Test-auth package `dev.docorg.docorg.workflowtest` is now disabled-user, with all enrollments/files retained. No active phone automation/build. Future tests must explicitly re-enable that owned test package; do not reset/uninstall unknown prior contents. User can review/disconnect the phone.
-
-
-Local commits/checkpoints are not off-device backups. iOS and persistent web vault
-remain separate platform work; no macOS upgrade. Do not restart completed password
-review, recurring security audits or finished specialists. Use finite new assignments.
-
-
-## Latest active owners —root checkpoint after pack gate
-
-- Root: main1250b4e; onlydirtydocs +packproof Channels qualification/runnerpath fix.
-  Full1021/164/578 baselinePASS; selection11VM/11Chrome+chainedinterop055333ZPASS;
-  optinUIstress500queriesPASS; nativepack10k20076assertions060036ZPASS. No activeheavyjob.
-- android_preservation_adapter: selectionchannel worktree, c9d1ef2 candidate; reviewed
-  P2 lostcodec reply stallscleanup. Bounded timeout/retainedowner remediation ACTIVE;
-  do not integrate until rereview +rootFlutter/nativehost/SDK gates.
-- native_pack_codec: NEW append worktree base1250b4e, writing optional leasecap/private
-  appendowner/receipt/traversal facts/newtests. No Session/controller/Android edits.
-- Architect/reviewer prior assignments completed; no recurring loops. New proof reviews
-  only when candidate ready. Root stillneeds actual adoption/sourceguard routing and
-  authenticated packedlayout/enrollment/transport plus full acceptance.128appguard stays.
+Latest normal APK/phone/localhost remain17November source5adcf93. Local checkpoint is
+not an off-device backup. iOS/persistent web vault remain separate platform work.

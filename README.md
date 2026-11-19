@@ -20,6 +20,15 @@ Files and personal metadata are encrypted at rest. Search uses unlocked metadata
 
 ## Current status — 19 November 2026
 
+Latest: encrypted native index10k-row component/reopen and optional debug packaging
+pass; incremental append and enrolled import pass VM/Chrome. Native adoption and
+retained-state reconciliation are being integrated. The full10k native longevity
+benchmark is running. **The regular app still has the128-document guard; the three
+storage/recovery/acceptance milestones are not yet complete.** See the
+[current checklist](docs/implementation/checklist.md) and [resume state](docs/RESUME.md)
+for exact evidence, defaults and remaining gates.
+
+
 **Latest source:** finite document lists, selected-page View/Download, single-page
 mutations and streamed backup/restore pass generated 10,000-document tests on VM and
 browser. Recovery setup/checks now avoid loading every document key. Tests preserve

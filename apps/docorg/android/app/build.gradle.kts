@@ -45,6 +45,18 @@ check(!indexPilotRequested || gradle.startParameter.taskNames.none {
     it.contains("release", ignoreCase = true) || it.contains("profile", ignoreCase = true)
 }) { "Persistent index pilot is debug-only" }
 
+val pagedPilotValues = project.findProperty("dart-defines")?.toString()
+    ?.split(',')?.filter { it.isNotBlank() }?.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }?.filter { it.startsWith("DOCSAFE_PAGED_STORAGE_PILOT=") }.orEmpty()
+check(pagedPilotValues.size <= 1 && pagedPilotValues.all {
+    it == "DOCSAFE_PAGED_STORAGE_PILOT=true" || it == "DOCSAFE_PAGED_STORAGE_PILOT=false"
+}) { "Invalid paged storage pilot configuration" }
+val pagedPilotRequested = pagedPilotValues.singleOrNull() == "DOCSAFE_PAGED_STORAGE_PILOT=true"
+check(!pagedPilotRequested || gradle.startParameter.taskNames.none {
+    it.contains("release", ignoreCase = true) || it.contains("profile", ignoreCase = true)
+}) { "Paged storage pilot is debug-only" }
+
 
 android {
     namespace = "dev.docorg.docorg"
@@ -59,6 +71,7 @@ android {
 
     defaultConfig {
         buildConfigField("boolean", "DOCSAFE_SOURCE_PILOT", "false")
+        buildConfigField("boolean", "DOCSAFE_PAGED_STORAGE_PILOT", "false")
         buildConfigField("boolean", "DOCSAFE_PERSISTENT_INDEX_PILOT", "false")
         buildConfigField("boolean", "DOCSAFE_ISOLATED_TEST_AUTH", "false")
         manifestPlaceholders["docSafeLabel"] = "DocSafe"
@@ -91,6 +104,10 @@ android {
             check(!isolatedAuthRequested || (generatedWallet && sourcePilotRequested)) {
                 "Isolated workflow authentication requires the explicit source-pilot wallet target"
             }
+            check(!pagedPilotRequested || (generatedWallet && sourcePilotRequested)) {
+                "Paged storage pilot requires the explicit source-pilot wallet target"
+            }
+            buildConfigField("boolean", "DOCSAFE_PAGED_STORAGE_PILOT", pagedPilotRequested.toString())
             check(!indexPilotRequested || (generatedWallet && sourcePilotRequested)) {
                 "Persistent index pilot requires the explicit source-pilot wallet target"
             }

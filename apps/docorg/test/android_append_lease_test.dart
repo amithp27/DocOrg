@@ -19,8 +19,9 @@ void main() {
   test('exact opening lease admits actual native head with token and rejects foreign opening', () async {
     var opens = 0, heads = 0;
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'create')
+      if (call.method == 'create') {
         return {'fixture': fixture, 'token': token(++opens)};
+      }
       if (call.method == 'head') {
         heads++;
         expect((call.arguments as Map)['token'], token(opens));
@@ -46,10 +47,12 @@ void main() {
     'native stale token failure invalidates local lease synchronously',
     () async {
       messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'create')
+        if (call.method == 'create') {
           return {'fixture': fixture, 'token': token(1)};
-        if (call.method == 'head')
+        }
+        if (call.method == 'head') {
           throw PlatformException(code: 'session_revoked');
+        }
         return null;
       });
       final store = await ExperimentalAndroidCiphertextStore.open(),
@@ -66,8 +69,9 @@ void main() {
     final entered = Completer<void>(), release = Completer<void>();
     final expected = head();
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'create')
+      if (call.method == 'create') {
         return {'fixture': fixture, 'token': token(1)};
+      }
       if (call.method == 'head') {
         entered.complete();
         await release.future;
@@ -87,8 +91,9 @@ void main() {
   });
   test('mismatched actual head refuses admission and revokes lease', () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'create')
+      if (call.method == 'create') {
         return {'fixture': fixture, 'token': token(1)};
+      }
       if (call.method == 'head') return head()..[0] = 7;
       return null;
     });
@@ -105,14 +110,16 @@ void main() {
     final entered = Completer<void>(), release = Completer<void>();
     var closes = 0;
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'create')
+      if (call.method == 'create') {
         return {'fixture': fixture, 'token': token(1)};
+      }
       if (call.method == 'cancel') {
         if (!entered.isCompleted) entered.complete();
         await release.future;
       }
-      if (call.method == 'close' && ++closes == 1)
+      if (call.method == 'close' && ++closes == 1) {
         throw PlatformException(code: 'close_retry');
+      }
       return null;
     });
     final store = await ExperimentalAndroidCiphertextStore.open(),
@@ -132,8 +139,9 @@ void main() {
     () async {
       final entered = Completer<void>(), release = Completer<void>();
       messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'create')
+        if (call.method == 'create') {
           return {'fixture': fixture, 'token': token(1)};
+        }
         if (call.method == 'head') {
           entered.complete();
           await release.future;
@@ -161,10 +169,12 @@ void main() {
   );
   test('pair source generation transition invalidates prior lease after target finish', () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'create')
+      if (call.method == 'create') {
         return {'fixture': fixture, 'token': token(1)};
-      if (call.method == 'openMigrationPair')
+      }
+      if (call.method == 'openMigrationPair') {
         return {'fixture': token(4), 'token': token(3), 'pair': token(5)};
+      }
       return null;
     });
     final source = await ExperimentalAndroidCiphertextStore.open(),
