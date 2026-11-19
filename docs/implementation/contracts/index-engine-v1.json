@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "task_id": "DOCSAFE-INDEX-ENGINE-20261119",
+  "project_id": "DocSafe",
+  "repository": "/Users/amith/Desktop/Projects/private/project_docwallet/DocOrg",
+  "objective": "Implement the bounded keyed SQLCipher persistent metadata engine for the approved persistent-index workstream; not app admission or a new database protocol.",
+  "requirements": [
+    "User19Nov completion items1/3; existing persistent-index-projection.md candidate and pins",
+    "Primary frozen baseline5599719; no cloud/accounts/real files or quota checks"
+  ],
+  "base_branch": "main",
+  "base_commit": "55997191f1f0a1d3249ae4508c68038f3af3ad53",
+  "assigned_role": "senior_platform_integration",
+  "worktree": "/Users/amith/Desktop/Projects/private/project_docwallet/DocOrg/.local/worktrees/docsafe-index-engine-20261119",
+  "branch": "work/index-engine-20261119-v1",
+  "owned_paths": [
+    "apps/docorg/android/app/src/debug/jni/index/",
+    "tools/index-engine-proof/",
+    "tools/build_index_engine.py",
+    "tools/test_index_engine_guards.py"
+  ],
+  "required_interfaces": [
+    "C engine owns keyed connection and statements; header exposes bounded metadata CRUD/rebuild/query/close/interruption functions with explicit status, no unowned raw-pointer lifetime through Java",
+    "Use pinned4.20.0 cached SQLCipher+owned libsodium entropy provider from tools/build_sqlcipher_owned_reference.py; no new dependency/version or network installs",
+    "Logical metadata entities document/member/trip, normalized per-field text supplied by Dart, canonical payload bytes, created UTC micros and stable ID, owner/trip relation edges. Store no file bytes/content/recovery keys",
+    "Substring accelerator gram-postings plus exact literal per-field matching, not LIKE wildcards or cross-field concatenation; one/two-character queries covered. Field normalization remains Dart responsibility",
+    "Keyset chronological order time/id with query-bound caller cursor context, no OFFSET; limit<=200. Expected129-byte head/schema/semantics/label revision/complete/counts must match for query admission. Cache never authorizes originals",
+    "Append batches<=128, transaction completion and rebuild/corruption/wrong-key refusal; persistent reopen before query. Separate incomplete cache remains non-queryable",
+    "Interrupt via atomic cancellation/progress handler independent from connection queue; close fails/retains owner on BUSY, no close_v2 pretending release. No secret Strings, log keys, or Java stock AAR key path. Raw32 key represented in owned mutable x-hex buffer and wiped"
+  ],
+  "exclusions": [
+    "No shared portable Dart/UI/controller files, Activity/root/enrollment bridge, manifests, Gradle/Android.mk, production signing, phone/emulator or publish",
+    "No weakening guards, source data deletion, real user inputs, managed SDK/L1/L2 worker or recursive delegation",
+    "No treating standalone engine tests as app scale or mobile performance acceptance"
+  ],
+  "dependencies": [
+    "docs/implementation/persistent-index-projection.md",
+    "tools/sqlcipher-proof/EntropyBridge.c",
+    "tools/build_sqlcipher_owned_reference.py"
+  ],
+  "tests": [
+    "Focused host C build using cached SQLCipher and actual encrypted database reopen/wrong-key/tamper test, no network",
+    "Generated 1k then10k metadata ordering/paging/literal Unicode/special characters/member-trip links; exact differential oracle; cold/warm times only engine metrics",
+    "Cancellation, unfinished rebuild, schema/head mismatch, transaction failure and close ownership tests. Guarded serialized runner, coordinate with root before heavy work; inherited lease, one compiler/test worker"
+  ],
+  "acceptance_criteria": [
+    "C1 coherent engine source/header plus reproducible pinned build integration notes; all owned inputs and source provenance recorded",
+    "C2 genuine encrypted persisted reopen and wrong key/tamper mismatch refusal; expected complete-source admission",
+    "C3 indexed literal substring/keyset/filter correctness incl date ties, short/no-hit searches, owner/trip linkage without omissions/duplicates",
+    "C4 bounded cancellation and retained failed close, no plaintext key logs or app path authority invented",
+    "C5 commit only owned paths; return exact command/cwd/exit/hash/limitations and stop after one bounded batch plus diagnosed remediation"
+  ],
+  "expected_artifacts": [
+    "Reviewable owned commit, .local evidence/result.json with C1-C5 status, header API and source/ABI packaging needs; no app completion claim"
+  ]
+}
