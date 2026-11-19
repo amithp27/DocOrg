@@ -334,10 +334,13 @@ final class ExperimentalEnrolledWalletSession {
     required void Function(void Function()? revoke) registerKeyRevocation,
     void Function()? onLocked,
     bool enableAppend = false,
+    // Trusted dependency seam for deterministic cleanup tests; normal callers
+    // use the platform SDK. Never exports a key or changes global SDK state.
+    SodiumSumo? sodiumOverride,
   }) async {
     if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator))
       throw ArgumentError('Invalid enrollment locator');
-    final sodium = await SodiumSumoInit.init();
+    final sodium = sodiumOverride ?? await SodiumSumoInit.init();
     SecureKey? root;
     ExperimentalSyntheticCiphertextStore? store;
     ExperimentalEnrolledWalletSession? session;

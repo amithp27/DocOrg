@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:async';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 import 'package:vault_core/experimental_document_draft.dart';
@@ -11,6 +12,7 @@ import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
 import 'experimental_paged_append_test.dart' show AppendStore,Lease;
 import 'experimental_paged_document_import_test.dart' show ImportFaultSodium;
+import 'experimental_verified_stream_replay_test.dart' show FaultKey;
 import 'support/paged_snapshot_fixture.dart';
 import 'support/enrollment_memory_port.dart';
 import 'support/paged_enrollment_fixture.dart';
@@ -55,6 +57,64 @@ final class LeasePort implements ExperimentalEnrollmentRootPort {
   @override Future<Uint8List> loadEnrollment(String locator)=>inner.loadEnrollment(locator);
   @override Future<void> cancel()=>inner.cancel();
   @override Future<void> close()=>inner.close();
+}
+
+// Functional real crypto with observed wrappers only at the root/derived-owner
+// boundary. Proxy KDF/AEAD unwrap delegates for native and browser SDKs.
+final class BoundaryKey implements SecureKey {
+  BoundaryKey(SecureKey key,this.context):fault=FaultKey(key);
+  final FaultKey fault;
+  final String context;
+  int releases=0;
+  @override int get length=>fault.length;
+  @override SecureKey copy()=>fault.copy();
+  @override Uint8List extractBytes()=>fault.extractBytes();
+  @override T runUnlockedSync<T>(T Function(Uint8List) callback,{bool writable=false})=>fault.runUnlockedSync(callback,writable:writable);
+  @override FutureOr<T> runUnlockedAsync<T>(FutureOr<T> Function(Uint8List) callback,{bool writable=false})=>fault.runUnlockedAsync(callback,writable:writable);
+  @override void dispose(){fault.dispose();releases++;}
+}
+SecureKey boundaryReal(SecureKey key)=>key is BoundaryKey?key.fault.delegate:key;
+final class BoundaryKdf implements Kdf {
+  BoundaryKdf(this.inner);final Kdf inner;final keys=<BoundaryKey>[];
+  @override SecureKey deriveFromKey({required SecureKey masterKey,required String context,required BigInt subkeyId,required int subkeyLen}) {
+    final real=inner.deriveFromKey(masterKey:boundaryReal(masterKey),context:context,subkeyId:subkeyId,subkeyLen:subkeyLen);
+    if(context!='DSPAGE01' && context!='DSPHED01')return real;
+    final tracked=BoundaryKey(real,context);keys.add(tracked);return tracked;
+  }
+  @override dynamic noSuchMethod(Invocation invocation)=>throw StateError('Unexpected boundary KDF');
+}
+final class BoundaryAead implements Aead {
+  BoundaryAead(this.inner);final Aead inner;
+  @override Uint8List encrypt({required Uint8List message,required Uint8List nonce,required SecureKey key,Uint8List? additionalData})=>
+      inner.encrypt(message:message,nonce:nonce,key:boundaryReal(key),additionalData:additionalData);
+  @override Uint8List decrypt({required Uint8List cipherText,required Uint8List nonce,required SecureKey key,Uint8List? additionalData})=>
+      inner.decrypt(cipherText:cipherText,nonce:nonce,key:boundaryReal(key),additionalData:additionalData);
+  @override dynamic noSuchMethod(Invocation invocation)=>throw StateError('Unexpected boundary AEAD');
+}
+final class BoundaryCrypto implements CryptoSumo {
+  BoundaryCrypto(this.inner):kdf=BoundaryKdf(inner.kdf),aead=BoundaryAead(inner.aeadXChaCha20Poly1305IETF);
+  final CryptoSumo inner;
+  @override final BoundaryKdf kdf;
+  final BoundaryAead aead;
+  @override Aead get aeadXChaCha20Poly1305IETF=>aead;
+  @override GenericHash get genericHash=>inner.genericHash;
+  @override SecretStream get secretStream=>inner.secretStream;
+  @override dynamic noSuchMethod(Invocation invocation)=>throw StateError('Unexpected boundary crypto');
+}
+final class BoundarySodium implements SodiumSumo {
+  BoundarySodium(this.inner):crypto=BoundaryCrypto(inner.crypto);
+  final SodiumSumo inner;
+  @override final BoundaryCrypto crypto;
+  BoundaryKey? root;
+  @override Randombytes get randombytes=>inner.randombytes;
+  @override bool memcmp(Uint8List a,Uint8List b)=>inner.memcmp(a,b);
+  @override SecureKey secureRandom(int length)=>inner.secureRandom(length);
+  @override SecureKey secureCopy(Uint8List bytes) {
+    final real=inner.secureCopy(bytes);
+    if(root!=null)return real;
+    return root=BoundaryKey(real,'root');
+  }
+  @override dynamic noSuchMethod(Invocation invocation)=>throw StateError('Unexpected boundary SDK');
 }
 
 void main(){
@@ -218,6 +278,40 @@ void main(){
       final s=await ExperimentalEnrolledWalletSession.unlock(port:opted?memory:port,locator:memory.enrollmentId!,registerKeyRevocation:(_){},enableAppend:opted);
       try{await enrolledAdd(s);await enrolledAdd(s);if(!opted)expect(port.stores.single.admissions,0);}
       finally{await s.close();memory.dispose();}
+    }
+  });
+  for(final failedContext in ['DSPAGE01','DSPHED01'])test('enrolled lock retains failed $failedContext owner ahead of root/store/port release',() async {
+    final (memory,port)=await enrollment(1);final sdk=BoundarySodium(sodium);void Function()? revoke;
+    final s=await ExperimentalEnrolledWalletSession.unlock(port:port,locator:port.enrollmentId!,
+        registerKeyRevocation:(callback)=>revoke=callback,enableAppend:true,sodiumOverride:sdk);
+    try {
+      await enrolledAdd(s);
+      final live=sdk.crypto.kdf.keys.where((key)=>key.releases==0).toList();
+      expect(live.map((key)=>key.context).toSet(),{'DSPAGE01','DSPHED01'});expect(live,hasLength(2));
+      final failed=live.singleWhere((key)=>key.context==failedContext),other=live.singleWhere((key)=>key.context!=failedContext),
+          root=sdk.root!,store=port.stores.single;
+      expect(root.releases,0);expect(root.fault.closes,0);failed.fault.failClose=true;
+      revoke!();expect(s.isClosed,isTrue);
+      await expectLater(enrolledAdd(s),throwsStateError);
+      await expectLater(s.close(),throwsStateError);
+      expect(failed.releases,0);expect(failed.fault.closes,greaterThan(0));
+      expect(root.releases,0);expect(root.fault.closes,0);
+      expect(other.releases,1);expect(other.fault.closes,1);
+      expect(store.closes,0);expect(memory.closes,0);expect(revoke,isNotNull);
+      final failedAttempts=failed.fault.closes;failed.fault.failClose=false;
+      await s.close();
+      expect(failed.releases,1);expect(failed.fault.closes,failedAttempts+1);
+      expect(root.releases,1);expect(root.fault.closes,1);
+      expect(other.releases,1);expect(other.fault.closes,1);
+      expect(sdk.crypto.kdf.keys.every((key)=>key.releases==1),isTrue);
+      expect(store.closes,1);expect(memory.closes,1);expect(revoke,isNull);
+      final attempts={for(final key in sdk.crypto.kdf.keys)key:key.fault.closes};
+      await s.close();
+      for(final entry in attempts.entries)expect(entry.key.fault.closes,entry.value);
+      expect(root.fault.closes,1);expect(store.closes,1);expect(memory.closes,1);
+    }finally{
+      for(final key in sdk.crypto.kdf.keys)key.fault.failClose=false;
+      await s.close();memory.dispose();
     }
   });
   test('enrolled revocation and failed native close retain exact cleanup owner',() async {
