@@ -369,6 +369,53 @@ void main() {
       capture.setMethodCallHandler(null);
     }
   });
+  test('close ACK between fragments prevents another transfer allocation or native call', () async {
+    final calls = <String>[], transfers = <Uint8List>[];
+    late ExperimentalAndroidPackedStoreOpening owner;
+    final capture = _CaptureChannel((call) async {
+      calls.add(call.method);
+      if (call.method == 'describe') return {'instance': instance, 'serial': 1};
+      if (call.method == 'openControls')
+        return {'handle': '$instance:1', 'head': head(), 'layout': encoded};
+      if (call.method == 'writeInstall')
+        transfers.add((call.arguments as Map)['bytes'] as Uint8List);
+      return null;
+    });
+    var acknowledgements = 0;
+    owner =
+        ExperimentalAndroidPackedStorePort(
+              channel: capture,
+              afterTransferAcknowledgedForTesting: () async {
+                acknowledgements++;
+                await owner.close(); // Actual cleanup ACK completes before next fragment.
+              },
+            ).allocate(enrollment: locator, storeId: id(2))
+            as ExperimentalAndroidPackedStoreOpening;
+    try {
+      await owner.openControls();
+      final store = await owner.admit(
+        authenticated: receipt,
+        exactLayout: encoded,
+        exactHead: head(),
+      );
+      final source = Uint8List(65553)..fillRange(0, 65553, 71);
+      await expectLater(
+        store.installObject(id(20), Stream.value(source)),
+        throwsStateError,
+      );
+      expect(acknowledgements, 1);
+      expect(transfers.map((v) => v.length).toList(), [65536]);
+      expect(transfers.single, everyElement(0));
+      expect(owner.debugRetainedTransferBytes, 0);
+      expect(source, everyElement(71));
+      expect(calls.where((v) => v == 'close').length, 1);
+      expect(calls, isNot(contains('finishInstall')));
+      expect(calls, isNot(contains('ackInstall')));
+    } finally {
+      await owner.close();
+      capture.setMethodCallHandler(null);
+    }
+  });
   test('production full-frame Pipeline encrypt install read decrypt preserves SHA256', () async {
     var staging = BytesBuilder(), stored = Uint8List(0), cursor = 0;
     final packets = <int>[], wireSizes = <int>[];

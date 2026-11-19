@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:vault_crypto/experimental_packed_layout.dart';
 import 'package:vault_crypto/experimental_packed_store_port.dart';
 import 'package:vault_crypto/experimental_synthetic_store_probe.dart';
@@ -27,9 +28,12 @@ final class ExperimentalAndroidPackedStorePort
     implements ExperimentalPackedStorePort {
   const ExperimentalAndroidPackedStorePort({
     this.channel = const MethodChannel(channelName),
+    this.afterTransferAcknowledgedForTesting,
   });
   static const channelName = 'docsafe.experimental.packed_store';
   final MethodChannel channel;
+  @visibleForTesting
+  final Future<void> Function()? afterTransferAcknowledgedForTesting;
   @override
   ExperimentalPackedStoreOpening allocate({
     required String enrollment,
@@ -44,6 +48,7 @@ final class ExperimentalAndroidPackedStorePort
       enrollment,
       _id(storeId),
       freshUnpublishedTarget,
+      afterTransferAcknowledgedForTesting,
     );
   }
 }
@@ -85,12 +90,16 @@ final class ExperimentalAndroidPackedStoreOpening
     this.enrollment,
     this._store,
     this.freshUnpublishedTarget,
+    this._afterTransferAcknowledgedForTesting,
   ) : _dispatcher = _PackedDispatcher.forChannel(_channel);
   final MethodChannel _channel;
   final _PackedDispatcher _dispatcher;
   final String enrollment;
   final Uint8List _store;
   final bool freshUnpublishedTarget;
+  final Future<void> Function()? _afterTransferAcknowledgedForTesting;
+  @visibleForTesting
+  int get debugRetainedTransferBytes => _transferPending?.length ?? 0;
   final _joined = Completer<void>();
   Uint8List? _transferPending;
   String? _handle;
@@ -307,6 +316,7 @@ final class ExperimentalAndroidPackedStoreOpening
         // 64KiB plaintext frame becomes 65553 ciphertext bytes). Transport
         // boundaries must not constrain those borrowed source boundaries.
         for (var offset = 0; offset < chunk.length;) {
+          _checkStore(); // No allocation after an ACK-boundary close/revocation.
           final end = chunk.length - offset > 65536
               ? offset + 65536
               : chunk.length;
@@ -322,6 +332,8 @@ final class ExperimentalAndroidPackedStoreOpening
             0,
           ); // Own copy; native ACK observed.
           if (identical(_transferPending, transfer)) _transferPending = null;
+          final acknowledged = _afterTransferAcknowledgedForTesting;
+          if (acknowledged != null) await acknowledged();
           offset = end;
         }
       }
