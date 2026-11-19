@@ -80,6 +80,10 @@ extension ExperimentalPagedTraversalOperations
     int historyLimit = ExperimentalPagedManifest.maxHistorySnapshots,
     int objectLimit = 1000000,
     bool deduplicatePayloads = true,
+    // Invocation-local full-leaf verification reuse. Zero disables; payload
+    // deduplication=false also disables leaf reuse for the full-read oracle.
+    int leafMemoByteLimit = 8 * 1024 * 1024,
+    int leafMemoPageLimit = 256,
     // Key-free bounded seed facts only; does not grant append authority.
     bool captureAppendFacts = false,
     SecureKey? legacyRootKey,
@@ -97,6 +101,8 @@ extension ExperimentalPagedTraversalOperations
         historyLimit > ExperimentalPagedManifest.maxHistorySnapshots ||
         objectLimit < 1 ||
         objectLimit > 1000000 ||
+        leafMemoByteLimit < 0 || leafMemoByteLimit > 64 * 1024 * 1024 ||
+        leafMemoPageLimit < 0 || leafMemoPageLimit > 1024 ||
         frozen.length != 129 ||
         (anchor != null && anchor.length != 129))
       throw ArgumentError('Traversal bounds');
@@ -166,6 +172,9 @@ extension ExperimentalPagedTraversalOperations
       };
     }
 
+    final leafMemo = _TraversalLeafMemo(
+      deduplicatePayloads ? leafMemoByteLimit : 0,
+      deduplicatePayloads ? leafMemoPageLimit : 0);
     final verifiedPayloads = <String, Uint8List>{};
     Uint8List binding(
       ExperimentalCatalogDocument doc,
@@ -241,8 +250,38 @@ extension ExperimentalPagedTraversalOperations
           final latestLeaves = <String, List<String>>{};
           var records = 0;
           Uint8List? previous;
+          void replay(_TraversalLeafDocument doc) {
+            check();
+            final id = doc.identity;
+            if (directory._reserved.contains(id) || !used.add(id) ||
+                (previous != null && _recordIdCompare(previous!, doc.id) >= 0))
+              throw const FormatException('Traversal document identity/order');
+            previous = Uint8List.fromList(doc.id);
+            role(id, 'document');
+            kinds[id] = doc.kind;
+            if (doc.people.isEmpty || !people.containsAll(doc.people))
+              throw const FormatException('Traversal dangling owner');
+            metadata.household?.requireReferences([doc.people]);
+            for (final asset in doc.assets) {
+              final payload = _hex(asset._id);
+              if (directory._reserved.contains(payload) || !used.add(payload))
+                throw const FormatException('Traversal payload collision');
+              add(asset);
+            }
+            records++;
+          }
           for (var page = 0; page < directory.pageCount; page++) {
-            await directory.withRecordPage(page, (opened) async {
+            check();
+            final reference = directory._pages[page];
+            final cached = count == 1 && captureAppendFacts
+                ? null : leafMemo.find(reference);
+            if (cached != null) {
+              for (final doc in cached.documents) replay(doc);
+              check();
+              continue;
+            }
+            final summary = await directory.withRecordPage(page, (opened) async {
+              final documents = <_TraversalLeafDocument>[];
               for (final doc in opened.documents) {
                 final id = _hex(doc._id);
                 if (count == 1 && captureAppendFacts) {
@@ -256,31 +295,9 @@ extension ExperimentalPagedTraversalOperations
                   (latestLeaves[_hex(directory._pages[page].objectId)] ??= [])
                       .add(id);
                 }
-                if (!used.add(id) ||
-                    (previous != null &&
-                        _recordIdCompare(previous!, doc._id) >= 0))
-                  throw const FormatException(
-                    'Traversal document identity/order',
-                  );
-                previous = Uint8List.fromList(doc._id);
-                role(id, 'document');
-                kinds[id] = doc.kind;
-                if (doc.personIds.isEmpty || !people.containsAll(doc.personIds))
-                  throw const FormatException('Traversal dangling owner');
-                metadata.household?.requireReferences([doc.personIds]);
-                for (final asset in doc.assets) {
-                  if (!used.add(_hex(asset._id)))
-                    throw const FormatException('Traversal payload collision');
-                  add(
-                    ExperimentalPagedClosureObject._(
-                      ExperimentalPagedClosureKind.payload,
-                      asset._id,
-                      asset.ciphertextBytes,
-                      asset._digest,
-                    ),
-                  );
-                }
-                records++;
+                final facts = _TraversalLeafDocument(doc);
+                replay(facts);
+                documents.add(facts);
               }
               for (final doc in opened.documents) {
                 for (final asset in doc.assets) {
@@ -329,8 +346,12 @@ extension ExperimentalPagedTraversalOperations
                 }
               }
               check();
+              return _TraversalLeafSummary(reference, documents);
             });
+            // withRecordPage has now acknowledged actual key close AND its
+            // final source-head/liveness check. Failed close never admits a hit.
             check();
+            leafMemo.admit(summary);
           }
           if (records != directory.recordCount)
             throw const FormatException('Traversal record count');
@@ -410,6 +431,7 @@ extension ExperimentalPagedTraversalOperations
       appendFactsTransferred = true;
       return proof;
     } finally {
+      leafMemo.clear();
       if (!appendFactsTransferred)
         for (final fact in capturedAppendFacts) fact.clear();
       for (final fingerprint in verifiedPayloads.values)

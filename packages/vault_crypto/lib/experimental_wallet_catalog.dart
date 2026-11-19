@@ -41,6 +41,7 @@ part 'src/experimental_paged_records.dart';
 part 'src/experimental_paged_snapshot.dart';
 part 'src/experimental_paged_read_directory.dart';
 part 'src/experimental_paged_traversal.dart';
+part 'src/experimental_paged_traversal_leaf_memo.dart';
 part 'src/experimental_paged_append.dart';
 part 'src/experimental_paged_traversal_publication.dart';
 part 'src/experimental_paged_mutation.dart';
