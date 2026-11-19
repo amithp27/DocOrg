@@ -48,93 +48,157 @@ final class ExperimentalAndroidCiphertextStore
       throw ArgumentError('Invalid migration reservation');
     }
     final expected = storeId == null ? null : _id(storeId);
-    if(_allocation == null) {
+    if (_allocation == null) {
       _pairOpening = true;
       final reply = await _call<Map<dynamic, dynamic>>('openMigrationPair', {
         'enrollment': ?enrollment,
-        if(storeId != null) 'store': Uint8List.fromList(storeId),
+        if (storeId != null) 'store': Uint8List.fromList(storeId),
       });
-      final fixture = reply?['fixture'], token = reply?['token'], pair = reply?['pair'];
-      if(fixture is! String || token is! String || pair is! String ||
-          !RegExp(r'^[0-9a-f]{32}$').hasMatch(fixture) || !RegExp(r'^[0-9a-f]{32}$').hasMatch(token) ||
-          !RegExp(r'^[0-9a-f]{32}$').hasMatch(pair) || token == _token || fixture == fixtureId ||
-          expected != null && fixture != expected) throw const FormatException('Invalid migration pair reply');
-      final target = ExperimentalAndroidCiphertextStore._(_channel, fixture, token);
+      final fixture = reply?['fixture'],
+          token = reply?['token'],
+          pair = reply?['pair'];
+      if (fixture is! String ||
+          token is! String ||
+          pair is! String ||
+          !RegExp(r'^[0-9a-f]{32}$').hasMatch(fixture) ||
+          !RegExp(r'^[0-9a-f]{32}$').hasMatch(token) ||
+          !RegExp(r'^[0-9a-f]{32}$').hasMatch(pair) ||
+          token == _token ||
+          fixture == fixtureId ||
+          expected != null && fixture != expected) {
+        throw const FormatException('Invalid migration pair reply');
+      }
+      final target = ExperimentalAndroidCiphertextStore._(
+        _channel,
+        fixture,
+        token,
+      );
       final context = _MigrationPair(pair, this, target);
-      _pair = target._pair = context; _pairOpening = false;
+      _pair = target._pair = context;
+      _pairOpening = false;
       return target;
     }
     _pairOpening = true;
     final attempt = _allocation!;
     attempt._started = true;
     try {
-      final result = Completer<Map<dynamic, dynamic>?>(), generation = _generation;
+      final result = Completer<Map<dynamic, dynamic>?>(),
+          generation = _generation;
       _dispatcher.enqueue(() async {
         try {
           _check();
-          if(attempt._closed || generation != _generation) throw StateError('Allocation revoked');
+          if (attempt._closed || generation != _generation) {
+            throw StateError('Allocation revoked');
+          }
           attempt._sent = true;
-          final transport = _channel.invokeMethod<Map<dynamic, dynamic>>('openMigrationPair', {
-            'token': _token, 'attempt': attempt.nonce, 'enrollment': ?enrollment,
-            if(storeId != null) 'store': Uint8List.fromList(storeId),
-          });
+          final transport = _channel.invokeMethod<Map<dynamic, dynamic>>(
+            'openMigrationPair',
+            {
+              'token': _token,
+              'attempt': attempt.nonce,
+              'enrollment': ?enrollment,
+              if (storeId != null) 'store': Uint8List.fromList(storeId),
+            },
+          );
           // A cleanup-only ACK is an ordered native proof that this exact open
           // finished. It retires ONLY this local wait, never a replacement call.
-          final reply = await Future.any<Map<dynamic, dynamic>?>([transport,
-            attempt._joined.future.then<Map<dynamic, dynamic>?>((_) => throw StateError('Allocation joined'))]);
+          final reply = await Future.any<Map<dynamic, dynamic>?>([
+            transport,
+            attempt._joined.future.then<Map<dynamic, dynamic>?>(
+              (_) => throw StateError('Allocation joined'),
+            ),
+          ]);
           _check();
-          if(attempt._closed || generation != _generation || !identical(_allocation, attempt)) throw StateError('Allocation revoked');
+          if (attempt._closed ||
+              generation != _generation ||
+              !identical(_allocation, attempt)) {
+            throw StateError('Allocation revoked');
+          }
           result.complete(reply);
-        } catch(e, s) { result.completeError(e, s); }
+        } catch (e, s) {
+          result.completeError(e, s);
+        }
       });
       final reply = await result.future;
-      if(attempt._closed || !identical(_allocation, attempt)) throw StateError('Allocation joined');
-      final fixture = reply?['fixture'], token = reply?['token'], pair = reply?['pair'];
-      if(fixture is! String || token is! String || pair is! String ||
+      if (attempt._closed || !identical(_allocation, attempt)) {
+        throw StateError('Allocation joined');
+      }
+      final fixture = reply?['fixture'],
+          token = reply?['token'],
+          pair = reply?['pair'];
+      if (fixture is! String ||
+          token is! String ||
+          pair is! String ||
           !RegExp(r'^[0-9a-f]{32}$').hasMatch(fixture) ||
           !RegExp(r'^[0-9a-f]{32}$').hasMatch(token) ||
-          !RegExp(r'^[0-9a-f]{32}$').hasMatch(pair) || token == _token ||
-          fixture == fixtureId || expected != null && fixture != expected) {
+          !RegExp(r'^[0-9a-f]{32}$').hasMatch(pair) ||
+          token == _token ||
+          fixture == fixtureId ||
+          expected != null && fixture != expected) {
         throw const FormatException('Invalid migration pair reply');
       }
-      final target = ExperimentalAndroidCiphertextStore._(_channel, fixture, token);
+      final target = ExperimentalAndroidCiphertextStore._(
+        _channel,
+        fixture,
+        token,
+      );
       attempt._target = target;
       final context = _MigrationPair(pair, this, target);
-      _pair = target._pair = context; _pairOpening = false;
+      _pair = target._pair = context;
+      _pairOpening = false;
       return target;
-    } finally { attempt._settled.complete(); }
+    } finally {
+      attempt._settled.complete();
+    }
   }
 
   /// Preallocate one exact adoption attempt without IO. Legacy callers remain
   /// on their original pair protocol; only this explicit owner uses nonce cleanup.
   ExperimentalAndroidMigrationAllocation preallocateMigrationAllocation() {
     _check();
-    if(_allocation != null || _pair != null || _pairOpening) throw StateError('Allocation owner retained');
+    if (_allocation != null || _pair != null || _pairOpening) {
+      throw StateError('Allocation owner retained');
+    }
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    if(bytes.every((b) => b == 0)) bytes[0] = 1;
-    return _allocation = ExperimentalAndroidMigrationAllocation._(this,
-        bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join());
+    if (bytes.every((b) => b == 0)) bytes[0] = 1;
+    return _allocation = ExperimentalAndroidMigrationAllocation._(
+      this,
+      bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
+    );
   }
 
-  Future<void> _finishMigrationAllocation(ExperimentalAndroidMigrationAllocation attempt) async {
-    if(attempt._closed) return;
-    if(!identical(_allocation, attempt)) throw StateError('Foreign allocation cleanup');
-    if(attempt._sent) {
-      final reply = await _channel.invokeMethod<Object?>('finishMigrationAllocation', {
-        'token': _token, 'attempt': attempt.nonce,
-      }).timeout(const Duration(seconds: 6));
-      if(reply != null) throw const FormatException('Allocation cleanup ACK');
+  Future<void> _finishMigrationAllocation(
+    ExperimentalAndroidMigrationAllocation attempt,
+  ) async {
+    if (attempt._closed) return;
+    if (!identical(_allocation, attempt)) {
+      throw StateError('Foreign allocation cleanup');
+    }
+    if (attempt._sent) {
+      final reply = await _channel
+          .invokeMethod<Object?>('finishMigrationAllocation', {
+            'token': _token,
+            'attempt': attempt.nonce,
+          })
+          .timeout(const Duration(seconds: 6));
+      if (reply != null) throw const FormatException('Allocation cleanup ACK');
     }
     attempt._closed = true;
-    if(!attempt._started) attempt._settled.complete();
+    if (!attempt._started) attempt._settled.complete();
     attempt._joined.complete(); // Retire a lost open codec wait ONLY after ACK.
     await attempt._settled.future;
     final target = attempt._target;
-    if(target != null) { target._pair = null; target._releaseLocally(); }
-    _generation++; _sourcePending = false; _source = null;
-    _pairOpening = false; _pair = null;
-    if(identical(_allocation, attempt)) _allocation = null;
+    if (target != null) {
+      target._pair = null;
+      target._releaseLocally();
+    }
+    _generation++;
+    _sourcePending = false;
+    _source = null;
+    _pairOpening = false;
+    _pair = null;
+    if (identical(_allocation, attempt)) _allocation = null;
   }
 
   _AndroidAppendLease? _appendLease;
@@ -465,9 +529,14 @@ final class ExperimentalAndroidCiphertextStore
           if (_pair != null) 'pair': _pair!.token,
           ...arguments,
         });
-        final value = allocation == null ? await transport : await Future.any<T?>([
-          transport, allocation._joined.future.then<T?>((_) => throw StateError('Exact allocation joined')),
-        ]);
+        final value = allocation == null
+            ? await transport
+            : await Future.any<T?>([
+                transport,
+                allocation._joined.future.then<T?>(
+                  (_) => throw StateError('Exact allocation joined'),
+                ),
+              ]);
         if (!cleanup) {
           _check();
           if (generation != _generation) {
@@ -703,7 +772,9 @@ final class ExperimentalAndroidCiphertextStore
   Future<void> _close() async {
     try {
       final pair = _pair;
-      if (pair != null && identical(pair.target, this) && pair.source._allocation != null) {
+      if (pair != null &&
+          identical(pair.target, this) &&
+          pair.source._allocation != null) {
         await pair.source._allocation!.close();
       } else if (pair != null && identical(pair.target, this)) {
         // Normal target finish preserves the current source's authorization.
@@ -753,11 +824,23 @@ final class ExperimentalAndroidMigrationAllocation {
   Future<void>? _closing;
   bool _closed = false, _started = false, _sent = false;
   Future<void> close() {
-    if(_closed) return Future.value();
-    final existing = _closing; if(existing != null) return existing;
-    final done = Completer<void>(); _closing = done.future;
-    _source._finishMigrationAllocation(this).then((_) { _closing = null; done.complete(); },
-      onError: (Object e, StackTrace s) { _closing = null; done.completeError(e, s); });
+    if (_closed) return Future.value();
+    final existing = _closing;
+    if (existing != null) return existing;
+    final done = Completer<void>();
+    _closing = done.future;
+    _source
+        ._finishMigrationAllocation(this)
+        .then(
+          (_) {
+            _closing = null;
+            done.complete();
+          },
+          onError: (Object e, StackTrace s) {
+            _closing = null;
+            done.completeError(e, s);
+          },
+        );
     return done.future;
   }
 }
