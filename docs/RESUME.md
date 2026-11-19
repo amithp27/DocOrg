@@ -33,23 +33,38 @@ context, wipes local fingerprints, never persists/exports/reuses across calls. F
 Memory-provider observations only; no photo/mobile/p95 claim. Existing history128,
 object-budget and native preservation limits still need deliberate completion.
 
-## Active native slice and exact next action
+## Active slice and exact next action
 
-Persistent SQLCipher C engine +actual hostJNI and worker-source SDK/ownership proofs
-pass; fresharm64 build has11exports/16KiBalignment. Not packaged/admitted into app.
-New untracked IndexWorkerOwner.kt client +tools/check_index_owner.py and host fixtures
-are WIP. SDK032632Z compiled; reviewer found3P2 lost-open/pre-BOOT/consumer callback
-issues. Fixes and process-slot retention are now present. Runner70828 is executing
-SDK compile +11host lifecycle cases: collect terminal result and diagnose only concrete
-failures. Root fullDart runner34812 is terminalPASS; other QA invocations completed.
-No emulator/phone/preview/service launched today.
+Indexclient/bridge checkpoint a965f88 SDK11owner+7bridge/independentQA/scopedreviewsPASS,
+stillunwired. Portableindexcodec+port currentlyuntracked WIP in vault_core with
+check_index_protocol.py;042333Z analyzer11VM/11ChromePASS afterbrowserInt64 fix uses
+explicitBigIntbytes. Needs combined source review/QA with derivedkey+nativeadapter.
+Next exact coding action: enrolledsessionowns derived DSIDX001 indexkeytransfer/port
+lifecycle (R0nevertoindex), thenDartnativeport/controller integration andrealworker gate.
 
-Next after lifecycle fixes: native Binder/process/root-generation/index-key/portable
-projection+controller cache integration and tests. Then native enrollment migration/
-adoption, safe history/compaction/resource limits, interrupted/crash/lowspace and full
-S01–S10/P01–P25/10k5-/10-year/upgrade/downgrade/accessibility acceptance. App128 guard
-and source-local creation rollout must not be advertised resolved until integrated
-native tests pass. Do not use SQL or View receipts as publication authority.
+History26VM/26Chrome034744Z passed200ordinaryedits201snapshots and128legacy→130mixed
+migration/edit/backuprestore. Recovery/lazyDownload035421Z analyzer55VM/55Chrome +
+independent6VM/2ChromePASS. These andnewnativepagedpreservation aredirtybutverified
+components awaiting sourcecheckpoint (stageexactpaths; exclude newcorecodecWIP).
+
+Nativepreservation gates040801Z actual10kfiles79pages+10ktargetreadback20099assertions;
+041113Z analyzers44VM42Chrome33Flutter20owner;041833Z20owner18pair32compiledActivity
+routePASS. FixednativecancelthenpairallowlistP2s; scopedreviewsno remainingfindings.
+Independent frozen inventory+1VM5Flutter andseparate32ActivityroutePASS. Newnative
+inventory/copybudget/channelcleanupdata documented; remaining recoverytempdir4096,
+operationalobject16384,8GiB andcompaction scope explicit. Do notclaimphysicaladmission.
+
+Fullregression035838Z FAIL (990cryptoPASS/10SKIP, ownedarchive setupcompile racednewJava
+edit). Exactaffected2hostcases pass041113Z aftersourcefix. Core/appfullstepsNOT_RUN;
+rerunfullonceintegrationfrozen. HelpernowhashesJava/Kotlin/hostproof inputs too; never
+editthese duringthatgate. Previous full985/152/530sourcegate remainshistorical.
+Noactiveheavyjobs oragentassignments; phoneabsentADBchecked, noemulator/APK/previewtoday.
+
+Architectureproposal records session-local incrementalappend proof under explicit
+immutablelease andexactlineage; no crossoperationproofreuse implemented. Fullbackup/
+restorealwaysrereadclosure. Actualcompaction requiresversionedpack/switch/retirement
+ornewauthenticatedhistorycheckpoint; copyingdoesnotreclaim. Nativeindexadmission,
+migration/adoption,compaction andfullS/P/crash/lowspace/upgrade/accessibility remainopen.
 
 ## Architecture reminders
 

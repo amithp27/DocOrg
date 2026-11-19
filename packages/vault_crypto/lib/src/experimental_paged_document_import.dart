@@ -170,7 +170,9 @@ Future<ExperimentalImportedDocument> _writePagedDocument({
       checkCurrent: owner.check,
     );
     owner.check();
-    if (proof.historySnapshots >= 128 || proof.objects.length + 8 >= 16384)
+    if (proof.historySnapshots >=
+            ExperimentalPagedManifest.maxHistorySnapshots ||
+        proof.objects.length + 8 >= 16384)
       throw const ExperimentalHistoryCapacityReached();
     var retainedBytes = 0;
     for (final object in proof.objects) retainedBytes += object.ciphertextBytes;

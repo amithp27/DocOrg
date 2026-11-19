@@ -24,7 +24,7 @@ final class ExperimentalPreparedPagedAssetReplay {
     this._release,
   );
   final ExperimentalPagedWalletSession _session;
-  final ExperimentalOpenedPagedSnapshot _snapshot;
+  final Object _snapshot;
   final Uint8List _document, _payload;
   final ExperimentalVerifiedStreamReplay _replay;
   final void Function() _release;

@@ -192,6 +192,7 @@ Future<ExperimentalPagedMigrationResult> migrateExperimentalLegacyToPaged({
       sodium: sodium,
       source: source,
       target: preservation,
+      objectLimit: 100000,
       expectedHead: head,
       checkActive: check,
     );
@@ -274,6 +275,7 @@ Future<ExperimentalPagedMigrationResult> migrateExperimentalLegacyToPaged({
     final proof = await paged.verifySnapshot(
       snapshot,
       legacyAnchor: targetAnchor,
+      historyLimit: ExperimentalPagedManifest.maxHistorySnapshots,
     );
     check();
     await pin();

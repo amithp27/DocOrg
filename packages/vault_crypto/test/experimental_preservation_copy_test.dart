@@ -137,6 +137,26 @@ void main() {
     expect(source.head, head);
   }
 
+  test('explicit paged budget preserves10000opaque objects including zero-byte files', () async {
+    final source = Source(), target = Target();
+    for (var i = 1; i <= 10000; i++)
+      source.files[hex(id(i))] = Uint8List.fromList(
+        List.filled(i % 4, i % 251),
+      );
+    final sodium = await SodiumSumoInit.init();
+    final receipt = await copyExperimentalPreservationObjects(
+      sodium: sodium,
+      source: source,
+      target: target,
+      expectedHead: source.head,
+      checkActive: () {},
+      objectLimit: 100000,
+    );
+    expect(receipt.objects, hasLength(10000));
+    expect(target.files, source.files);
+    expect(source.enumerations, 2);
+    expect(source.reads, 10000);
+  });
   test('copies all opaque unreferenced and zero-byte objects with bounded readback and immutable receipt', () async {
     final head = Uint8List.fromList(source.head), before = Map.of(source.files);
     final receipt = await copy();

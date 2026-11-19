@@ -14,6 +14,7 @@ import 'experimental_stream_decryption.dart';
 import 'experimental_recovery_registry.dart';
 import 'experimental_synthetic_store_probe.dart';
 import 'experimental_wallet_catalog.dart';
+import 'experimental_paged_manifest.dart';
 import 'experimental_history_budget.dart';
 import 'experimental_storage_compatibility.dart';
 
@@ -822,4 +823,3 @@ Future<void> _rewriteExperimentalWallet({
     }
   }
 }
-

@@ -9,6 +9,7 @@ import 'package:vault_crypto/experimental_preservation_copy.dart';
 import 'package:vault_crypto/experimental_recovery_envelope.dart';
 import 'package:vault_crypto/experimental_recovery_registry.dart';
 import 'package:vault_crypto/experimental_wallet_catalog.dart';
+import 'package:vault_crypto/experimental_wallet_documents.dart';
 
 import 'support/paged_snapshot_fixture.dart';
 import 'experimental_paged_records_test.dart' show CopyFaultSodium;
@@ -99,7 +100,7 @@ void main() {
     return s;
   }
 
-  Future<void> prepare() async {
+  Future<void> prepare({int snapshots = 3}) async {
     final keys = ExperimentalWalletCatalogSession.open(
       sodium: sodium,
       rootKey: fixture.root,
@@ -157,7 +158,23 @@ void main() {
         pagedId(701),
         Stream.value(Uint8List.fromList([7, 8, 9])),
       );
-      source.inner.head = current.head;
+      var head = current.head;
+      for (var index = 3; index < snapshots; index++) {
+        final next = keys.seal(
+          snapshotId: pagedId(8000 + index),
+          catalogId: pagedId(9000 + index),
+          documents: docs.sublist(1),
+          previousHead: head,
+          household: household,
+          recovery: registry,
+        );
+        await source.installObject(
+          pagedId(9000 + index),
+          Stream.value(next.catalog),
+        );
+        head = next.head;
+      }
+      source.inner.head = head;
     } finally {
       keys.close();
       fixture.releaseInputKeys();
@@ -285,6 +302,79 @@ void main() {
       opened.close();
     },
   );
+  test('128 retained legacy snapshots migrate, accept a paged edit and round-trip intact', () async {
+    await prepare(snapshots: 128);
+    final oldHead = Uint8List.fromList(source.inner.head!);
+    final original = {
+      for (final e in source.inner.objects.entries)
+        e.key: Uint8List.fromList(e.value),
+    };
+    final result = await migrate();
+    expect(source.inner.head, oldHead);
+    await renameExperimentalDocument(
+      sodium: sodium,
+      rootKey: fixture.root,
+      vaultId: pagedId(1),
+      store: target,
+      expectedHead: result.head,
+      documentId: pagedId(1001),
+      name: 'Generated migrated record',
+      registerKeyRevocation: (_) {},
+    );
+    for (final entry in original.entries) {
+      expect(source.inner.objects[entry.key], entry.value);
+      expect(target.inner.objects[entry.key], entry.value);
+    }
+    final proof = await session().verifyTraversal(
+      head: target.inner.head!,
+      publishedHead: target.inner.head!,
+      source: target,
+      legacyRootKey: fixture.root,
+      checkCurrent: () {},
+    );
+    expect(proof.historySnapshots, 130);
+    final wire = await collect(
+      writeExperimentalPagedBackup(
+        sodium: sodium,
+        rootKey: fixture.root,
+        recoveryKey: recovery,
+        vaultId: pagedId(1),
+        envelopeId: pagedId(500),
+        recoveryEnvelope: envelope,
+        reviewedHead: target.inner.head!,
+        source: target,
+        checkActive: () {},
+      ),
+    );
+    final restored = MigrationStore();
+    await restoreExperimentalPagedBackup(
+      sodium: sodium,
+      recoveryKey: recovery,
+      expectedVaultId: pagedId(1),
+      expectedEnvelopeId: pagedId(500),
+      archive: chunks(wire),
+      createIsolated: (_, __) async => restored,
+      checkActive: () {},
+    );
+    restored.inner.closed = false;
+    final restoredProof = await session().verifyTraversal(
+      head: restored.inner.head!,
+      publishedHead: restored.inner.head!,
+      source: restored,
+      legacyRootKey: fixture.root,
+      checkCurrent: () {},
+    );
+    expect(restored.inner.head, target.inner.head);
+    expect(restoredProof.historySnapshots, 130);
+    for (var index = 0; index < 128; index++) {
+      final id = pagedHex(pagedId(9000 + index));
+      expect(restored.inner.objects[id], original[id]);
+    }
+    expect(
+      restored.inner.objects[pagedHex(pagedId(100000))],
+      original[pagedHex(pagedId(100000))],
+    );
+  });
   test('missing old ancestry refuses before any destination copy', () async {
     await prepare();
     source.inner.objects.remove(pagedHex(pagedId(9000)));

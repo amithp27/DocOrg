@@ -138,7 +138,7 @@ final class ExperimentalPagedWalletSession {
   final int _keyBudget;
   final _owners = <_RecordKeyOwner>{};
   final _replayReleases = <void Function()>{};
-  final _replaySnapshots = <void Function(), ExperimentalOpenedPagedSnapshot>{};
+  final _replaySnapshots = <void Function(), Object>{};
   bool _preparingReplay = false;
   int _openKeyCount = 0;
   bool _closed = false;

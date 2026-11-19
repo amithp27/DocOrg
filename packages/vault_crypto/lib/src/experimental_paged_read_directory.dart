@@ -163,6 +163,139 @@ final class ExperimentalPagedReadDirectory {
     }
   }
 
+  /// Fully verify the selected original before exporting any bytes. A single
+  /// independent replay key survives page release, never the whole leaf's keys.
+  Future<ExperimentalPreparedPagedAssetReplay> prepareAssetReplay({
+    required Uint8List documentId,
+    required Uint8List payloadId,
+  }) async {
+    final document = _copyCatalogId(documentId),
+        payload = _copyCatalogId(payloadId);
+    _check();
+    if (_session._preparingReplay || _session._replayReleases.isNotEmpty)
+      throw StateError('Close previous document preparation');
+    _session._preparingReplay = true;
+    void Function()? release;
+    void closeOwned() {
+      final closer = release;
+      if (closer == null) return;
+      closer();
+      _session._replayReleases.remove(closer);
+      _session._replaySnapshots.remove(closer);
+    }
+
+    try {
+      final metadata = await readMetadata();
+      if (metadata.reservedIdentities.contains(_hex(document)) ||
+          metadata.reservedIdentities.contains(_hex(payload)))
+        throw const FormatException('Directory selection identity collision');
+      final replay = await withRecordPage(_pageFor(document), (page) async {
+        final doc = page.documents.singleWhere(
+          (d) => _session._sodium.memcmp(d._id, document),
+        );
+        if (!(metadata.household?.personIds ?? {'self'}).containsAll(
+          doc.personIds,
+        ))
+          throw const FormatException('Directory selected owner missing');
+        final asset = doc.assets.singleWhere(
+          (a) => _session._sodium.memcmp(a._id, payload),
+        );
+        return _verifyCatalogAssetBytes(
+          sodium: _session._sodium,
+          vault: _session._vault,
+          checkActive: () {
+            _check();
+            page._keys.checkActive();
+          },
+          doc: doc,
+          asset: asset,
+          readCiphertext: _source.readObject,
+          quarantine: _VerificationSink(_ReplayDiscard()),
+          keepOnSuccess: false,
+          registerReplay: (callback) {
+            if (callback == null || release != null)
+              throw StateError('Invalid directory replay ownership');
+            release = callback;
+            _session._replayReleases.add(callback);
+            _session._replaySnapshots[callback] = this;
+            if (_session._closed || _closed) callback();
+          },
+        );
+      });
+      _check();
+      if (replay == null || release == null)
+        throw StateError('Directory replay missing');
+      return ExperimentalPreparedPagedAssetReplay._(
+        _session,
+        this,
+        document,
+        payload,
+        replay,
+        closeOwned,
+      );
+    } catch (error, trace) {
+      try {
+        closeOwned();
+      } catch (cleanup) {
+        throw ExperimentalPagedAssetCleanupRequired._(_session, error, cleanup);
+      }
+      Error.throwWithStackTrace(error, trace);
+    } finally {
+      _session._preparingReplay = false;
+    }
+  }
+
+  void checkPreparedAssetReplay(
+    ExperimentalPreparedPagedAssetReplay prepared, {
+    required Uint8List documentId,
+    required Uint8List payloadId,
+  }) {
+    _check();
+    if (!identical(prepared._session, _session) ||
+        !identical(prepared._snapshot, this) ||
+        prepared._closed ||
+        prepared._used ||
+        documentId.length != 16 ||
+        payloadId.length != 16 ||
+        !_session._sodium.memcmp(prepared._document, documentId) ||
+        !_session._sodium.memcmp(prepared._payload, payloadId))
+      throw StateError('Foreign, stale or consumed directory replay');
+  }
+
+  Future<void> replayAsset(
+    ExperimentalPreparedPagedAssetReplay prepared, {
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required Stream<Uint8List> Function(Uint8List) readCiphertext,
+    required Future<void> Function(Uint8List) append,
+    required void Function() checkCurrent,
+  }) async {
+    checkPreparedAssetReplay(
+      prepared,
+      documentId: documentId,
+      payloadId: payloadId,
+    );
+    prepared._used = true;
+    void check() {
+      _check();
+      if (prepared._closed) throw StateError('Directory replay closed');
+      checkCurrent();
+      _check();
+      if (prepared._closed) throw StateError('Directory replay closed');
+    }
+
+    await _requireHead();
+    check();
+    await ExperimentalStreamPipeline.replayTo(
+      prepared: prepared._replay,
+      ciphertext: readCiphertext(Uint8List.fromList(prepared._payload)),
+      append: append,
+      checkActive: check,
+    );
+    await _requireHead();
+    check();
+  }
+
   void requireVerifiedAsset(
     ExperimentalVerifiedDirectoryAsset proof, {
     required Uint8List documentId,
@@ -306,12 +439,27 @@ final class ExperimentalPagedReadDirectory {
 
   void close() {
     _closed = true;
+    Object? failure;
+    StackTrace? trace;
+    for (final entry in _session._replaySnapshots.entries.toList()) {
+      if (!identical(entry.value, this)) continue;
+      try {
+        entry.key();
+        _session._replayReleases.remove(entry.key);
+        _session._replaySnapshots.remove(entry.key);
+      } catch (error, stack) {
+        failure ??= error;
+        trace ??= stack;
+      }
+    }
     try {
       _lease?.close();
       _lease = null;
     } catch (_) {
-      throw ExperimentalPagedRecordCleanupRequired._(_session);
+      failure ??= ExperimentalPagedRecordCleanupRequired._(_session);
+      trace ??= StackTrace.current;
     }
+    if (failure != null) Error.throwWithStackTrace(failure, trace!);
   }
 }
 

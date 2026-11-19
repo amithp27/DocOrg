@@ -50,6 +50,127 @@ void main() {
     checkCurrent: () {},
   );
 
+  test('prepared directory Download uses one leaf and one-use bound replay', () async {
+    final directory = await open(), other = await open();
+    store.readIds.clear();
+    final prepared = await directory.prepareAssetReplay(
+      documentId: pagedId(1128),
+      payloadId: pagedId(100128),
+    );
+    expect(prepared.plaintextBytes, 2);
+    expect(store.readIds.where(fixture.payloads.containsKey), [
+      pagedHex(pagedId(100128)),
+    ]);
+    expect(
+      () => other.checkPreparedAssetReplay(
+        prepared,
+        documentId: pagedId(1128),
+        payloadId: pagedId(100128),
+      ),
+      throwsStateError,
+    );
+    // The borrowed record page was released: another128-key page can be opened.
+    await directory.withRecordPage(0, (page) async {
+      expect(page.documents, hasLength(128));
+    });
+    final bytes = BytesBuilder();
+    await directory.replayAsset(
+      prepared,
+      documentId: pagedId(1128),
+      payloadId: pagedId(100128),
+      readCiphertext: store.readObject,
+      append: (chunk) async {
+        bytes.add(chunk);
+      },
+      checkCurrent: () {},
+    );
+    expect(bytes.toBytes(), [128, 129]);
+    expect(
+      () => directory.checkPreparedAssetReplay(
+        prepared,
+        documentId: pagedId(1128),
+        payloadId: pagedId(100128),
+      ),
+      throwsStateError,
+    );
+    prepared.close();
+    directory.close();
+    other.close();
+  });
+  test('closing directory revokes its prepared Download and permits fresh preparation', () async {
+    final directory = await open();
+    final prepared = await directory.prepareAssetReplay(
+      documentId: pagedId(1000),
+      payloadId: pagedId(100000),
+    );
+    directory.close();
+    await expectLater(
+      directory.replayAsset(
+        prepared,
+        documentId: pagedId(1000),
+        payloadId: pagedId(100000),
+        readCiphertext: store.readObject,
+        append: (_) async {
+          fail('closed source output');
+        },
+        checkCurrent: () {},
+      ),
+      throwsStateError,
+    );
+    final next = await open();
+    (await next.prepareAssetReplay(
+      documentId: pagedId(1000),
+      payloadId: pagedId(100000),
+    )).close();
+    next.close();
+  });
+  test(
+    'changed head and tampered second-pass original refuse prepared Download',
+    () async {
+      final directory = await open();
+      final prepared = await directory.prepareAssetReplay(
+        documentId: pagedId(1000),
+        payloadId: pagedId(100000),
+      );
+      store.inner.objects[pagedHex(pagedId(100000))]![30] ^= 1;
+      await expectLater(
+        directory.replayAsset(
+          prepared,
+          documentId: pagedId(1000),
+          payloadId: pagedId(100000),
+          readCiphertext: store.readObject,
+          append: (_) async {
+            fail('tampered output');
+          },
+          checkCurrent: () {},
+        ),
+        throwsFormatException,
+      );
+      prepared.close();
+      directory.close();
+      final next = await open();
+      final clean = await next.prepareAssetReplay(
+        documentId: pagedId(1128),
+        payloadId: pagedId(100128),
+      );
+      store.inner.head![128] ^= 1;
+      await expectLater(
+        next.replayAsset(
+          clean,
+          documentId: pagedId(1128),
+          payloadId: pagedId(100128),
+          readCiphertext: store.readObject,
+          append: (_) async {
+            fail('changed head output');
+          },
+          checkCurrent: () {},
+        ),
+        throwsStateError,
+      );
+      clean.close();
+      next.close();
+    },
+  );
   test('selected original uses one page and binds exact IDs, directory and quarantine', () async {
     final directory = await open(),
         sink = Sink(),

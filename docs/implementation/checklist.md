@@ -5,8 +5,11 @@
 - [x] Portable10k original reads, full streaming closure, one-leaf import/edit/delete/metadata and paged backup/restore; focused VM/Chrome and scoped independent QA pass.
 - [x] Complete source VM regressions:985crypto/152core/530app PASS, with10/2existing intentional skips; measured local traversal optimization enabled.
 - [x] Opt-in paged fresh-wallet creation verified; legacy default preserved.
-- [ ] Native persistent index client lifecycle/Binder/root+key/controller integration; current client host harness in progress.
-- [ ] Native migration/adoption, history128/object/preservation limits and genuine compaction.
+- [x] Native index client SDK compile and11host lifecycle cases; bridge adds7host cases, including retained cleanup/reentrant replacement. Scoped source reviews passed; real Binder/root/controller integration remains unadmitted.
+- [x] Paged201-history ordinary edits and128legacy→130 mixed migration/edit/backup/restore;26VM/26Chrome. Recovery/lazyDownload gate55VM/55Chrome; independent6VM/2Chrome selected checks PASS.
+- [ ] Native persistent index Binder/root+derived-key/controller integration.
+- [x] Bounded native preservation inventory128rows/page and explicit larger target/copy budgets; actual10khostfile inventory/copy,44VM42Chrome33Flutter20owner and32compiledActivitypair-route checks PASS with scoped independent QA. No physical migration/adoption claim.
+- [ ] Native migration/adoption, remaining operational object limits and genuine compaction. Legacy history128 limit remains; paged operational bound is separate.
 - [ ] Full integrated native/crash/lowspace/upgrade/downgrade/accessibility and S/P stress/performance acceptance. No newAPK/phone/preview today.
 
 Historical entries below retain their dated evidence; this checkpoint does not mark

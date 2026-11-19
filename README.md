@@ -20,12 +20,16 @@ Files and personal metadata are encrypted at rest. Search uses unlocked metadata
 
 ## Current status — 19 November 2026
 
-**Latest source:** finite document lists, selected-page private viewing, single-page
+**Latest source:** finite document lists, selected-page View/Download, single-page
 mutations and streamed backup/restore pass generated 10,000-document tests on VM and
-browser. The complete VM regression passes985crypto,152core and530app checks, with
-existing intentional skips. New paged-wallet creation is opt-in; native migration,
-persistent app indexing and history compaction are still pending. Current app/legacy
-capacity guards remain. [Current checklist](docs/implementation/checklist.md).
+browser. Recovery setup/checks now avoid loading every document key. Tests preserve
+201 snapshots after 200 ordinary edits and migrate a complete 128-snapshot legacy
+history through edit and backup/restore. Focused gates and independent checks pass;
+the updated complete regression is pending after integration. Previous complete regression:
+985 crypto, 152 core and 530 app checks passed, with existing intentional skips.
+New paged-wallet creation remains opt-in; native migration/adoption, persistent app
+indexing and actual history compaction are pending. Current app/legacy capacity guards
+remain. [Current checklist](docs/implementation/checklist.md).
 
 These generated memory-store results do not replace mobile, crash/low-storage,
 upgrade/downgrade or full stress/performance acceptance.

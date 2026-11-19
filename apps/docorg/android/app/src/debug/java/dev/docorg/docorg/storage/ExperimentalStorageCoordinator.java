@@ -16,6 +16,10 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Iterator;
 
 /**
  * Debug-only opaque-byte storage candidate, Android API 26+. Synthetic data only.
@@ -40,6 +44,83 @@ public final class ExperimentalStorageCoordinator {
         }
         public String objectId() { return objectId; }
         public long length() { return length; }
+    }
+
+    /** Opaque namespace inventory: at most128rows per call under one pinned lease.
+     * Includes unknown/zero-byte canonical objects; no authentication/publication or
+     * file deletion. Caller registers this owner BEFORE start, and retries close.
+     * A failed page is terminal and never returns a successful partial inventory. */
+    public static final class ExperimentalPagedObjectInventory implements AutoCloseable {
+        public static final int MAX_OBJECTS = 100000;
+        public static final int PAGE_SIZE = 128;
+        private final ExperimentalStorageCoordinator.Lease lease;
+        private final Path root;
+        private final ExperimentalStorageCoordinator.ActiveSession active;
+        private AutoCloseable pin;
+        private DirectoryStream<Path> directory;
+        private Iterator<Path> iterator;
+        private byte[] expected;
+        private int objects, entries;
+        private long total;
+        private boolean started, failed, done, closed;
+        ExperimentalPagedObjectInventory(ExperimentalStorageCoordinator.Lease lease,
+                Path root, ExperimentalStorageCoordinator.ActiveSession active) {
+            this.lease=lease;this.root=root;this.active=active;
+        }
+        private void check() throws IOException {
+            if(closed || failed)throw new IOException("Inventory unavailable");
+            lease.checkSession(active);lease.checkOwnership();
+            if(started && !Arrays.equals(expected,lease.readHead()))throw new IOException("Inventory head changed");
+        }
+        public synchronized void start(byte[] reviewedHead) throws Exception {
+            if(started || closed || failed)throw new IOException("Inventory is one-shot");
+            expected=reviewedHead==null?null:reviewedHead.clone();
+            try {
+                lease.checkSession(active);lease.checkOwnership();
+                pin=lease.pinSnapshot(expected);started=true;
+                directory=Files.newDirectoryStream(root);iterator=directory.iterator();
+                check();
+            } catch(Exception error) { failed=true;throw error; }
+        }
+        public static final class Page {
+            public final List<Map<String,Object>> rows;
+            public final boolean done;
+            private Page(List<Map<String,Object>> rows,boolean done) {
+                this.rows=Collections.unmodifiableList(rows);this.done=done;
+            }
+        }
+        public synchronized Page next() throws IOException {
+            if(!started || done)throw new IOException("Inventory page unavailable");
+            try {
+                check();List<Map<String,Object>> result=new ArrayList<>();
+                while(result.size()<PAGE_SIZE && iterator.hasNext()) {
+                    lease.checkSession(active);lease.checkOwnership();
+                    Path entry=iterator.next();
+                    if(++entries>MAX_OBJECTS+2)throw new IOException("Inventory entry budget");
+                    BasicFileAttributes attributes=Files.readAttributes(entry,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+                    if(!attributes.isRegularFile() || attributes.fileKey()==null || !entry.equals(entry.toRealPath()))
+                        throw new IOException("Unsupported inventory identity");
+                    String name=entry.getFileName().toString();
+                    if(name.equals("head.enc") || name.equals("coordinator.lock"))continue;
+                    if(!name.matches("[0-9a-f]{32}\\.enc") || name.matches("0{32}\\.enc"))
+                        throw new IOException("Unsupported inventory artifact");
+                    long length=attributes.size();
+                    if(++objects>MAX_OBJECTS || length<0 || length>ExperimentalStorageCoordinator.MAX_PRESERVATION_OBJECT_BYTES ||
+                        length>ExperimentalStorageCoordinator.MAX_PRESERVATION_BYTES-total)
+                        throw new IOException("Inventory byte/object budget");
+                    total+=length;
+                    Map<String,Object> row=new HashMap<>();row.put("id",name.substring(0,32));row.put("length",length);result.add(row);
+                }
+                check();done=!iterator.hasNext();
+                return new Page(result,done);
+            } catch(IOException | RuntimeException error) {failed=true;throw error;}
+        }
+        @Override public synchronized void close() throws Exception {
+            // Revoke first. Retain each exact resource until its close succeeds.
+            closed=true;
+            if(directory!=null){directory.close();directory=null;iterator=null;}
+            if(pin!=null){pin.close();pin=null;}
+        }
     }
 
     public interface DirectorySync { void sync(Path directory) throws IOException; }
@@ -141,6 +222,12 @@ public final class ExperimentalStorageCoordinator {
             if (cancelled.get()) throw new IOException("Storage session revoked");
             session.check();
             if (cancelled.get()) throw new IOException("Storage session revoked");
+        }
+
+        /** Allocate only; caller must retain before start/any IO. */
+        public synchronized ExperimentalPagedObjectInventory newPagedInventory(ActiveSession session) throws IOException {
+            check();checkSession(session);
+            return new ExperimentalPagedObjectInventory(this,root,session);
         }
 
         /** Pins a cooperating snapshot across all its separately opened readers. */
@@ -390,6 +477,12 @@ public final class ExperimentalStorageCoordinator {
          */
         public synchronized PreservationTarget createPreservationTarget(
                 ActiveSession scope, Checkpoint checkpoint) throws IOException {
+            return createPreservationTarget(scope, checkpoint, MAX_PRESERVATION_OBJECTS);
+        }
+        public synchronized PreservationTarget createPreservationTarget(
+                ActiveSession scope, Checkpoint checkpoint, int objectLimit) throws IOException {
+            if(objectLimit<1 || objectLimit>ExperimentalPagedObjectInventory.MAX_OBJECTS)
+                throw new IOException("Preservation resource budget");
             check(); checkSession(scope);
             if (preservationTarget != null || readers != 0 || snapshots != 0 ||
                     activeWriter != null || readHead() != null)
@@ -403,7 +496,7 @@ public final class ExperimentalStorageCoordinator {
                 }
             }
             check(); checkSession(scope);
-            PreservationTarget target = new PreservationTarget(scope, checkpoint);
+            PreservationTarget target = new PreservationTarget(scope, checkpoint, objectLimit);
             preservationTarget = target;
             return target;
         }
@@ -413,8 +506,10 @@ public final class ExperimentalStorageCoordinator {
             private final Checkpoint checkpoint;
             private long reservedBytes;
             private int createdObjects;
+            private final int objectLimit;
             private boolean closed;
-            private PreservationTarget(ActiveSession scope, Checkpoint checkpoint) {
+            private PreservationTarget(ActiveSession scope, Checkpoint checkpoint, int objectLimit) {
+                this.objectLimit = objectLimit;
                 this.scope = java.util.Objects.requireNonNull(scope);
                 this.checkpoint = java.util.Objects.requireNonNull(checkpoint);
             }
@@ -432,7 +527,7 @@ public final class ExperimentalStorageCoordinator {
             public ObjectWrite beginObject(String objectId) throws IOException {
                 synchronized (Lease.this) {
                     checkTarget(); id(objectId);
-                    if (objectId.matches("0{32}") || createdObjects >= MAX_PRESERVATION_OBJECTS)
+                    if (objectId.matches("0{32}") || createdObjects >= objectLimit)
                         throw new IOException("Preservation target object budget");
                     // CREATE_NEW below is the only creation authority. A failed
                     // checkpoint retains both its file and lifetime reservation.

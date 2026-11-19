@@ -21,6 +21,7 @@ import 'package:vault_crypto/experimental_user_restore.dart';
 import 'experimental_enrolled_wallet_session_test.dart' show PrivateSink;
 import 'experimental_original_document_copy_test.dart' show Target;
 import 'support/enrollment_memory_port.dart';
+import 'support/paged_enrollment_fixture.dart';
 import 'support/paged_snapshot_fixture.dart' show pagedId;
 
 void main() {
@@ -60,6 +61,89 @@ void main() {
     }
   });
   tearDown(() => port.dispose());
+  test(
+    'paged recovery setup and registration work beyond128 histories',
+    () async {
+      await seedPagedEnrollment(port, 1, historySnapshots: 129);
+      final session = await ExperimentalEnrolledWalletSession.unlock(
+        port: port,
+        locator: port.enrollmentId!,
+        registerKeyRevocation: (_) {},
+      );
+      Uint8List? saved;
+      try {
+        final candidate = await session.createRecoveryKitCandidate(
+          reviewedHead: (await session.documents()).head,
+        );
+        saved = candidate.encodeForSave();
+        candidate.checkSavedCopy(saved);
+        await session.registerRecoveryKitCandidate(candidate);
+        final listing = await session.documents();
+        expect(listing.recovery!.entries, hasLength(1));
+        await session.verifySavedRecoveryKit(
+          reviewedHead: listing.head,
+          encodedKit: saved,
+        );
+        final sodium = await SodiumSumoInit.init(),
+            root = sodium.secureCopy(port.root!);
+        final keys = ExperimentalPagedWalletSession.open(
+          sodium: sodium,
+          rootKey: root,
+          vaultId: pagedId(1),
+        );
+        try {
+          final proof = await keys.verifyTraversal(
+            head: listing.head,
+            publishedHead: listing.head,
+            source: await port.openStore(create: false),
+            checkCurrent: () {},
+          );
+          expect(proof.historySnapshots, 130);
+        } finally {
+          keys.close();
+          root.dispose();
+        }
+      } finally {
+        saved?.fillRange(0, saved.length, 0);
+        await session.close();
+      }
+    },
+  );
+  test('10000 enrolled documents permit recovery setup, verified kit and lazy original Download', () async {
+    await seedPagedEnrollment(port, 10000);
+    final session = await ExperimentalEnrolledWalletSession.unlock(
+      port: port,
+      locator: port.enrollmentId!,
+      registerKeyRevocation: (_) {},
+    );
+    Uint8List? saved;
+    try {
+      final candidate = await session.createRecoveryKitCandidate(
+        reviewedHead: (await session.documents()).head,
+      );
+      saved = candidate.encodeForSave();
+      candidate.checkSavedCopy(saved);
+      await session.registerRecoveryKitCandidate(candidate);
+      final listing = await session.documents();
+      await session.verifySavedRecoveryKit(
+        reviewedHead: listing.head,
+        encodedKit: saved,
+      );
+      final target = Target();
+      final receipt = await session.copyOriginalDocument(
+        documentId: pagedId(10999),
+        payloadId: pagedId(109999),
+        reviewedHead: listing.head,
+        target: target,
+        isCurrent: () => true,
+      );
+      expect(receipt.bytes, 2);
+      expect(target.bytes, [9999 % 256, 10000 % 256]);
+    } finally {
+      saved?.fillRange(0, saved.length, 0);
+      await session.close();
+    }
+  }, timeout: Timeout(Duration(minutes: 2)));
   test('existing enrolled API imports, privately views and downloads paged originals', () async {
     final session = await ExperimentalEnrolledWalletSession.unlock(
       port: port,

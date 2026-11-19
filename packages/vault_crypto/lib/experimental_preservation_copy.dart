@@ -84,8 +84,12 @@ copyExperimentalPreservationObjects({
   required ExperimentalPreservationTarget target,
   required Uint8List expectedHead,
   required void Function() checkActive,
+  int objectLimit = 4096,
 }) async {
-  const maxObjects = 4096, maxBytes = 8 * 1024 * 1024 * 1024;
+  if (objectLimit < 1 || objectLimit > 100000)
+    throw ArgumentError('Preservation object budget');
+  final maxObjects = objectLimit;
+  const maxBytes = 8 * 1024 * 1024 * 1024;
   final head = Uint8List.fromList(expectedHead);
   if (head.length != ExperimentalWalletCatalogSession.headBytes ||
       identical(source, target) ||

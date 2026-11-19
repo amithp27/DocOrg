@@ -12,6 +12,7 @@ public final class ExperimentalPreservationBridgeOwner implements AutoCloseable 
     private final Path root;
     private AutoCloseable pin;
     private byte[] head;
+    private ExperimentalStorageCoordinator.ExperimentalPagedObjectInventory inventory;
     private ExperimentalStorageCoordinator.Lease.PreservationTarget target;
     public ExperimentalPreservationBridgeOwner(ExperimentalStorageCoordinator.Lease lease,
             Path root, ExperimentalStorageCoordinator.ActiveSession active) {
@@ -19,7 +20,7 @@ public final class ExperimentalPreservationBridgeOwner implements AutoCloseable 
     }
     public void pin(byte[] expected) throws Exception {
         active.check();
-        if (pin != null || target != null || expected == null || expected.length != 129)
+        if (pin != null || target != null || inventory != null || expected == null || expected.length != 129)
             throw new IOException("Preservation source admission");
         byte[] copy = expected.clone();
         pin = lease.pinSnapshot(copy);
@@ -72,15 +73,35 @@ public final class ExperimentalPreservationBridgeOwner implements AutoCloseable 
             return result;
         } finally { finishSource(); }
     }
+    /** Channel v2: bounded pages instead of one potentially huge Binder reply. */
+    public Map<String,Object> beginEnumeration(boolean source) throws Exception {
+        active.check();
+        if(inventory!=null || target!=null || (source ? pin==null : pin!=null))
+            throw new IOException("Inventory capability active/absent");
+        inventory=lease.newPagedInventory(active); // Own BEFORE start/anyIO.
+        inventory.start(source?head:lease.readHead());
+        return nextEnumeration();
+    }
+    public Map<String,Object> nextEnumeration() throws IOException {
+        active.check();
+        if(inventory==null)throw new IOException("Inventory absent");
+        var page=inventory.next();Map<String,Object> value=new HashMap<>();
+        value.put("rows",page.rows);value.put("done",page.done);return value;
+    }
+    public void closeEnumeration() throws Exception {
+        if(inventory!=null){inventory.close();inventory=null;}
+    }
     public InputStream readSource(String id) throws IOException {
         active.check();
         if (pin == null || head == null) throw new IOException("Source pin required");
         return lease.readPreservationObject(id, head, active);
     }
-    public void beginTarget() throws IOException {
+    public void beginTarget() throws IOException { beginTarget(ExperimentalStorageCoordinator.MAX_PRESERVATION_OBJECTS); }
+    public void beginPagedTarget() throws IOException { beginTarget(ExperimentalStorageCoordinator.ExperimentalPagedObjectInventory.MAX_OBJECTS); }
+    private void beginTarget(int limit) throws IOException {
         active.check();
-        if (pin != null || target != null) throw new IOException("Capability active");
-        target = lease.createPreservationTarget(active, step -> {});
+        if (pin != null || target != null || inventory != null) throw new IOException("Capability active");
+        target = lease.createPreservationTarget(active, step -> {}, limit);
         active.check();
     }
     public ExperimentalStorageCoordinator.Lease.ObjectWrite beginWrite(String id) throws IOException {
@@ -94,12 +115,13 @@ public final class ExperimentalPreservationBridgeOwner implements AutoCloseable 
         return target.readObject(id);
     }
     public void finishSource() throws Exception {
+        closeEnumeration();
         if (pin != null) { pin.close(); pin = null; head = null; }
     }
     public void finishTarget() throws IOException {
         if (target != null) { target.close(); target = null; }
     }
-    public boolean hasCapability() { return pin != null || target != null; }
+    public boolean hasCapability() { return pin != null || target != null || inventory != null; }
     @Override public void close() throws Exception {
         finishTarget(); finishSource();
     }

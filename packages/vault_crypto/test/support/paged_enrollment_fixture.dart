@@ -11,6 +11,7 @@ import 'paged_snapshot_fixture.dart';
 Future<void> seedPagedEnrollment(
   MemoryPort memory,
   int count, {
+  int historySnapshots = 1,
   DateTime Function(int)? createdAtUtcFor,
   Uint8List Function(int)? plaintextFor,
 }) async {
@@ -41,7 +42,23 @@ Future<void> seedPagedEnrollment(
         );
     await fixture.installPayloads(store);
     await fixture.install(store, candidate);
-    await store.commitHead(await store.readHead(), candidate.head);
+    var head = candidate.head;
+    for (var i = 1; i < historySnapshots; i++) {
+      final next = writer.buildSnapshot(
+        documents: docs,
+        parentHead: head,
+        household: ExperimentalPrivateHousehold(
+          profile: ExperimentalPrivateProfile(
+            officialName: 'Generated Owner $i',
+          ),
+        ),
+        createdAtUtc: DateTime.utc(2026).add(Duration(minutes: i)),
+        nextObjectId: fixture.nextId,
+      );
+      await fixture.install(store, next);
+      head = next.head;
+    }
+    await store.commitHead(await store.readHead(), head);
   } finally {
     writer.close();
     root.dispose();

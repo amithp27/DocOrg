@@ -32,6 +32,7 @@ import 'experimental_original_document_copy.dart';
 import 'experimental_catalog_original_source.dart';
 import 'experimental_paged_original_source.dart';
 import 'experimental_paged_backup.dart';
+import 'experimental_paged_manifest.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -85,6 +86,20 @@ final class ExperimentalWalletOpenCleanupRequired implements Exception {
 /// on lock; previously returned strings cannot be erased by this owner. Caller
 /// owns the lifecycle registration exclusively and awaits close before unlocking
 /// another session through the same native ownership context.
+final class _OriginalReadSource implements ExperimentalCiphertextSource {
+  _OriginalReadSource(this.store, this.read);
+  final ExperimentalSyntheticCiphertextStore store;
+  final Stream<Uint8List> Function(Uint8List) read;
+  @override
+  void Function()? get onRevoked => store.onRevoked;
+  @override
+  set onRevoked(void Function()? callback) => store.onRevoked = callback;
+  @override
+  Future<Uint8List?> readHead() => store.readHead();
+  @override
+  Stream<Uint8List> readObject(Uint8List id) => read(id);
+}
+
 final class ExperimentalEnrolledWalletSession {
   ExperimentalEnrolledWalletSession._(
     this._sodium,
@@ -576,13 +591,11 @@ final class ExperimentalEnrolledWalletSession {
             vaultId: _vault,
           );
           _check();
-          final snapshot = await paged.openSnapshot(
+          final verified = await paged.verifyTraversal(
             head: current,
+            publishedHead: current,
             source: _store,
-          );
-          _check();
-          final verified = await paged.verifySnapshot(
-            snapshot,
+            checkCurrent: _check,
             legacyRootKey: _root,
             registerKeyRevocation: (callback) {
               child = callback;
@@ -590,17 +603,11 @@ final class ExperimentalEnrolledWalletSession {
             },
           );
           _check();
-          if (verified.historySnapshots >= 128 ||
+          if (verified.historySnapshots >=
+                  ExperimentalPagedManifest.maxHistorySnapshots ||
               verified.objects.length + 8 >= 16384)
             throw const ExperimentalHistoryCapacityReached();
-          unavailable = {
-            for (final o in verified.objects)
-              o.objectId.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
-            for (final d in snapshot.documents)
-              d.documentId
-                  .map((b) => b.toRadixString(16).padLeft(2, '0'))
-                  .join(),
-          };
+          unavailable = verified.identityRoles.keys.toSet();
         } finally {
           paged?.close();
           _childRegistration(null);
@@ -715,9 +722,14 @@ final class ExperimentalEnrolledWalletSession {
             vaultId: _vault,
           );
           _check();
-          final snapshot = await paged.openSnapshot(head: head, source: _store);
+          final directory = await paged.openReadDirectory(
+            head: head,
+            source: _store,
+            checkCurrent: _check,
+          );
+          registry = (await directory.readMetadata()).recovery;
+          directory.close();
           _check();
-          registry = snapshot.recovery;
         } else {
           keys = ExperimentalWalletCatalogSession.open(
             sodium: _sodium,
@@ -973,12 +985,14 @@ final class ExperimentalEnrolledWalletSession {
                 vaultId: _vault,
               );
               _check();
-              final snapshot = await preflightPaged.openSnapshot(
+              final directory = await preflightPaged.openReadDirectory(
                 head: head,
                 source: _store,
+                checkCurrent: _check,
               );
+              registry = (await directory.readMetadata()).recovery;
+              directory.close();
               _check();
-              registry = snapshot.recovery;
             } else {
               preflightKeys = ExperimentalWalletCatalogSession.open(
                 sodium: _sodium,
@@ -1206,22 +1220,20 @@ final class ExperimentalEnrolledWalletSession {
             vaultId: _vault,
           );
           check();
-          final snapshot = await paged.openSnapshot(
+          final directory = await paged.openReadDirectory(
             head: expected,
-            source: _store,
-          );
-          check();
-          final prepared = await paged.prepareAssetReplay(
-            snapshot,
-            documentId: document,
-            payloadId: payload,
-            readCiphertext: read,
+            source: _OriginalReadSource(_store, read),
             checkCurrent: check,
           );
+          check();
+          final prepared = await directory.prepareAssetReplay(
+            documentId: document,
+            payloadId: payload,
+          );
           await headMatches();
-          source = ExperimentalPagedOriginalSource(
+          source = ExperimentalPagedOriginalSource.directory(
             session: paged,
-            snapshot: snapshot,
+            directory: directory,
             prepared: prepared,
             documentId: document,
             payloadId: payload,

@@ -75,7 +75,7 @@ extension ExperimentalPagedTraversalOperations
     required Uint8List? publishedHead,
     required ExperimentalCiphertextSource source,
     required void Function() checkCurrent,
-    int historyLimit = 128,
+    int historyLimit = ExperimentalPagedManifest.maxHistorySnapshots,
     int objectLimit = 1000000,
     bool deduplicatePayloads = true,
     SecureKey? legacyRootKey,
@@ -88,7 +88,7 @@ extension ExperimentalPagedTraversalOperations
             ? null
             : Uint8List.fromList(publishedHead);
     if (historyLimit < 1 ||
-        historyLimit > 100000 ||
+        historyLimit > ExperimentalPagedManifest.maxHistorySnapshots ||
         objectLimit < 1 ||
         objectLimit > 1000000 ||
         frozen.length != 129 ||

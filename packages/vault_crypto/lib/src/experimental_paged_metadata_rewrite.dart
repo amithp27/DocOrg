@@ -33,7 +33,8 @@ Future<void> _rewritePagedWallet({
     objectLimit: 16384,
   );
   session.check();
-  if (previous.historySnapshots >= 128)
+  if (previous.historySnapshots >=
+      ExperimentalPagedManifest.maxHistorySnapshots)
     throw const ExperimentalHistoryCapacityReached();
   final directory = await keys.openReadDirectory(
     head: expected,

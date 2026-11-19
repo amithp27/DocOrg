@@ -1984,3 +1984,55 @@ New native IndexWorkerOwner Kotlin client is unadmitted source. Initial SDK comp
 Remediation +11case host control harness now in progress, runner70828. No manifest,
 root-bridge/index-key/controller cache admission or Android runtime claim yet.
 All previous heavy runners terminal; no emulator/phone/preview/build today.
+
+### 19 November — extended history and recovery/Download key bounds
+
+Paged traversal/import/metadata history ceiling separated from legacy128; full128legacy
+migration now accepts its new paged parent. `paged-history-budget-20261119T034744Z`:
+analyzer26VM/26Chrome PASS,201snapshots from200actualedits and130mixed snapshots through
+migration/edit/backuprestore; every legacy object/sourcehead retained. Review found
+recovery-kit setup still eager/capped128; fixed with fulltraversal/retiredidentityroles.
+Kit verification and registered-backup preflight now read authenticated metadata only.
+Download fully prepares selected original from one leaf, closes leaf keys, retains
+one independent one-use replay key bound to directory/doc/payload/head, owns revocation
+and failed release. Gate035421Z analyzer55VM/55Chrome PASS; scoped review no remaining
+P1/P2; independent6VM/2Chrome on333frozeninputs PASS. Native/capacity not certified.
+
+Native IndexWorkerOwner SDK+11host ownership cases passed033916Z and independent copied
+QA. New unadmitted ExperimentalIndexBridge authenticates enrollment/store generation,
+wipes rejected key transfer, retains failed close, copies borrowed reply, never receives
+R0/paths/originalbytes. Review caught lateA.open callback revoking replacementB; exact
+captured-owner guard +7thbridgecase fixed. SDK11owner+7bridge035811Z PASS; remediation
+review no findings. Real Binder/root/activity/controller integration NOT_RUN. All client
+host death claims are simulated. ADB inspected with authorized tool: no phone connected.
+No APK/preview/emulator started. Full updated root VM regression27126 running; preserve
+inputs until terminal. Prior full985/152/530gate remains valid only at its earlier source.
+
+### 19 November — bounded native preservation integration and checkpoints
+
+Indexclient/bridge checkpoint `a965f88`, SDK11owner+7bridge and independent copied QA
+PASS; exactowner latecallback race fixed/reviewed. Still unadmitted intoActivity/controller.
+New nativeInventory128rows/page preservescanonicalunknown/emptyobjects, pins sourcehead,
+checks native and external cancellation, terminal failures retain exactclose owners.
+Explicit preservation target/copy budget up100000objects, legacydefault4096unchanged.
+Gate040801Z actual10kfiles79pages +10knative targetlengthreadback20099assertions PASS.
+First source review caught missing leasecancel; fixed and directbefore/during cancel
+regressions pass. Gate041113Z analyzers44VM42Chrome33Flutter20Javaowner PASS. Review then
+caught sourcepairallowlist omitted next/close; fixed and freshcompileActivity041833Z
+20owner18pair32routechecks PASS. Independent fixedinventory1VM/5Flutter andseparate32
+compiledActivityroutechecks PASS with frozen source/runtime/class hashes. No physical
+Android/IPC/Keystore/lowspace/powerloss admission follows from hostshims.
+
+Rootfullregression035838Z terminalFAIL:990cryptoPASS/10SKIP, oneownedarchive host setup
+compiled Java during an intermediate newclass edit. Sourceassembly fixed and the exact
+ownedarchive2host cases passed in041113Z. Broader core/app steps were NOT_RUN in that
+failed gate. Regression helper now also hashes actualJava/Kotlin/hostproof inputs; do
+not edit them during a fullgate. Fullfreshregression stillpending after nextintegration.
+
+New portableindexcodec/port WIP: strictbounded DSIX/DSIR, sourcehead/vault/labels cookie,
+Dartliteralnormalization, one chronologicalcursor, nofailedpartialrows. VMfirstpassed;
+Chrome exposed unsupportedInt64 accessors. ExplicitBigIntbytes fixed;042333Z analyzer
+11VM/11ChromePASS. Not yet independently reviewed/admitted. Next wire derivedindexkey
+ownership into enrolledsession thennativeport/controller and realworker runtimegates.
+Nativeadoption/incrementalappend/compaction/fullacceptance remain open; noAPK/preview
+orphone/emulator today. Allreview/QA invocations returnedcompleted; noheavyjobactive.

@@ -25,16 +25,38 @@ final class ExperimentalPagedOriginalSource
     required this.interruptReads,
     required this.closeReads,
   }) : _document = Uint8List.fromList(documentId),
-       _payload = Uint8List.fromList(payloadId) {
+       _payload = Uint8List.fromList(payloadId),
+       _directory = null {
     session.checkPreparedAssetReplay(
       prepared,
-      snapshot,
+      snapshot!,
+      documentId: _document,
+      payloadId: _payload,
+    );
+  }
+  ExperimentalPagedOriginalSource.directory({
+    required this.session,
+    required ExperimentalPagedReadDirectory directory,
+    required this.prepared,
+    required Uint8List documentId,
+    required Uint8List payloadId,
+    required this.readCiphertext,
+    required this.checkCurrent,
+    required this.interruptReads,
+    required this.closeReads,
+  }) : snapshot = null,
+       _directory = directory,
+       _document = Uint8List.fromList(documentId),
+       _payload = Uint8List.fromList(payloadId) {
+    directory.checkPreparedAssetReplay(
+      prepared,
       documentId: _document,
       payloadId: _payload,
     );
   }
   final ExperimentalPagedWalletSession session;
-  final ExperimentalOpenedPagedSnapshot snapshot;
+  final ExperimentalOpenedPagedSnapshot? snapshot;
+  final ExperimentalPagedReadDirectory? _directory;
   final ExperimentalPreparedPagedAssetReplay prepared;
   final Uint8List _document, _payload;
   final Stream<Uint8List> Function(Uint8List) readCiphertext;
@@ -64,15 +86,26 @@ final class ExperimentalPagedOriginalSource
     () async {
       try {
         _check();
-        await session.replayAsset(
-          prepared,
-          snapshot,
-          documentId: _document,
-          payloadId: _payload,
-          readCiphertext: readCiphertext,
-          append: append,
-          checkCurrent: _check,
-        );
+        if (_directory case final directory?) {
+          await directory.replayAsset(
+            prepared,
+            documentId: _document,
+            payloadId: _payload,
+            readCiphertext: readCiphertext,
+            append: append,
+            checkCurrent: _check,
+          );
+        } else {
+          await session.replayAsset(
+            prepared,
+            snapshot!,
+            documentId: _document,
+            payloadId: _payload,
+            readCiphertext: readCiphertext,
+            append: append,
+            checkCurrent: _check,
+          );
+        }
         _check();
         result.complete();
       } catch (error, trace) {

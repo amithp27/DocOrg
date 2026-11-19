@@ -13,7 +13,7 @@ public final class ExperimentalMigrationPair<T> {
     private final T source, target;
     private boolean preservationStarted, preservationFinished;
     private static final Set<String> SOURCE_METHODS = new HashSet<>(Arrays.asList("head", "pinPreservationSource",
-        "enumeratePreservation", "openPreservationSourceRead", "read", "closeRead",
+        "enumeratePreservation", "nextEnumeration", "closeEnumeration", "openPreservationSourceRead", "read", "closeRead",
         "finishPreservationSource", "close", "cancel"));
     public ExperimentalMigrationPair(String sourceToken, T source, String targetToken, T target) throws IOException {
         if (source == null || target == null || source == target || sourceToken == null ||

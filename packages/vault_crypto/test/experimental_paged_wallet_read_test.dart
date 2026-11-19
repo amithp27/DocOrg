@@ -424,6 +424,47 @@ void main() {
       expect(store.commits, 0);
     },
   );
+  test(
+    '200 ordinary paged edits preserve ancestry beyond the legacy 128 boundary',
+    () async {
+      await prepare(count: 1);
+      final originals = {
+        for (final e in store.inner.objects.entries)
+          e.key: Uint8List.fromList(e.value),
+      };
+      for (var edit = 1; edit <= 200; edit++) {
+        await renameExperimentalDocument(
+          sodium: sodium,
+          rootKey: fixture.root,
+          vaultId: pagedId(1),
+          store: store,
+          expectedHead: store.inner.head!,
+          documentId: pagedId(1000),
+          name: 'Generated revision $edit',
+          registerKeyRevocation: (_) {},
+        );
+      }
+      final listing = await read();
+      expect(listing.documents.single.name, 'Generated revision 200');
+      expect(store.commits, 200);
+      for (final e in originals.entries)
+        expect(store.inner.objects[e.key], e.value);
+      final fresh = fixture.session();
+      try {
+        final proof = await fresh.verifyTraversal(
+          head: listing.head,
+          publishedHead: listing.head,
+          source: store,
+          checkCurrent: () {},
+        );
+        expect(proof.historySnapshots, 201);
+        expect(proof.recordCount, 1);
+      } finally {
+        fresh.close();
+      }
+    },
+    timeout: Timeout(Duration(minutes: 2)),
+  );
   test('10000 document metadata CRUD retains profile, owners, trips and complete history', () async {
     await prepare(count: 10000);
     var listing = await read();

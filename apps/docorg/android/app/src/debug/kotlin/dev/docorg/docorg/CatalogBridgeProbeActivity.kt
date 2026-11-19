@@ -445,8 +445,8 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         if (call.method == "cleanup") { cleanupFixture(call.argument<String>("fixture") ?: throw IOException("Fixture required")); return null }
         if(call.method == "openMigrationPair") return openMigrationPair(call, epoch)
         val token = token(call)
-        if (call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation", "finishMigrationPair") && migration.get() == null && closedTokens.contains(token)) return null
-        val session = requireSession(call, call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation", "finishMigrationPair"))
+        if (call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation", "finishMigrationPair", "closeEnumeration") && migration.get() == null && closedTokens.contains(token)) return null
+        val session = requireSession(call, call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation", "finishMigrationPair", "closeEnumeration"))
         val preservation = session.preservation ?: throw IOException("Missing preservation owner")
         when (call.method) {
             "finishMigrationPair" -> {
@@ -460,12 +460,14 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
                 preservation.pin(bytes(call, "expected")!!)
             }
             "finishPreservationSource" -> { check(session.reader == null && session.writer == null); preservation.finishSource() }
-            "enumeratePreservation" -> { check(session.reader == null && session.writer == null); return preservation.enumerateSource() }
-            "enumerateNamespace" -> { check(session.reader == null && session.writer == null); return preservation.enumerateNamespace() }
+            "enumeratePreservation" -> { check(session.reader == null && session.writer == null); return preservation.beginEnumeration(true) }
+            "enumerateNamespace" -> { check(session.reader == null && session.writer == null); return preservation.beginEnumeration(false) }
+            "nextEnumeration" -> { check(session.reader == null && session.writer == null); return preservation.nextEnumeration() }
+            "closeEnumeration" -> { check(session.reader == null && session.writer == null); preservation.closeEnumeration() }
             "beginPreservation" -> {
                 check(session.reader == null && session.writer == null)
                 preservationFixtures.add(session.fixture) // Failed/partial destination also survives.
-                preservation.beginTarget()
+                preservation.beginPagedTarget()
                 migration.get()?.let { if(session === it.target()) it.preservationBegan() }
             }
             "finishPreservation" -> {

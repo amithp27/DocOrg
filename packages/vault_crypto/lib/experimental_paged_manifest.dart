@@ -144,6 +144,9 @@ final class ExperimentalPagedManifest {
   static const maxReferences = _maxReferences;
   static const maxRecords = _maxRecords;
 
+  /// Operational iterative traversal budget; legacy snapshot limits stay intact.
+  static const maxHistorySnapshots = 100000;
+
   void _validate() {
     if (recordCount < 0 ||
         recordCount > _maxRecords ||

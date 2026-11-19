@@ -107,3 +107,73 @@ Append publication must match parent and source anchor to expected head; isolate
 restore remains a separate admission. Uncertain CAS/readback retains reconciliation
 ownership. This removes a key-memory ceiling, not history cost or compaction.
 Architecture check completed read-only; implementation and acceptance gates ongoing.
+
+## Paged history budget — 19 November
+
+Product:128 user commits cannot serve a long-lived wallet, and a complete128-snapshot
+legacy source must remain migratable. Engineering: bounded leaf ownership, iterative
+complete traversal, context-safe local dedup and grouped archives now remove the eager
+key ceiling; retain explicit object/byte budgets and legacy limits. UX/UI: no new
+inputs, automatic deletion, source overwrite or history trimming. Existing capacity
+failures stay explicit and preserve data. This budget change is not compaction.
+
+Candidate: separate paged traversal/history budget from the legacy128 limit; preserve
+all parent links and test migration of the complete128-snapshot legacy chain plus its
+new paged root, then more than128 ordinary metadata commits and backup/restore. Existing
+object/resource budgets continue to constrain effective capacity. Native app rollout
+still waits for integrated preservation/adoption and storage validation. No arbitrary
+legacy limit increase or deletion is authorized by this decision.
+
+History boundary evidence: `paged-history-budget-20261119T034744Z` analyzer26VM/26Chrome;
+200 ordinary paged edits retain201snapshots, full128legacy migration+edit+backup/restore
+retains130. Recovery follow-through `paged-recovery-directory-20261119T035421Z`
+analyzer55VM/55Chrome, scoped review+independent6VM/2Chrome. Recovery-kit setup uses full
+traversal/retired identity roles; kit verification/backup preflight read metadata only;
+selected Download retains one independent replay key after its leaf closes. These are
+memory-provider component gates, not native admission or100000-snapshot capacity.
+
+### Compaction decision — 19 November
+
+Product: preserve every historical document and recovery registration. Engineering:
+current parent links still reference old immutable pages, so neither copying them nor
+starting an unauthenticated new genesis reclaims history safely. UX/UI: no automatic
+history deletion, resets or misleading “space freed” result. Read-only architecture
+assessment confirms existing archive format cannot preserve unknown/zero-byte objects
+as an opaque pack. Physical packing needs a new versioned native representation,
+bounded verified inventory, duplicate/offset checks, durable atomic switch, reopened
+full verification and explicit retirement rules. New-genesis historical checkpoints
+would instead require a new authenticated history protocol. Both remain pending;
+current source preservation and successful migration must not be called compaction.
+
+### Native paged preservation — 19 November
+
+Product: a10k wallet must remain migratable, including unknown/empty canonical objects.
+Engineering: new128-row namespace cursor pins the exact lease/head, rejects unsupported
+artifacts/duplicate IDs/nonprogress and native+external cancellation; resources remain
+owned after errors until joined close. Explicit copy/target budgets accept up to100000
+objects/8GiB; legacy API defaults stay4096. UX/UI: no added input or silent deletion;
+capacity/uncertain cleanup remains an explicit failure, not an empty wallet.
+
+Actual host gate `paged-inventory-20261119T040801Z` enumerated10000objects/79pages and
+created/read back10000nativepreservationobjects, with20099assertions (not20099tests).
+Portable/mocked integration041113Z: analyzers44VM42Chrome33Flutter20Javaowner PASS.
+Review found source-pair allowlist missing continuation/close; fixed and actualcompiled
+Activity routing041833Z passed20owner18pair32hostchecks. Independent frozen QA repeated
+10k native proof+1portablecopy+5adapter cases and separately32Activityroute assertions.
+Host lifecycle/IPC/sync shims and tinygeneratedobjects do not certify Android admission,
+real low-storage/power-loss or full-capacity acceptance. Remaining temporary-directory
+4096 cleanup refusal is preserving, not silent deletion; handling still needs work.
+
+### Incremental append decision — proposed, not implemented
+
+Product: ten-thousand sequential imports cannot pay for rereading the entire history
+on every save. Engineering: a distinct session-local construction proof can reuse a
+prior full proof ONLY within an explicitly continuously owned immutable native lease,
+exact head lineage and retained key-free role/descriptor/reference ledger. Every changed
+leaf and its payloads must be reverified; unchanged refs must match authenticated prior
+refs exactly. Uncertain CAS/cleanup, lock, restart or new lease invalidates reuse. Full
+backup/restore/health verification still rereads the complete closure; selected View/
+Download authenticates actual bytes. Such append success is not a new full media-health
+scan. UX/UI: no new prompts or background audit loops; preserve explicit corruption and
+recovery outcomes. Current source does NOT implement this proof or lift16384 operational
+object guards. Existing local traversal memo is within one invocation only.

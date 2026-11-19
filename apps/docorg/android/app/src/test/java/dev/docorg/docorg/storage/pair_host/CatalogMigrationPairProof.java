@@ -44,6 +44,7 @@ public final class CatalogMigrationPairProof {
             run(activity,"commit",sourceArgs);
             Path sourceRoot=root.resolve("docsafe-catalog-proof-"+source.get("fixture"));
             Files.write(sourceRoot.resolve(object+".enc"),new byte[0]);
+            for(int i=2;i<=129;i++)Files.write(sourceRoot.resolve(String.format("%032x.enc",i)),new byte[]{(byte)i});
             Object current=((AtomicReference<?>)field(activity,"current")).get();
             Map<String,String> target=(Map<String,String>)run(activity,"openMigrationPair",Map.of("token",sourceToken));
             Map<String,Object> src=Map.of("token",sourceToken,"pair",target.get("pair"));
@@ -60,8 +61,12 @@ public final class CatalogMigrationPairProof {
             refuse(()->run(activity,"commit",src));
             refuse(()->run(activity,"beginWrite",new HashMap<>(dst){{put("id",object);}}));
             run(activity,"pinPreservationSource",new HashMap<>(src){{put("expected",head);}});
-            List<Map<String,Object>> listed=(List<Map<String,Object>>)run(activity,"enumeratePreservation",src);
-            check(listed.size()==1 && ((Long)listed.get(0).get("length"))==0);
+            Map<String,Object> first=(Map<String,Object>)run(activity,"enumeratePreservation",src);
+            check(((List<?>)first.get("rows")).size()==128 && first.get("done").equals(false));
+            Map<String,Object> last=(Map<String,Object>)run(activity,"nextEnumeration",src);
+            check(((List<?>)last.get("rows")).size()==1 && last.get("done").equals(true));
+            run(activity,"closeEnumeration",src);run(activity,"closeEnumeration",src);
+            check(Files.size(sourceRoot.resolve(object+".enc"))==0);
             run(activity,"openPreservationSourceRead",new HashMap<>(src){{put("id",object);}});
             check(run(activity,"read",src)==null);
             run(activity,"closeRead",src);

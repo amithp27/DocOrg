@@ -10,6 +10,8 @@ def main():
  files=[]
  for base in ['packages/vault_crypto','packages/vault_core','apps/docorg']:
   for sub in ['lib','test']:files+=list((ROOT/base/sub).rglob('*.dart'))
+ for suffix in ['*.java','*.kt']:files+=list((ROOT/'apps/docorg/android/app/src').rglob(suffix))
+ files+=list((ROOT/'tools/storage-proof').glob('*.java'))
  files+=[Path(__file__)];state={'status':'RUNNING','scope':'Full VM core/app regressions; no native/phone/complete acceptance claim','environment':{'machine':platform.machine(),'macOS':platform.mac_ver()[0]},'inputs':{str(p.relative_to(ROOT)):sha(p) for p in files},'steps':[]}
  def run(label,cwd,args,timeout):
   with (folder/(label+'.log')).open('w') as log:

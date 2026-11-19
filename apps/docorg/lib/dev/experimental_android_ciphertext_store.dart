@@ -37,6 +37,7 @@ final class ExperimentalAndroidCiphertextStore
         _pairOpening ||
         _streaming ||
         _readClosePending ||
+        _enumerationClosePending ||
         _targetPending) {
       throw StateError('Migration pair unavailable');
     }
@@ -93,11 +94,14 @@ final class ExperimentalAndroidCiphertextStore
   final Object storageScope = Object();
   ExperimentalAndroidPreservationSource? _source;
   _AndroidPreservationTarget? _target;
-  bool _sourcePending = false, _targetPending = false;
+  bool _sourcePending = false,
+      _targetPending = false,
+      _enumerationClosePending = false;
 
   void _ordinary({bool allowUnpreserved = false}) {
     _check();
     if (_sourcePending ||
+        _enumerationClosePending ||
         _targetPending ||
         _pairOpening ||
         identical(_pair?.source, this)) {
@@ -116,6 +120,7 @@ final class ExperimentalAndroidCiphertextStore
   ) async {
     _check();
     if (_sourcePending ||
+        _enumerationClosePending ||
         _targetPending ||
         _pairOpening ||
         _streaming ||
@@ -131,7 +136,9 @@ final class ExperimentalAndroidCiphertextStore
 
   Future<void> _finishSource() async {
     if (!_sourcePending) return;
-    if (_streaming || _readClosePending) throw StateError('Source IO active');
+    if (_streaming || _readClosePending || _enumerationClosePending) {
+      throw StateError('Source IO active');
+    }
     await _call<void>('finishPreservationSource', {}, true);
     _sourcePending = false;
     _source = null;
@@ -140,7 +147,9 @@ final class ExperimentalAndroidCiphertextStore
   @override
   Future<ExperimentalPreservationTarget> beginPreservation() async {
     _ordinary(allowUnpreserved: true);
-    if (_streaming || _readClosePending) throw StateError('Store IO active');
+    if (_streaming || _readClosePending || _enumerationClosePending) {
+      throw StateError('Store IO active');
+    }
     _targetPending = true;
     await _call<void>('beginPreservation');
     return _target = _AndroidPreservationTarget(this);
@@ -149,7 +158,9 @@ final class ExperimentalAndroidCiphertextStore
   @override
   Future<void> finishPreservation() async {
     if (!_targetPending) return;
-    if (_streaming || _readClosePending) throw StateError('Target IO active');
+    if (_streaming || _readClosePending || _enumerationClosePending) {
+      throw StateError('Target IO active');
+    }
     await _call<void>('finishPreservation', {}, true);
     _targetPending = false;
     _target = null;
@@ -158,37 +169,78 @@ final class ExperimentalAndroidCiphertextStore
 
   Stream<ExperimentalPreservationObject> _enumerate(String method) async* {
     _beginStream();
+    _enumerationClosePending =
+        true; // Retain even an uncertain native admission.
     try {
-      final rows = await _call<List<dynamic>>(method);
-      if (rows == null || rows.length > 4096) {
-        throw const FormatException('Native enumeration bounds');
+      dynamic raw = await _call<dynamic>(method);
+      final paged = raw is Map;
+      if (!paged) {
+        _enumerationClosePending = false; // Legacy bounded bridge reply.
       }
-      var total = 0;
+      var total = 0, count = 0;
       final ids = <String>{};
-      for (final row in rows) {
+      while (true) {
         _check();
-        if (row is! Map || row['id'] is! String || row['length'] is! int) {
-          throw const FormatException('Native enumeration schema');
+        late List<dynamic> rows;
+        late bool done;
+        if (paged) {
+          if (raw is! Map ||
+              raw.length != 2 ||
+              raw['rows'] is! List ||
+              raw['done'] is! bool) {
+            throw const FormatException('Native enumeration page schema');
+          }
+          rows = raw['rows'] as List<dynamic>;
+          done = raw['done'] as bool;
+          if (rows.length > 128 || (!done && rows.isEmpty)) {
+            throw const FormatException(
+              'Native enumeration page bounds/progress',
+            );
+          }
+        } else {
+          if (raw is! List || raw.length > 4096) {
+            throw const FormatException('Native enumeration bounds');
+          }
+          rows = raw;
+          done = true;
         }
-        final id = row['id'] as String, length = row['length'] as int;
-        if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(id) || !ids.add(id)) {
-          throw const FormatException('Native enumeration identity');
+        for (final row in rows) {
+          _check();
+          if (++count > (paged ? 100000 : 4096) ||
+              row is! Map ||
+              row['id'] is! String ||
+              row['length'] is! int) {
+            throw const FormatException('Native enumeration schema/budget');
+          }
+          final id = row['id'] as String, length = row['length'] as int;
+          if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(id) || !ids.add(id)) {
+            throw const FormatException('Native enumeration identity');
+          }
+          final entry = ExperimentalPreservationObject(
+            id: Uint8List.fromList([
+              for (var i = 0; i < 32; i += 2)
+                int.parse(id.substring(i, i + 2), radix: 16),
+            ]),
+            length: length,
+          );
+          total += length;
+          if (total > 8 * 1024 * 1024 * 1024) {
+            throw const FormatException('Native enumeration byte budget');
+          }
+          yield entry;
         }
-        final entry = ExperimentalPreservationObject(
-          id: Uint8List.fromList([
-            for (var i = 0; i < 32; i += 2)
-              int.parse(id.substring(i, i + 2), radix: 16),
-          ]),
-          length: length,
-        );
-        total += length;
-        if (total > 8 * 1024 * 1024 * 1024) {
-          throw const FormatException('Native enumeration byte budget');
-        }
-        yield entry;
+        if (done) break;
+        raw = await _call<dynamic>('nextEnumeration');
       }
     } finally {
-      _streaming = false;
+      try {
+        if (_enumerationClosePending) {
+          await _call<void>('closeEnumeration', {}, true);
+          _enumerationClosePending = false;
+        }
+      } finally {
+        _streaming = false;
+      }
     }
   }
 
@@ -323,7 +375,7 @@ final class ExperimentalAndroidCiphertextStore
 
   void _beginStream() {
     _check();
-    if (_streaming || _readClosePending) {
+    if (_streaming || _readClosePending || _enumerationClosePending) {
       throw StateError('Another stream or unresolved reader cleanup is active');
     }
     _streaming = true;
@@ -437,7 +489,7 @@ final class ExperimentalAndroidCiphertextStore
 
   Future<Uint8List?> _head() async {
     _check();
-    if (_streaming || _readClosePending) {
+    if (_streaming || _readClosePending || _enumerationClosePending) {
       throw StateError('A stream or unresolved reader cleanup is active');
     }
     final bytes = await _call<Uint8List>('head');
@@ -450,7 +502,7 @@ final class ExperimentalAndroidCiphertextStore
   @override
   Future<void> commitHead(Uint8List? expected, Uint8List next) async {
     _ordinary();
-    if (_streaming || _readClosePending) {
+    if (_streaming || _readClosePending || _enumerationClosePending) {
       throw StateError('A stream or unresolved reader cleanup is active');
     }
     if (next.isEmpty ||
@@ -561,6 +613,7 @@ final class ExperimentalAndroidCiphertextStore
         }
       }
       _readClosePending = false; // Full native-session close acknowledged.
+      _enumerationClosePending = false;
       _sourcePending = _targetPending = false;
       _source = null;
       _target = null;

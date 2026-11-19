@@ -18,6 +18,112 @@ void main() {
     _channel.setMethodCallHandler(null);
   });
   test(
+    '10000 native inventory rows stream in128-row pages with exact cleanup',
+    () async {
+      var offset = 0, closes = 0, pages = 0;
+      Map<String, Object> page() {
+        pages++;
+        final end = (offset + 128).clamp(0, 10000);
+        final rows = [
+          for (var i = offset; i < end; i++)
+            {'id': (i + 1).toRadixString(16).padLeft(32, '0'), 'length': i % 4},
+        ];
+        offset = end;
+        return {'rows': rows, 'done': offset == 10000};
+      }
+
+      messenger.setMockMethodCallHandler(_channel, (call) async {
+        if (call.method == 'create') {
+          return {'fixture': _fixture, 'token': _token};
+        }
+        if (call.method == 'enumerateNamespace' ||
+            call.method == 'nextEnumeration') {
+          return page();
+        }
+        if (call.method == 'closeEnumeration') closes++;
+        return null;
+      });
+      final store = await ExperimentalAndroidCiphertextStore.open();
+      final rows = await store.enumerateObjects().toList();
+      expect(rows, hasLength(10000));
+      expect(pages, 79);
+      expect(closes, 1);
+      expect(
+        rows.map((e) => e.id.toList().toString()).toSet(),
+        hasLength(10000),
+      );
+      expect(rows.first.length, 0);
+      expect(rows.last.length, 3);
+      await store.close();
+    },
+  );
+  test(
+    'failed inventory close blocks ordinary IO until full native close joins',
+    () async {
+      var releases = 0;
+      messenger.setMockMethodCallHandler(_channel, (call) async {
+        if (call.method == 'create') {
+          return {'fixture': _fixture, 'token': _token};
+        }
+        if (call.method == 'enumerateNamespace') {
+          return {'rows': [], 'done': true};
+        }
+        if (call.method == 'closeEnumeration') {
+          releases++;
+          throw PlatformException(code: 'generated_close_pending');
+        }
+        return null;
+      });
+      final store = await ExperimentalAndroidCiphertextStore.open();
+      await expectLater(
+        store.enumerateObjects().drain<void>(),
+        throwsA(isA<PlatformException>()),
+      );
+      await expectLater(store.readHead(), throwsStateError);
+      await expectLater(
+        store.installObject(_id(), const Stream.empty()),
+        throwsStateError,
+      );
+      expect(releases, 1);
+      await store.close();
+    },
+  );
+  test(
+    'duplicate across pages and empty continuation refuse incomplete inventory',
+    () async {
+      for (final empty in [false, true]) {
+        var closes = 0;
+        final row = {'id': '00000000000000000000000000000003', 'length': 0};
+        messenger.setMockMethodCallHandler(_channel, (call) async {
+          if (call.method == 'create') {
+            return {'fixture': _fixture, 'token': _token};
+          }
+          if (call.method == 'enumerateNamespace') {
+            return {
+              'rows': [row],
+              'done': false,
+            };
+          }
+          if (call.method == 'nextEnumeration') {
+            return {
+              'rows': empty ? [] : [row],
+              'done': !empty,
+            };
+          }
+          if (call.method == 'closeEnumeration') closes++;
+          return null;
+        });
+        final store = await ExperimentalAndroidCiphertextStore.open();
+        await expectLater(
+          store.enumerateObjects().drain<void>(),
+          throwsFormatException,
+        );
+        expect(closes, 1);
+        await store.close();
+      }
+    },
+  );
+  test(
     'preservation source pins exact head and retains scope through enumeration',
     () async {
       final calls = <String>[];
