@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_preferences.dart';
 import 'package:vault_core/experimental_persistent_index.dart';
@@ -106,6 +107,30 @@ final class _OriginalReadSource implements ExperimentalCiphertextSource {
   Stream<Uint8List> readObject(Uint8List id) => read(id);
 }
 
+// Expected root-release deferral still lets the existing cleanup ledger revoke
+// active operation children synchronously; it is not a reported cleanup defect.
+final class _DeferredSelectionRootRelease implements Exception {
+  const _DeferredSelectionRootRelease();
+}
+
+/// Strict optional startup selection. Native entry MUST provide this whenever
+/// a selection record is present; null unlock preserves the no-selection route.
+/// Constructor performs no IO, copies raw bytes, and grants no MAC authority.
+/// readGuard returns actual raw source metadata; close joins this exact shared
+/// callback owner without cancelling/closing the global root domain.
+final class ExperimentalEnrolledSelectionGuard {
+  ExperimentalEnrolledSelectionGuard({required Uint8List selection,required this.readGuard,
+      required this.closeMetadataCallbacks}):_raw=_copy(selection);
+  static Uint8List _copy(Uint8List bytes) {
+    if(bytes.length!=ExperimentalWalletSelection.encodedBytes)throw ArgumentError('Selection record bounds');
+    return Uint8List.fromList(bytes);
+  }
+  final Uint8List _raw;
+  final Future<ExperimentalAdoptionRawState> Function(ExperimentalWalletSelectionGuard) readGuard;
+  final Future<void> Function() closeMetadataCallbacks;
+  Uint8List get rawSelection=>Uint8List.fromList(_raw);
+}
+
 /// Trusted platform bundle. Constructor/factory perform no IO. The factory
 /// borrows opaque ciphertext capabilities only, never R0 or content keys. Ownership
 /// of the fresh target transfers after session preflight, before factory invocation.
@@ -172,13 +197,16 @@ final class ExperimentalEnrolledWalletSession {
     this._onLocked,
     this._enableAppend,
     this._adoptionSource,
-  ) : _root = root {
+    ExperimentalEnrolledSelectionGuard? selectionGuard,
+  ) : _root = root,_selectionGuard=selectionGuard,_selectionMetadataJoined=selectionGuard==null {
     _keyCleanup = ExperimentalSessionCleanup(
       disposeRoot: () {
         // Persistent borrowed page sessions must join before root release, including
         // failed-close retries. Operation children never own this persistent pair.
         _requireAdoptionJoined();
         _closeAppend();
+        _closeSelectionKeys();
+        if(!_selectionMetadataJoined)throw const _DeferredSelectionRootRelease();
         root.dispose();
       },
     );
@@ -270,6 +298,60 @@ final class ExperimentalEnrolledWalletSession {
       _closeAppend();
       rethrow;
     }
+  }
+
+  final ExperimentalEnrolledSelectionGuard? _selectionGuard;
+  ExperimentalAuthenticatedWalletSelection? _selectionProof;
+  ExperimentalWalletSelectionCleanupRequired? _selectionKeyCleanup;
+  bool _selectionMetadataJoined;
+  Future<void>? _selectionClosing;
+  final _selectionWaiters=<Completer<ExperimentalAdoptionRawState>>{};
+  Future<ExperimentalAdoptionRawState> _readSelectionGuard(ExperimentalEnrolledSelectionGuard owner,
+      ExperimentalWalletSelectionGuard guard) async {
+    final waiter=Completer<ExperimentalAdoptionRawState>();_selectionWaiters.add(waiter);
+    Future<ExperimentalAdoptionRawState>.sync(()=>owner.readGuard(guard)).then((raw){
+      if(!waiter.isCompleted)waiter.complete(raw);
+    },onError:(Object error,StackTrace stack){if(!waiter.isCompleted)waiter.completeError(error,stack);});
+    try{return await waiter.future;}finally{_selectionWaiters.remove(waiter);}
+  }
+  void _closeSelectionKeys() {
+    _selectionKeyCleanup?.close();_selectionKeyCleanup=null;
+  }
+  Future<void> _closeSelectionMetadata() {
+    if(_selectionMetadataJoined)return Future.value();
+    final existing=_selectionClosing;if(existing!=null)return existing;
+    final complete=Completer<void>();_selectionClosing=complete.future;
+    ()async{try{
+      if(!_storeReleased)throw StateError('Source store must ACK before selection metadata join');
+      await _selectionGuard!.closeMetadataCallbacks();_selectionMetadataJoined=true;complete.complete();
+    }catch(error,stack){complete.completeError(error,stack);}finally{_selectionClosing=null;}}();
+    return complete.future;
+  }
+  Future<void> _verifySelectionGuards() async {
+    final selected=_selectionGuard;if(selected==null)return;
+    final epoch=_sessionEpoch;
+    void check(){_check();if(epoch!=_sessionEpoch)throw StateError('Selection session epoch changed');}
+    Uint8List sha(Uint8List bytes)=>Uint8List.fromList(crypto.sha256.convert(bytes).bytes);
+    try {
+      check();
+      final proof=_selectionProof??=ExperimentalWalletSelection.open(sodium:_sodium,rootKey:_root,
+          encoded:selected._raw,expectedTarget:ExperimentalWalletSelectionTarget(locator:_adoptionSource.locator,
+              vaultId:_vault,storeId:_adoptionSource.store,enrollmentSha256:sha(_adoptionSource.record)),checkActive:check);
+      check();
+      for(final guard in proof.record.guards) {
+        check();
+        final actual=await _readSelectionGuard(selected,guard);check();
+        if(!_sodium.memcmp(sha(actual.enrollment),guard.enrollmentSha256) ||
+            !_sodium.memcmp(sha(actual.head),guard.reviewedHeadSha256))
+          throw StateError('Retained selected source changed; reconcile before opening');
+      }
+      check();
+    } on ExperimentalWalletSelectionCleanupRequired catch(error) {
+      _selectionKeyCleanup=error;_selectionProof=null;_revoke();rethrow;
+    } catch(_){_selectionProof=null;_revoke();rethrow;}
+  }
+  Future<void> _closeAdoptionMetadata(Future<void> Function()? other) async {
+    await _closeSelectionMetadata();await other?.call();
   }
 
   final _AdoptionSourceBinding _adoptionSource;
@@ -378,6 +460,7 @@ final class ExperimentalEnrolledWalletSession {
     }
 
     try {
+      if(_selectionGuard!=null)await _verifySelectionGuards();check();
       _closeAppend();
       for (final view in _views.toList()) await view.close();
       for (final candidate in _recoveryCandidates.toList()) {
@@ -395,7 +478,7 @@ final class ExperimentalEnrolledWalletSession {
       // including the constructor/factory-failure cleanup path.
       _unstartedAdoptionTarget = ports.freshTargetPort;
       _unstartedTargetCancelled = false;
-      _unstartedMetadataClose = ports.closeMetadataCallbacks;
+      _unstartedMetadataClose=()=>_closeAdoptionMetadata(ports.closeMetadataCallbacks);
       final migration = ports.prepareMigration(_store, ports.freshTargetPort);
       if (!identical(migration.sourceStore, _store) ||
           !identical(migration.targetRootPort, ports.freshTargetPort))
@@ -423,7 +506,7 @@ final class ExperimentalEnrolledWalletSession {
         nextObjectId: () => _sodium.randombytes.buf(16),
         controlTimeout: ports.controlTimeout,
         now: ports.now,
-        closeMetadataCallbacks: ports.closeMetadataCallbacks,
+        closeMetadataCallbacks: ()=>_closeAdoptionMetadata(ports.closeMetadataCallbacks),
       );
       _adoption = owner;
       _unstartedAdoptionMigration = null;
@@ -495,6 +578,10 @@ final class ExperimentalEnrolledWalletSession {
   void _revoke() {
     if (_closed) return;
     _closed = true;
+    for(final waiter in _selectionWaiters.toList())if(!waiter.isCompleted)
+      waiter.completeError(StateError('Selection guard read revoked'));
+    _selectionProof=null;
+    try{_closeSelectionKeys();}catch(error,trace){_revocationError??=error;_revocationTrace??=trace;}
     if (!_adoptionFinalizing) {
       _sessionEpoch++;
       try {
@@ -532,8 +619,7 @@ final class ExperimentalEnrolledWalletSession {
       try {
         _keyCleanup.revoke();
       } catch (error, trace) {
-        _revocationError = error;
-        _revocationTrace = trace;
+        if(error is! _DeferredSelectionRootRelease){_revocationError=error;_revocationTrace=trace;}
       }
     try {
       _onLocked?.call();
@@ -557,6 +643,8 @@ final class ExperimentalEnrolledWalletSession {
     _busy = true;
     var succeeded = false, delivered = false;
     try {
+      if(_selectionGuard!=null)await _verifySelectionGuards();
+      _check();
       if (mutating) {
         if (!preserveAppend) _closeAppend();
         // Recovery drafts are bound to the reviewed revision being replaced.
@@ -664,22 +752,26 @@ final class ExperimentalEnrolledWalletSession {
     required void Function(void Function()? revoke) registerKeyRevocation,
     void Function()? onLocked,
     bool enableAppend = false,
+    ExperimentalEnrolledSelectionGuard? selectionGuard,
     // Trusted dependency seam for deterministic cleanup tests; normal callers
     // use the platform SDK. Never exports a key or changes global SDK state.
     SodiumSumo? sodiumOverride,
   }) async {
-    if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator))
-      throw ArgumentError('Invalid enrollment locator');
-    final sodium = sodiumOverride ?? await SodiumSumoInit.init();
+    SodiumSumo? initialized;
+    if(selectionGuard==null) {
+      if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator))throw ArgumentError('Invalid enrollment locator');
+      initialized=sodiumOverride??await SodiumSumoInit.init();
+    }
+    late final SodiumSumo sodium;
     SecureKey? root;
     ExperimentalSyntheticCiphertextStore? store;
     ExperimentalEnrolledWalletSession? session;
     var active = true, portReleased = false, unregistered = false;
+    var openingMetadataJoined=selectionGuard==null,registrationAttempted=false;
     void revoke() {
       active = false;
       try {
-        root?.dispose();
-        root = null;
+        if(openingMetadataJoined){root?.dispose();root=null;}
       } finally {
         session?._revoke();
       }
@@ -724,7 +816,14 @@ final class ExperimentalEnrolledWalletSession {
             record(error, stack);
           }
         }
-        if (!portReleased) {
+        if(selectionGuard!=null && store==null && !openingMetadataJoined) {
+          try{await selectionGuard.closeMetadataCallbacks();openingMetadataJoined=true;}
+          catch(error,stack){record(error,stack);}
+        }
+        if(openingMetadataJoined) {
+          try{root?.dispose();root=null;}catch(error,stack){record(error,stack);}
+        }
+        if (!portReleased && (selectionGuard==null || (store==null && openingMetadataJoined && root==null))) {
           try {
             await port.close();
             portReleased = true;
@@ -734,7 +833,7 @@ final class ExperimentalEnrolledWalletSession {
         }
       }
       if (failure != null) Error.throwWithStackTrace(failure!, trace!);
-      if (!unregistered) {
+      if (!unregistered && registrationAttempted) {
         registerKeyRevocation(null);
         unregistered = true;
       }
@@ -743,8 +842,9 @@ final class ExperimentalEnrolledWalletSession {
     final openingCleanup = _OpeningWalletCleanup(revoke, releaseOpening);
 
     try {
-      registerKeyRevocation(revoke);
-      check();
+      if(!RegExp(r'^[0-9a-f]{32}$').hasMatch(locator))throw ArgumentError('Invalid enrollment locator');
+      registrationAttempted=true;registerKeyRevocation(revoke);check();
+      sodium=initialized??sodiumOverride??await SodiumSumoInit.init();check();
       final encoded = await port.loadEnrollment(locator);
       check();
       final boot = ExperimentalDeviceEnrollment.inspect(encoded),
@@ -787,6 +887,7 @@ final class ExperimentalEnrolledWalletSession {
         onLocked,
         enableAppend,
         adoptionSource,
+        selectionGuard,
       );
       session = created;
       root = null;
@@ -1983,7 +2084,7 @@ final class ExperimentalEnrolledWalletSession {
           completed.completeError(error, stack);
           return;
         }
-      if (!_adoptionBarrier)
+      if (!_adoptionBarrier && _selectionMetadataJoined)
         try {
           _keyCleanup.revoke();
         } catch (error, stack) {
@@ -2067,7 +2168,7 @@ final class ExperimentalEnrolledWalletSession {
       if (_adoptionBarrier) {
         _adoptionBarrier = false;
         _adoptionFinalizing = false;
-        try {
+        if(_selectionMetadataJoined)try {
           _keyCleanup.revoke();
         } catch (error, stack) {
           failure ??= error;
@@ -2088,6 +2189,12 @@ final class ExperimentalEnrolledWalletSession {
           failure ??= error;
           trace ??= stack;
         }
+      }
+      if(_selectionGuard!=null) {
+        if(!_storeReleased){_closing=null;completed.completeError(failure??StateError('Source store close still owned'),trace);return;}
+        try {
+          await _closeSelectionMetadata();_closeSelectionKeys();_keyCleanup.revoke();
+        }catch(error,stack){_closing=null;completed.completeError(error,stack);return;}
       }
       if (!_portReleased) {
         try {
