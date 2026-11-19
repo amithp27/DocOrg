@@ -287,6 +287,81 @@ public final class PackedLayoutProof {
             }
         }
     }
+    static void packedSessionAppend(Path root)throws Exception {
+        CoreLayout selected;byte[] advanced;byte[] originalPack;
+        try(Fixture f=new Fixture(root,3)) {
+            selected=f.publish(100070);originalPack=Files.readAllBytes(root.resolve(id(100070)+".pack"));
+            // Packed-only member collision must refuse, not create a loose shadow.
+            Files.delete(root.resolve(id(2)+".enc"));
+            ExperimentalPackedLayoutOwner.PackedSession session=new ExperimentalPackedLayoutOwner.PackedSession(f.lease,LIVE);
+            try {
+                session.start(selected);denied(f.lease::readHead,"packed session does not admit legacy IO");
+                denied(()->session.installObject(id(2),new ByteArrayInputStream(new byte[]{8}),s->{}),"packed-only ID collision");
+                ok(!Files.exists(root.resolve(id(2)+".enc")),"packed collision creates no loose shadow");
+                InputStream pin=session.readObject(id(2));ok(pin.read()==2,"session resolves packed-only member");
+                denied(()->session.installObject(id(8),new ByteArrayInputStream(new byte[]{8}),s->{}),"live generation pin blocks install");
+                byte[] next=f.head.clone();next[128]++;
+                denied(()->session.commitHead(f.head,next,s->{}),"live generation pin blocks head CAS");pin.close();
+                session.installObject(id(8),new ByteArrayInputStream(new byte[]{8,9}),s->{});
+                denied(()->session.installObject(id(8),new ByteArrayInputStream(new byte[]{7}),s->{}),"loose immutable collision");
+                try(InputStream fresh=session.readObject(id(8))){ok(Arrays.equals(read(fresh),new byte[]{8,9}),"new loose immediately discoverable");}
+                ok(session.objects().size()==4,"generation lookup includes new loose");
+                session.commitHead(f.head,next,s->{});advanced=session.logicalHead();
+                denied(()->session.commitHead(f.head,next,s->{}),"old expected epoch cannot replay");
+                ok(Arrays.equals(selected.opaqueLayout(),Files.readAllBytes(root.resolve("layout.enc"))),"append leaves opaque layout exact");
+                ok(Arrays.equals(originalPack,Files.readAllBytes(root.resolve(id(100070)+".pack"))),"append preserves original pack bytes");
+            }finally{session.close();}
+        }
+        ExperimentalStorageCoordinator.Lease lease=ExperimentalStorageCoordinator.acquire(root,PackedLayoutProof::sync);
+        ExperimentalPackedLayoutOwner.PackedSession reopened=new ExperimentalPackedLayoutOwner.PackedSession(lease,LIVE);
+        try {
+            ExperimentalPackedLayoutOwner.PackedSession stale=new ExperimentalPackedLayoutOwner.PackedSession(lease,LIVE);
+            try{denied(()->stale.start(selected),"stale authenticated admission head");}finally{stale.close();}
+            reopened.start(new CoreLayout(STORE,selected.opaqueLayout(),advanced,selected.packs()));
+            try(InputStream fresh=reopened.readObject(id(8))){ok(Arrays.equals(read(fresh),new byte[]{8,9}),"reopened fresh loose bytes");}
+            try(InputStream old=reopened.readObject(id(2))){ok(Arrays.equals(read(old),new byte[]{2,0,(byte)255}),"reopened packed history bytes");}
+            denied(lease::readHead,"reopen keeps legacy refusal");
+        }finally{reopened.close();lease.close();}
+    }
+    static void packedSessionFailures(Path base)throws Exception {
+        for(String fault:Arrays.asList("stale-head","stale-layout","revoked","close-failure","head-renamed","source-interrupted","active-token")) {
+            try(Fixture f=new Fixture(base.resolve(fault),3)) {
+                CoreLayout selected=f.publish(100071);FaultIo io=new FaultIo();
+                java.util.concurrent.atomic.AtomicBoolean tokenLive=new java.util.concurrent.atomic.AtomicBoolean(true);
+                ExperimentalPackedLayoutOwner.PackedSession session=new ExperimentalPackedLayoutOwner.PackedSession(f.lease,()->{if(!tokenLive.get())throw new IOException("Exact active token revoked");},io);
+                try {
+                    session.start(selected);byte[] next=f.head.clone();next[128]++;
+                    ExperimentalPackedLayoutOwner.PackedSession foreign=new ExperimentalPackedLayoutOwner.PackedSession(f.lease,LIVE);
+                    try{denied(()->foreign.start(selected),"duplicate packed capability");}finally{foreign.close();}
+                    if(fault.equals("stale-head") || fault.equals("stale-layout")) {
+                        Path control=f.root.resolve(fault.equals("stale-head")?"head.enc":"layout.enc");byte[] changed=Files.readAllBytes(control);changed[changed.length-1]^=1;Files.write(control,changed);
+                        denied(()->session.commitHead(f.head,next,s->{}),"session stale native control "+fault);
+                        ok(Arrays.equals(changed,Files.readAllBytes(control)),"session does not overwrite stale controls");
+                    }else if(fault.equals("revoked") || fault.equals("active-token")) {
+                        if(fault.equals("revoked"))session.revoke();else tokenLive.set(false);denied(()->session.readObject(id(2)),"revoked capability reader");
+                        denied(()->session.installObject(id(8),new ByteArrayInputStream(new byte[]{8}),s->{}),"revoked capability install");
+                        denied(()->session.commitHead(f.head,next,s->{}),"revoked capability CAS");
+                    }else if(fault.equals("close-failure")) {
+                        InputStream stream=session.readObject(id(2));stream.read();io.failName=id(2)+".enc";io.fail=true;
+                        denied(stream::close,"session operation close failure retains pin");denied(session::close,"session close failure retains exact owner");
+                        denied(f.lease::close,"session failed close retains lease");io.fail=false;session.close();stream.close();
+                        ok(io.channels.stream().allMatch(c->c.successes==1),"session failed channels close exactly once");
+                    }else if(fault.equals("head-renamed")) {
+                        denied(()->session.commitHead(f.head,next,s->{if(s.equals("head_renamed"))throw new IOException("lost acknowledgement");}),"session ambiguous rename");
+                        ok(Arrays.equals(next,Files.readAllBytes(f.root.resolve("head.enc"))),"ambiguous session rename actually happened");
+                        denied(()->session.commitHead(f.head,next,s->{}),"uncertain capability cannot replay");
+                    }else {
+                        InputStream interrupted=new InputStream(){public int read()throws IOException{throw new IOException("interrupted source");}};
+                        denied(()->session.installObject(id(8),interrupted,s->{}),"interrupted session source");
+                        ok(Files.exists(f.root.resolve(id(8)+".enc")),"interrupted loose bytes retained");
+                        denied(()->session.commitHead(f.head,next,s->{}),"interrupted install cannot publish head");
+                    }
+                    ok(Arrays.equals(selected.opaqueLayout(),Files.readAllBytes(f.root.resolve("layout.enc"))) || fault.equals("stale-layout"),"failure preserves selected layout");
+                    for(Map.Entry<String,byte[]> e:f.objects.entrySet())ok(Arrays.equals(Files.readAllBytes(f.root.resolve(e.getKey()+".enc")),e.getValue()),"session failure retains every source byte");
+                }finally{io.fail=false;session.close();}
+            }
+        }
+    }
     static void uncertainPublication(Path root)throws Exception {
         try(Fixture f=new Fixture(root,3)) {
             ExperimentalPackedLayoutOwner owner=new ExperimentalPackedLayoutOwner(f.lease,LIVE);
@@ -404,6 +479,7 @@ public final class PackedLayoutProof {
         ordinaryBarrier(root.resolve("barrier"));repeated(root.resolve("retained"));freshReopen(root.resolve("fresh-reopen"));stale(root.resolve("stale-layout"),true);stale(root.resolve("stale-head"),false);
         readerClose(root.resolve("reader-close"));builderClose(root.resolve("builder-close"));sourceFailures(root.resolve("source-failures"));coreFailure(root.resolve("core-failure"));borrowedCandidate(root.resolve("candidate-borrow"));uncertainPublication(root.resolve("uncertain"));descriptorBudget(root.resolve("budget"));
         asynchronousCandidate(root.resolve("async"));asynchronousCancel(root.resolve("async-cancel"));asynchronousFailures(root.resolve("async-failures"));
+        packedSessionAppend(root.resolve("packed-session"));packedSessionFailures(root.resolve("packed-session-failures"));
         scale(root.resolve("scale"));crashes(root.resolve("halts"),args[1],System.getProperty("java.class.path"));
         System.out.println("PASS_PACKED_LAYOUT objects=10000 actual_jvm_halts=3 assertions="+assertions+" HOST_ONLY; Core auth callback simulated; no retirement");
     }

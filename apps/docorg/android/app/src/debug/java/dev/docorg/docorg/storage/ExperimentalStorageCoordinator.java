@@ -185,6 +185,8 @@ public final class ExperimentalStorageCoordinator {
         private final DirectorySync sync;
         private boolean closed;
         private Object packedBarrier;
+        private Object packedSession;
+        private boolean packedMutating;
         private final java.util.Set<Object> packedPins = new java.util.HashSet<>();
         private int readers;
         private int snapshots;
@@ -207,7 +209,7 @@ public final class ExperimentalStorageCoordinator {
 
         private void check() throws IOException {
             checkIdentity();
-            if(packedBarrier!=null)throw new IOException("Exclusive packed-layout barrier active");
+            if(packedBarrier!=null || packedSession!=null)throw new IOException("Explicit packed owner/session active");
             // Legacy APIs cannot enumerate/read an authenticated packed namespace.
             // Refuse it instead of silently omitting packed-only or orphan bytes.
             if(Files.exists(root.resolve("layout.enc"),LinkOption.NOFOLLOW_LINKS))
@@ -221,7 +223,7 @@ public final class ExperimentalStorageCoordinator {
         }
         synchronized void beginPackedBarrier(Object owner,ActiveSession session) throws IOException {
             checkIdentity();checkSession(session);
-            if(owner==null || packedBarrier!=null || readers!=0 || snapshots!=0 || activeWriter!=null || preservationTarget!=null)
+            if(owner==null || packedSession!=null || packedBarrier!=null || readers!=0 || snapshots!=0 || activeWriter!=null || preservationTarget!=null)
                 throw new IOException("Packed-layout dependencies active");
             packedBarrier=owner;
         }
@@ -230,7 +232,7 @@ public final class ExperimentalStorageCoordinator {
         }
         synchronized void pinPackedGeneration(Object owner,ActiveSession session) throws IOException {
             checkIdentity();checkSession(session);
-            if(owner==null || packedBarrier!=null || activeWriter!=null || preservationTarget!=null || !packedPins.add(owner))
+            if(owner==null || packedMutating || packedBarrier!=null || activeWriter!=null || preservationTarget!=null || !packedPins.add(owner))
                 throw new IOException("Packed generation unavailable");
             snapshots++;
         }
@@ -239,14 +241,32 @@ public final class ExperimentalStorageCoordinator {
         }
         synchronized void checkPackedScope(Object owner,ActiveSession session) throws IOException {
             checkIdentity();checkSession(session);
-            if(packedBarrier!=owner && !packedPins.contains(owner))throw new IOException("Packed scope revoked");
+            if(packedBarrier!=owner && packedSession!=owner && !packedPins.contains(owner))throw new IOException("Packed scope revoked");
             checkIdentity();checkSession(session);
         }
         synchronized Path packedRoot(Object owner) throws IOException {
-            checkIdentity();if(packedBarrier!=owner && !packedPins.contains(owner))throw new IOException("Foreign packed scope");return root;
+            checkIdentity();if(packedBarrier!=owner && packedSession!=owner && !packedPins.contains(owner))throw new IOException("Foreign packed scope");return root;
         }
         synchronized void syncPackedDirectory(Object owner,ActiveSession session) throws IOException {
             checkPackedScope(owner,session);sync.sync(root);checkPackedScope(owner,session);
+        }
+        // Native provenance is lease/capability identity, never a MAC assertion.
+        synchronized void beginPackedSession(Object owner,ActiveSession session)throws IOException {
+            checkPackedAdmission(session);
+            if(owner==null || packedSession!=null || packedBarrier!=null || readers!=0 || snapshots!=0 || activeWriter!=null || preservationTarget!=null)
+                throw new IOException("Packed session dependencies active");
+            packedSession=owner;
+        }
+        synchronized void endPackedSession(Object owner)throws IOException {
+            checkIdentity();if(packedSession!=owner || packedMutating || snapshots!=0)throw new IOException("Packed session still pinned/foreign");
+            packedSession=null;
+        }
+        synchronized void mutatePackedSession(Object owner,ActiveSession session,ActiveSession operation)throws IOException {
+            checkPackedScope(owner,session);
+            if(packedSession!=owner || packedMutating || packedBarrier!=null || readers!=0 || snapshots!=0 || activeWriter!=null || preservationTarget!=null)
+                throw new IOException("Packed mutation requires joined readers");
+            packedMutating=true;
+            try{operation.check();checkPackedScope(owner,session);}finally{packedMutating=false;}
         }
         interface PackedLayoutControl {
             byte[] read(Path path) throws IOException;
@@ -760,7 +780,7 @@ public final class ExperimentalStorageCoordinator {
             if (closed) return;
             // Retain process admission if identity/close fails. Restart required.
             checkIdentity();
-            if(packedBarrier!=null)throw new IOException("Packed-layout owner still active");
+            if(packedBarrier!=null || packedSession!=null)throw new IOException("Packed-layout owner/session still active");
             if (readers != 0 || snapshots != 0 || activeWriter != null || preservationTarget != null) throw new IOException("Snapshot readers/target active");
             lock.release();
             channel.close();

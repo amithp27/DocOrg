@@ -287,6 +287,116 @@ public final class ExperimentalPackedLayoutOwner implements AutoCloseable {
         if(barrier){lease.endPackedBarrier(this);barrier=false;}finished=true;
     }
 
+    /** Explicit future Core-authenticated packed session. Allocate/retain BEFORE
+     * start. Only a private trusted Core admission path may supply authenticated
+     * CoreLayout; constructors/native byte checks do not authenticate Root/MACs.
+     * Every proposed head must likewise already pass Core full closure checks.
+     * Ordinary lease APIs remain disabled. No generation/history is retired. */
+    public static final class PackedSession implements AutoCloseable {
+        private final ExperimentalStorageCoordinator.Lease lease;
+        private final ExperimentalStorageCoordinator.ActiveSession active;
+        private final Resources resources;
+        private final Set<GenerationReader> borrowed=new HashSet<>();
+        private final Set<String> occupied=new HashSet<>();
+        private CoreLayout current;
+        private boolean attempted,registered,closed;
+        private volatile boolean revoked,failed;
+        public PackedSession(ExperimentalStorageCoordinator.Lease lease,ExperimentalStorageCoordinator.ActiveSession active){this(lease,active,FILES);}
+        public PackedSession(ExperimentalStorageCoordinator.Lease lease,ExperimentalStorageCoordinator.ActiveSession active,Io io){
+            this.lease=java.util.Objects.requireNonNull(lease);this.active=java.util.Objects.requireNonNull(active);
+            resources=new Resources(java.util.Objects.requireNonNull(io),this::check,()->failed=true);
+        }
+        private void check()throws IOException {
+            if(revoked || failed || closed || !registered)throw new IOException("Packed session unavailable");
+            lease.checkPackedScope(this,active);
+        }
+        private void controls()throws IOException {
+            try {
+                check();Path root=lease.packedRoot(this);
+                if(!same(resources.readSmall(root.resolve("layout.enc")),current.layout) ||
+                        !same(resources.readSmall(root.resolve("head.enc")),current.head))throw new IOException("Stale packed session layout/head");
+            }catch(IOException|RuntimeException error){failed=true;throw error;}
+        }
+        public synchronized void start(CoreLayout authenticated)throws IOException {
+            if(attempted || closed)throw new IOException("Packed session one-shot");attempted=true;
+            try {
+                if(authenticated==null || authenticated.layout==null)throw new IOException("Authenticated packed layout required");
+                current=authenticated;lease.beginPackedSession(this,active);registered=true;controls();
+                Inventory inventory=new Inventory(resources,lease.packedRoot(this),current);inventory.scan();
+                occupied.addAll(inventory.entries.keySet());controls();
+            }catch(IOException|RuntimeException error){failed=true;throw error;}
+        }
+        public void revoke(){revoked=true;}
+        public synchronized byte[] logicalHead()throws IOException{controls();return current.logicalHead();}
+        private GenerationReader reader()throws IOException {
+            controls();GenerationReader reader=new GenerationReader(lease,this::check,resources.io);
+            borrowed.add(reader);reader.start(current);return reader;
+        }
+        private void release(GenerationReader reader)throws IOException{reader.close();borrowed.remove(reader);}
+        public synchronized List<ObjectEntry> objects()throws IOException {
+            GenerationReader reader=reader();try{return reader.objects();}finally{release(reader);}
+        }
+        /** Owns an operation-scoped generation pin until exact stream close.
+         * A failed close retains the reader for session close/retry. */
+        public synchronized InputStream readObject(String id)throws IOException {
+            validId(id);GenerationReader reader=reader();InputStream inner;
+            try{inner=reader.open(id);}catch(IOException|RuntimeException error){try{release(reader);}catch(IOException cleanup){error.addSuppressed(cleanup);}throw error;}
+            return new InputStream(){
+                boolean ended;
+                public int read()throws IOException{synchronized(PackedSession.this){controls();if(ended)throw new IOException("Packed read closed");return inner.read();}}
+                public int read(byte[] b,int off,int len)throws IOException{synchronized(PackedSession.this){controls();if(ended)throw new IOException("Packed read closed");return inner.read(b,off,len);}}
+                public void close()throws IOException{synchronized(PackedSession.this){if(ended)return;inner.close();release(reader);ended=true;}}
+            };
+        }
+        /** Fresh canonical immutable loose ciphertext only. The canonical ID may
+         * not collide with ANY selected packed member, even if no loose file exists. */
+        public synchronized void installObject(String id,InputStream ciphertext,ExperimentalStorageCoordinator.Checkpoint checkpoint)throws IOException {
+            check();validId(id);if(occupied.contains(id))throw new IOException("Canonical packed/loose collision");
+            lease.mutatePackedSession(this,active,()->{
+                try {
+                    controls();Path root=lease.packedRoot(this);Slot output=resources.slot(root.resolve(id+".enc"),true);output.start();
+                    long total=0;byte[] bytes=new byte[65536];
+                    for(int n;(n=ciphertext.read(bytes))!=-1;){
+                        check();if(n<=0 || total>ExperimentalCiphertextPack.MAX_OBJECT_BYTES-n)throw new IOException("Packed loose write bounds/progress");
+                        total+=n;ByteBuffer buffer=ByteBuffer.wrap(bytes,0,n);
+                        while(buffer.hasRemaining()){check();if(output.channel.write(buffer)<=0)throw new IOException("Packed loose short write");}
+                        checkpoint.reach("object_chunk");
+                    }
+                    resources.io.force(output.channel);checkpoint.reach("object_synced");output.close();
+                    lease.syncPackedDirectory(this,active);checkpoint.reach("object_directory_synced");controls();occupied.add(id);
+                }catch(IOException|RuntimeException error){failed=true;throw error;}
+            });
+        }
+        /** Trusted Core completion ingress: Core must authenticate next head and
+         * all dependencies first, closing every operation reader before calling.
+         * Failed/uncertain rename poisons this capability; reopen/reconcile rather
+         * than replay. Exact expected head advances only after fresh readback. */
+        public synchronized void commitHead(byte[] expected,byte[] next,ExperimentalStorageCoordinator.Checkpoint checkpoint)throws IOException {
+            check();if(expected==null || !same(expected,current.head) || next==null || next.length!=129 || same(next,expected))throw new IOException("Packed head epoch/bounds");
+            byte[] frozen=next.clone();
+            lease.mutatePackedSession(this,active,()->{
+                try {
+                    controls();Path root=lease.packedRoot(this);
+                    String temporary=java.util.UUID.randomUUID().toString().replace("-", "");
+                    Slot pending=resources.slot(root.resolve(temporary+".pending"),true);pending.start();
+                    write(pending.channel,frozen,this::check);resources.io.force(pending.channel);pending.close();checkpoint.reach("head_synced");
+                    controls();Files.move(pending.path,root.resolve("head.enc"),java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    checkpoint.reach("head_renamed");lease.syncPackedDirectory(this,active);checkpoint.reach("head_directory_synced");
+                    check();if(!same(resources.readSmall(root.resolve("layout.enc")),current.layout) || !same(resources.readSmall(root.resolve("head.enc")),frozen))
+                        throw new IOException("Packed head CAS fresh readback differs; reopen/reconcile");
+                    current=new CoreLayout(current.storeId,current.layout,frozen,current.packs);
+                }catch(IOException|RuntimeException error){failed=true;throw error;}
+            });
+        }
+        @Override public synchronized void close()throws IOException {
+            revoke();if(closed)return;IOException error=null;
+            for(GenerationReader reader:new ArrayList<>(borrowed))try{release(reader);}catch(IOException e){error=join(error,e);}
+            try{resources.close();}catch(IOException e){error=join(error,e);}
+            if(error!=null)throw error;
+            if(registered){lease.endPackedSession(this);registered=false;}closed=true;
+        }
+    }
+
     /** Allocate/register BEFORE start. Pins the exact layout/head generation for
      * its lifetime; native barrier and lease close refuse the pin. No new IO after
      * close/revoke, and a failed member/channel close cannot release the pin. */
