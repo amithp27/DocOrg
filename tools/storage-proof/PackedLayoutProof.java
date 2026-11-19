@@ -342,9 +342,18 @@ public final class PackedLayoutProof {
                         denied(()->session.installObject(id(8),new ByteArrayInputStream(new byte[]{8}),s->{}),"revoked capability install");
                         denied(()->session.commitHead(f.head,next,s->{}),"revoked capability CAS");
                     }else if(fault.equals("close-failure")) {
-                        InputStream stream=session.readObject(id(2));stream.read();io.failName=id(2)+".enc";io.fail=true;
-                        denied(stream::close,"session operation close failure retains pin");denied(session::close,"session close failure retains exact owner");
+                        InputStream stream=session.readObject(id(2));stream.read();
+                        // Admission keeps the first validated canonical entry:
+                        // packed members precede identical retained loose copies.
+                        // The cached operation therefore owns a pack-region channel.
+                        io.failName=id(100071)+".pack";
+                        FaultChannel exact=io.channels.stream().filter(c->c.isOpen() && c.path.getFileName().toString().equals(io.failName)).findFirst().orElseThrow(()->new AssertionError("Missing live packed operation handle"));
+                        io.fail=true;
+                        denied(stream::close,"session operation close failure retains pin");
+                        ok(exact.closes>0 && exact.successes==0 && exact.isOpen(),"failure reaches exact live operation channel");
+                        denied(session::close,"session close failure retains exact owner");
                         denied(f.lease::close,"session failed close retains lease");io.fail=false;session.close();stream.close();
+                        ok(exact.successes==1 && !exact.isOpen(),"retry joins exact failed packed operation channel");
                         ok(io.channels.stream().allMatch(c->c.successes==1),"session failed channels close exactly once");
                     }else if(fault.equals("head-renamed")) {
                         denied(()->session.commitHead(f.head,next,s->{if(s.equals("head_renamed"))throw new IOException("lost acknowledgement");}),"session ambiguous rename");
