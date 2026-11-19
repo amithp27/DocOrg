@@ -11,6 +11,10 @@ import android.security.keystore.KeyProperties
 import dev.docorg.docorg.keys.ExperimentalLocalRootEnvelope
 import dev.docorg.docorg.keys.ExperimentalLocalRootPolicy
 import dev.docorg.docorg.keys.ExperimentalEnrollmentRegistry
+import dev.docorg.docorg.keys.ExperimentalWalletSelectionJournal
+import dev.docorg.docorg.storage.ExperimentalStorageCoordinator
+import java.io.IOException
+import java.nio.file.LinkOption
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.channels.FileChannel
@@ -38,7 +42,18 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         activity.packageName == "dev.docorg.docorg.workflowtest"
 
     internal val isIsolatedWorkflowTest get() = isolatedWorkflowAuth
-    companion object { private val instances = java.util.concurrent.atomic.AtomicInteger(0) }
+    private class SelectionOwner(val identity: Any) {
+        var journal: ExperimentalWalletSelectionJournal? = null
+        var running = true
+    }
+    companion object {
+        private val instances = java.util.concurrent.atomic.AtomicInteger(0)
+        // A failed descriptor close survives Activity/root replacement. Never
+        // overwrite it with a replacement writer or retain a whole Activity.
+        private val selectionMonitor = Any()
+        private var retainedSelection: SelectionOwner? = null
+    }
+    private val selectionIdentity = Any()
     private data class Owned(val vault: ByteArray, val keyId: ByteArray, val alias: String, val backing: String,
         val enrollment: String? = null, val registry: ExperimentalEnrollmentRegistry? = null,
         val reservation: ExperimentalEnrollmentRegistry.Reservation? = null,
@@ -48,6 +63,8 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         var signal: CancellationSignal? = null
         var owned: Owned? = null
         var creating = false
+        var selectionExpected: ByteArray? = null
+        @Volatile var selectionReply: ByteArray? = null
         val registry = java.util.concurrent.atomic.AtomicReference<ExperimentalEnrollmentRegistry?>()
     }
     private val worker = Executors.newSingleThreadExecutor()
@@ -148,7 +165,7 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     private fun finish(p: Pending, code: String?, value: Any? = null) {
         if (!valid(p)) return
         pending = null
-        p.signal?.cancel(); p.input.fill(0)
+        p.signal?.cancel(); p.input.fill(0); p.selectionExpected?.fill(0)
         if (code == null) p.result.success(value) else p.result.error(code, "Synthetic root operation rejected", null)
     }
     private fun fail(p: Pending, code: String) {
@@ -174,11 +191,14 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
     }
     fun pause() { resumed = false; cancel() }
     fun cancel(complete: ((Exception?) -> Unit)? = null) {
+        val selection = selectionForJoin()
         generation++
         val p = pending
         pending = null
         if(p!=null) {
-            p.signal?.cancel(); p.input.fill(0)
+            p.signal?.cancel()
+            synchronized(p) { p.input.fill(0); p.selectionExpected?.fill(0) }
+            p.selectionReply?.fill(0)
             val item=p.owned
             if(p.creating && item!=null) worker.execute {
                 val removed=releasePending(p,item)
@@ -192,7 +212,13 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
         fun joined(){if(rootDone && storageDone)complete?.invoke(failure)}
         invalidateStorage { error -> storageDone=true;if(error!=null)failure=error;joined() }
         if(worker.isShutdown) { rootDone=true;failure=java.io.IOException("Root worker unavailable");joined() }
-        else worker.execute { activity.runOnUiThread { rootDone=true;joined() } }
+        else worker.execute {
+            val selectionError = retrySelectionClose(selection)
+            activity.runOnUiThread {
+                if(selectionError != null && failure == null) failure = selectionError
+                rootDone=true;joined()
+            }
+        }
     }
     fun destroy() {
         if (destroyed) return
@@ -225,13 +251,183 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
                     }
                 })
     }
+    private fun selectionForJoin(): SelectionOwner? = synchronized(selectionMonitor) {
+        retainedSelection?.takeIf { it.identity === selectionIdentity || !it.running }
+    }
+    /** Retry only the captured exact owner, and only after its IO stopped. A new
+     * owner admitted after a previous successful close must never be affected. */
+    private fun retrySelectionClose(selected: SelectionOwner?): Exception? {
+        if(selected == null) return null
+        synchronized(selectionMonitor) {
+            if(retainedSelection !== selected) return null
+            if(selected.running) return IOException("Selection IO still active")
+            selected.running = true
+        }
+        return finishSelection(selected)
+    }
+    private fun finishSelection(selected: SelectionOwner): Exception? {
+        var failure: Exception? = null
+        try {
+            selected.journal?.close()
+            selected.journal = null // Release only after successful descriptor close.
+        } catch(error: Exception) { failure = error }
+        synchronized(selectionMonitor) {
+            selected.running = false
+            if(failure == null && retainedSelection === selected) retainedSelection = null
+        }
+        return failure
+    }
+    private fun reserveSelection(): SelectionOwner? = synchronized(selectionMonitor) {
+        if(retainedSelection != null) null
+        else SelectionOwner(selectionIdentity).also { retainedSelection = it }
+    }
+    private fun checkSelection(p: Pending) {
+        check(!destroyed && resumed && generation == p.generation) { "Selection session revoked" }
+    }
+    /** Fixed app-private namespace only; read never creates a missing directory. */
+    private fun openSelection(selected: SelectionOwner, create: Boolean): ExperimentalWalletSelectionJournal? {
+        val root = activity.noBackupFilesDir.canonicalFile.toPath().resolve("docsafe-wallet-selection")
+        if(!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
+            if(!create) return null
+            Files.createDirectory(root) // Never overwrite/reuse another path type.
+            syncDirectory(root.parent)
+        }
+        check(Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) && root == root.toRealPath())
+        val journal = ExperimentalWalletSelectionJournal.open(root, ::syncDirectory)
+        selected.journal = journal // Before the first read/publication boundary.
+        return journal
+    }
+    /** Native syntax/authenticated-enrollment admission only. Returned bytes and
+     * supplied MAC remain untrusted: Dart must authenticate selection, target
+     * enrollment and complete wallet head before making any adoption decision. */
+    private fun selection(call: MethodCall, result: MethodChannel.Result, publish: Boolean) {
+        val next: ByteArray
+        val expected: ByteArray?
+        val targetLocator: String?
+        val targetStore: ByteArray?
+        val targetVault: ByteArray?
+        try {
+            check(resumed)
+            if(publish) {
+                val arguments = call.arguments as? Map<*, *> ?: error("Selection arguments required")
+                check(arguments.containsKey("expected"))
+                next = bytes(call, "next", ExperimentalWalletSelectionJournal.RECORD_BYTES)
+                expected = if(arguments["expected"] == null) null
+                    else bytes(call, "expected", ExperimentalWalletSelectionJournal.RECORD_BYTES)
+                ExperimentalWalletSelectionJournal.validate(next)
+                expected?.let { ExperimentalWalletSelectionJournal.validate(it) }
+                targetLocator = id(next.copyOfRange(68, 84))
+                targetStore = next.copyOfRange(100, 116)
+                targetVault = next.copyOfRange(84, 100)
+                authorizeStore(targetLocator, targetStore, false) // PUBLISHED target only.
+                val target = owned.values.single { it.enrollment == targetLocator }
+                check(java.security.MessageDigest.isEqual(target.vault, targetVault))
+            } else {
+                next = ByteArray(0); expected = null
+                targetLocator = null; targetStore = null; targetVault = null
+            }
+        } catch(_: ExperimentalWalletSelectionJournal.UnsupportedFormat) {
+            result.error("selection_format_unsupported", "Unsupported selection; preserve existing wallets", null)
+            return
+        } catch(_: Exception) {
+            result.error("selection_invalid_request", "Selection request rejected", null)
+            return
+        }
+        val selected = reserveSelection()
+        if(selected == null) {
+            next.fill(0); expected?.fill(0)
+            result.error("selection_cleanup_pending", "Selection ownership remains retained", null)
+            return
+        }
+        val p = Pending(result, generation, next)
+        p.selectionExpected = expected
+        pending = p // Both root request and journal slot registered BEFORE worker IO.
+        worker.execute {
+            // Cancellation wipes pending transfers, never buffers already being
+            // validated/published by this worker. Clone atomically with revocation
+            // wiping, then recheck generation before any journal IO.
+            val (workerNext, workerExpected) = synchronized(p) {
+                Pair(p.input.copyOf(), p.selectionExpected?.copyOf())
+            }
+            var value: ByteArray? = null
+            var failure: Exception? = null
+            try {
+                checkSelection(p)
+                val journal = openSelection(selected, publish)
+                checkSelection(p)
+                if(publish) {
+                    val active = ExperimentalStorageCoordinator.ActiveSession { checkSelection(p) }
+                    val target = ExperimentalStorageCoordinator.ActiveSession {
+                        checkSelection(p)
+                        check(authorizeStore(targetLocator!!, targetStore!!, false) == p.generation)
+                        val item = owned.values.single { it.enrollment == targetLocator }
+                        check(java.security.MessageDigest.isEqual(item.vault, targetVault!!))
+                    }
+                    journal!!.publish(workerExpected, workerNext, active, target, {})
+                } else {
+                    value = journal?.load()
+                    p.selectionReply = value
+                }
+                checkSelection(p)
+            } catch(error: Exception) { failure = error }
+            workerNext.fill(0); workerExpected?.fill(0)
+            val cleanup = finishSelection(selected)
+            if(cleanup != null) failure = cleanup // Exact journal stays retained.
+            val error = failure
+            activity.runOnUiThread {
+                try {
+                    if(error == null) finish(p, null, value?.copyOf())
+                    else finish(p, if(cleanup != null) "selection_cleanup_pending"
+                        else if(error is ExperimentalWalletSelectionJournal.UnsupportedFormat) "selection_format_unsupported"
+                        else if(publish) "selection_uncertain" else "selection_unavailable")
+                } finally {
+                    value?.fill(0); p.selectionReply = null
+                    p.input.fill(0); p.selectionExpected?.fill(0)
+                }
+            }
+        }
+    }
+    /** Selection cleanup only, including a failed owner from a replaced Activity.
+     * Never change this bridge's pending authentication, generation or stores. */
+    private fun retryWalletSelectionCleanup(result: MethodChannel.Result) {
+        val selected: SelectionOwner?
+        synchronized(selectionMonitor) {
+            selected = retainedSelection
+            if(selected?.running == true) {
+                result.error("selection_cleanup_pending", "Selection IO is still active", null)
+                return
+            }
+        }
+        if(selected == null) { result.success(null); return }
+        if(destroyed || worker.isShutdown) {
+            result.error("selection_cleanup_pending", "Selection cleanup needs a live bridge", null)
+            return
+        }
+        // Capture exact identity now. A newer slot admitted before this worker
+        // runs is never closed by this old request/callback.
+        worker.execute {
+            val error = retrySelectionClose(selected)
+            activity.runOnUiThread {
+                if(error == null) result.success(null)
+                else result.error("selection_cleanup_pending", "Selection close remains retained", null)
+            }
+        }
+    }
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        if(call.method == "retryWalletSelectionCleanup") {
+            retryWalletSelectionCleanup(result)
+            return
+        }
         if (call.method == "cancel") {
             cancel { error -> if(error==null)result.success(null) else result.error("cleanup_failed","Root cancellation barrier failed",null) }
             return
         }
         if (Build.VERSION.SDK_INT < 30) { result.error("unsupported", "This probe requires Android 11+", null); return }
         if (destroyed || pending != null) { result.error("busy", "Root operation unavailable", null); return }
+        if(call.method == "readWalletSelection" || call.method == "publishWalletSelection") {
+            selection(call, result, call.method == "publishWalletSelection")
+            return
+        }
         if (call.method == "listEnrollments") {
             val p = Pending(result,generation,ByteArray(0)); pending=p
             worker.execute {
@@ -316,14 +512,16 @@ class ExperimentalRootKeyBridge(private val activity: FlutterActivity, private v
             return
         }
         if (call.method == "cleanup") {
-            if (owned.isEmpty()) { result.success(null); return }
+            val selection = selectionForJoin()
+            if (owned.isEmpty() && selection == null) { result.success(null); return }
             val p = Pending(result, generation, ByteArray(0)); pending = p
             val items = owned.values.toList()
             worker.execute {
+                val selectionError = retrySelectionClose(selection)
                 val removed = items.filter(::delete)
                 activity.runOnUiThread {
                     for (item in removed) owned.remove(id(item.keyId))
-                    finish(p, if (removed.size == items.size) null else "cleanup_failed")
+                    finish(p, if (selectionError == null && removed.size == items.size) null else "cleanup_failed")
                 }
             }
             return

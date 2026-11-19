@@ -1,9 +1,33 @@
 // Developer-only: never imported by normal wallet main.dart.
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:vault_crypto/experimental_synthetic_enrollment_probe.dart';
 import 'package:vault_crypto/experimental_storage_compatibility.dart';
 
 import 'experimental_android_ciphertext_store.dart';
+
+/// A selection write may have committed. Retain these exact opaque bytes and
+/// explicitly read back/reconcile; never blindly retry or create another target.
+/// This exception and its records grant no MAC/target/head verification authority.
+final class ExperimentalWalletSelectionPublicationUncertain implements Exception {
+  ExperimentalWalletSelectionPublicationUncertain._(this.cause, this._attempt);
+  final Object cause;
+  final _WalletSelectionAttempt _attempt;
+  Uint8List? get expected => _attempt.expected == null
+      ? null : Uint8List.fromList(_attempt.expected!);
+  Uint8List get next => Uint8List.fromList(_attempt.next);
+  @override
+  String toString() => 'Wallet selection requires exact readback reconciliation';
+}
+
+final class _WalletSelectionAttempt {
+  _WalletSelectionAttempt(Uint8List? expected, Uint8List next)
+      : expected = expected == null ? null : Uint8List.fromList(expected),
+        next = Uint8List.fromList(next);
+  // Bounded immutable reconciliation intent, not a root/plaintext-key transfer.
+  final Uint8List? expected;
+  final Uint8List next;
+}
 
 final class ExperimentalAndroidRootCustody
     implements ExperimentalEnrollmentRootPort {
@@ -41,8 +65,13 @@ final class ExperimentalAndroidRootCustody
 
   final MethodChannel _channel;
   final Future<void> Function()? _waitForForeground;
-  Uint8List? _pendingPlaintext;
-  Future<void>? _cancelling, _closing;
+  Uint8List? _pendingPlaintext, _authenticatedVault;
+  bool _publishedTarget = false, _selectionNeedsJoin = false;
+  final _selectionBuffers = <Uint8List>{};
+  Completer<void>? _selectionSettled;
+  ExperimentalWalletSelectionPublicationUncertain? _uncertainSelection;
+  static const walletSelectionBytes = 1716;
+  Future<void>? _cancelling, _closing, _selectionRetrying;
   bool get awaitingAuthentication => _authenticating && !_closed;
   int _generation = 0;
   bool _busy = false, _closed = false, _authenticating = false;
@@ -51,9 +80,12 @@ final class ExperimentalAndroidRootCustody
     if (_closed) throw StateError('Root custody closed');
   }
 
-  void _begin({bool authentication = false}) {
+  void _begin({bool authentication = false, bool walletSelection = false}) {
     _check();
-    if (_busy) throw StateError('Root operation pending');
+    if (_busy || _cancelling != null || _selectionRetrying != null ||
+        (!walletSelection && _selectionNeedsJoin)) {
+      throw StateError('Root operation or selection cleanup pending');
+    }
     _busy = true;
     _authenticating = authentication;
   }
@@ -105,7 +137,9 @@ final class ExperimentalAndroidRootCustody
         }
         _enrollmentId = locator;
         _storeId = Uint8List.fromList(store);
+        _publishedTarget = false;
       }
+      _authenticatedVault = Uint8List.fromList(vault);
       backing = security as String;
       return Uint8List.fromList(envelope);
     } finally {
@@ -138,6 +172,7 @@ final class ExperimentalAndroidRootCustody
       _fresh(generation);
       await _waitForForeground?.call();
       _fresh(generation);
+      _authenticatedVault = Uint8List.fromList(vault);
       return Uint8List.fromList(bytes);
     } finally {
       bytes?.fillRange(0, bytes.length, 0);
@@ -160,6 +195,7 @@ final class ExperimentalAndroidRootCustody
         'record': Uint8List.fromList(encoded),
       });
       _fresh(generation);
+      _publishedTarget = true;
     } finally {
       _busy = false;
       _authenticating = false;
@@ -177,6 +213,8 @@ final class ExperimentalAndroidRootCustody
     // available as an implicit fallback. Native published data is untouched.
     _enrollmentId = null;
     _storeId = null;
+    _authenticatedVault = null;
+    _publishedTarget = false;
     backing = null;
     try {
       final reply = await _channel.invokeMapMethod<String, dynamic>(
@@ -199,6 +237,7 @@ final class ExperimentalAndroidRootCustody
       _fresh(generation);
       _enrollmentId = locator;
       _storeId = Uint8List.fromList(store);
+      _publishedTarget = true;
       backing = security as String;
       return Uint8List.fromList(record);
     } on PlatformException catch (error) {
@@ -219,7 +258,7 @@ final class ExperimentalAndroidRootCustody
   Future<ExperimentalAndroidCiphertextStore> openStore({required bool create}) {
     _check();
     final enrollment = _enrollmentId, store = _storeId;
-    if (_busy ||
+    if (_busy || _cancelling != null || _selectionNeedsJoin ||
         enrollment == null ||
         store == null ||
         (create && !createEnrollment)) {
@@ -238,23 +277,184 @@ final class ExperimentalAndroidRootCustody
   ) {
     _check();
     final enrollment = _enrollmentId, store = _storeId;
-    if (_busy || !createEnrollment || enrollment == null || store == null) {
+    if (_busy || _cancelling != null || _selectionNeedsJoin ||
+        !createEnrollment || enrollment == null || store == null) {
       throw StateError('No fresh enrolled migration reservation');
     }
     return source.openMigrationTarget(enrollment: enrollment, storeId: store);
   }
 
+  static bool _sameSelection(Uint8List? a, Uint8List? b) {
+    if (a == null || b == null) return a == null && b == null;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+  Uint8List _ownSelection(Uint8List bytes) {
+    final copy = Uint8List.fromList(bytes);
+    _selectionBuffers.add(copy);
+    return copy;
+  }
+  void _releaseSelection(Uint8List bytes) {
+    bytes.fillRange(0, bytes.length, 0); _selectionBuffers.remove(bytes);
+  }
+  Completer<void> _selectionBegin() {
+    _begin(walletSelection: true);
+    final settled = Completer<void>();
+    _selectionSettled = settled; // Before channel IO or a cancellation callback.
+    return settled;
+  }
+  void _selectionEnd(Completer<void> settled) {
+    _busy = false; _authenticating = false;
+    settled.complete();
+    if (identical(_selectionSettled, settled)) _selectionSettled = null;
+  }
+
+  /// Untrusted key-free bytes/null only. Native performs syntax and file bounds,
+  /// not MAC verification. After unwrap, authenticate the target enrollment and
+  /// selection MAC/expected binding and wallet head before any adoption decision.
+  /// Missing selection is null; malformed/unknown versions NEVER become null.
+  Future<Uint8List?> readWalletSelection() async {
+    final settled = _selectionBegin(), generation = _generation;
+    Uint8List? ownedReply;
+    try {
+      _selectionNeedsJoin = true;
+      final reply = await _channel.invokeMethod<Object?>('readWalletSelection');
+      if (reply != null && (reply is! Uint8List || reply.length != walletSelectionBytes)) {
+        throw const FormatException('Wallet selection reply bounds');
+      }
+      if (reply is Uint8List) ownedReply = _ownSelection(reply);
+      _fresh(generation);
+      _selectionNeedsJoin = false; // Native joins its exact descriptor before reply.
+      final uncertain = _uncertainSelection;
+      if (uncertain != null &&
+          (_sameSelection(ownedReply, uncertain._attempt.expected) ||
+           _sameSelection(ownedReply, uncertain._attempt.next))) {
+        _uncertainSelection = null; // Exact readback only, still not authentication.
+      }
+      return ownedReply == null ? null : Uint8List.fromList(ownedReply);
+    } on PlatformException catch (error) {
+      _fresh(generation);
+      if (error.code == 'selection_format_unsupported') {
+        throw const FormatException('Unsupported wallet selection; preserve existing wallets');
+      }
+      rethrow;
+    } finally {
+      if (ownedReply != null) _releaseSelection(ownedReply);
+      _selectionEnd(settled);
+    }
+  }
+
+  /// Syntax/CAS publication only. Caller must FIRST verify selection MAC, exact
+  /// authenticated target enrollment/digest and complete target head. Native also
+  /// requires this live authenticated PUBLISHED target; no enrollment is adopted,
+  /// deleted or switched here. Every failed/late attempted publication requires
+  /// explicit exact readback; this adapter never retries a publication.
+  Future<void> publishWalletSelection({required Uint8List? expected,
+      required Uint8List next}) async {
+    if (next.length != walletSelectionBytes ||
+        expected != null && expected.length != walletSelectionBytes) {
+      throw ArgumentError('Wallet selection record bounds');
+    }
+    _check();
+    if (_uncertainSelection != null) throw StateError('Wallet selection requires reconciliation');
+    final enrollment = _enrollmentId, store = _storeId, vault = _authenticatedVault;
+    if (!_publishedTarget || enrollment == null || store == null || vault == null ||
+        next.sublist(68, 84).map((b) => b.toRadixString(16).padLeft(2, '0')).join() != enrollment ||
+        !_sameSelection(Uint8List.sublistView(next, 100, 116), store) ||
+        !_sameSelection(Uint8List.sublistView(next, 84, 100), vault)) {
+      throw StateError('No exact authenticated published selection target');
+    }
+    final attempt = _WalletSelectionAttempt(expected, next);
+    final settled = _selectionBegin(), generation = _generation;
+    Uint8List? a, b;
+    var invoked = false;
+    try {
+      a = expected == null ? null : _ownSelection(expected);
+      b = _ownSelection(next);
+      _selectionNeedsJoin = true;
+      invoked = true;
+      final reply = await _channel.invokeMethod<Object?>('publishWalletSelection', {
+        'expected': a, 'next': b,
+      });
+      _fresh(generation);
+      if (reply != null) throw const FormatException('Wallet selection publication reply');
+      _selectionNeedsJoin = false;
+    } catch (error) {
+      if (invoked) {
+        final uncertain = ExperimentalWalletSelectionPublicationUncertain._(error, attempt);
+        _uncertainSelection = uncertain;
+        throw uncertain;
+      }
+      rethrow;
+    } finally {
+      if (a != null) _releaseSelection(a);
+      if (b != null) _releaseSelection(b);
+      _selectionEnd(settled);
+    }
+  }
+
+  /// Exact quiescent-journal cleanup only. Safe to retry through a replacement
+  /// Activity/root channel, even after this Dart custody was closed. It does not
+  /// cancel or clean the replacement root's authentication, keys, pending request
+  /// or stores; an active journal is refused. Uncertain publication still needs
+  /// exact readback plus independent MAC/target/head verification afterwards.
+  Future<void> retryWalletSelectionCleanup() {
+    final existing = _selectionRetrying;
+    if (existing != null) return existing;
+    final done = Completer<void>();
+    _selectionRetrying = done.future;
+    final pendingSelection = _selectionSettled?.future;
+    () async {
+      Object? failure;
+      StackTrace? trace;
+      try {
+        final reply = await _channel.invokeMethod<Object?>('retryWalletSelectionCleanup');
+        if (reply != null) throw const FormatException('Selection cleanup reply');
+      } catch (error, stack) { failure = error; trace = stack; }
+      await pendingSelection;
+      if (failure != null) Error.throwWithStackTrace(failure!, trace!);
+      _selectionNeedsJoin = false;
+    }().then((_) {
+      _selectionRetrying = null; done.complete();
+    }, onError: (Object error, StackTrace trace) {
+      _selectionRetrying = null; done.completeError(error, trace);
+    });
+    return done.future;
+  }
+
+  /// General root cancellation retains its existing global native-root-domain
+  /// semantics. Adoption must release/join the source STORE before root-port
+  /// cleanup/replacement; use the cleanup-only method above for an old journal.
   @override
   Future<void> cancel() {
     _generation++;
     _authenticating = false;
     _pendingPlaintext?.fillRange(0, _pendingPlaintext!.length, 0);
+    _authenticatedVault = null;
+    for (final bytes in _selectionBuffers) bytes.fillRange(0, bytes.length, 0);
     return _cancelling ??= _cancelNative();
   }
 
   Future<void> _cancelNative() async {
+    final pendingSelection = _selectionSettled?.future;
+    final selectionRetry = _selectionRetrying;
+    Object? failure;
+    StackTrace? trace;
     try {
-      await _channel.invokeMethod<void>('cancel');
+      try {
+        // Signal native cancellation before waiting for an open/publication
+        // reply; the native barrier may be what releases that pending reply.
+        final reply = await _channel.invokeMethod<Object?>('cancel');
+        if (reply != null) throw const FormatException('Root cancellation reply');
+      } catch (error, stack) { failure = error; trace = stack; }
+      await pendingSelection;
+      try { await selectionRetry; }
+      catch (error, stack) { failure ??= error; trace ??= stack; }
+      if (failure != null) Error.throwWithStackTrace(failure!, trace!);
+      _selectionNeedsJoin = false;
     } finally {
       _cancelling = null;
     }
@@ -269,7 +469,8 @@ final class ExperimentalAndroidRootCustody
   Future<void> _release() async {
     try {
       await cancel();
-      await _channel.invokeMethod<void>('cleanup');
+      final reply = await _channel.invokeMethod<Object?>('cleanup');
+      if (reply != null) throw const FormatException('Root cleanup reply');
     } catch (_) {
       _closing = null;
       rethrow;
