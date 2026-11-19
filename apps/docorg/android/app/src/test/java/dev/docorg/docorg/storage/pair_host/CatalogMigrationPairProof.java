@@ -70,7 +70,7 @@ public final class CatalogMigrationPairProof {
             ((AtomicBoolean)field(current,"cancelled")).set(true);
             Reply cancelled=deliver(activity,headCall,current,read);check(cancelled.replies==1&&"session_revoked".equals(cancelled.error));
             ((AtomicBoolean)field(current,"cancelled")).set(false);
-            Map<String,String> target=(Map<String,String>)run(activity,"openMigrationPair",Map.of("token",sourceToken));
+            Map<String,String> target=(Map<String,String>)run(activity,"openMigrationPair",Map.of("token",sourceToken,"attempt","00000000000000000000000000000071"));
             Map<String,Object> src=Map.of("token",sourceToken,"pair",target.get("pair"));
             Map<String,Object> dst=Map.of("token",target.get("token"),"pair",target.get("pair"));
             check(((AtomicReference<?>)field(activity,"current")).get()==current);
@@ -124,7 +124,32 @@ public final class CatalogMigrationPairProof {
             refuse(()->run(activity,"head",dst));
             run(activity,"finishMigrationPair",dst); // Lost finish reply retries idempotently.
             check(Files.size(root.resolve("docsafe-catalog-proof-"+target.get("fixture")).resolve(object+".enc"))==0);
-            Map<String,String> second=(Map<String,String>)run(activity,"openMigrationPair",Map.of("token",sourceToken));
+            Map<String,Object> firstAllocation=Map.of("token",sourceToken,"attempt","00000000000000000000000000000071");
+            run(activity,"finishMigrationAllocation",firstAllocation); // Lost cleanup reply is exact-idempotent.
+            refuse(()->run(activity,"finishMigrationAllocation",Map.of("token",sourceToken,"attempt","00000000000000000000000000000079")));
+            Map<String,String> partial=(Map<String,String>)run(activity,"openMigrationPair",Map.of("token",sourceToken,"attempt","00000000000000000000000000000072"));
+            refuse(()->run(activity,"finishMigrationAllocation",firstAllocation)); // Stale owner never closes new pair.
+            Object allocation=field(activity,"migrationAllocation");
+            Object retainedTarget=field(allocation,"target");
+            // Simulate a post-acquire/pre-pair-publication exception. Target lease
+            // remains registered even without a published pair/reply.
+            Field pairField=allocation.getClass().getDeclaredField("pair");pairField.setAccessible(true);pairField.set(allocation,null);
+            ((AtomicReference<Object>)field(activity,"migration")).set(null);
+            Path partialRoot=root.resolve("docsafe-catalog-proof-"+partial.get("fixture"));
+            Path lock=partialRoot.resolve("coordinator.lock"),saved=partialRoot.resolve("saved-original-lock");
+            Map<String,Object> exactPartial=Map.of("token",sourceToken,"attempt","00000000000000000000000000000072");
+            Files.move(lock,saved);Files.write(lock,new byte[0]);
+            try {
+                refuse(()->run(activity,"finishMigrationAllocation",exactPartial));
+                check(field(allocation,"target")==retainedTarget&&!((Boolean)field(allocation,"finished")));
+                refuse(()->run(activity,"head",Map.of("token",sourceToken)));
+            } finally {Files.delete(lock);Files.move(saved,lock);}
+            run(activity,"finishMigrationAllocation",exactPartial);
+            run(activity,"finishMigrationAllocation",exactPartial);
+            check(((AtomicReference<?>)field(activity,"current")).get()==current);
+            check(Arrays.equals((byte[])run(activity,"head",Map.of("token",sourceToken)),head));
+            refuse(()->run(activity,"openMigrationPair",Map.of("token",sourceToken,"attempt","00000000000000000000000000000072")));
+            Map<String,String> second=(Map<String,String>)run(activity,"openMigrationPair",Map.of("token",sourceToken,"attempt","00000000000000000000000000000073"));
             Map<String,Object> secondTarget=Map.of("token",second.get("token"),"pair",second.get("pair"));
             run(activity,"beginPreservation",secondTarget);
             run(activity,"beginPreservationWrite",new HashMap<>(secondTarget){{put("id",object);}});

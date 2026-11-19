@@ -45,6 +45,17 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     }
     private val current = AtomicReference<Session?>()
     private val migration = AtomicReference<ExperimentalMigrationPair<Session>?>()
+    // IO-confined exact allocation owner, retained even when the open reply or
+    // post-allocation validation fails. Bounded by existing fixture admission.
+    private class MigrationAllocation(val source: Session, val nonce: String) {
+        var target: Session? = null
+        var pair: ExperimentalMigrationPair<Session>? = null
+        var finished = false
+        var uncertainAcquire = false
+    }
+    private var migrationAllocation: MigrationAllocation? = null
+    private val migrationAllocationNonces = linkedSetOf<String>()
+    private val allocationCleanupPending = AtomicBoolean(false)
     private val pending = AtomicBoolean(false)
     private val cancellationPending = AtomicBoolean(false)
     private val foreground = AtomicBoolean(false)
@@ -206,6 +217,23 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
                 }
                 return@setMethodCallHandler
             }
+            if(call.method == "finishMigrationAllocation") {
+                // Ordered behind original open IO, independent of its lost codec
+                // reply/pending bit. Exact source+nonce only; never cancel roots.
+                if(!allocationCleanupPending.compareAndSet(false, true)) {
+                    result.error("busy", "Allocation cleanup already active", null); return@setMethodCallHandler
+                }
+                io.post {
+                    var failure: Exception? = null
+                    try { finishMigrationAllocation(call) } catch(error: Exception) { failure = error }
+                    allocationCleanupPending.set(false)
+                    main.post {
+                        if(failure == null) result.success(null)
+                        else result.error("allocation_cleanup_required", "Exact allocation remains retained", null)
+                    }
+                }
+                return@setMethodCallHandler
+            }
             // One ordinary message in flight: bound queued ciphertext memory.
             if (!pending.compareAndSet(false, true)) { result.error("busy", "Another bounded storage call is active", null); return@setMethodCallHandler }
             val epoch = foregroundEpoch.get()
@@ -289,6 +317,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
     private fun requireSession(call: MethodCall, allowCancelled: Boolean = false): Session {
         val supplied = token(call)
         val pair = migration.get()
+        if(!allowCancelled && pair == null && migrationAllocation?.finished == false) throw SessionRevoked()
         val active = if(pair == null) {
             if(call.argument<String>("pair") != null) throw SessionRevoked()
             val selected = current.get() ?: throw SessionRevoked()
@@ -347,9 +376,15 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         failure?.let { throw it }
     }
     private fun closeSession(session: Session, clearCurrent: Boolean = true) {
+        val partial = migrationAllocation?.takeIf { !it.finished && it.source === session && it.pair == null }
+        if(partial != null) {
+            check(!partial.uncertainAcquire) { "Unjoined allocation acquisition" }
+            partial.target?.let { closeSession(it) }
+        }
         closeHandles(session)
         session.lease.close()
         if(clearCurrent) current.compareAndSet(session, null)
+        partial?.finished = true
         closedTokens.add(session.token)
         while (closedTokens.size > 16) closedTokens.remove(closedTokens.first())
     }
@@ -362,7 +397,27 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
             },
             { closeSession(pair.target()) })
         migration.compareAndSet(pair, null)
+        migrationAllocation?.takeIf { it.pair === pair }?.finished = true
         if(closeSource) current.compareAndSet(pair.source(), null)
+    }
+    private fun finishMigrationAllocation(call: MethodCall) {
+        val nonce = call.argument<String>("attempt") ?: throw IOException("Allocation nonce required")
+        check(nonce.matches(Regex("[0-9a-f]{32}")) && nonce.any { it != '0' })
+        val owned = migrationAllocation ?: throw IOException("Unknown allocation")
+        check(owned.nonce == nonce && token(call) == owned.source.token)
+        if(owned.finished) return // Exact joined receipt; never touches a new source.
+        check(current.get() === owned.source)
+        check(!owned.uncertainAcquire) { "Unjoined acquire failure" }
+        val pair = owned.pair
+        if(pair != null) {
+            check(migration.get() === pair)
+            closePair(pair, closeSource = false)
+        } else {
+            check(migration.get() == null)
+            owned.target?.let { closeSession(it) }
+            closeHandles(owned.source)
+            owned.finished = true
+        }
     }
     private fun openMigrationPair(call: MethodCall, epoch: Long): Map<String, String> {
         check(migration.get() == null)
@@ -393,15 +448,28 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
         check(id != source.fixture && !fixtures.containsKey(id))
         validateSession(source)
+        check(migrationAllocation?.finished != false)
+        val suppliedAttempt = call.argument<String>("attempt")
+        val nonce = suppliedAttempt ?: UUID.randomUUID().toString().replace("-", "")
+        check(nonce.matches(Regex("[0-9a-f]{32}")) && nonce.any { it != '0' })
+        check(migrationAllocationNonces.size < 16 && migrationAllocationNonces.add(nonce))
+        val allocation = MigrationAllocation(source, nonce)
+        migrationAllocation = allocation // BEFORE directory/acquire/publication IO.
         Files.createDirectory(root) // Fresh-only, never overwrite/reuse even headless data.
         fixtures[id] = root
         preservationFixtures.add(source.fixture); preservationFixtures.add(id)
         if(enrollment != null) retainedFixtures.add(id)
         StorageProofIo.sync(root.parent)
-        val target = Session(UUID.randomUUID().toString().replace("-", ""), id, epoch,
-            StorageProofIo.acquire(root), enrollment, store, generation)
+        val targetToken = UUID.randomUUID().toString().replace("-", "")
+        val lease = try { StorageProofIo.acquire(root) } catch(error: Exception) {
+            allocation.uncertainAcquire = error.suppressed.isNotEmpty()
+            throw error
+        }
+        val target = Session(targetToken, id, epoch, lease, enrollment, store, generation)
+        allocation.target = target // Retain lease before ANY post-acquire failure.
         target.preservation = ExperimentalPreservationBridgeOwner(target.lease, root) { validateSession(target) }
         val pair = ExperimentalMigrationPair(source.token, source, target.token, target)
+        allocation.pair = pair
         check(migration.compareAndSet(null, pair))
         // Retain both owners if foreground/root authority changes during allocation.
         validateSession(source); validateSession(target)
@@ -469,6 +537,7 @@ class CatalogBridgeProbeActivity : FlutterActivity() {
         }
         if (call.method == "cleanup") { cleanupFixture(call.argument<String>("fixture") ?: throw IOException("Fixture required")); return null }
         if(call.method == "openMigrationPair") return openMigrationPair(call, epoch)
+        if(call.method == "finishMigrationAllocation") { finishMigrationAllocation(call); return null }
         val token = token(call)
         if (call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation", "finishMigrationPair", "closeEnumeration") && migration.get() == null && closedTokens.contains(token)) return null
         val session = requireSession(call, call.method in setOf("close", "closeRead", "abortWrite", "finishPreservationSource", "finishPreservation", "finishMigrationPair", "closeEnumeration"))
