@@ -207,6 +207,7 @@ void main() {
         throwsStateError,
       );
       expect(channel.calls.length, before);
+      await port.retryWalletSelectionCleanup();
       final unrelated = _record(operation: 8);
       channel.respond = (method, args) => method == 'readWalletSelection'
           ? unrelated
@@ -239,6 +240,7 @@ void main() {
       throwsA(isA<ExperimentalWalletSelectionPublicationUncertain>()),
     );
     channel.respond = null;
+    await port.retryWalletSelectionCleanup();
     expect(await port.readWalletSelection(), isNull);
     await port.publishWalletSelection(
       expected: null,
@@ -422,97 +424,84 @@ void main() {
 
   for (final publish in [false, true]) {
     for (final failedAck in [false, true]) {
-      testWidgets(
-        'lost ${publish ? 'publication' : 'read'} callback retains exact barrier after '
-        '${failedAck ? 'failed' : 'successful'} cleanup ACK timeout',
-        (tester) async {
-          if (publish) await authenticate();
-          final gate = held<Object?>(), entered = Completer<void>();
-          var cleanupCalls = 0;
-          channel.respond = (method, args) async {
-            if (method ==
-                (publish ? 'publishWalletSelection' : 'readWalletSelection')) {
-              entered.complete();
-              return gate.future;
-            }
-            if (method == 'retryWalletSelectionCleanup' &&
-                ++cleanupCalls == 1 &&
-                failedAck) {
-              throw PlatformException(code: 'selection_cleanup_pending');
-            }
-            return channel.defaults(method, args);
-          };
-          final proposed = _record();
-          Object? operationFailure;
-          // Observe the old callback from registration, including errors after timeout.
-          final operation =
-              (publish
-                      ? port.publishWalletSelection(
-                          expected: null,
-                          next: proposed,
-                        )
-                      : port.readWalletSelection())
-                  .then<void>(
-                    (_) {},
-                    onError: (Object error) {
-                      operationFailure = error;
-                    },
-                  );
-          await entered.future;
-          if (failedAck) {
-            await expectLater(
-              port.retryWalletSelectionCleanup(),
-              throwsA(isA<PlatformException>()),
-            );
+      testWidgets('lost ${publish ? 'publication' : 'read'} body settles but retains native fence '
+          'through ${failedAck ? 'failed' : 'successful'} cleanup ACK', (tester) async {
+        if (publish) await authenticate();
+        final old = held<Object?>(), nextRead = held<Uint8List?>();
+        final proposed = _record();
+        Uint8List? transfer;
+        channel.respond = (method, args) {
+          if (method == (publish ? 'publishWalletSelection' : 'readWalletSelection')) {
+            transfer = args['next'] as Uint8List?;
+            return old.future;
           }
-          final expired = expectLater(
-            port.retryWalletSelectionCleanup(),
-            throwsA(isA<TimeoutException>()),
-          );
-          await tester.pump();
-          await tester.pump(const Duration(seconds: 6));
-          await expired;
-          final before = channel.calls.length;
-          await expectLater(port.loadEnrollment(_locator), throwsStateError);
-          expect(
-            channel.calls.length,
-            before,
-            reason: 'Timeout cannot release the pending owner',
-          );
-          // A fresh attempt must still join the SAME old codec callback.
-          var joined = false;
-          final retry = port.retryWalletSelectionCleanup()
-            ..then((_) => joined = true);
-          await tester.pump();
-          expect(joined, isFalse);
-          final cancelling = port.cancel();
-          gate.complete(publish ? null : _record().asUnmodifiableView());
-          await operation;
-          await retry;
-          await cancelling;
-          expect(joined, isTrue);
-          if (publish) {
-            expect(
-              operationFailure,
-              isA<ExperimentalWalletSelectionPublicationUncertain>(),
-            );
-            final uncertain =
-                operationFailure
-                    as ExperimentalWalletSelectionPublicationUncertain;
-            expect(uncertain.expected, isNull);
-            expect(uncertain.next, proposed);
-            // Neither timeout nor late revocation loses the exact reconciliation fence.
-            await expectLater(
-              port.publishWalletSelection(expected: null, next: proposed),
-              throwsStateError,
-            );
-          } else {
-            expect(operationFailure, isA<StateError>());
+          return channel.defaults(method, args);
+        };
+        Object? operationFailure;
+        final operation = (publish
+            ? port.publishWalletSelection(expected: null, next: proposed)
+            : port.readWalletSelection()).then<void>((_) {}, onError: (Object error) {
+          operationFailure = error;
+        });
+        await tester.pump(); await tester.pump(const Duration(seconds: 6)); await operation;
+        if (publish) {
+          expect(operationFailure, isA<ExperimentalWalletSelectionPublicationUncertain>());
+          final uncertain = operationFailure as ExperimentalWalletSelectionPublicationUncertain;
+          expect(uncertain.cause, isA<TimeoutException>());
+          expect(uncertain.next, proposed); expect(uncertain.expected, isNull);
+          expect(transfer, everyElement(0));
+        } else { expect(operationFailure, isA<TimeoutException>()); }
+        final before = channel.calls.length;
+        await expectLater(port.readWalletSelection(), throwsStateError);
+        await expectLater(port.loadEnrollment(_locator), throwsStateError);
+        expect(channel.calls.length, before);
+        var cleanupCalls = 0;
+        channel.respond = (method, args) {
+          if (method == 'retryWalletSelectionCleanup' && ++cleanupCalls == 1 && failedAck) {
+            throw PlatformException(code: 'selection_cleanup_pending');
           }
-          await port.retryWalletSelectionCleanup();
-        },
-      );
+          if (method == 'readWalletSelection') return nextRead.future;
+          return channel.defaults(method, args);
+        };
+        if (failedAck) {
+          await expectLater(port.retryWalletSelectionCleanup(), throwsA(isA<PlatformException>()));
+          await expectLater(port.readWalletSelection(), throwsStateError);
+        }
+        await tester.runAsync(port.retryWalletSelectionCleanup);
+        final reading = port.readWalletSelection();
+        // Late old RPC completion must neither resume its finished body nor
+        // clear the NEW read's busy/settlement ownership.
+        old.completeError(PlatformException(code: 'late_old_rpc'));
+        await tester.pump();
+        await expectLater(port.readWalletSelection(), throwsStateError);
+        await expectLater(port.loadEnrollment(_locator), throwsStateError);
+        nextRead.complete(proposed.asUnmodifiableView());
+        expect(await reading, proposed);
+        if (publish) {
+          channel.respond = null;
+          await port.publishWalletSelection(expected: proposed, next: _record(operation: 9));
+        }
+      });
     }
+    testWidgets('cancel joins timed ${publish ? 'publication' : 'read'} body plus native ACK', (tester) async {
+      if (publish) await authenticate();
+      final old = held<Object?>();
+      channel.respond = (method, args) =>
+          method == (publish ? 'publishWalletSelection' : 'readWalletSelection')
+              ? old.future : channel.defaults(method, args);
+      final operation = expectLater(publish
+          ? port.publishWalletSelection(expected: null, next: _record()) : port.readWalletSelection(),
+          publish ? throwsA(isA<ExperimentalWalletSelectionPublicationUncertain>()) : throwsA(isA<TimeoutException>()));
+      var joined = false;
+      final cancel = port.cancel()..then((_) => joined = true);
+      await tester.pump(); expect(joined, isFalse);
+      await tester.pump(const Duration(seconds: 6));
+      await operation; await cancel; expect(joined, isTrue);
+      channel.respond = null;
+      expect(await port.readWalletSelection(), isNull);
+      old.completeError(PlatformException(code: 'late_revoked_rpc'));
+      await tester.pump();
+    });
   }
 
   for (final lostMethod in [

@@ -52,8 +52,8 @@ final class ExperimentalAndroidUntrustedWalletStateClient {
   final MethodChannel _channel;
   static const _timeout = Duration(seconds: 6);
   Future<ExperimentalUntrustedRetainedWalletState>? _pending;
-  Future<void>? _closing;
-  bool _closed = false;
+  Future<void>? _closing, _joining;
+  bool _closed = false, _needsNativeJoin = false;
   Future<ExperimentalUntrustedRetainedWalletState> readRetainedWalletState({
       required String enrollment, required Uint8List storeId}) async {
     if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(enrollment) ||
@@ -61,19 +61,22 @@ final class ExperimentalAndroidUntrustedWalletStateClient {
         storeId.length != 16 || storeId.every((b) => b == 0)) {
       throw ArgumentError('Retained wallet identity');
     }
-    if (_closed || _pending != null || _closing != null) throw StateError('Metadata owner unavailable');
+    if (_closed || _pending != null || _closing != null || _joining != null || _needsNativeJoin) throw StateError('Metadata owner unavailable');
     final settled = Completer<ExperimentalUntrustedRetainedWalletState>();
     final pending = settled.future;
     _pending = pending; // Register before invoking platform IO.
-    // The handler observes late errors as well as replies after caller timeout.
+    _needsNativeJoin = true;
+    // Timeout the RPC inside this owner body, so the old body settles exactly
+    // once. Future.timeout observes late RPC errors without resuming this body.
     () async {
       final reply = await _channel.invokeMapMethod<String, dynamic>('readRetainedWalletState', {
         'enrollment': enrollment, 'store': Uint8List.fromList(storeId),
-      });
+      }).timeout(_timeout);
       final record = reply?['record'], head = reply?['head'];
       if (reply?.length != 2 || record is! Uint8List || record.length != 223 ||
           head is! Uint8List || head.length != 129) throw const FormatException('Retained metadata reply');
       if (_closed) throw StateError('Metadata result revoked');
+      _needsNativeJoin = false; // Successful native reply already joined its reader.
       return ExperimentalUntrustedRetainedWalletState._(record, head);
     }().then((state) {
       if (identical(_pending, pending)) _pending = null;
@@ -82,21 +85,38 @@ final class ExperimentalAndroidUntrustedWalletStateClient {
       if (identical(_pending, pending)) _pending = null;
       settled.completeError(error, trace);
     });
-    return pending.timeout(_timeout); // Timeout retains _pending until exact callback settlement.
+    return pending;
+  }
+  /// Exact cleanup-only native ACK plus bounded local-body join. Failure keeps
+  /// the native-join fence; retry is explicit and never cancels authentication.
+  Future<void> retryWalletSelectionCleanup() {
+    final existing = _joining;
+    if (existing != null) return existing;
+    final done = Completer<void>();
+    _joining = done.future; // Register before invoking cleanup IO.
+    _join().then((_) {
+      _joining = null; done.complete();
+    }, onError: (Object error, StackTrace trace) {
+      _joining = null; done.completeError(error, trace);
+    });
+    return done.future;
+  }
+  Future<void> _join() async {
+    final pending = _pending;
+    final ack = _channel.invokeMethod<Object?>('retryWalletSelectionCleanup').then<void>((value) {
+      if (value != null) throw const FormatException('Metadata cleanup reply');
+    });
+    await Future.wait<void>([ack, if (pending != null) pending.then<void>((_) {}, onError: (Object _) {})],
+        eagerError: true).timeout(_timeout);
+    _needsNativeJoin = false;
   }
   Future<void> close() {
     _closed = true;
     return _closing ??= _close();
   }
   Future<void> _close() async {
-    final pending = _pending;
-    try {
-      final ack = _channel.invokeMethod<Object?>('retryWalletSelectionCleanup').then<void>((value) {
-        if (value != null) throw const FormatException('Metadata cleanup reply');
-      });
-      await Future.wait<void>([ack, if (pending != null) pending.then<void>((_) {}, onError: (Object _) {})],
-          eagerError: true).timeout(_timeout);
-    } catch (_) { _closing = null; rethrow; }
+    try { await retryWalletSelectionCleanup(); }
+    catch (_) { _closing = null; rethrow; }
   }
 }
 
@@ -433,6 +453,7 @@ final class ExperimentalAndroidRootCustody
   }
 
   Completer<void> _selectionBegin() {
+    if (_selectionNeedsJoin) throw StateError('Native selection cleanup pending');
     _begin(walletSelection: true);
     final settled = Completer<void>();
     _selectionSettled =
@@ -451,12 +472,17 @@ final class ExperimentalAndroidRootCustody
   /// not MAC verification. After unwrap, authenticate the target enrollment and
   /// selection MAC/expected binding and wallet head before any adoption decision.
   /// Missing selection is null; malformed/unknown versions NEVER become null.
+  /// After an error/timeout, ordered readback uses this SAME target port:
+  /// `await retryWalletSelectionCleanup(); return readWalletSelection();`
+  /// Never close a temporary root port to do this: general root cancellation
+  /// affects the native root domain, including a replacement authentication.
   Future<Uint8List?> readWalletSelection() async {
     final settled = _selectionBegin(), generation = _generation;
     Uint8List? ownedReply;
     try {
       _selectionNeedsJoin = true;
-      final reply = await _channel.invokeMethod<Object?>('readWalletSelection');
+      final reply = await _channel.invokeMethod<Object?>('readWalletSelection')
+          .timeout(_cleanupTimeout);
       if (reply != null &&
           (reply is! Uint8List || reply.length != walletSelectionBytes)) {
         throw const FormatException('Wallet selection reply bounds');
@@ -531,7 +557,7 @@ final class ExperimentalAndroidRootCustody
       final reply = await _channel.invokeMethod<Object?>(
         'publishWalletSelection',
         {'expected': a, 'next': b},
-      );
+      ).timeout(_cleanupTimeout);
       _fresh(generation);
       if (reply != null)
         throw const FormatException('Wallet selection publication reply');

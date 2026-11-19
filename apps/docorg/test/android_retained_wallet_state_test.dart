@@ -69,6 +69,7 @@ void main() {
         {'record': Uint8List(223), 'head': Uint8List(130)}]) {
       channel.reply = (m, args) => m == 'readRetainedWalletState' ? value : channel.defaults(m);
       await expectLater(reader.readRetainedWalletState(enrollment: locator, storeId: id(4)), throwsFormatException);
+      await reader.retryWalletSelectionCleanup();
     }
     channel.reply = (m, args) {
       if (m == 'readRetainedWalletState') throw PlatformException(code: 'retained_state_unavailable');
@@ -76,21 +77,27 @@ void main() {
     };
     await expectLater(reader.readRetainedWalletState(enrollment: locator, storeId: id(4)), throwsA(isA<PlatformException>()));
   });
-  testWidgets('lost metadata callback retains exact owner through timeout and failed cleanup', (tester) async {
-    final gate = held(); var cleanup = 0;
+  testWidgets('timed metadata body requires native cleanup and late old errors cannot release a new read', (tester) async {
+    final old = held(), next = held(); var cleanup = 0;
     channel.reply = (m, args) {
-      if (m == 'readRetainedWalletState') return gate.future;
+      if (m == 'readRetainedWalletState') return old.future;
       if (m == 'retryWalletSelectionCleanup' && ++cleanup == 1) throw PlatformException(code: 'selection_cleanup_pending');
       return channel.defaults(m);
     };
     final reading = expectLater(reader.readRetainedWalletState(enrollment: locator, storeId: id(4)), throwsA(isA<TimeoutException>()));
     await tester.pump(); await tester.pump(const Duration(seconds: 6)); await reading;
     await expectLater(reader.readRetainedWalletState(enrollment: locator, storeId: id(4)), throwsStateError);
-    await expectLater(reader.close(), throwsA(isA<PlatformException>()));
-    final closing = expectLater(reader.close(), throwsA(isA<TimeoutException>()));
-    await tester.pump(); await tester.pump(const Duration(seconds: 6)); await closing;
-    gate.complete({'record': Uint8List(223), 'head': Uint8List(129)});
-    await tester.pump(); await reader.close();
+    await expectLater(reader.retryWalletSelectionCleanup(), throwsA(isA<PlatformException>()));
+    await expectLater(reader.readRetainedWalletState(enrollment: locator, storeId: id(4)), throwsStateError);
+    await tester.runAsync(reader.retryWalletSelectionCleanup);
+    channel.reply = (m, args) => m == 'readRetainedWalletState' ? next.future : channel.defaults(m);
+    final fresh = reader.readRetainedWalletState(enrollment: locator, storeId: id(4));
+    old.completeError(PlatformException(code: 'late_old_read'));
+    await tester.pump();
+    await expectLater(reader.readRetainedWalletState(enrollment: locator, storeId: id(4)), throwsStateError);
+    next.complete({'record': Uint8List(223), 'head': Uint8List(129)});
+    expect((await fresh).record.length, 223);
+    await tester.runAsync(reader.close);
     expect(channel.calls.where((m) => m == 'cancel'), isEmpty);
   });
   testWidgets('metadata cleanup lost ACK can retry without touching root authentication', (tester) async {
