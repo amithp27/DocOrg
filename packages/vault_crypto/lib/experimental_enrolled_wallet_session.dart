@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:vault_core/experimental_document_draft.dart';
 import 'package:vault_core/experimental_preferences.dart';
+import 'package:vault_core/experimental_persistent_index.dart';
 import 'package:vault_core/experimental_document_file_metadata.dart';
 import 'package:vault_core/experimental_private_household.dart';
 import 'package:vault_core/experimental_private_trips.dart';
@@ -33,6 +34,7 @@ import 'experimental_catalog_original_source.dart';
 import 'experimental_paged_original_source.dart';
 import 'experimental_paged_backup.dart';
 import 'experimental_paged_manifest.dart';
+import 'experimental_persistent_index_session.dart';
 
 String _hex(Uint8List id) =>
     id.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -119,6 +121,7 @@ final class ExperimentalEnrolledWalletSession {
   final void Function(void Function()? revoke) _register;
   final void Function()? _onLocked;
   final ExperimentalSessionCleanup _keyCleanup;
+  ExperimentalPersistentIndexSession? _persistentIndex;
   ExperimentalArchiveExport? _archive;
   ExperimentalOriginalDocumentCopy? _originalCopy;
   final _recoveryCandidates = <ExperimentalRecoveryKitCandidate>{};
@@ -142,6 +145,12 @@ final class ExperimentalEnrolledWalletSession {
   void _revoke() {
     if (_closed) return;
     _closed = true;
+    try {
+      _persistentIndex?.revoke();
+    } catch (error, trace) {
+      _revocationError ??= error;
+      _revocationTrace ??= trace;
+    }
     for (final view in _views.toList()) {
       view.revoke();
     }
@@ -229,6 +238,49 @@ final class ExperimentalEnrolledWalletSession {
         _busy = false;
       }
     }
+  }
+
+  /// Trusted disposable adapter only. Registers its lifecycle before deriving
+  /// DSIDX001; no root getter and no implicit index/search/publication admission.
+  Future<void> attachPersistentIndex(
+    ExperimentalPersistentIndexPort port,
+  ) async {
+    // This derives a separate key and performs no authoritative store IO.
+    // Keep background cache opening independent from the source operation lock.
+    _check();
+    if (_persistentIndex != null)
+      throw StateError('Previous index still owned');
+    try {
+      await ExperimentalPersistentIndexSession.open(
+        sodium: _sodium,
+        rootKey: _root,
+        port: port,
+        registerOwner: (owner) {
+          _persistentIndex = owner;
+        },
+        checkCurrent: _check,
+      );
+      _check();
+    } catch (_) {
+      if (_persistentIndex?.isReleased == true) _persistentIndex = null;
+      rethrow;
+    }
+  }
+
+  /// Public identifier already bound into the authenticated wallet head; no key.
+  Uint8List get vaultId {
+    _check();
+    return Uint8List.fromList(_vault);
+  }
+
+  /// A failed join retains the exact adapter and blocks replacement. Ordinary
+  /// source saves are independent of index contents; native close is still required.
+  Future<void> closePersistentIndex() async {
+    final owner = _persistentIndex;
+    if (owner == null) return;
+    await owner.close();
+    if (identical(_persistentIndex, owner) && owner.isReleased)
+      _persistentIndex = null;
   }
 
   static Future<ExperimentalEnrolledWalletSession> unlock({
@@ -1587,6 +1639,13 @@ final class ExperimentalEnrolledWalletSession {
           completed.completeError(error, stack);
           return;
         }
+      }
+      try {
+        await closePersistentIndex();
+      } catch (error, stack) {
+        _closing = null;
+        completed.completeError(error, stack);
+        return;
       }
       if (!_storeReleased) {
         try {
